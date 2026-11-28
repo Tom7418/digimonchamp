@@ -528,6 +528,7 @@
       const item = { kind: 'meat', gift, x: Math.min(ro.x1, Math.max(ro.x0, x)), y: Math.min(ro.y1, Math.max(ro.y0, cy)) };
       board.attachFloorItem(item);
       view.foods.push(item);
+      globalThis.ChampSound?.play('foodDrop');
     });
     if (r.event.foods.length) log(`${r.event.from}의 선물: ${r.event.foods.map((f) => (f === 'big' ? '큰 고기' : '케이크')).join(', ')}`);
     const g = r.event.gift;
@@ -916,6 +917,7 @@
     const r = board.roam;
     const item={ kind, x: Math.min(r.x1, Math.max(r.x0, pt.x)), y: Math.min(r.y1, Math.max(r.y0, pt.y)) };
     board.attachFloorItem(item);view.foods.push(item);
+    globalThis.ChampSound?.play('foodDrop'); // 원작: 먹이 물체가 바닥에 생기면 UI_SE_026_2 (overlay9_18 0x0210EFDC)
     renderTray();
     persist();
   }
@@ -2174,7 +2176,7 @@
   }
   function huntGroundLine(a,b,radius=4){return C.huntTerrainLineClear(hunt.terrain,huntMapPoint(a),huntMapPoint(b),radius);}
   // ---- 육성 화면 효과음: 쓰다듬기·집기·놓기(원작 상태8·6·7)와 발소리(0x02115710~0x021157F8) ----
-  const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new Map()};
+  const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new Map(),hungry:new Set()};
   function farmSounds(dt){
     const S=globalThis.ChampSound,active=!titleOpen&&!paused&&!mailOpen&&!dayEnding&&!board.editing&&!battle&&!$('#modal').open;
     const press=active?board.pressingUid?.():null,carry=active?board.carryingUid?.():null;
@@ -2186,6 +2188,12 @@
     }
     // 착지음은 던지기 물리(board.onLand)에서 땅에 닿을 때마다 낸다
     if(carry!==farmSound.carry){if(carry!=null)S?.play('pickUp');farmSound.carry=carry;}
+    // 배고픔 알림(원작 0x021188C0): 배가 원본 2칸(종 용량 G분의 2) 이하가 되는 순간 한 번, 다시 그 위로 차면 다시 울릴 수 있다
+    for(const d of save.digimon){
+      const hungry=!d.isEgg&&d.hunger<=200/Math.max(1,C.getSpecies(d.speciesId).size);
+      if(hungry&&!farmSound.hungry.has(d.uid)){farmSound.hungry.add(d.uid);if(active)S?.play('hungry');}
+      else if(!hungry)farmSound.hungry.delete(d.uid);
+    }
     const H=window.HuntSound,cam=board.cam,zoom=board.zoom||1,vw=board.view.w/zoom,vh=board.view.h/zoom;
     for(const p of view.team){
       const was=farmSound.last.get(p.uid);farmSound.last.set(p.uid,{x:p.x,y:p.y});

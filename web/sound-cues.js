@@ -67,6 +67,10 @@ window.ORIGINAL_SOUND_CUES = {
     land: 'TRAINING_SE_092_2', landUp: 'TRAINING_SE_092_3',
     // 똥 — 상태14가 30프레임 뒤 케이지에 똥을 만들면 037_2 (0x0211ED30 → 0x02111944)
     poop: 'TRAINING_SE_037_2',
+    // 먹이 놓기 — 먹이 물체 초기화(vtable 0x0212B5F8, 0x0210EDD4) 끝에서 발밑 지형으로 먼지·물보라·눈 효과(+0x1E8 7/0x22/0x23)를 고르고 026_2
+    foodDrop: 'UI_SE_026_2',
+    // 배고픔 알림 — 배(+0x08)가 2칸 이하로 내려가면 한 번(+0x418), 다시 차면 초기화 (overlay9_18 0x021188C0~0x02118928). 디지에그 제외
+    hungry: 'TRAINING_SE_026_4',
     // 케이지 편집(overlay15): 목록에서 시설을 집으면 UI_SE_026_2(0x02110668), 놓인 시설을 집으면 MENU_SE_018_2(0x02110650),
     // 제자리에 놓이면(원래 자리로 돌아가도) MENU_SE_018_1(0x02110908·0x02110954)
     cagePick: 'UI_SE_026_2', cageLift: 'MENU_SE_018_2', cageSet: 'MENU_SE_018_1',
