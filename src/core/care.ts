@@ -1015,6 +1015,26 @@ export function pet(save: SaveData, uid: number, rng: Rng = defaultRng, credit =
   return { ok: true, awakened, save: after, ...(soothed ? { soothed: true, message: `${name}(은)는 쓰다듬어 주자 마음이 편해졌다.` } : { message: awakened ? `${name}(이)가 잠에서 깨어났다.` : `${name}(은)는 기분이 좋아 보인다.` }) };
 }
 
+/**
+ * 쓰다듬기 시작 (원본 육성 상태8 진입 overlay18 0x0211CBCC): 손 도구가 0x7F를 보내면 스트레스(+0x1C) -1.
+ * 병이 아니면 자세 28(기뻐함)도 고르지만 그건 화면 쪽. 6분마다의 효과는 petMinute.
+ */
+export function petStart(save: SaveData, uid: number): SaveData {
+  const d = find(save, uid);
+  if (!d || d.isEgg) return save;
+  return update(save, uid, (x) => { const next = { ...x }; addStress(next, -1); return next; });
+}
+
+/**
+ * 집었다 놓기·던지기 (원본 육성 상태7 진입 overlay18 0x0211CAE4): 놓을 때 세로 속도(+0x140)가 0 이상이면
+ * 스트레스 +1(자세 15), 위로 던지면(음수) 스트레스 변화 없음(자세 5).
+ */
+export function dropped(save: SaveData, uid: number, upward: boolean): SaveData {
+  const d = find(save, uid);
+  if (!d || d.isEgg || upward) return save;
+  return update(save, uid, (x) => { const next = { ...x }; addStress(next, 1); return next; });
+}
+
 /** 바닥의 똥 하나 치우기 */
 export function cleanOne(save: SaveData, uid: number): ActionResult {
   const d = find(save, uid);

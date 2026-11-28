@@ -2180,7 +2180,10 @@
     const press=active?board.pressingUid?.():null,carry=active?board.carryingUid?.():null;
     // 원작은 문지르기가 이어질 때 상태8로 간다. 웹판은 누른 채 0.15초가 지나도록 집지 않으면 쓰다듬기 시작으로 본다
     if(press!==farmSound.press){farmSound.press=press;farmSound.pressFor=0;farmSound.petted=false;}
-    else if(press!=null&&!farmSound.petted&&(farmSound.pressFor+=dt)>=.15&&digi(press)&&!digi(press).isEgg){farmSound.petted=true;S?.play('pet');}
+    else if(press!=null&&!farmSound.petted&&(farmSound.pressFor+=dt)>=.15&&digi(press)&&!digi(press).isEgg){
+      farmSound.petted=true;S?.play('pet');
+      save=C.petStart(save,press);persist(); // 원작 상태8 진입: 스트레스 -1 (0x0211CBCC)
+    }
     // 착지음은 던지기 물리(board.onLand)에서 땅에 닿을 때마다 낸다
     if(carry!==farmSound.carry){if(carry!=null)S?.play('pickUp');farmSound.carry=carry;}
     const H=window.HuntSound,cam=board.cam,zoom=board.zoom||1,vw=board.view.w/zoom,vh=board.view.h/zoom;
@@ -3210,6 +3213,8 @@
   board.hitTest = pt=>petAt(pt)?.p; // 끌기·쓰다듬기·치료 도구가 같은 실제 몸 판정을 사용한다.
   // 던진 디지몬이 땅에 닿을 때마다 원작 착지음: 위로 던졌으면 092_3, 아니면 092_2 (overlay9_18 0x0211C38C)
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
+  // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
+  board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };
   board.onGrab = (uid) => { feeding.delete(uid); petTicked.clear(); }; // 프레임 사이에 빠르게 드롭해도 먼 먹이를 소비하지 않는다. 새로 누르면 쓰다듬은 시간 기록을 비운다
   const pettingNow = () => { const uid = board.pressingUid?.(); if (uid == null) return new Set(); petTicked.add(uid); return new Set([uid]); };
   board.onPet = (index) => {
