@@ -176,7 +176,7 @@
       trainingFloats.set(e.uid, {lines:e.changes.split(', '),elapsed:0});
       return log(`${e.name}(은)는 ${e.changes}`);
     }
-    if (e.type === 'poop') return dropPoop(e.uid);
+    if (e.type === 'poop') { globalThis.ChampSound?.play('poop'); return dropPoop(e.uid); } // 원작 TRAINING_SE_037_2
     if (e.type === 'hatched') {
       // 원본 디지에그 그림의 두 번째 동작(금이 가고 갈라지며 빛이 퍼지는 9칸)을 재생한 뒤 새 디지몬을 보여 준다
       hatching.set(e.uid, 0);
@@ -858,7 +858,8 @@
   const TOOL_TIME = 0, HEAL_SEQ = [1, 2, 3, 0, 4, 5, 6, 0];
   function startCareFx(kind, pet, success) {
     careFx.push({ kind, pet, success, start: performance.now() });
-    if (success) globalThis.ChampSound?.play('care');
+    // 치료 성공음(DIGI_SE_102)은 약에만. 쓰다듬기는 시작할 때 TRAINING_SE_015_1(farmSounds)이고 6분마다의 효과에는 소리가 없다
+    if (success && kind !== 'pet') globalThis.ChampSound?.play('care');
   }
   function drawCareFx(now) {
     const put = (key, x, y, ox, oy) => {
@@ -2172,6 +2173,32 @@
     return p.x>=AREA.x0&&p.x<=AREA.x1&&p.y>=AREA.y0&&p.y<=AREA.y1&&C.canStandOnHuntTerrain(hunt.terrain,huntMapPoint(p),radius);
   }
   function huntGroundLine(a,b,radius=4){return C.huntTerrainLineClear(hunt.terrain,huntMapPoint(a),huntMapPoint(b),radius);}
+  // ---- 육성 화면 효과음: 쓰다듬기·집기·놓기(원작 상태8·6·7)와 발소리(0x02115710~0x021157F8) ----
+  const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new Map()};
+  function farmSounds(dt){
+    const S=globalThis.ChampSound,active=!titleOpen&&!paused&&!mailOpen&&!dayEnding&&!board.editing&&!battle&&!$('#modal').open;
+    const press=active?board.pressingUid?.():null,carry=active?board.carryingUid?.():null;
+    // 원작은 문지르기가 이어질 때 상태8로 간다. 웹판은 누른 채 0.15초가 지나도록 집지 않으면 쓰다듬기 시작으로 본다
+    if(press!==farmSound.press){farmSound.press=press;farmSound.pressFor=0;farmSound.petted=false;}
+    else if(press!=null&&!farmSound.petted&&(farmSound.pressFor+=dt)>=.15&&digi(press)&&!digi(press).isEgg){farmSound.petted=true;S?.play('pet');}
+    if(carry!==farmSound.carry){
+      if(carry!=null)S?.play('pickUp');
+      else if(farmSound.carry!=null&&digi(farmSound.carry))S?.play('land'); // 웹판은 던지는 속도가 없어 세로 속도 0 → 092_2
+      farmSound.carry=carry;
+    }
+    const H=window.HuntSound,cam=board.cam,zoom=board.zoom||1,vw=board.view.w/zoom,vh=board.view.h/zoom;
+    for(const p of view.team){
+      const was=farmSound.last.get(p.uid);farmSound.last.set(p.uid,{x:p.x,y:p.y});
+      const d=digi(p.uid);
+      if(!H||!active||!was||!d||d.isEgg||p.uid===carry||board.isBouncing?.(p.uid))continue;
+      const moved=Math.hypot(p.x-was.x,p.y-was.y);if(!moved||moved>40)continue;
+      const o=H.toDs(p.x-(cam.x+vw/2),p.y-(cam.y+vh/2),vw,vh),place=H.footstep(o.dx,o.dy,true);if(!place)continue;
+      p.stepDist=(p.stepDist||0)+moved;if(p.stepDist<=H.STEP)continue;
+      p.stepDist=0;
+      // 육성 화면 지형(물 bit)은 웹판 육각 케이지 배치에 없어 보통·무거운 발소리만 쓴다
+      S?.play('footstep',{...place,sound:H.footstepSound(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id],0)});
+    }
+  }
   // 사냥 위치 효과음: 화면 중앙에서의 거리로 원작 음량·좌우를 정한다 (web/hunt-sound.js, overlay9_0 0x021214D8)
   // 웹판 화면(960×560 ÷ 확대)을 원작 256×192 화면 비율로 환산해, 확대해도 화면 끝 = 원작 화면 끝이 되게 한다.
   function huntSoundOffset(x,y){
@@ -3485,7 +3512,7 @@
         globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), !active);
         globalThis.ChampSound?.setLoop?.('draw', active && hunt.drawing); // 선을 긋는 동안 원작 반복음
         drawHunt(now / 1000, active ? dt : 0);
-      } else drawFarm(now / 1000, dt);
+      } else { farmSounds(dt); drawFarm(now / 1000, dt); }
       drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);

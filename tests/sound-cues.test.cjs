@@ -145,6 +145,9 @@ test('사냥 위치 효과음: 원작 거리 음량·좌우와 발소리 종류'
  assert.equal(edge.dx,128);assert.ok(Math.abs(edge.dy-96)<1e-9);
  assert.equal(H.footstep(edge.dx,0).volume,63); // 원작 화면 오른쪽 끝의 발소리 음량
  assert.equal(H.footstep(edge.dx,0).pan,74);
+ // 육성 화면 발소리는 가로 범위만 본다(0x02115728~0x02115738)
+ assert.equal(H.footstep(0,300),null);assert.equal(H.footstep(0,300,true).volume,0);
+ assert.equal(H.footstep(0,100,true).volume,77);assert.equal(H.footstep(210,0,true),null);
  // 추출 결과: 모든 스프라이트에 넓이가 있다
  const f=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('web/assets/hunt/footsteps.js','utf8'),f);
  assert.ok(Object.keys(f.window.HUNT_FOOTSTEP_AREA).length>200);

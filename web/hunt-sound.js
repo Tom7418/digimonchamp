@@ -16,8 +16,9 @@
   }
 
   // 발소리 0x02111738~0x021117AC: 음량 127 − min(127, d/2), 좌우 = −floor((128−x)·120/208) (x는 카메라 기준)
-  function footstep(dx, dy) {
-    if (!audible(dx, dy)) return null;
+  // farm=true: 육성 화면(overlay9_18 0x02115710~0x021157F8)은 가로 범위만 검사한다(화면이 가로로만 움직인다). 계산은 같다.
+  function footstep(dx, dy, farm = false) {
+    if (farm ? !(dx > -208 && dx < 208) : !audible(dx, dy)) return null;
     const half = Math.min(127, Math.floor(dist(dx, dy) / 2));
     return { volume: 127 - half, pan: -Math.floor((128 - (dx + 128)) * 120 / 208) };
   }
