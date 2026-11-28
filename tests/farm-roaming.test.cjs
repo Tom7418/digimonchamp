@@ -26,7 +26,7 @@ function setup(){
 test('집어 든 개체는 원본 11번을 반복하고 드롭·취소 뒤 일반 자세로 돌아간다',()=>{
  const {ctx,poses,p,canvas}=setup(),board=ctx.board;
  const at=(x,y)=>({pointerId:1,clientX:(x-board.cam.x)*board.zoom,clientY:(y-board.cam.y)*board.zoom});
- const tap=at(p.x,p.y-20),lift=at(p.x+28,p.y-20);
+ let tap=at(p.x,p.y-20),lift=at(p.x+28,p.y-20);
  canvas.onpointerdown(tap);ctx.drawFarm(0,.02);
  assert.equal(board.pressingUid(),p.uid);
  assert.notEqual(poses.at(-1),'runScared');
@@ -41,6 +41,11 @@ test('집어 든 개체는 원본 11번을 반복하고 드롭·취소 뒤 일�
  canvas.onpointerup(tap);ctx.drawFarm(0,.02);
  assert.equal(board.carryingUid(),null);assert.equal(ctx.view.pickedUid,undefined);
  assert.notEqual(poses.at(-1),'runScared');
+ // 놓으면 원작처럼 들어 올린 높이에서 떨어진다(던지기 물리). 착지한 뒤 다시 잡는다
+ assert.equal(board.isThrown(p.uid),true);assert.equal(poses.at(-1),'seq_15');
+ for(let i=0;i<200&&board.isThrown(p.uid);i++)ctx.drawFarm(0,.02);
+ assert.equal(board.isThrown(p.uid),false);
+ tap=at(p.x,p.y-20);lift=at(p.x+28,p.y-20);
  const origin={x:p.x,y:p.y};
  canvas.onpointerdown(tap);canvas.onpointermove(lift);ctx.drawFarm(0,.02);
  assert.equal(poses.at(-1),'runScared');

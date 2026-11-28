@@ -3,7 +3,7 @@ function setup(saved,rng,limit){
  const noop=()=>{},nodes={},toolbar={classList:{toggle:noop},querySelector:k=>nodes[k]??=( {} ),querySelectorAll:()=>[]};
  const math=Object.create(Math);if(rng)math.random=rng;
  const window={},ctx=vm.createContext({Math:math,window,document:{createElement:()=>toolbar},Image:function(){},crypto:{randomUUID:()=> 'new'}});
- for(const f of ['cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
+ for(const f of ['assets/facilities/terrain.js','cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
  const events={},box={left:80,top:40,width:480,height:280};
  const canvas={style:{},closest:()=>({after:noop}),addEventListener:(k,f)=>events[k]=f,getBoundingClientRect:()=>box,setPointerCapture:noop};
  const state=saved??{layoutVersion:6,layout:[{id:'clinic',kind:'clinic',q:1,r:1,rotation:0},{id:'field',kind:'field',q:2,r:2,rotation:0}],team:[],selected:0};
@@ -13,8 +13,10 @@ function setup(saved,rng,limit){
  const drawCtx=new Proxy({}, {get:()=>noop});
  const draw=()=>board.draw(drawCtx);
  const event=p=>({pointerId:1,clientX:box.left+(p.x-board.cam.x)*board.zoom*box.width/960,clientY:box.top+(p.y-board.cam.y)*board.zoom*box.height/560});
- const drop=point=>{const p=state.team[0];canvas.onpointerdown(event({x:p.x,y:p.y-25}));canvas.onpointermove(event({x:point.x,y:point.y-25}));draw();canvas.onpointerup(event({x:point.x,y:point.y-25}));draw();};
- return {state,board,canvas,events,draw,event,drop,nodes};
+ // 놓으면 들어 올린 높이(board.THROW_DROP)만큼 떨어지므로 그만큼 위에서 놓고, 떨어지기가 끝날 때까지 진행한다
+ const land=()=>{for(let i=0;i<400&&board.isThrown(state.team[0].uid);i++){board.advance(1/60);draw();}};
+ const drop=point=>{const p=state.team[0],h=board.THROW_DROP;canvas.onpointerdown(event({x:p.x,y:p.y-25}));canvas.onpointermove(event({x:point.x,y:point.y-25-h}));draw();canvas.onpointerup(event({x:point.x,y:point.y-25-h}));draw();land();};
+ return {state,board,canvas,events,draw,event,drop,land,nodes};
 }
 const settle=s=>{for(let i=0;i<1000&&s.board.isBouncing(s.state.team[0].uid);i++){s.board.advance(.05);s.draw();}assert.equal(s.board.isBouncing(s.state.team[0].uid),false);};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
@@ -126,8 +128,8 @@ test('선택 후 바닥 클릭은 선택만 해제하고 실제 드래그만 마
  s.drop(point);
  const end={x:c.x-60,y:c.y+20};
  s.canvas.onpointerdown(s.event({x:p.x,y:p.y-25}));
- // 마지막 move 이벤트가 생략되어도 실제 놓은 위치를 사용한다.
- s.canvas.onpointerup(s.event({x:end.x,y:end.y-25}));s.draw();near(p.x,end.x);near(p.y,end.y);
+ // 마지막 move 이벤트가 생략되어도 실제 놓은 위치를 사용한다(그 아래로 떨어져 착지).
+ s.canvas.onpointerup(s.event({x:end.x,y:end.y-25-s.board.THROW_DROP}));s.draw();s.land();near(p.x,end.x);near(p.y,end.y);
  const free=s.board.center(0,0),empty={x:free.x+50,y:free.y};
  s.canvas.onpointerdown(s.event(empty));s.canvas.onpointerup(s.event(empty));s.draw();
  near(p.x,end.x);near(p.y,end.y);assert.equal(p.cageId,'clinic');assert.equal(s.board.isBouncing(p.uid),false);assert.equal(s.state.pickedUid,null);
@@ -214,4 +216,34 @@ test('한도초과배치는시설과바닥물품을잃지않고보관한다',()=
  const raw={layoutVersion:6,layout,team:[],foods:[{...p,cageId:'c14'}],poops:[]},s=setup(raw,undefined,14);
  assert.equal(s.state.layout.length+s.state.storedCages.length,16);assert.equal(s.state.foods.length,1);
  assert.ok(s.state.layout.reduce((n,c)=>n+(c.kind==='free'?4:1),0)<=14);
+});
+
+test('던지기: 들고 움직인 속도로 날아가 원작처럼 떨어지고 튕기며, 땅에 닿을 때마다 착지 알림을 준다',()=>{
+ const s=setup(),c=s.board.center(2,2);s.drop(c);const p=s.state.team[0];
+ const lands=[],throwsUp=[];s.board.onLand=(uid,up)=>lands.push(up);s.board.onThrow=(uid,up)=>throwsUp.push(up);
+ // 집고 오른쪽 위로 빠르게 휘두른 뒤 놓는다(손끝 이동은 1/60초 프레임마다 반영)
+ s.canvas.onpointerdown(s.event({x:p.x,y:p.y-25}));
+ let x=p.x,y=p.y-25-s.board.THROW_DROP;
+ for(let i=0;i<4;i++){x+=24;y-=10;s.canvas.onpointermove(s.event({x,y}));s.board.advance(1/60);s.draw();}
+ const release={x:p.x,y:p.y};s.canvas.onpointerup(s.event({x,y}));
+ assert.equal(s.board.isThrown(p.uid),true);assert.deepEqual(throwsUp,[true]);assert.equal(s.board.throwPose(p.uid),'hurt');
+ s.land();
+ assert.equal(s.board.isThrown(p.uid),false);assert.ok(lands.length>=2);assert.ok(lands.every(up=>up===true));
+ assert.ok(p.x>release.x+10,'오른쪽으로 날아감');
+ assert.ok(p.cageId);
+ // 그냥 놓으면 세로 속도 0 → 떨어짐(자세 15, 착지 092_2 쪽)
+ const before=throwsUp.length;s.canvas.onpointerdown(s.event({x:p.x,y:p.y-25}));s.canvas.onpointermove(s.event({x:p.x+20,y:p.y-25}));s.canvas.onpointerup(s.event({x:p.x+20,y:p.y-25}));
+ assert.equal(throwsUp[before],false);assert.equal(s.board.throwPose(p.uid),'seq_15');s.land();
+});
+
+test('육성 시설 지형: 원본 ATR을 시설 그림 비율로 대응해 해변의 바다 칸은 물(bit1)로 읽는다',()=>{
+ const s=setup({layoutVersion:6,layout:[{id:'b',kind:'cm09',q:1,r:1,rotation:0},{id:'h',kind:'cm19',q:0,r:3,rotation:0}],team:[],selected:0});
+ const count=(id,q,r)=>{const out={};const c=s.board.center(q,r);for(let dx=-120;dx<=120;dx+=6)for(let dy=-120;dy<=120;dy+=6){const v=s.board.terrainAt({x:c.x+dx,y:c.y+dy,cageId:id});out[v]=(out[v]||0)+1;}return out;};
+ // 해변 오른쪽 위 칸(1,0 방향)은 바다, 왼쪽 첫 칸은 모래
+ const sea=count('b',3,1),sand=count('b',1,1);
+ assert.ok((sea[2]||0)>(sea[0]||0),JSON.stringify(sea));assert.ok((sand[0]||0)>(sand[2]||0),JSON.stringify(sand));
+ // 온천 가운데 칸은 물(값 6: bit1+bit2 → 물 분류)
+ const spring=count('h',1,3);assert.ok((spring[6]||0)>0,JSON.stringify(spring));
+ // 케이지가 없거나 지형 자료가 없는 시설은 0
+ assert.equal(s.board.terrainAt({x:0,y:0,cageId:'none'}),0);
 });

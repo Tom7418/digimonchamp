@@ -43,6 +43,50 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    if(owner===c.id||(!owner&&inCage(item,c))){const local=localPoint(item,c),point=worldPoint(local,next);item.x=point.x;item.y=point.y;item.cageId=c.id;item.cagePosition=local;}
  }}
  const bounces=new Map();
+ // ---- 던지기 (원본 overlay9_18 육성 디지몬 상태6 집힘 → 상태7 떨어짐) ----
+ // 단위는 원작 화면 px/프레임(60fps), 웹판 월드는 디지몬을 2배로 그리므로 THROW_K=2를 곱한다(웹판 환산).
+ const throws=new Map(),THROW_K=2,THROW_LIFT=20;
+ // 집힌 동안(0x0211C134): 손끝 이동량/4를 속도에 더하고, 2px/프레임씩 줄이고, 10을 넘으면 10, 1보다 작으면 가로 속도만 0
+ function carryStep(){
+   const foot=draggedPoint(drag.point),prev=drag.prevFoot||foot,v=drag.vel||(drag.vel={x:0,y:0});
+   drag.prevFoot=foot;
+   v.x+=(foot.x-prev.x)/THROW_K/4;v.y+=(foot.y-prev.y)/THROW_K/4;
+   let n=Math.hypot(v.x,v.y);
+   if(n>0){v.x-=v.x/n*2;v.y-=v.y/n*2;n=Math.hypot(v.x,v.y);if(n>10){v.x=v.x/n*10;v.y=v.y/n*10;}if(n<1)v.x=0;}
+ }
+ // 놓으면(0x0211CAE4): 세로 속도 ≥0이면 up=false(원작 스트레스 +1·자세15·착지음 092_2), 위로 던지면 up=true(자세5·092_3).
+ // 원작처럼 들고 있던 높이 20px에서 떨어지므로 땅 위치는 손끝 발 위치보다 20px 아래다.
+ function startThrow(pet,foot,original,vel){
+   const v=vel||{x:0,y:0},up=v.y<0;
+   const t={x:foot.x,y:foot.y+THROW_LIFT*THROW_K,z:THROW_LIFT,vx:v.x,vy:v.y,vz:0,up,acc:0,original};
+   throws.set(pet.uid,t);roaming.delete(pet);onThrow?.(pet.uid,up);return true;
+ }
+ // 떨어짐 한 프레임(0x0211C264~0x0211C76C): 공중이면 가로 0.25 감속, 중력 0.5, 땅에 닿으면 세로 속도 반으로 튕기고 가로 0.5 감속.
+ // 가로·세로 0.5, 높이 속도 0.3 미만은 0. 모두 0이면 끝. 원작은 바닥에 닿은 프레임마다 착지음을 내지만 웹판은 공중→땅 순간에만 낸다.
+ function throwStep(uid,t){
+   let n=Math.hypot(t.vx,t.vy);
+   if(n>0&&t.z>0){t.vx-=t.vx/n/4;t.vy-=t.vy/n/4;}
+   t.vz-=.5;const wasAir=t.z>0;
+   t.x+=t.vx*THROW_K;t.y+=t.vy*THROW_K;t.z+=t.vz;
+   t.x=Math.max(0,Math.min(WORLD.w,t.x));t.y=Math.max(0,Math.min(WORLD.h,t.y));
+   if(t.z<=0){
+     t.z=0;t.vz=-t.vz/2;n=Math.hypot(t.vx,t.vy);
+     if(n>0){t.vx-=t.vx/n/2;t.vy-=t.vy/n/2;}
+     if(wasAir)onLand?.(uid,t.up);
+   }
+   if(Math.abs(t.vx)<.5)t.vx=0;if(Math.abs(t.vy)<.5)t.vy=0;if(Math.abs(t.vz)<.3)t.vz=0;
+   return t.z===0&&!t.vx&&!t.vy&&!t.vz;
+ }
+ // 멈춘 자리에서 놓기 처리(케이지 밖이면 가까운 케이지로 튕겨 들어감 — 원작도 영역 밖이면 안쪽으로 다시 뛴다 0x0211C514)
+ function settleThrow(pet,t){
+   const s=getState(),point={x:t.x,y:t.y},c=tile(point),cage=c&&L.at(s.layout,c.q,c.r);
+   if(!cage||!safeInCage(point,cage)){
+     if(bouncePet(pet,point,true)){changed('케이지 안으로 튕겨 들어갔습니다.');return;}
+     Object.assign(pet,t.original);notify('디지몬을 배치하려면 케이지가 필요합니다.');changed();return;
+   }
+   if(L.assign(s,pet,cage.id)){placePet(pet,point,cage);changed(L.over(s,cage.id)?`${L.types[cage.kind].name}의 정원을 넘었습니다. 이대로 하루가 지나면 스트레스를 받습니다.`:`${L.types[cage.kind].name}에 입장했습니다.`);}
+   else{const own=s.layout.find(c=>c.id===pet.cageId);if(own&&bouncePet(pet,point,true))changed();else Object.assign(pet,t.original);}
+ }
  let roaming=new WeakMap(); // 자율 이동 목표는 저장 좌표와 분리해 매 프레임 초기화되지 않도록 한다.
  // 사용자 지정 연출: 한 번49~91월드px를 기준으로 최소3회 튕겨 돌아온다.
  // 저장하는 내부 좌표는 최종 착지점으로 유지해 도중에 닫아도 케이지 밖에 남지 않는다.
@@ -57,12 +101,13 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    b.to={x:b.from.x+dx*ratio,y:b.from.y+dy*ratio};
    b.duration=0.2+step/500;b.height=Math.min(35,12+step*0.25);return true;
  }
- function bouncePet(p,from){const origin={x:from.x,y:from.y},landing=nearestCage(origin);if(!landing)return false;L.assign(getState(),p,landing.cage.id);placePet(p,landing.point,landing.cage);const b={from:origin,elapsed:0,completed:0};if(nextBounce(b,p))bounces.set(p.uid,b);return true;}
+ // sound: 사용자가 놓은 디지몬만 튕길 때 착지음을 낸다(불러오기 때 자동으로 넣는 튕김은 소리 없음)
+ function bouncePet(p,from,sound=false){const origin={x:from.x,y:from.y},landing=nearestCage(origin);if(!landing)return false;L.assign(getState(),p,landing.cage.id);placePet(p,landing.point,landing.cage);const b={from:origin,elapsed:0,completed:0,sound};if(nextBounce(b,p))bounces.set(p.uid,b);return true;}
  // 이동 선분을 작은 간격으로 검사해 프레임이 커도 다른 시설을 관통하지 않는다.
  const canMove=(p,to)=>{const s=getState(),own=s.layout.find(c=>c.id===p.cageId);if(!own)return false;const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)/6));for(let i=1;i<=n;i++){const point={x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n};if(own?!inCage(point,own):s.layout.some(c=>inCage(point,c)))return false;}return true;};
  const movePet=(p,to)=>{if(!canMove(p,to))return false;const c=getState().layout.find(c=>c.id===p.cageId);placePet(p,to,c);return true;};
  function roamPet(p,dt,speed=16,restScale=1){
-   if(!(dt>0)||!Number.isFinite(dt)||editing||bounces.has(p.uid)||getState().team[drag?.pet]===p)return false;
+   if(!(dt>0)||!Number.isFinite(dt)||editing||bounces.has(p.uid)||throws.has(p.uid)||getState().team[drag?.pet]===p)return false;
    const cage=getState().layout.find(c=>c.id===p.cageId);if(!cage||!inCage(p,cage))return false;
    let walk=roaming.get(p);
    if(!walk||walk.owner!==cage.id)walk={owner:cage.id,wait:0,goal:null};
@@ -143,9 +188,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    if(editing){const next=candidate(t);if(next){if(L.valid(s.layout,next)){if(drag?.cage){const c=s.layout.find(c=>c.id===drag.cage);moveContents(c,next);Object.assign(c,next);}else{const stored=(s.storedCages||[]).findIndex(c=>c.kind===next.kind);const id=stored>=0?s.storedCages.splice(stored,1)[0].id:crypto.randomUUID();s.layout.push({...next,id});}changed('케이지 배치를 저장했습니다.');}else notify('다른 케이지와 겹치거나 잠긴 칸입니다. 테이머 랭크가 오르면 사용 가능한 칸이 늘어납니다.');}}
    // 디지몬 클릭은 선택/쓰다듬기만 한다. 수동 이동은 실제로 잡아 끈 개체만 허용한다.
    else if(drag?.pet!==undefined&&!drag.lifted&&!beyondPetDragThreshold(point)){restoreDrag();const uid=s.team[drag.pet].uid;s.pickedUid=s.pickedUid===uid?null:uid;onPet?.(drag.pet);changed();}
+   else if(drag?.pet!==undefined&&(drag.lifted||beyondPetDragThreshold(point))&&s.team[drag.pet]&&startThrow(s.team[drag.pet],foot,drag.original,drag.vel)){changed();} // 놓으면 던지기 물리(웹판도 원작처럼 떨어지고 튕긴다)
    else if(drag?.pet!==undefined){
      const cage=t&&L.at(s.layout,t.q,t.r),pet=s.team[drag.pet];
-     if(pet&&(!cage||!safeInCage(foot,cage))&&bouncePet(pet,foot)){changed('케이지 안으로 튕겨 들어갔습니다.');}
+     if(pet&&(!cage||!safeInCage(foot,cage))&&bouncePet(pet,foot,true)){changed('케이지 안으로 튕겨 들어갔습니다.');}
      else if(pet&&cage){
        if(L.assign(s,pet,cage.id)){placePet(pet,foot,cage);changed(L.over(s,cage.id)?`${L.types[cage.kind].name}의 정원을 넘었습니다. 이대로 하루가 지나면 스트레스를 받습니다.`:`${L.types[cage.kind].name}에 입장했습니다.`);}
      }else if(pet&&(drag?.pet!==undefined||drag?.click)){
@@ -156,24 +202,51 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    drag=null;status();
  };
  canvas.onpointercancel=()=>{restoreDrag();drag=null;hover=null;};
- let onPet=null,onGrab=null,hitTest=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
+ let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
  return {
    set hitTest(f){hitTest=f;},
    set onPet(f){onPet=f;},
    set onGrab(f){onGrab=f;},
+   set onLand(f){onLand=f;},
+   set onThrow(f){onThrow=f;},
+   isThrown(uid){return throws.has(uid);},
+   THROW_DROP:THROW_LIFT*THROW_K, // 놓은 발 위치에서 땅까지(원작 들어 올린 높이 20px × 2)
+   // 던져진 동안 자세: 원작 위로 던지면 5, 아니면 15 (0x0211CAE4)
+   throwPose(uid){const t=throws.get(uid);return t?(t.up?'hurt':'seq_15'):null;},
+   // 육성 시설 지형(원본 ATR, assets/facilities/terrain.js). 케이지 그림 칸 비율로 원본 칸에 대응한다. 없으면 0
+   terrainAt(p){const s=getState(),c=s.layout.find(c=>c.id===p.cageId);if(!c)return 0;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return 0;
+     const local=localPoint(p,c),cells=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
+     const left=Math.min(...cells.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...cells.map(p=>p.y))-R;
+     const width=Math.max(...cells.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...cells.map(p=>p.y))-top+R;
+     const u=Math.floor((local.x-left)/width*T.w),v=Math.floor((local.y-top)/height*T.h);if(u<0||v<0||u>=T.w||v>=T.h)return 1;
+     if(!T.cells){T.cells=new Uint8Array(T.w*T.h);let at=0;for(let i=0;i<T.runs.length;i+=2){T.cells.fill(T.runs[i],at,at+T.runs[i+1]);at+=T.runs[i+1];}}
+     return T.cells[v*T.w+u];},
    canMove,movePet,roamPet,attachFloorItem,
-   isBouncing(uid){return bounces.has(uid);},
-   advance(dt){for(const [uid,b] of bounces){
+   isBouncing(uid){return bounces.has(uid)||throws.has(uid);},
+   advance(dt){
+     // 집힌 동안 손끝 속도와 던진 뒤 떨어짐은 원작처럼 1/60초 프레임 단위로 진행한다
+     const frames=Number.isFinite(dt)?Math.max(0,dt)*60:0;
+     if(drag?.pet!==undefined&&drag.lifted){drag.carryAcc=(drag.carryAcc||0)+frames;while(drag.carryAcc>=1){drag.carryAcc--;carryStep();}}
+     for(const [uid,b] of bounces){
      const p=getState().team.find(p=>p.uid===uid);if(!p){bounces.delete(uid);continue;}
      b.elapsed+=Number.isFinite(dt)?Math.max(0,dt):0;
      // 긴 프레임도 착지를 순서대로 처리하고 남은 시간을 다음 점프로 넘긴다.
-     while(b.elapsed>=b.duration){b.elapsed-=b.duration;b.from=b.to;b.completed++;if(!nextBounce(b,p)){bounces.delete(uid);break;}}
-   }},
+     // 원작도 케이지 밖에 떨어지면 안쪽으로 다시 뛰며(0x0211C514) 땅에 닿을 때마다 착지음을 낸다
+     while(b.elapsed>=b.duration){b.elapsed-=b.duration;b.from=b.to;b.completed++;if(b.sound)onLand?.(uid,false);if(!nextBounce(b,p)){bounces.delete(uid);break;}}
+     }
+     // 던지기가 끝나 새로 튕기기(케이지 밖)가 시작되면 다음 프레임부터 진행한다
+     for(const [uid,t] of throws){
+       const p=getState().team.find(p=>p.uid===uid);if(!p){throws.delete(uid);continue;}
+       t.acc+=frames;let done=false;
+       while(t.acc>=1&&!done){t.acc--;done=throwStep(uid,t);}
+       if(done){throws.delete(uid);settleThrow(p,t);}
+     }
+   },
    isDragging(uid){return drag?.pet!==undefined&&getState().team[drag.pet]?.uid===uid;},
    // 한 번 집으면 처음 위치로 돌아와도 놓을 때까지 쓰다듬기로 돌아가지 않는다.
    carryingUid(){return drag?.lifted&&!isBlocked()?getState().team[drag.pet]?.uid??null:null;},
    pressingUid(){return drag?.pet!==undefined&&!drag.lifted&&!isBlocked()?getState().team[drag.pet]?.uid??null:null;},
-   reset(){selected=null;drag=null;tool=null;bounces.clear();roaming=new WeakMap();init();status();},
+   reset(){selected=null;drag=null;tool=null;bounces.clear();throws.clear();roaming=new WeakMap();init();status();},
    world:WORLD, view:VIEW, cam, center, R, get zoom(){return zoom;},
    // 화면(캔버스) 좌표 이벤트 → 월드 좌표
    toWorld:e=>coordinate(e),
@@ -248,6 +321,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
          p.x=point.x;p.y=point.y;p.target=p.x;p.cage=c.kind;
        }else if(p.cageId||p.cage!=='free'){p.cage='free';p.cageId=null;p.cagePosition=null;}
      }
+     for(const p of s.team){const t=throws.get(p.uid);if(t){p.x=t.x;p.y=t.y-t.z*THROW_K;p.target=p.x;}}
      for(const p of s.team){const b=bounces.get(p.uid);if(b){const cage=s.layout.find(c=>c.id===p.cageId);if(!cage||!p.cagePosition){bounces.delete(p.uid);continue;}const t=b.elapsed/b.duration,e=1-(1-t)**2;p.x=b.from.x+(b.to.x-b.from.x)*e;p.y=b.from.y+(b.to.y-b.from.y)*e-b.height*Math.sin(Math.PI*t);}}
      if(drag?.pet!==undefined){const p=s.team[drag.pet],point=draggedPoint(drag.point);p.x=point.x;p.y=point.y;p.target=p.x;}
    }

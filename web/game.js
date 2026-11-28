@@ -1874,7 +1874,7 @@
       // 행동별 원본 셀을 재생한다. 인위적인 상하 흔들림은 사용하지 않는다.
       if (animDt > 0) p.motion = Math.hypot(p.x - oldX, p.y - oldY) > 0.01 ? (trainingMove?'run':'walk') : feeding.has(d.uid) ? 'eat' : 'idle';
       // 원작에서 집힌 개체는 육성 상태 6의 시퀀스 11로 매달린 동안 버둥거린다.
-      const state=carryingUid===d.uid && !d.isEgg ? 'runScared' : bouncing ? 'hurtAlt' : d.dying ? (d.hunger<=0&&['walk','eat'].includes(p.motion)?p.motion:'ko') : sleeping ? 'seq_13' : reactionState || p.motion || 'idle';
+      const state=carryingUid===d.uid && !d.isEgg ? 'runScared' : (!d.isEgg && board.throwPose?.(d.uid)) || (bouncing ? 'hurtAlt' : d.dying ? (d.hunger<=0&&['walk','eat'].includes(p.motion)?p.motion:'ko') : sleeping ? 'seq_13' : reactionState || p.motion || 'idle');
       if (d.isEgg) asset(SPRITE_BY_NAME[C.getSpecies(d.originBaby || d.speciesId).id]); // 부화 전에 미리 불러 둔다
       // 안내 편지/다른 창 때문에 연출이 대기 중이어도 진화 후 모습을 먼저 보여 주지 않는다.
       const evolutionFrom=window.evolutionScene?.appearance(d.uid);
@@ -2181,11 +2181,8 @@
     // 원작은 문지르기가 이어질 때 상태8로 간다. 웹판은 누른 채 0.15초가 지나도록 집지 않으면 쓰다듬기 시작으로 본다
     if(press!==farmSound.press){farmSound.press=press;farmSound.pressFor=0;farmSound.petted=false;}
     else if(press!=null&&!farmSound.petted&&(farmSound.pressFor+=dt)>=.15&&digi(press)&&!digi(press).isEgg){farmSound.petted=true;S?.play('pet');}
-    if(carry!==farmSound.carry){
-      if(carry!=null)S?.play('pickUp');
-      else if(farmSound.carry!=null&&digi(farmSound.carry))S?.play('land'); // 웹판은 던지는 속도가 없어 세로 속도 0 → 092_2
-      farmSound.carry=carry;
-    }
+    // 착지음은 던지기 물리(board.onLand)에서 땅에 닿을 때마다 낸다
+    if(carry!==farmSound.carry){if(carry!=null)S?.play('pickUp');farmSound.carry=carry;}
     const H=window.HuntSound,cam=board.cam,zoom=board.zoom||1,vw=board.view.w/zoom,vh=board.view.h/zoom;
     for(const p of view.team){
       const was=farmSound.last.get(p.uid);farmSound.last.set(p.uid,{x:p.x,y:p.y});
@@ -2195,8 +2192,8 @@
       const o=H.toDs(p.x-(cam.x+vw/2),p.y-(cam.y+vh/2),vw,vh),place=H.footstep(o.dx,o.dy,true);if(!place)continue;
       p.stepDist=(p.stepDist||0)+moved;if(p.stepDist<=H.STEP)continue;
       p.stepDist=0;
-      // 육성 화면 지형(물 bit)은 웹판 육각 케이지 배치에 없어 보통·무거운 발소리만 쓴다
-      S?.play('footstep',{...place,sound:H.footstepSound(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id],0)});
+      // 발밑 시설 지형(원본 ATR): 해변·온천·동물원 연못·미니 해변의 물 칸이면 물 발소리
+      S?.play('footstep',{...place,sound:H.footstepSound(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id],board.terrainAt?.(p)??0)});
     }
   }
   // 사냥 위치 효과음: 화면 중앙에서의 거리로 원작 음량·좌우를 정한다 (web/hunt-sound.js, overlay9_0 0x021214D8)
@@ -3211,6 +3208,8 @@
   // 누르고 있는 동안 지난 사육 분은 tickFarm이 세었으니, 뗄 때는 그 사이 시간이 흐르지 않은 짧은 터치만 1분으로 센다
   const petTicked = new Set();
   board.hitTest = pt=>petAt(pt)?.p; // 끌기·쓰다듬기·치료 도구가 같은 실제 몸 판정을 사용한다.
+  // 던진 디지몬이 땅에 닿을 때마다 원작 착지음: 위로 던졌으면 092_3, 아니면 092_2 (overlay9_18 0x0211C38C)
+  board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   board.onGrab = (uid) => { feeding.delete(uid); petTicked.clear(); }; // 프레임 사이에 빠르게 드롭해도 먼 먹이를 소비하지 않는다. 새로 누르면 쓰다듬은 시간 기록을 비운다
   const pettingNow = () => { const uid = board.pressingUid?.(); if (uid == null) return new Set(); petTicked.add(uid); return new Set([uid]); };
   board.onPet = (index) => {
