@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(saved,rng,limit){
- const noop=()=>{},nodes={},toolbar={classList:{toggle:noop},querySelector:k=>nodes[k]??=( {} ),querySelectorAll:()=>[]};
+ const noop=()=>{},nodes={},toolbar={classList:{toggle:noop},scrollIntoView:noop,querySelector:k=>nodes[k]??=( {} ),querySelectorAll:()=>[]};
  const math=Object.create(Math);if(rng)math.random=rng;
  const window={},ctx=vm.createContext({Math:math,window,document:{createElement:()=>toolbar},Image:function(){},crypto:{randomUUID:()=> 'new'}});
  for(const f of ['assets/facilities/terrain.js','cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
@@ -246,4 +246,14 @@ test('육성 시설 지형: 원본 ATR을 시설 그림 비율로 대응해 해�
  const spring=count('h',1,3);assert.ok((spring[6]||0)>0,JSON.stringify(spring));
  // 케이지가 없거나 지형 자료가 없는 시설은 0
  assert.equal(s.board.terrainAt({x:0,y:0,cageId:'none'}),0);
+});
+
+test('케이지 편집 효과음: 놓인 시설을 집으면 lift, 놓이면(원래 자리로 돌아가도) set (원본 overlay15)',()=>{
+ const s=setup(),sounds=[];s.board.onEditSound=k=>sounds.push(k);s.board.open();
+ const c=s.board.center(1,1);
+ s.canvas.onpointerdown(s.event(c));s.canvas.onpointerup(s.event(c));
+ assert.deepEqual(sounds,['lift','set']);
+ // 못 놓는 자리(잠긴 칸 밖)로 끌어도 원래 자리로 돌아가며 set
+ s.canvas.onpointerdown(s.event(c));s.canvas.onpointerup(s.event({x:-900,y:-900}));
+ assert.deepEqual(sounds,['lift','set','lift','set']);
 });

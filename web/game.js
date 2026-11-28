@@ -3212,6 +3212,7 @@
   const petTicked = new Set();
   board.hitTest = pt=>petAt(pt)?.p; // 끌기·쓰다듬기·치료 도구가 같은 실제 몸 판정을 사용한다.
   // 던진 디지몬이 땅에 닿을 때마다 원작 착지음: 위로 던졌으면 092_3, 아니면 092_2 (overlay9_18 0x0211C38C)
+  board.onEditSound = (kind) => globalThis.ChampSound?.play({ pick: 'cagePick', lift: 'cageLift', set: 'cageSet' }[kind]);
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
   board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };

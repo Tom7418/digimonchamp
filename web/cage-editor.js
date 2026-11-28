@@ -169,7 +169,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  init();status();
  toolbar.querySelector('#edit-cages').onclick=()=>{if(isBlocked())return;editing=!editing;tool=null;selected=null;drag=null;status();};
  toolbar.querySelectorAll('[data-build]').forEach(b=>{
-   b.onclick=()=>{if(isBlocked())return;editing=true;tool=tool===b.dataset.build?null:b.dataset.build;selected=null;rotation=0;status();};
+   b.onclick=()=>{if(isBlocked())return;editing=true;tool=tool===b.dataset.build?null:b.dataset.build;selected=null;rotation=0;if(tool)onEditSound?.('pick');status();}; // 원작 목록에서 시설을 집으면 UI_SE_026_2 (overlay15 0x02110668)
  });
  function rotate(){if(isBlocked()||!editing)return;rotation=(rotation+1)%6;if(selected){const s=getState(),c=s.layout.find(c=>c.id===selected),next={...c,rotation:(c.rotation+1)%6};if(L.valid(s.layout,next)){moveContents(c,next);Object.assign(c,next);changed('케이지 방향을 바꿨습니다.');}else notify('회전할 공간이 부족합니다.');}status();}
  toolbar.querySelector('#rotate-cage').onclick=rotate;
@@ -177,7 +177,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  function candidate(t){if(!t)return null;const s=getState();if(drag?.cage){const c=s.layout.find(c=>c.id===drag.cage);return {...c,q:t.q-drag.offsetQ,r:t.r-drag.offsetR};}if(tool)return {id:'new',kind:tool,q:t.q,r:t.r,rotation};return null;}
  canvas.style.touchAction='none';canvas.onclick=null;
  canvas.onpointerdown=e=>{if(isBlocked())return;const s=getState(),p=coordinate(e),t=tile(p);hover=t;canvas.setPointerCapture(e.pointerId);
-   if(editing){const cage=t&&L.at(s.layout,t.q,t.r);if(cage&&!tool){selected=cage.id;drag={cage:cage.id,offsetQ:t.q-cage.q,offsetR:t.r-cage.r};}else if(!tool){selected=null;}status();}
+   if(editing){const cage=t&&L.at(s.layout,t.q,t.r);if(cage&&!tool){selected=cage.id;drag={cage:cage.id,offsetQ:t.q-cage.q,offsetR:t.r-cage.r};onEditSound?.('lift');/* 놓인 시설을 집으면 MENU_SE_018_2 (0x02110650) */}else if(!tool){selected=null;}status();}
    else{const picked=hitTest?hitTest(p):s.team.find(pet=>Math.abs(p.x-pet.x)<=22&&p.y>=pet.y-50&&p.y<=pet.y+3);const best=s.team.indexOf(picked);if(best>=0){s.selected=best;drag={pet:best,start:p,point:p,offset:{x:s.team[best].x-p.x,y:s.team[best].y-p.y},original:{x:s.team[best].x,y:s.team[best].y,target:s.team[best].target}};bounces.delete(s.team[best].uid);onGrab?.(s.team[best].uid);changed();}else drag={click:true};}
    // 디지몬·케이지를 잡지 않았으면 끌어서 사육장을 둘러본다
    if(drag?.click||(editing&&!tool&&!drag)){drag={...(drag||{}),pan:{x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}};}
@@ -185,7 +185,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  canvas.onpointermove=e=>{if(drag?.pan){const box=canvas.getBoundingClientRect(),k=VIEW.w/box.width/zoom,dx=(e.clientX-drag.pan.x)*k,dy=(e.clientY-drag.pan.y)*k;if(Math.hypot(dx,dy)>6)drag.pan.moved=true;if(drag.pan.moved){cam.x=drag.pan.cx-dx;cam.y=drag.pan.cy-dy;clampCam();}}const point=coordinate(e);hover=tile(point);if(drag?.pet!==undefined){drag.point=point;drag.lifted ||= beyondPetDragThreshold(point);}};
  canvas.addEventListener('wheel',e=>{if(isBlocked())return;e.preventDefault();const before=coordinate(e),p=screenPoint(e);zoom=Math.max(0.5,Math.min(2.5,zoom*Math.exp(-e.deltaY*0.001)));cam.x=before.x-p.x/zoom;cam.y=before.y-p.y/zoom;clampCam();},{passive:false});
  canvas.onpointerup=e=>{if(isBlocked()){restoreDrag();drag=null;return;}if(drag?.pan?.moved){drag=null;status();return;}const s=getState(),point=coordinate(e),foot=drag?.pet!==undefined?draggedPoint(point):point,t=tile(editing?point:foot);
-   if(editing){const next=candidate(t);if(next){if(L.valid(s.layout,next)){if(drag?.cage){const c=s.layout.find(c=>c.id===drag.cage);moveContents(c,next);Object.assign(c,next);}else{const stored=(s.storedCages||[]).findIndex(c=>c.kind===next.kind);const id=stored>=0?s.storedCages.splice(stored,1)[0].id:crypto.randomUUID();s.layout.push({...next,id});}changed('케이지 배치를 저장했습니다.');}else notify('다른 케이지와 겹치거나 잠긴 칸입니다. 테이머 랭크가 오르면 사용 가능한 칸이 늘어납니다.');}}
+   // 원작: 제자리에 놓이면(새 자리든 원래 자리로 돌아가든) MENU_SE_018_1 (0x02110948·0x02110908). 목록에서 가져온 것을 못 놓으면 소리 없음
+   if(editing){const next=candidate(t);if(drag?.cage&&!(next&&L.valid(s.layout,next)))onEditSound?.('set');if(next){if(L.valid(s.layout,next)){onEditSound?.('set');if(drag?.cage){const c=s.layout.find(c=>c.id===drag.cage);moveContents(c,next);Object.assign(c,next);}else{const stored=(s.storedCages||[]).findIndex(c=>c.kind===next.kind);const id=stored>=0?s.storedCages.splice(stored,1)[0].id:crypto.randomUUID();s.layout.push({...next,id});}changed('케이지 배치를 저장했습니다.');}else notify('다른 케이지와 겹치거나 잠긴 칸입니다. 테이머 랭크가 오르면 사용 가능한 칸이 늘어납니다.');}}
    // 디지몬 클릭은 선택/쓰다듬기만 한다. 수동 이동은 실제로 잡아 끈 개체만 허용한다.
    else if(drag?.pet!==undefined&&!drag.lifted&&!beyondPetDragThreshold(point)){restoreDrag();const uid=s.team[drag.pet].uid;s.pickedUid=s.pickedUid===uid?null:uid;onPet?.(drag.pet);changed();}
    else if(drag?.pet!==undefined&&(drag.lifted||beyondPetDragThreshold(point))&&s.team[drag.pet]&&startThrow(s.team[drag.pet],foot,drag.original,drag.vel)){changed();} // 놓으면 던지기 물리(웹판도 원작처럼 떨어지고 튕긴다)
@@ -202,13 +203,14 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    drag=null;status();
  };
  canvas.onpointercancel=()=>{restoreDrag();drag=null;hover=null;};
- let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
+ let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null,onEditSound=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
  return {
    set hitTest(f){hitTest=f;},
    set onPet(f){onPet=f;},
    set onGrab(f){onGrab=f;},
    set onLand(f){onLand=f;},
    set onThrow(f){onThrow=f;},
+   set onEditSound(f){onEditSound=f;},
    isThrown(uid){return throws.has(uid);},
    THROW_DROP:THROW_LIFT*THROW_K, // 놓은 발 위치에서 땅까지(원작 들어 올린 높이 20px × 2)
    // 던져진 동안 자세: 원작 위로 던지면 5, 아니면 15 (0x0211CAE4)
