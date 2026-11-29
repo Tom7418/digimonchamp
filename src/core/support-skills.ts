@@ -1,11 +1,13 @@
 import table from '../data/support-skills.json';
-import { getSpecies } from './data';
+import { ADDED_DIGIMON, getSpecies } from './data';
 import type { Personality } from './types';
 import type { BattleState, BattleEvent, Unit } from './battle';
 
 export interface SupportSkill { id: number; name: string; tpCost: number }
 export type BattleBuff = 'atk' | 'def' | 'spd' | 'int' | '열' | '추위' | '천둥' | '빛' | '어둠';
-const DATA = table as {skills:SupportSkill[];species:Record<string,{personalities:string[];pairs:number[][]}>;elements:Record<string,number>};
+const TABLE = table as {skills:SupportSkill[];species:Record<string,{personalities:string[];pairs:number[][]}>;elements:Record<string,number>};
+// 웹판 추가 디지몬의 성격 조건·지원 기술(src/data/added-digimon.json)을 원본 표 뒤에 붙인다
+const DATA = { ...TABLE, species: { ...TABLE.species, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([name, a]) => [name, a.support])) } };
 /** 원본 종 표의 두 성격 조건을 순서대로 비교하고, 불일치하면 기본 두 칸을 사용한다. */
 export function supportSkills(speciesId: string, personality: Personality): SupportSkill[] {
   const row=DATA.species[getSpecies(speciesId).id];

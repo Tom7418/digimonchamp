@@ -3,7 +3,9 @@
  root.dexViewHtml=function(C,save,selectedNo,esc){
   const entries=C.dexEntries(save),pick=entries.find(e=>e.no===selectedNo&&e.registered)||(!selectedNo?entries.find(e=>e.registered):null);
   function portrait(e,large=false){
-   const m=root.DEX_ART.entries[e.id];if(!m)return '';
+   const m=root.DEX_ART.entries[e.id];
+   // 웹판 추가 디지몬은 도감 전용 그림이 없어 도트 대기 칸을 쓴다(web/assets/added-sprites.js)
+   if(!m){const st=root.addedPortraitStyle?.(e.id);return st?`<span class="dex-portrait ${large?'large':''}" aria-hidden="true" style="${st}"></span>`:'';}
    const x=m.index%root.DEX_ART.columns*96,y=Math.floor(m.index/root.DEX_ART.columns)*80;
    return `<span class="dex-portrait ${large?'large':''}" aria-hidden="true" style="background-position:-${x}px -${y}px"></span>`;
   }

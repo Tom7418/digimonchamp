@@ -1,4 +1,4 @@
-import { baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
+import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, pickBattleSkill, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
@@ -361,7 +361,9 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0): Battl
 
 /** 백신 > 바이러스 > 데이터 > 백신 */
 // ---------- 원본 피해 계산 (overlay19 0x2118218~0x21184EC, 표는 tools/extract_battle_formula.py) ----------
-const FORMULA = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
+const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
+// 웹판 추가 디지몬의 지형 적성·크리티컬 등급(src/data/added-digimon.json)을 원본 표에 붙인다
+const FORMULA = { ...FORMULA_RAW, habitat: { ...FORMULA_RAW.habitat, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.habitat])) }, critLevel: { ...FORMULA_RAW.critLevel, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.critLevel])) } };
 /** 공격 기록의 위력(+0x4A). 일반 공격 100, 필살기 280~500 등 */
 export const attackPower = (record: number | null | undefined) => (record == null ? 100 : FORMULA.records[String(record)]?.power ?? 100);
 /** 강화 기술은 곡선 번호를 한 칸 올린다(원본 +1). 웹판 능력치는 값이라, 지금 값이 놓인 곡선 칸의 다음 칸과의 차이만큼 더한다 */

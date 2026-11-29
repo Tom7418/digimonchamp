@@ -243,7 +243,7 @@
 
     function portrait(d, fitted = false) {
       const art = root.DEX_ART, entry = art?.entries[d.speciesId];
-      if (!entry) return '';
+      if (!entry) { const st = root.addedPortraitStyle?.(d.speciesId, fitted); return st ? `<span class="dex-portrait" aria-hidden="true" style="${st}"></span>` : ''; } // 웹판 추가 디지몬
       const { cellWidth, cellHeight, columns } = art;
       const { index, width, height } = entry;
       const x = index % columns * cellWidth + (fitted ? Math.floor((cellWidth - width) / 2) : 0);

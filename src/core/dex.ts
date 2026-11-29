@@ -6,10 +6,11 @@
  */
 import dexRaw from '../data/dex.txt?raw';
 import { battleSkills } from './battle-skills';
-import { STAGE_LABEL, getSpecies, originalSpecies } from './data';
+import { ADDED_DIGIMON, STAGE_LABEL, getSpecies, originalSpecies } from './data';
 import type { SaveData, Stage } from './types';
 
-export const DEX_ORDER: readonly string[] = dexRaw.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+/** 원본 도감 순서 뒤에 웹판 추가 디지몬을 이어 붙인다 */
+export const DEX_ORDER: readonly string[] = [...dexRaw.split(/\r?\n/).filter((l) => l && !l.startsWith('#')), ...Object.keys(ADDED_DIGIMON)];
 export interface DexEntry {
   no: number;
   id: string;

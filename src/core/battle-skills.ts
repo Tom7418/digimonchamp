@@ -1,5 +1,5 @@
 import original from '../data/battle-skills.json';
-import { getSpecies } from './data';
+import { ADDED_DIGIMON, getSpecies } from './data';
 import { pick, type Rng } from './rng';
 
 export interface BattleSkill {
@@ -19,7 +19,7 @@ export interface BattleSkill {
   rangeType: 'melee' | 'ranged';
 }
 
-const TABLE: Readonly<Record<string, { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] }>> = original;
+const TABLE: Readonly<Record<string, { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] }>> = { ...original, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([name, a]) => [name, a.skills])) };
 const ANIMATIONS = ['attack1', 'attack2', 'attack3', 'attack4'] as const;
 
 /** 한글 이름은 원본 도감의 조회 규칙으로 연결한다. 영문 직역으로 대체하지 않는다. */

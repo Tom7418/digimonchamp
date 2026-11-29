@@ -9,7 +9,7 @@ import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
 import { evolvedStats, rebirthPercent, upgradeStats } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
-import { initialResistance, resistBounds, RESIST_ORDER } from '../src/core/data';
+import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
@@ -2579,10 +2579,34 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
 });
 
 describe('도감 (원본 순서 0x020EDE78)', () => {
-  it('216종, 원본 순서, 등록한 종만 등록 표시', () => {
-    expect(DEX_ORDER).toHaveLength(216);
+  it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
+    const xv = getSpecies('엑스브이몬');
+    expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
+    expect(isAddedDigimon('엑스브이몬')).toBe(true);
+    expect(isAddedDigimon('브이드라몬')).toBe(false);
+    expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '브이드라몬', '레어몬', '엑스브이몬', '에어드라몬']);
+    expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '맘모스몬']);
+    expect(battleSkills('엑스브이몬').map((s) => [s.name, s.rangeType, s.animation])).toEqual([['X 레이저', 'ranged', 'attack1'], ['스트롱 크런치', 'melee', 'attack3']]);
+    expect(supportSkills('엑스브이몬', '열혈').map((s) => s.name)).toEqual(['전원 공격업']);
+    expect(supportSkills('엑스브이몬', '쿨').map((s) => s.name)).toEqual(['빛 내성']);
+    // 원본 종과 같은 규칙으로 능력치·내성 범위가 나온다
+    const d = newDigimon(1, '엑스브이몬', seeded(3));
+    expect(d.stats.atk).toBeGreaterThanOrEqual(statBounds('엑스브이몬', 'atk').min);
+    expect(baseResist('엑스브이몬').빛).toBe(baseResist('브이드라몬').빛);
+    // 브이몬: 용 수치 20이면 엑스브이몬(배틀 6회가 먼저면 브이드라몬, 페널티 4면 레어몬)
+    const v = { ...newDigimon(1, '브이몬'), battles: 0, stageAge: 0 };
+    v.ap.용 = 20;
+    expect(findEvolution(v, 3, 100)).toEqual({ kind: 'evolve', to: '엑스브이몬' });
+    expect(findEvolution({ ...v, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
+    // 배틀에서 쓰일 수 있다
+    const st = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '그레이몬', seeded(4)))], 0);
+    expect(st.units[0].speciesId).toBe('엑스브이몬');
+  });
+  it('원본 216종 순서 뒤에 웹판 추가 디지몬, 등록한 종만 등록 표시', () => {
+    expect(DEX_ORDER).toHaveLength(216 + Object.keys(ADDED_DIGIMON).length);
     expect(DEX_ORDER.slice(0, 3)).toEqual(['즈루몬', '뽈뽈몬', '새싹몬']);
-    expect(new Set(DEX_ORDER).size).toBe(216);
+    expect(DEX_ORDER[216]).toBe('엑스브이몬');
+    expect(new Set(DEX_ORDER).size).toBe(DEX_ORDER.length);
     const e = dexEntries({ seen: ['아구몬'] });
     const agu = e.find((x) => x.id === '아구몬')!;
     expect(agu.registered).toBe(true);

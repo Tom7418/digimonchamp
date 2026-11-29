@@ -5,6 +5,7 @@ import raw from '../data/evolutions.txt?raw';
 import habitatRaw from '../data/habitats.txt?raw';
 import speciesRaw from '../data/species.txt?raw';
 import speciesApiRaw from '../data/species-api.txt?raw';
+import addedRaw from '../data/added-digimon.json';
 import cageShopRaw from '../data/cage-shop.txt?raw';
 import { ATTRS, FAMILIES, STAT_KEYS, type ApKey, type Attr, type Cond, type Family, type Species, type SpeciesAttr, type Stage, type StatKey, type Stats } from './types';
 
@@ -54,6 +55,27 @@ for (const line of speciesRaw.split(/\r?\n/)) {
   const [name, attr, family, stage, , size, life, stats, speed, awake, sleep, kind, ropeSize, ropePower, resist, era, price, itemResist] = line.split('|');
   ORIGINAL[name] = { attr: attr as SpeciesAttr, family, stage: Number(stage), size: Number(size), life: Number(life), stats: stats.split(',').map(Number), speed: Number(speed), awake: awake.split(',').map(Number), sleep: sleep.split(',').map(Number), kind: Number(kind), ropeSize: Number(ropeSize ?? 0), ropePower: Number(ropePower ?? 0), resist: (resist ?? '0,0,0,0,0').split(',').map(Number), era: Number(era ?? 0), price: Number(price ?? 0), itemResist: (itemResist ?? '').split(',').filter(Boolean).map(Number) };
 }
+/**
+ * 원작에 없는 웹판 추가 디지몬 (src/data/added-digimon.json, AGENTS.md '새 디지몬 추가 분담').
+ * 종 표 칸은 원본 표와 같은 뜻으로 넣어 같은 규칙(능력치 곡선·내성·용량·수명)을 쓴다. 값 자체는 위키 참고 웹판 값이다.
+ */
+export interface AddedDigimon {
+  sources: string[];
+  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[] };
+  skills: { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] };
+  support: { personalities: string[]; pairs: number[][] };
+  habitat: number;
+  critLevel: number;
+}
+export const ADDED_DIGIMON: Readonly<Record<string, AddedDigimon>> = Object.fromEntries(
+  Object.entries(addedRaw as Record<string, unknown>).filter(([k]) => !k.startsWith('_')),
+) as Record<string, AddedDigimon>;
+for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
+  const s = a.species;
+  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist };
+}
+/** 웹판 추가 디지몬인지 (원작 값이 아님) */
+export const isAddedDigimon = (id: string) => id in ADDED_DIGIMON;
 export const originalSpecies = (id: string) => ORIGINAL[id];
 /** 원본에서 프리·없음인 종의 속성을 디지몬 API 값으로 보완한 표 (src/data/species-api.txt) */
 const API_ATTR: Record<string, SpeciesAttr> = {};

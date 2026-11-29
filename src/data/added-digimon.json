@@ -1,0 +1,22 @@
+{
+  "_note": "원작에 없는 웹판 추가 디지몬 (AGENTS.md '새 디지몬 추가 분담'). 값은 원작 값이 아니라 위키·도감·API를 참고해 정한 웹판 값이다. 종 표 칸은 species.txt와 같은 뜻. 진화는 evolutions.txt의 '웹판 추가' 줄, 그림은 web/assets/added-sprites.js",
+  "엑스브이몬": {
+    "sources": ["Wikimon XV-mon (도감 설명·기술: X레이저, 스트롱 크런치, 브이몬에서 진화)", "Digital Masters World ExV-mon (성숙기·백신·빛 속성·용족)", "Digimon World 3 공략 (브이몬 → 엑스브이몬: 용 경험치 300)"],
+    "species": {
+      "attr": "백신", "family": "용", "stage": 4, "english": "XVMON", "size": 14, "life": 17280,
+      "stats": [9, 7, 10, 9, 7, 9], "speed": 1.0, "awake": [1200, 1320], "sleep": [60, 180],
+      "kind": 0, "ropeSize": 2, "ropePower": 2, "resist": [10, 5, 10, 5, 8], "era": 0, "price": 20800,
+      "itemResist": [2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2]
+    },
+    "skills": {
+      "basicRecord": 311,
+      "skills": [
+        { "record": 206, "name": "X 레이저", "englishName": "X-Laser", "dbTextIndex": -1, "sequence": 7, "tpCost": 10, "rangeClass": 2 },
+        { "record": 298, "name": "스트롱 크런치", "englishName": "Strong Crunch", "dbTextIndex": -1, "sequence": 9, "tpCost": 18, "rangeClass": 1 }
+      ]
+    },
+    "support": { "personalities": ["열혈", "대담"], "pairs": [[11, 0], [10, 0], [24, 0]] },
+    "habitat": 4,
+    "critLevel": 1
+  }
+}

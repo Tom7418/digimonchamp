@@ -56,7 +56,8 @@
      return `<div><dt>${label}</dt><dd>${glyph}${esc(value)}</dd></div>`;
     }).join('');
     const art=root.DEX_ART,entry=art?.entries[sp.id];
-    const portrait=entry?`<span class="dex-portrait" aria-hidden="true" style="background-position:-${entry.index%art.columns*art.cellWidth}px -${Math.floor(entry.index/art.columns)*art.cellHeight}px"></span>`:'';
+    const added=entry?null:root.addedPortraitStyle?.(sp.id); // 웹판 추가 디지몬
+    const portrait=entry?`<span class="dex-portrait" aria-hidden="true" style="background-position:-${entry.index%art.columns*art.cellWidth}px -${Math.floor(entry.index/art.columns)*art.cellHeight}px"></span>`:added?`<span class="dex-portrait" aria-hidden="true" style="${added}"></span>`:'';
     html=`<div class="hunt-analyzer-target">${portrait}<strong>${esc(sp.name)}</strong></div><dl>${details}</dl>`;
    }
    // 프레임마다 같은 마크업을 다시 만들지 않아 포커스와 화면이 흔들리지 않는다.
