@@ -177,15 +177,23 @@ export function statBounds(id: string | number, key: StatKey): { min: number; ma
   return { min: statTable.curves[index][column], max: statTable.curves[Math.min(24, index + 3)][column] - (key === 'hp' ? 10 : 1) };
 }
 
-/** ARM9 0x0206159c: 시작 곡선 값 + 다음 곡선 간격 절반 안의 난수. HP는10단위. */
-export function initialStats(id: string | number, rng: Rng = Math.random): Stats {
+export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;
+// 사육 개체의 초기 범위는 다음 곡선 간격의 75%로 넓힌다(웹판).
+const RAISED_INITIAL_STAT_SPREAD = 0.75;
+
+/** 시작 곡선 값부터 다음 곡선 사이에서 난수를 뽑는다. HP는 10 단위, 나머지는 1 단위. */
+export function initialStats(
+  id: string | number,
+  rng: Rng = Math.random,
+  spread = typeof id === 'number' ? ORIGINAL_INITIAL_STAT_SPREAD : RAISED_INITIAL_STAT_SPREAD,
+): Stats {
   if (typeof id === 'string') getSpecies(id);
   else if (!statTable.eggProfiles[id]) throw new Error(`Unknown egg profile: ${id}`);
   const indices = curveProfile(id)?.stats;
   return Object.fromEntries(STAT_KEYS.map((key, column) => {
     const index = indices?.[column] ?? 0, step = key === 'hp' ? 10 : 1;
     const start = statTable.curves[index][column], next = statTable.curves[Math.min(24, index + 1)][column];
-    const slots = Math.trunc(Math.trunc((next - start) / 2) / step);
+    const slots = Math.trunc((next - start) * spread / step);
     const roll = Math.min(0.999999999, Math.max(0, rng()));
     return [key, start + (slots ? Math.floor(roll * slots) * step : 0)];
   })) as Stats;
@@ -193,7 +201,7 @@ export function initialStats(id: string | number, rng: Rng = Math.random): Stats
 
 /** 상대의 표준치는 원본 초기 범위의 중앙. 대회별 배율은 여전히 웹판 난이도 정책이다. */
 export function typicalStats(id: string, scale = 1): Stats {
-  const stats = initialStats(id, () => 0.5);
+  const stats = initialStats(id, () => 0.5, ORIGINAL_INITIAL_STAT_SPREAD);
   return Object.fromEntries(STAT_KEYS.map(key => [key, Math.max(1, Math.round(stats[key] * scale))])) as Stats;
 }
 

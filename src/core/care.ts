@@ -32,7 +32,7 @@ export function newDigimon(uid: number, speciesId: string, rng: Rng = defaultRng
     isEgg: false,
     originBaby: getSpecies(speciesId).stage === 1 ? speciesId : '깜몬',
     personality: pick(rng, PERSONALITIES),
-    // 사육·포획 모두 같은 원본 초기 범위. 야생 여부로 임시 능력치 배수를 주지 않는다.
+    // 사육·포획 모두 종별 곡선과 웹판 개체 난수 범위를 쓴다.
     stats: initialStats(speciesId, rng),
     statVersion: 1,
     ap: zeroAp(),

@@ -1308,22 +1308,24 @@ var ChampCore = (function(exports) {
 			max: training_default.curves[Math.min(24, index + 3)][column] - (key === "hp" ? 10 : 1)
 		};
 	}
-	/** ARM9 0x0206159c: 시작 곡선 값 + 다음 곡선 간격 절반 안의 난수. HP는10단위. */
-	function initialStats(id, rng = Math.random) {
+	var ORIGINAL_INITIAL_STAT_SPREAD = .5;
+	var RAISED_INITIAL_STAT_SPREAD = .75;
+	/** 시작 곡선 값부터 다음 곡선 사이에서 난수를 뽑는다. HP는 10 단위, 나머지는 1 단위. */
+	function initialStats(id, rng = Math.random, spread = typeof id === "number" ? ORIGINAL_INITIAL_STAT_SPREAD : RAISED_INITIAL_STAT_SPREAD) {
 		if (typeof id === "string") getSpecies(id);
 		else if (!training_default.eggProfiles[id]) throw new Error(`Unknown egg profile: ${id}`);
 		const indices = curveProfile(id)?.stats;
 		return Object.fromEntries(STAT_KEYS.map((key, column) => {
 			const index = indices?.[column] ?? 0, step = key === "hp" ? 10 : 1;
 			const start = training_default.curves[index][column], next = training_default.curves[Math.min(24, index + 1)][column];
-			const slots = Math.trunc(Math.trunc((next - start) / 2) / step);
+			const slots = Math.trunc((next - start) * spread / step);
 			const roll = Math.min(.999999999, Math.max(0, rng()));
 			return [key, start + (slots ? Math.floor(roll * slots) * step : 0)];
 		}));
 	}
 	/** 상대의 표준치는 원본 초기 범위의 중앙. 대회별 배율은 여전히 웹판 난이도 정책이다. */
 	function typicalStats(id, scale = 1) {
-		const stats = initialStats(id, () => .5);
+		const stats = initialStats(id, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
 		return Object.fromEntries(STAT_KEYS.map((key) => [key, Math.max(1, Math.round(stats[key] * scale))]));
 	}
 	var speciesByStage = (stage) => Object.values(SPECIES).filter((s) => s.stage === stage);
@@ -2435,7 +2437,7 @@ var ChampCore = (function(exports) {
 	*/
 	function upgradeStats(d) {
 		if (d.statVersion === 1) return d;
-		const baseline = initialStats(d.speciesId, () => .5);
+		const baseline = initialStats(d.speciesId, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
 		const stats = Object.fromEntries(STAT_KEYS.map((key) => {
 			const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
 			const bounds = statBounds(d.speciesId, key);
@@ -13325,6 +13327,7 @@ var ChampCore = (function(exports) {
 	exports.OFFICIAL_NAMES = OFFICIAL_NAMES;
 	exports.OFFLINE_CAP_MINUTES = OFFLINE_CAP_MINUTES;
 	exports.OLD_TITLE_IDS = OLD_TITLE_IDS;
+	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
 	exports.PARALYSIS_MEAT_DELAY = PARALYSIS_MEAT_DELAY;
 	exports.PERSONALITIES = PERSONALITIES;

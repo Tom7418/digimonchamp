@@ -1575,8 +1575,16 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
       expect(stats.hp % 10).toBe(0);
     }
     expect(initialStats('아구몬', () => 0)).toEqual({ hp:600, tp:30, atk:30, def:30, int:30, spd:30 });
-    expect(initialStats('아구몬', () => 0.999999)).toEqual({ hp:670, tp:33, atk:33, def:33, int:33, spd:33 });
+    expect(initialStats('아구몬', () => 0.999999)).toEqual({ hp:710, tp:35, atk:35, def:35, int:35, spd:35 });
     expect(typicalStats('아구몬')).toEqual({ hp:640, tp:32, atk:32, def:32, int:32, spd:32 });
+  });
+  it('새로 포획한 개체도 넓어진 범위의 양끝이 나오며 다시 불러와도 스탯이 유지된다', () => {
+    const save = freshEggSave(0, () => 0);
+    const low = capture(save, '아구몬', () => 0).save.digimon[1];
+    const high = capture(save, '아구몬', () => 0.999999).save;
+    expect(low.stats).toMatchObject({ hp: 600, atk: 30 });
+    expect(high.digimon[1].stats).toMatchObject({ hp: 710, atk: 35 });
+    expect(upgradeSave(JSON.parse(JSON.stringify(high))).digimon[1].stats).toEqual(high.digimon[1].stats);
   });
   it('진화는 새 종의 초기값에 이전 훈련의 일부를 이월하고 새 범위에서 제한한다', () => {
     const d = newDigimon(1, '코로몬', () => 0);

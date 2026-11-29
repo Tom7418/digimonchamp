@@ -1,5 +1,5 @@
 import table from '../data/training.json';
-import { baseResist, initialResistance, initialStats, resistBounds, RESIST_ORDER, statBounds, type ResistKey } from './data';
+import { baseResist, initialResistance, initialStats, ORIGINAL_INITIAL_STAT_SPREAD, resistBounds, RESIST_ORDER, statBounds, type ResistKey } from './data';
 import { STAT_KEYS, type Digimon, type Stats } from './types';
 import type { Rng } from './rng';
 
@@ -66,7 +66,7 @@ export function evolvedResistance(from: Digimon | null, to: string | number, egg
  */
 export function upgradeStats(d: Digimon): Digimon {
   if (d.statVersion === 1) return d;
-  const baseline = initialStats(d.speciesId, () => 0.5);
+  const baseline = initialStats(d.speciesId, () => 0.5, ORIGINAL_INITIAL_STAT_SPREAD);
   const stats = Object.fromEntries(STAT_KEYS.map(key => {
     const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
     const bounds = statBounds(d.speciesId, key);
