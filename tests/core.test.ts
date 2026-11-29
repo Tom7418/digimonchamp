@@ -1618,11 +1618,25 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
   it('부화·진화는 새 단위 표식을 유지하고 범위 안에서 시작한다', () => {
     const hatch = advance(freshEggSave(0), EGG_MINUTES, () => 0.5).save.digimon[0];
     expect(hatch).toMatchObject({ isEgg:false, speciesId:'깜몬', statVersion:1 });
-    expect(hatch.stats).toEqual(initialStats('깜몬', () => 0.5));
+    const start = initialStats('깜몬', () => 0.5);
+    expect(hatch.stats).toEqual({ ...start, hp: start.hp + 10 });
+    expect(hatch.hpNow).toBe(hatch.stats.hp);
     let s = withMon(freshSave(0), { stageAge:LIFESPAN[1]-1, hunger:100 });
     s = tickFarm(s, () => 0.5).save;
     expect(only(s).speciesId).toBe('코로몬');
     for (const key of ['hp','tp','atk','def','int','spd'] as const) expect(only(s).stats[key]).toBeLessThanOrEqual(statBounds('코로몬', key).max);
+  });
+  it('이전 저장의 재탄생 알은 부화 시 낮은 현재 HP와 회복 타이머를 새로 설정한다', () => {
+    const saved = freshEggSave(0);
+    const oldEgg = { ...saved.digimon[0], eggs: 3, stageAge: EGG_MINUTES - 1, hpNow: 1, hpRegenMinutes: 1 };
+    const oldSave = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [oldEgg] })));
+    const result = tickFarm(oldSave, () => 0.5);
+    const d = result.save.digimon[0];
+    const reborn = evolvedStats(null, d.speciesId, 3, () => 0.5);
+    expect(d.stats).toEqual({ ...reborn, hp: Math.min(statBounds(d.speciesId, 'hp').max, reborn.hp + 10) });
+    expect(d).toMatchObject({ isEgg: false, hpNow: d.stats.hp, hpRegenMinutes: 0 });
+    expect(result.events.some(e => e.type === 'hatched')).toBe(true);
+    expect(tickFarm(result.save, () => 0.5).save.digimon[0].dying).toBeFalsy();
   });
   it('전투는 같은 HP·TP 단위를 사용하며 임시배율을 더하지 않는다', () => {
     const mine = newDigimon(1, '아구몬', () => 0.5);

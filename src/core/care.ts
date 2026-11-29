@@ -583,6 +583,8 @@ function toEgg(d: Digimon, countEgg = true): Digimon {
     stageAge: 0,
     // 옛 임시15% 잔여는 폐기. 부화 때 재탄생 횟수 보정을 새 종 범위 안에서 적용한다.
     stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])) as Stats,
+    hpNow: undefined,
+    hpRegenMinutes: undefined,
     ap: zeroAp(),
     battles: 0,
     wins: 0,
@@ -659,7 +661,9 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       const first = d.memory?.first[1], second = d.memory?.second[1];
       const baby = first && second ? (ctx.rng() < 0.5 ? second : first) : first ?? d.originBaby;
       events.push({ type: 'hatched', uid: d.uid, from: '디지에그', to: baby });
-      d = { ...d, isEgg: false, eggTaps: 0, speciesId: baby, stageAge: 0, stats: evolvedStats(null, baby, d.eggs, ctx.rng), resistance: evolvedResistance(null, baby, d.eggs, ctx.rng), statVersion: 1 };
+      const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
+      // 옛 저장의 알에 남아 있던 이전 개체의 HP도 부화 시 새 최대 HP로 교체한다.
+      d = { ...d, isEgg: false, eggTaps: 0, speciesId: baby, stageAge: 0, stats, hpNow: stats.hp, hpRegenMinutes: 0, resistance: evolvedResistance(d, baby, d.eggs, ctx.rng), statVersion: 1 };
     }
     return d;
   }

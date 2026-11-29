@@ -2245,7 +2245,7 @@ var ChampCore = (function(exports) {
 	}
 	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
 	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
-	* from=null은 첫 부화: 이전 종 훈련 이월이 없다. 알 내부 능력치 재현은 별도 후속이다.
+	* 알은 내부 훈련치를 웹판에 저장하지 않으므로 HP의 원본 최소 이월량만 적용한다.
 	*/
 	function evolvedStats(from, to, eggs, rng) {
 		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
@@ -2257,8 +2257,8 @@ var ChampCore = (function(exports) {
 				const old = statBounds(from.speciesId, key), width = old.max - old.min;
 				const trained = width > 0 ? Math.trunc(100 * (from.stats[key] - old.min) / width) : 0;
 				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
-				if (key === "hp") carried = Math.max(10, Math.trunc(carried / 10) * 10);
 			}
+			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
 			stats[key] = Math.max(bounds.min, Math.min(bounds.max, stats[key] + rebirth + carried));
 		}
 		return stats;
@@ -4740,6 +4740,8 @@ var ChampCore = (function(exports) {
 			eggs: countEgg ? Math.min(100, d.eggs + 1) : d.eggs,
 			stageAge: 0,
 			stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
+			hpNow: void 0,
+			hpRegenMinutes: void 0,
 			ap: zeroAp(),
 			battles: 0,
 			wins: 0,
@@ -4838,14 +4840,17 @@ var ChampCore = (function(exports) {
 					from: "디지에그",
 					to: baby
 				});
+				const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
 				d = {
 					...d,
 					isEgg: false,
 					eggTaps: 0,
 					speciesId: baby,
 					stageAge: 0,
-					stats: evolvedStats(null, baby, d.eggs, ctx.rng),
-					resistance: evolvedResistance(null, baby, d.eggs, ctx.rng),
+					stats,
+					hpNow: stats.hp,
+					hpRegenMinutes: 0,
+					resistance: evolvedResistance(d, baby, d.eggs, ctx.rng),
 					statVersion: 1
 				};
 			}

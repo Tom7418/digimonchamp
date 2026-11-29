@@ -22,11 +22,21 @@ verify(arm, 0x02000000, {
     0x02062698: 0xe3590000,  # counter0 skips rebirth bonus
     0x0206299c: 0xebff2014,  # old training fraction division
     0x020629a8: 0xe1a00140,  # divide by4
+    0x020629c0: 0xe353000a,  # compare inherited HP with 10
+    0x020629c4: 0xb3a0200a,  # use 10 when below it
     0x020629e4: 0xe59d1080,  # new HP plus carry
     0x02062d14: 0xe59d20d0,  # new maximum
     0x02062d34: 0xe59d10d8,  # clamp series
+    0x02062d3c: 0xe58d2080,  # final maximum HP
+    0x02062d40: 0xe58d2078,  # final current HP is the same
 })
-verify(farm, 0x0210e8a0, {0x02119bd4: 0xe5d1003c, 0x02119bd8: 0xe3500064})
+verify(farm, 0x0210e8a0, {
+    0x02119bd4: 0xe5d1003c, 0x02119bd8: 0xe3500064,
+    0x0211a488: 0xeb00015e,  # hatch -> 0x0211aa08
+    0x0211aa8c: 0xebfd1ac2,  # initialize the new species
+    0x0211aa94: 0xe5951114,  # argument r1 is the old egg
+    0x0211aaa0: 0xebfd1dec,  # apply the common inheritance routine
+})
 verify(battle, 0x0210e8a0, {
     0x021179e8: 0xe5910058, 0x021179ec: 0xe5810050,  # maximum HP -> current HP
     0x021179f4: 0xe591005c, 0x021179f8: 0xe5810054,  # maximum TP -> current TP
@@ -46,12 +56,13 @@ for line in (REPO / 'src/data/species.txt').read_text(encoding='utf-8').splitlin
         slots = (table['curves'][min(24, index + 1)][column] - lo) // 2 // step
         assert lo <= lo + max(0, slots - 1) * step <= hi, fields[0]
     count += 1
-report = {'species': count, 'instructionChecks': 16,
+report = {'species': count, 'instructionChecks': 24,
           'hashes': {name: hashlib.sha256(data).hexdigest() for name, data in [('arm9', arm), ('overlay18', farm), ('overlay19', battle)]},
           'verified': {'initial': '0x0206159c', 'evolution': '0x02062258',
-                       'rebirthTable': '0x0209ee7c', 'battleRefill': '0x021179e4'},
+                       'rebirthTable': '0x0209ee7c', 'battleRefill': '0x021179e4',
+                       'hatchInheritanceCall': '0x0211aaa0', 'inheritedHpMinimum': 10},
           'webPolicy': ['이전 저장 능력치는 별도 보관하고 초기 중앙값~상한으로 한 번만 이전',
                         '상대 배율·피해 공식·진화 조건/AP 이월은 기존 웹판 정책',
-                        '알 내부 능력치는0. 부화 시 재탄생 횟수 보정을 적용하며 알 내부 훈련 이월은 미재현']}
+                        '부화 시 재탄생 보정·최소 HP 이월량·최대치까지 채운 현재 HP를 적용. 알 내부 훈련치 이월은 미재현']}
 (REPO / 'docs/stats-code-audit.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-print(f'{count} species ranges and16 instruction references verified')
+print(f'{count} species ranges and 24 instruction references verified')

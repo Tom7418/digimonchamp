@@ -14,7 +14,7 @@ export function rebirthPercent(eggs: number): number {
 
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
  * ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
- * from=null은 첫 부화: 이전 종 훈련 이월이 없다. 알 내부 능력치 재현은 별도 후속이다.
+ * 알은 내부 훈련치를 웹판에 저장하지 않으므로 HP의 원본 최소 이월량만 적용한다.
  */
 export function evolvedStats(from: Digimon | null, to: string, eggs: number, rng: Rng): Stats {
   const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
@@ -27,8 +27,9 @@ export function evolvedStats(from: Digimon | null, to: string, eggs: number, rng
       const old = statBounds(from.speciesId, key), width = old.max - old.min;
       const trained = width > 0 ? Math.trunc(100 * (from.stats[key] - old.min) / width) : 0;
       carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
-      if (key === 'hp') carried = Math.max(10, Math.trunc(carried / 10) * 10);
     }
+    // 부화도 공통 이월 경로를 지나고 HP 이월량은 최소 10이다(0x020629C0).
+    if (key === 'hp' && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
     stats[key] = Math.max(bounds.min, Math.min(bounds.max, stats[key] + rebirth + carried));
   }
   return stats;
