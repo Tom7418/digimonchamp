@@ -1351,7 +1351,9 @@
       for (const notify of b.pendingHitFeedback?.get(e) ?? []) notify();
       b.pendingHitFeedback?.delete(e);
     }
-    function tickBattleArt(b,dt,allows) {
+    function tickBattleArt(b,dt,allows,focus) {
+      // 같은 턴에 다른 공격이 들어와도 컷인은 자기 시전 자세를 재생한다.
+      if(focus?.action&&b.actions.get(focus.from)!==focus.action)focus.action.left-=dt;
       for(const [id,action] of b.actions){
         if(allows&&!allows(action.event))continue;
         action.left-=dt;
@@ -1378,7 +1380,7 @@
       b.presentation.tick(step);
       const play=Math.max(0,Math.min(focus.age+step,focus.transition+focus.hold)-Math.max(focus.age,focus.transition));
       // 컷인 기술의 동작과 효과만 재생하고 먼저 발사된 기술은 복귀 후 이어 간다.
-      if(play)tickBattleArt(b,play,event=>event?.special&&event.from===focus.from&&event.skill?.record===focus.record);
+      if(play)tickBattleArt(b,play,event=>event?.special&&event.from===focus.from&&event.skill?.record===focus.record,focus);
       drawArena(0);return;
     }
     b.motionAge = Math.min(stepSeconds,(b.motionAge ?? stepSeconds) + dt);
@@ -1414,19 +1416,25 @@
         const attackId=attackState&&caster?SPRITE_BY_NAME[C.getSpecies(caster.speciesId).id]:null;
         const attackDuration=attackState?animations.duration(attackId,attackState):0;
         const poseWindup=attackState?(animations.windup?.(attackId,attackState)||0):0;
-        const windup=e.type==='hit'&&!e.special?Math.min(.25,poseWindup||attackDuration/2):poseWindup;
+        // 짧은 필살기는 원본 프레임 순서대로 더 오래 보여 주고 발사 시점도 준비 동작과 맞춘다.
+        const playback=e.special&&attackDuration>0?Math.max(1,.68/attackDuration):1;
+        const leadIn=e.special?Math.max(0,.16-poseWindup*playback):0;
+        const windup=e.type==='hit'&&!e.special?Math.min(.25,poseWindup||attackDuration/2):poseWindup*playback+leadIn;
         const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss);
         // 실제 적중 이벤트로 공격/피격을 연결하고 각 종 NANR 유지 시간을 사용한다.
         if(e.type==='hit'){
           const attacker=b.state.units.find(u=>u.id===e.from),target=b.state.units.find(u=>u.id===e.to);
           // 필살기는원본 표+16에서 확인한7~10.기본 공격10은 사용자 지정 정책을 유지한다.
           if(!hitThisStep.has(e.from)){
-            b.presentation?.add(e,b.state.units,Math.max(attackDuration,effect?.hold||0));
             animations.face?.(attacker,attackId,target.x-attacker.x);
             // 원본 빔은 0x212073c로 시전자를 잠근다. 빔이 끝날 때까지 공격 자세를 유지한다.
             const holdUntil=effect?.lockActor?effect.hold:0;
-            const actionDuration=holdUntil?(animations.castDuration?.(attackId,attackState,holdUntil)||Math.max(attackDuration,holdUntil)):attackDuration;
-            b.actions.set(e.from,{kind:'attack',left:actionDuration,duration:actionDuration,state:attackState,holdUntil,flip:target.x>attacker.x,event:e});
+            const clipHold=holdUntil?Math.max(0,(holdUntil-leadIn)/playback):0;
+            const frames=clipHold?(animations.castDuration?.(attackId,attackState,clipHold)||Math.max(attackDuration,clipHold)):attackDuration;
+            const duration=leadIn+frames*playback;
+            const action={kind:'attack',left:duration,duration,state:attackState,holdUntil:clipHold,playback,leadIn,flip:target.x>attacker.x,event:e};
+            b.actions.set(e.from,action);
+            b.presentation?.add(e,b.state.units,Math.max(duration,effect?.hold||0),action);
           }
           hitFeedbackByTarget.delete(e.to);
           if (effect?.lead) {
@@ -1439,7 +1447,7 @@
           }
           if(e.special&&e.skill){
             globalThis.ChampSound?.play('cast',{record:e.skill.record}); // 원작 연출음은 레코드 +0x60(0x02121D40)
-            b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+700,color:'#a9e7ff',skill:true});
+            b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
           }
         }
         if (e.type === 'status') {
@@ -1655,11 +1663,11 @@
       // 명중 시 피격 자세를 먼저 보여 준 뒤 행동 불능 상태의 지속 자세로 넘어간다.
       const status=u.status?.until>s.t?u.status.id:0;
       const statusPose=({8:'sleep2',9:'sleep',10:'eyesClosed',12:'sleep2'})[status];
-      const action=battle.actions.get(u.id);
+      const action=focus?.from===u.id&&focus.action?.left>0?focus.action:battle.actions.get(u.id);
       const reacting = action?.kind==='hit';
       const pose=animations.movement(s.units[u.id],spriteId,m.dx,m.dy,reacting&&statusPose?0:dt,!u.alive||!!statusPose,statusPose);
       // 피격 시 해당 종의 원본 셀을 원본 유지 시간으로 재생한다. 인위적 흔들림/점멸 없음.
-      const actionAge=action?Math.max(0,action.duration-action.left):0;
+      const actionAge=action?Math.max(0,action.duration-action.left-(action.leadIn??0))/(action.playback??1):0;
       const actionFrame=action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
       const frame=!u.alive?animations.sample(spriteId,'ko',0):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
@@ -1692,7 +1700,7 @@
       ctx.fillStyle = f.color;
       ctx.strokeStyle = '#203040';
       ctx.lineWidth = 3;
-      const y = u.y - 40 - (700 - (f.until - now)) / 25;
+      const y = f.skill ? u.y - 44 : u.y - 40 - (700 - (f.until - now)) / 25;
       const half=f.skill?Math.min(110,ctx.measureText(f.text).width/2):0;
       const x=f.skill?Math.max(half+5,Math.min(475-half,u.x)):u.x;
       ctx.strokeText(f.text, x, y, f.skill?220:480);

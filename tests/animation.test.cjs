@@ -340,3 +340,32 @@ test('공격 결과는 명중 때 한 번 기록하고 상태 피해로 인한 �
  assert.deepEqual(sounds,['hit','guard','critical','cast','hit']);
  assert.deepEqual(routineFlags,[true,true,false,true,false,false,false,false]);
 });
+
+test('짧은 필살기는 준비와 발사를 함께 늦추고 컷인은 피격과 별개로 원래 공격 자세를 재생한다',()=>{
+ const source=fs.readFileSync('web/game.js','utf8');
+ const c=vm.createContext({window:{},drawArena(){},finishBattle(){},battleLog(){}});
+ for(const file of ['assets/battle/presentation.js','battle-presentation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
+ vm.runInContext(`
+ const hero={id:0,speciesId:'a',hp:100,x:80,y:80},foe={id:1,speciesId:'b',hp:100,x:120,y:80};
+ const cast={type:'hit',from:0,to:1,damage:10,special:true,skill:{record:61,name:'헤비 버너',animation:'attack1'}};
+ const hit={type:'hit',from:1,to:0,damage:10,special:false};
+ const events=[cast,hit],windups=[];
+ const C={getSpecies:id=>({id}),stepBattle:()=>events.splice(0)};
+ const SPRITE_BY_NAME={},spriteOf=()=>null,battleBackdrop={spriteScale:()=>1};
+ const animations={duration:()=>.2,windup:()=>.04};
+ const battle={acc:0,state:{units:[hero,foe]},motion:new Map(),actions:new Map(),flashes:[],
+  effects:{add(e,units,before,scale,windup){windups.push(windup);if(e===cast)return {lead:windup,hold:windup+.1};},tick(){}},
+  presentation:window.createBattlePresentation()};
+ globalThis.result={battle,windups};
+ `+source.slice(source.indexOf('  function battleTick('),source.indexOf('  function battleLog(')),c);
+ c.battleTick(.1);
+ const {battle,windups}=c.result, focus=battle.presentation.snapshot();
+ assert.equal(battle.actions.get(0).kind,'hit');
+ assert.equal(focus.action.state,'attack1');
+ assert.ok(focus.action.duration>=.68);
+ assert.ok(Math.abs(windups[0]-.16)<1e-9);
+ assert.equal(windups[1],.04);
+ c.battleTick(focus.transition+.1);
+ assert.ok(Math.abs(focus.action.left-(focus.action.duration-.1))<1e-9);
+ assert.equal(battle.actions.get(0).left,.2);
+});

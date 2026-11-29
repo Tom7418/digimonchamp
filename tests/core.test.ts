@@ -1955,6 +1955,28 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     stepBattle(waiting,()=>.5);
     expect(waiting.units[0].y).not.toBe(125);
   });
+  it('1대1과 3대3에서 측면 경로로 경기장 상하를 사용하며 공격까지 이어 간다',()=>{
+    for (const size of [1,3]) {
+      const party = (start: number) => Array.from({ length: size }, (_, i) => {
+        const d = newDigimon(start+i, '아구몬',()=>.5);
+        d.stats.hp=2400;
+        return entrantOf(d,'일반');
+      });
+      const s=createBattle(party(1),party(1+size)),rng=seeded(1);
+      let minY=250,maxY=0,attacks=0;
+      for(let i=0;i<260&&!s.over;i++){
+        attacks+=stepBattle(s,rng).filter(e=>e.type==='hit').length;
+        for(const u of s.units){
+          minY=Math.min(minY,u.y);maxY=Math.max(maxY,u.y);
+          expect(u.x).toBeGreaterThanOrEqual(20);expect(u.x).toBeLessThanOrEqual(460);
+        }
+      }
+      expect(minY).toBeGreaterThanOrEqual(20);
+      expect(maxY).toBeLessThanOrEqual(230);
+      expect(maxY-minY).toBeGreaterThan(190);
+      expect(attacks).toBeGreaterThan(5);
+    }
+  });
   it('KO 기본 부상25%, 대담35%의 경계와 기존 부상·알약·겨울 보정을 유지한다',()=>{
     for(const p of ['솔직','쿨','열혈','대담','겁쟁이','게으름','성급한','제멋대로'] as const){
       const chance=p==='대담'?.35:.25,d=mon(1,p);

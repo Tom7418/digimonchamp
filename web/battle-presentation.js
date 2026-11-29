@@ -3,14 +3,14 @@
  // 확대 대상/전환 시간은 원본 표. 카메라 중심 보간과 유지 시간은 웹 화면 정책.
  root.createBattlePresentation=function(data=root.BATTLE_PRESENTATION_DATA){
   const queue=[];let active=null;
-  function add(event,units,duration){
+  function add(event,units,duration,action){
    const frames=event.type==='hit'&&event.special&&data?.records[event.skill?.record];
    const actor=units.find(u=>u.id===event.from);
    if(!frames||!actor)return;
    // 같은 틱의 광역 적중은 시전자/기술 한 번만 강조한다.
    if([active,...queue].some(a=>a&&a.from===event.from&&a.record===event.skill.record))return;
    queue.push({from:event.from,record:event.skill.record,name:event.skill.name,x:actor.x,y:actor.y,
-    transition:frames/data.tickRate,hold:Math.max(0,duration),age:0});
+    transition:frames/data.tickRate,hold:Math.max(0,duration),age:0,action});
    if(!active)active=queue.shift();
   }
   function tick(dt){

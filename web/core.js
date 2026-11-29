@@ -11769,11 +11769,11 @@ var ChampCore = (function(exports) {
 		u.x = Math.min(ARENA.w - 20, Math.max(20, u.x + dx * k));
 		u.y = Math.min(ARENA.h - 20, Math.max(20, u.y + dy * k));
 	}
-	/** 웹판 1대1 이동: 일정한 방향을 유지하며 측면으로 돌고, 공격 사거리 근처에서는 곧게 접근한다. */
-	function duelMove(u, target, speed, t, forward) {
+	/** 웹판 이동: 측면 경로를 길게 유지하고 팀원별로 회전 시점을 엇갈리게 한다. */
+	function flank(u, target, speed, t, forward, duel) {
 		const x = target.x - u.x, y = target.y - u.y;
-		const lateral = (Math.floor(t / 2.6 + u.id * .43) % 2 ? -1 : 1) * (forward === 0 ? 1 : .34);
-		move(u, u.x + x * forward - y * lateral, u.y + y * forward + x * lateral, forward === 0 ? speed * .55 : speed);
+		const lateral = (Math.floor(t / 5.2 + (duel ? u.team * .35 : u.id % 3 * .38)) % 2 ? -1 : 1) * (forward === 0 ? 1 : duel ? .64 : .45);
+		move(u, u.x + x * forward - y * lateral, u.y + y * forward + x * lateral, forward === 0 ? speed * (duel ? .72 : .55) : speed);
 	}
 	/** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
 	function stepBattle(s, rng) {
@@ -11843,10 +11843,11 @@ var ChampCore = (function(exports) {
 					u.keep = keepDistance(hasStatus(u, s.t, 2) ? "공포" : u.mode, Math.floor(rng() * 216));
 				}
 			}
+			const canFlank = !hasStatus(u, s.t, 2, 5);
 			if (!u.intent) {
 				const keep = u.keep ?? keepDistance(u.mode, 108);
 				const radial = d < keep.dist - keep.tol ? -1 : d > keep.dist + keep.tol ? 1 : 0;
-				if (duel && !hasStatus(u, s.t, 2, 5)) duelMove(u, near, speed, s.t, radial);
+				if (canFlank) flank(u, near, speed, s.t, radial, duel);
 				else if (radial !== 0) move(u, near.x, near.y, speed, radial < 0);
 				continue;
 			}
@@ -11854,7 +11855,7 @@ var ChampCore = (function(exports) {
 			if (skill?.rangeType !== "ranged") {
 				const originalDistance = Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h);
 				if (originalDistance >= 32) {
-					if (duel && originalDistance >= 48 && !hasStatus(u, s.t, 2, 5)) duelMove(u, near, speed, s.t, 1);
+					if (originalDistance >= 48 && canFlank) flank(u, near, speed, s.t, 1, duel);
 					else move(u, near.x, near.y, speed);
 					continue;
 				}
