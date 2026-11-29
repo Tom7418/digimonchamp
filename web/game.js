@@ -2191,7 +2191,10 @@
     $('#modal-body').querySelectorAll('[data-plugin]').forEach((b) => (b.onclick = () => { save = C.togglePlugin(save, b.dataset.plugin); persist(); huntMenu(); }));
     $('#modal-body').querySelectorAll('[data-hunt-item]').forEach((b) => (b.onclick = () => {
       const scroll=$('#modal').scrollTop,id=b.dataset.huntItem;
-      save=C.toggleHuntItem(save,id);persist();huntMenu();
+      const was=C.huntItems(save).includes(id),next=C.toggleHuntItem(save,id),now=C.huntItems(next).includes(id);
+      // 원작 사냥 준비(overlay12): 칸에서 빼면 MENU_SE_018_2(0x02115CA0), 칸에 넣으면 MENU_SE_018_1(0x02116040). 웹판은 누르기 한 번이 집기+놓기라 결과음만 낸다
+      if(was!==now)globalThis.ChampSound?.play(now?'equipSet':'equipLift');
+      save=next;persist();huntMenu();
       $('#modal-body').querySelector(`[data-hunt-item="${id}"]`)?.focus({preventScroll:true});
       $('#modal').scrollTop=scroll;
     }));

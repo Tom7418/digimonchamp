@@ -76,6 +76,8 @@ window.ORIGINAL_SOUND_CUES = {
     // 케이지 편집(overlay15): 목록에서 시설을 집으면 UI_SE_026_2(0x02110668), 놓인 시설을 집으면 MENU_SE_018_2(0x02110650),
     // 제자리에 놓이면(원래 자리로 돌아가도) MENU_SE_018_1(0x02110908·0x02110954)
     cagePick: 'UI_SE_026_2', cageLift: 'MENU_SE_018_2', cageSet: 'MENU_SE_018_1',
+    // 사냥 준비 장비 칸(overlay12): 목록 아이템 집기 UI_SE_026_2(0x02115AC4), 칸에서 빼기 MENU_SE_018_2(0x02115CA0), 칸에 넣기 MENU_SE_018_1(0x02116040·0x02116D90)
+    equipLift: 'MENU_SE_018_2', equipSet: 'MENU_SE_018_1',
     // 타이틀 메뉴(overlay13)는 공통 터치 버튼(ARM9 0x0208D4B0·0x0208DA78)을 쓴다: 누르면 UI_SE_005_1
     start: 'UI_SE_005_1',
   },
