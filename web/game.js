@@ -740,7 +740,8 @@
   }
   function petSpritePose(p,d){
     const scale=d.isEgg?1.6:2,drawn=spriteFrames.get(p);
-    return {x:p.x,y:p.y,scale,flip:p.direction>0,frame:drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg?drawn.frame:0,
+    const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
+    return {x:p.x,y:p.y-(visible?.lift??0),scale,flip:p.direction>0,frame:visible?.frame??0,
       radius:(6+C.getSpecies(d.speciesId).stage*3)*scale*0.8};
   }
   const petVisualBounds=(p,d)=>spriteVisualBounds(spriteOf(d.speciesId,d.isEgg),petSpritePose(p,d));
@@ -1806,6 +1807,24 @@
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 
+  function applyTrainingHop(p,hop) {
+    const training=p.training;
+    if(training.hopCycle!==hop.cycle) {
+      training.hopCycle=hop.cycle;
+      training.hopDistance=0;
+      globalThis.ChampSound?.play('hop'); // 원본 상태13 진입음
+    }
+    // 점프 높이는 그림에만 얹고 바닥 좌표는 케이지 벽·ATR 지형을 통과하지 않는다.
+    let distance=hop.distance-(training.hopDistance??0);
+    training.hopDistance=hop.distance;
+    while(distance>1e-6) {
+      const step=Math.min(2,distance);
+      const point={x:p.x+(p.direction>0?step:-step),y:p.y};
+      if(board.terrainAt?.({...point,cageId:p.cageId})===1||!board.movePet(p,point))break;
+      distance-=step;
+    }
+  }
+
   function drawFarm(t, dt) {
     farmHealth?.begin();
     window.HDText?.begin(ctx);
@@ -1849,6 +1868,7 @@
       const trainingActive = !dragging && !bouncing && !hatching.has(d.uid) && !!p.cageId && C.isTraining(d);
       const trainingRun = trainingActive && d.personality === '성급한';
       let trainingFrame;
+      let trainingLift=0;
       let trainingMove = false;
       // 잡고 옮기는 동안에는 자율 이동·먹기 예약이 드롭 위치를 덮어쓰지 않는다.
       if (dragging) feeding.delete(d.uid);
@@ -1862,6 +1882,10 @@
           if (p.training) {
             // 시설 그림 파일명과 무관하게 엔진의 원본 시설 번호로 시퀀스를 고른다.
             const pose = animations.trainingClip(animationId(d), C.getCage(d.cage).no, p.training.elapsed, trainingRun);
+            if(pose.hop) {
+              trainingLift=pose.hop.height;
+              if(trainingDt>0)applyTrainingHop(p,pose.hop);
+            }
             if (pose.done && trainingDt > 0) finishedTraining.add(d.uid);
             else {
               trainingFrame = pose.frame;
@@ -1915,8 +1939,8 @@
         continue;
       }
       const frame = trainingFrame ?? animations.pose(p, animationId(d), state, animDt);
-      spriteFrames.set(p,{frame,speciesId:d.speciesId,isEgg:!!d.isEgg});
-      body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y, scale, frame, p.direction > 0); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
+      spriteFrames.set(p,{frame,speciesId:d.speciesId,isEgg:!!d.isEgg,lift:trainingLift});
+      body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
       if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9);
       // 머리 위 상태 말풍선 (배고픔·병·부상·똥·피로)
       const bub = bubbleOf(d);
@@ -2212,7 +2236,7 @@
     for(const p of view.team){
       const was=farmSound.last.get(p.uid);farmSound.last.set(p.uid,{x:p.x,y:p.y});
       const d=digi(p.uid);
-      if(!H||!active||!was||!d||d.isEgg||p.uid===carry||board.isBouncing?.(p.uid))continue;
+      if(!H||!active||!was||!d||d.isEgg||p.uid===carry||board.isBouncing?.(p.uid)||spriteFrames.get(p)?.lift>0)continue;
       const moved=Math.hypot(p.x-was.x,p.y-was.y);if(!moved||moved>40)continue;
       const o=H.toDs(p.x-(cam.x+vw/2),p.y-(cam.y+vh/2),vw,vh),place=H.footstep(o.dx,o.dy,true);if(!place)continue;
       p.stepDist=(p.stepDist||0)+moved;if(p.stepDist<=H.STEP)continue;

@@ -30,7 +30,23 @@
     function duration(id, state) {
       return sequence(id, state).frames.reduce((n, f) => n + f[1], 0) / data.tickRate;
     }
+    function mountainTrainingClip(id, elapsed, running) {
+      // overlay18 상태13: 30을 넘으면 도약하고 속도는 첫 갱신부터 0.5씩 감소한다.
+      // 31프레임 대기 + 19프레임 도약/착지 + 다음 프레임에 상태를 넘긴다.
+      const wait=31,air=19,action=(wait+air+1)/60;
+      const cycle=action+(running ? .55 : .28);
+      const index=Math.min(2,Math.floor(elapsed/cycle));
+      const time=elapsed-index*cycle;
+      const frames=Math.max(0,Math.min(air,time*60-wait));
+      const whole=Math.floor(frames),part=frames-whole;
+      const height=(whole*(19-whole)/4+part*(4.5-whole*.5))*2;
+      const hop={cycle:index,distance:frames*2,height};
+      if(index===2&&time+1e-8>=action)return {done:true,hop};
+      if(time<action)return {frame:sample(id,'seq_0',0),moving:false,hop};
+      return {frame:sample(id,running?'run':'idle',time-action),moving:running,recovery:true,hop};
+    }
     function trainingClip(id, cageNo, elapsed, running) {
+      if(cageNo===10||cageNo===37)return mountainTrainingClip(id,elapsed,running);
       const key = `cm${String(cageNo).padStart(2,'0')}`;
       const phases = data.trainingActions[key] ?? [[32]];
       const seconds = ([seq, ticks]) => ticks === undefined ? duration(id, `seq_${seq}`) : ticks / data.tickRate;

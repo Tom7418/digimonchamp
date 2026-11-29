@@ -47,6 +47,8 @@ window.ORIGINAL_SOUND_CUES = {
     hatch: 'TRAINING_SE_072_1', care: 'DIGI_SE_102', careFail: 'TRAINING_SE_006_3',
     // 청소: 빗자루 객체 overlay9_18 0x0210EA78(쓰는 동작 0x1B 시작)에서 028_2, 20프레임 뒤 대상 똥·먹이에 0x82(빗자루) → 그 대상이 0x8D(치움) 방송(0x0210F728)
     clean: 'TRAINING_SE_028_2',
+    // 고산·미니 고산 상태13 진입 (overlay9_18 0x0211EC80)
+    hop: 'TRAINING_SE_036_2',
     // 로프: 선 긋기 객체 overlay9_0 상태3(0x02117E40)이 감싼 디지몬마다 메시지 0x23을 보내며 023_3 (0x02117F6C)
     rope: 'HUNT_SE_023_3',
     // 올가미 닫힘: 펜을 뗐을 때 고리가 닫혔으면(0x021178FC) 상태3으로, 그 진입 0x02118000에서 020_3 (안에 디지몬이 없어도)

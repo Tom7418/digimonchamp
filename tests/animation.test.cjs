@@ -397,3 +397,40 @@ test('긴 기본 공격은 실제 타격 셀이 시작될 때까지 엔진 HP와
  assert.ok(c.b.state.units[1].hp<1000);
  assert.equal(c.b.actions.get(1).kind,'hit');
 });
+
+test('고산과 미니 고산은 31프레임 대기와 19프레임 도약을 세 번 반복한다',()=>{
+ const id='m201_agumon',action=51/60,cycle=action+.28;
+ for(const facility of [10,37]){
+  for(let i=0;i<3;i++){
+   const sample=t=>player.trainingClip(id,facility,i*cycle+t,false);
+   assert.equal(sample(.5).hop.height,0);
+   assert.ok(Math.abs(sample(32/60).hop.height-9)<1e-7);
+   assert.ok(Math.abs(sample(40/60).hop.height-45)<1e-7);
+   assert.ok(Math.abs(sample(50/60).hop.distance-38)<1e-7);
+   assert.ok(sample(50/60).hop.height<1e-7);
+   assert.equal(sample(.73).hop.cycle,i);
+   assert.equal(sample(.73).frame,player.sample(id,'seq_0',0));
+  }
+  assert.equal(player.trainingClip(id,facility,2*cycle+action,false).done,true);
+  assert.equal(player.trainingClip(id,facility,action+.1,true).moving,true);
+ }
+});
+
+test('훈련 점프는 케이지 바닥 좌표에서 벽을 멈추고 원본 효과음은 매 도약에 한 번만 호출한다',()=>{
+ const calls=[],source=fs.readFileSync('web/game.js','utf8');
+ const c=vm.createContext({window:{},ChampSound:{play:key=>calls.push(key)},
+  board:{terrainAt:p=>p.x>6?1:0,movePet:(p,to)=>{Object.assign(p,to);return true;}}});
+ for(const file of ['sound-cues.js','assets/audio/manifest.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
+ assert.equal(c.window.ORIGINAL_SOUND_CUES.effects.hop,'TRAINING_SE_036_2');
+ const a=source.indexOf('  function applyTrainingHop('),b=source.indexOf('  function drawFarm(',a);
+ vm.runInContext(source.slice(a,b),c);
+ const pet={x:0,y:10,direction:1,cageId:'cm10',training:{}};
+ c.applyTrainingHop(pet,{cycle:0,distance:0,height:0});
+ c.applyTrainingHop(pet,{cycle:0,distance:12,height:20});
+ assert.equal(pet.x,6);assert.equal(pet.y,10);
+ c.applyTrainingHop(pet,{cycle:0,distance:38,height:0});
+ assert.equal(pet.x,6);
+ pet.direction=-1;
+ c.applyTrainingHop(pet,{cycle:1,distance:2,height:9});
+ assert.equal(pet.x,4);assert.deepEqual(calls,['hop','hop']);
+});
