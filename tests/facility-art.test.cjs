@@ -1,7 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 test('facility art uses hex assets and remains clipped at every rotation',()=>{
- const cases=Object.values(JSON.parse(fs.readFileSync('docs/cage-art-refresh.json','utf8')).facilities);
- assert.equal(cases.length,33);
+ // 미니 숲(C33)·미니 공장(C38)은 원작 시설 표에 없어 게임에서 뺐다(2026-11-29). 그림 파일은 펜스 기준으로 남아 있다
+ const cases=Object.values(JSON.parse(fs.readFileSync('docs/cage-art-refresh.json','utf8')).facilities).filter(a=>!['cm33','cm38'].includes(a.kind));
+ assert.equal(cases.length,31);
  for(const art of cases)for(let rotation=0;rotation<6;rotation++){
   const kind=art.kind;
   const noop=()=>{}, toolbar={classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]};
@@ -22,5 +23,24 @@ test('facility art uses hex assets and remains clipped at every rotation',()=>{
   assert.equal(draws[0].src,art.webpAsset);
   const image=images.find(im=>im.src===art.webpAsset);image.onerror();assert.equal(image.src,art.asset);image.onerror();assert.equal(image.src,art.asset);
   assert.ok(draws[0].args[6]>0&&draws[0].args[7]>0);
+ }
+});
+
+test('내성 시설(신전·사막·얼음·발전소·동굴)은 원본 맞춤 육각 그림을 잘라서 그린다',()=>{
+ for(const kind of ['cm13','cm20','cm21','cm22','cm40']){
+  const noop=()=>{}, toolbar={classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]};
+  const window={},images=[];
+  function Image(){this.complete=true;this.naturalWidth=192;this.naturalHeight=200;images.push(this);}
+  const sandbox=vm.createContext({window,Image,document:{createElement:()=>toolbar}});
+  for(const name of ['cage-layout.js','cage-fence.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+name,'utf8'),sandbox);
+  assert.ok(fs.existsSync(`web/assets/facilities/${kind}-hex.png`),kind);
+  const state={layoutVersion:6,layout:window.CageLayout.migrate([{id:'a',kind,q:2,r:2,rotation:0}]).placed,team:[]};
+  assert.equal(state.layout.length,1,kind);
+  const board=window.createCageEditor({style:{},closest:()=>({after:noop}),addEventListener:noop},()=>state,noop,noop,()=>false);
+  let clipped=false;const stack=[],draws=[];
+  const ctx=new Proxy({save(){stack.push(clipped);},restore(){clipped=stack.pop();},clip(){clipped=true;},
+    drawImage(im,...args){draws.push({src:im.src,clipped});}}, {get:(t,p)=>p in t?t[p]:noop});
+  board.draw(ctx);
+  assert.equal(draws.length,1,kind);assert.equal(draws[0].clipped,true);assert.equal(draws[0].src,`assets/facilities/${kind}-hex.png`);
  }
 });

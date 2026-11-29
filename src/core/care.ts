@@ -4,7 +4,7 @@ import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
 import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK } from './data';
 import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
-import { capacityOf, migrateTitleIds, tamerRank } from './titles';
+import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
 import { bestRope, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { pluginPrice, shopPlugins, togglePlugin } from './plugins';
 /**
@@ -140,6 +140,16 @@ export function upgradeSave(save: SaveData): SaveData {
   if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
   // 원작은 운동장을 처음부터 가진다(원본 아이템 표 '처음 가진 수' 1). 2026-11-29 이전 저장에도 넣어 준다(설치는 하지 않음)
   if (Array.isArray(s.cages) && !s.cages.includes('운동장')) s.cages = [...s.cages, '운동장'];
+  // 원작에 없는 미니 숲·미니 공장·미니 얼음: 가진 것은 산 값을 돌려주고, 안에 있던 디지몬은 기본 케이지로
+  if (Array.isArray(s.cages) && s.cages.some((c) => c in REMOVED_CAGES)) {
+    const refund = s.cages.reduce((n, c) => n + (REMOVED_CAGES[c] ?? 0), 0);
+    s.cages = s.cages.filter((c) => !(c in REMOVED_CAGES));
+    s.bits = Math.min(MONEY_MAX, (s.bits ?? 0) + refund);
+  }
+  if (Array.isArray(s.digimon) && s.digimon.some((d) => d.cage in REMOVED_CAGES))
+    s.digimon = s.digimon.map((d) => (d.cage in REMOVED_CAGES ? { ...d, cage: '기본 케이지', cageInstance: null } : d));
+  if (s.cageLevels && Object.keys(s.cageLevels).some((c) => c in REMOVED_CAGES))
+    s.cageLevels = Object.fromEntries(Object.entries(s.cageLevels).filter(([c]) => !(c in REMOVED_CAGES)));
   if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
   // 예전 알약은 병·부상 치료용이었다 → 약으로 옮기고, 알약은 이제 프로틴(강화)
   if (s.medicine == null) {
@@ -1168,16 +1178,15 @@ export function shopItems(save: SaveData): ShopItem[] {
 }
 
 /**
- * 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 원본 표에 없는 웹판 케이지는 data.ts 값.
- * 내성 시설(신전·사막·얼음·발전소·동굴 등)은 형규 지정대로 팔지 않는다(data.ts price 0).
- * 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다.
+ * 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 내성 시설도 해금되면 판다.
+ * 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다. 표에 없는 기본 케이지는 팔지 않는다.
  */
 export function cagePrice(cageId: string): number {
-  const c = getCage(cageId);
-  if (!c || c.price <= 0) return 0;
   const shop = CAGE_SHOP[cageId];
-  return shop ? shop.buy : c.price;
+  return shop ? shop.buy : 0;
 }
+/** 원작 시설 표에 없어 뺀 케이지와 그때 웹판에서 받던 값(2026-11-29) */
+export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미니 공장': 400, '미니 얼음': 0 };
 /** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'>, cageId: string): boolean {
   const shop = CAGE_SHOP[cageId];

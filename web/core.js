@@ -1492,15 +1492,6 @@ var ChampCore = (function(exports) {
 			apDown: ["암흑"]
 		},
 		{
-			id: "미니 숲",
-			no: 33,
-			price: 400,
-			minRank: 1,
-			capacity: 2,
-			apUp: ["벌레풀"],
-			apDown: ["기계"]
-		},
-		{
 			id: "미니 체육관",
 			no: 34,
 			price: 300,
@@ -1519,14 +1510,6 @@ var ChampCore = (function(exports) {
 			apDown: ["짐승"]
 		},
 		{
-			id: "미니 얼음",
-			no: 36,
-			price: 0,
-			minRank: 99,
-			capacity: 2,
-			resist: "추위"
-		},
-		{
 			id: "미니 고산",
 			no: 37,
 			price: 400,
@@ -1534,15 +1517,6 @@ var ChampCore = (function(exports) {
 			capacity: 2,
 			apUp: ["새"],
 			apDown: ["물"]
-		},
-		{
-			id: "미니 공장",
-			no: 38,
-			price: 400,
-			minRank: 1,
-			capacity: 2,
-			apUp: ["기계"],
-			apDown: ["벌레풀"]
 		},
 		{
 			id: "미니 해변",
@@ -4204,6 +4178,17 @@ var ChampCore = (function(exports) {
 		}
 		if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
 		if (Array.isArray(s.cages) && !s.cages.includes("운동장")) s.cages = [...s.cages, "운동장"];
+		if (Array.isArray(s.cages) && s.cages.some((c) => c in REMOVED_CAGES)) {
+			const refund = s.cages.reduce((n, c) => n + (REMOVED_CAGES[c] ?? 0), 0);
+			s.cages = s.cages.filter((c) => !(c in REMOVED_CAGES));
+			s.bits = Math.min(MONEY_MAX, (s.bits ?? 0) + refund);
+		}
+		if (Array.isArray(s.digimon) && s.digimon.some((d) => d.cage in REMOVED_CAGES)) s.digimon = s.digimon.map((d) => d.cage in REMOVED_CAGES ? {
+			...d,
+			cage: "기본 케이지",
+			cageInstance: null
+		} : d);
+		if (s.cageLevels && Object.keys(s.cageLevels).some((c) => c in REMOVED_CAGES)) s.cageLevels = Object.fromEntries(Object.entries(s.cageLevels).filter(([c]) => !(c in REMOVED_CAGES)));
 		if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
 		if (s.medicine == null) {
 			s.medicine = s.pills ?? 0;
@@ -5676,16 +5661,19 @@ var ChampCore = (function(exports) {
 		return items.filter((i) => i.available(save));
 	}
 	/**
-	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 원본 표에 없는 웹판 케이지는 data.ts 값.
-	* 내성 시설(신전·사막·얼음·발전소·동굴 등)은 형규 지정대로 팔지 않는다(data.ts price 0).
-	* 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다.
+	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 내성 시설도 해금되면 판다.
+	* 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다. 표에 없는 기본 케이지는 팔지 않는다.
 	*/
 	function cagePrice(cageId) {
-		const c = getCage(cageId);
-		if (!c || c.price <= 0) return 0;
 		const shop = CAGE_SHOP[cageId];
-		return shop ? shop.buy : c.price;
+		return shop ? shop.buy : 0;
 	}
+	/** 원작 시설 표에 없어 뺀 케이지와 그때 웹판에서 받던 값(2026-11-29) */
+	var REMOVED_CAGES = {
+		"미니 숲": 400,
+		"미니 공장": 400,
+		"미니 얼음": 0
+	};
 	/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 	function cageUnlocked(save, cageId) {
 		const shop = CAGE_SHOP[cageId];
@@ -13147,6 +13135,7 @@ var ChampCore = (function(exports) {
 	exports.RANK_UP = RANK_UP;
 	exports.RANK_UP_MAIL = RANK_UP_MAIL;
 	exports.RARE_WEIGHT = RARE_WEIGHT;
+	exports.REMOVED_CAGES = REMOVED_CAGES;
 	exports.RESIST_CURVE = RESIST_CURVE;
 	exports.RESIST_KEYS = RESIST_KEYS;
 	exports.RESIST_ORDER = RESIST_ORDER;

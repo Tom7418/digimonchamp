@@ -67,7 +67,7 @@ export function applyTraining(d: Digimon, cage: Cage, season: number, rng: Rng, 
       roll -= choice.weight;
     }
   } else {
-    // 원본 표에 없는 미니 숲/공장 등은 기존 임시 효과를 유지하며 원본이라고 주장하지 않는다.
+    // 원본 표에 없는 시설(기본 케이지)은 data.ts의 임시 효과를 쓰며 원본이라고 주장하지 않는다.
     changes = fallbackChanges(cage);
   }
   const result: string[] = [];

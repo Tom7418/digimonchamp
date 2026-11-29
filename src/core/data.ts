@@ -252,10 +252,10 @@ type StatKey2 = keyof Stats;
 
 // 케이지: 이름·순서·효과는 원작 글(txt_list487~566), 정원은 아래 실행 코드 추출값을 우선한다.
 //   no는 원작 번호이자 그림 번호(root/training/field_cmNN_01).
-// price·minRank는 원본 아이템 표에 없는 웹판 케이지(미니 숲·미니 공장)에만 쓴다. 나머지 사는 값·해금은 cage-shop.txt(care.ts cagePrice·cageUnlocked).
-// price 0이면 팔지 않는다. 훈련은 training.ts의 원본 결과표가 우선하며,
+// 사는 값·해금은 원본 아이템 표 cage-shop.txt(care.ts cagePrice·cageUnlocked)를 쓴다. price·minRank는 표에 없는 기본 케이지용.
+// 미니 숲·미니 얼음·미니 공장은 원작 글과 그림만 남고 시설 표(ARM9 0xC81E0, 37종)에 없어 2026-11-29에 뺐다. 훈련은 training.ts의 원본 결과표가 우선하며,
 // up/apUp은 시설 분류·표시용, gain/down/apDown은 원본 표에 없는 시설의 임시 대체에만 사용.
-// 내성(빛·열·추위·천둥·어둠) 시설은 내성 규칙이 아직 없어 팔지 않는다(price 0). 대기실(28)·덮개(29)는 설명이 없어 뺐다.
+// 내성(빛·열·추위·천둥·어둠) 시설은 원본처럼 해금 조건을 채우면 판다(2026-11-29, 형규 지정). 대기실(28)·덮개(29)는 설명이 없어 뺐다.
 export const CAGES: Cage[] = [
   { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 99 },
   { id: '공터', no: 1, price: 0, minRank: 1, capacity: 2, up: ['def'], down: ['atk'] },
@@ -288,12 +288,9 @@ export const CAGES: Cage[] = [
   { id: '미니 운동장', no: 30, price: 0, minRank: 1, capacity: 2, up: ['hp'], down: ['tp'] },
   { id: '양호실', no: 31, price: 2000, minRank: 3, capacity: 4, rest: true },
   { id: '미니 화원', no: 32, price: 400, minRank: 1, capacity: 2, apUp: ['성'], apDown: ['암흑'] },
-  { id: '미니 숲', no: 33, price: 400, minRank: 1, capacity: 2, apUp: ['벌레풀'], apDown: ['기계'] },
   { id: '미니 체육관', no: 34, price: 300, minRank: 1, capacity: 2, up: ['atk'], down: ['def'] },
   { id: '미니 화산', no: 35, price: 400, minRank: 1, capacity: 2, apUp: ['용'], apDown: ['짐승'] },
-  { id: '미니 얼음', no: 36, price: 0, minRank: 99, capacity: 2, resist: '추위' },
   { id: '미니 고산', no: 37, price: 400, minRank: 1, capacity: 2, apUp: ['새'], apDown: ['물'] },
-  { id: '미니 공장', no: 38, price: 400, minRank: 1, capacity: 2, apUp: ['기계'], apDown: ['벌레풀'] },
   { id: '미니 해변', no: 39, price: 400, minRank: 1, capacity: 2, apUp: ['물'], apDown: ['새'] },
   { id: '동굴', no: 40, price: 0, minRank: 99, capacity: 2, resist: '어둠' },
 ];

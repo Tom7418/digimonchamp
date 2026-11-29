@@ -423,7 +423,7 @@ describe('evolution', () => {
     const r = advance(s, 8 * 60, seeded(1));
     expect(only(r.save).hunger).toBeGreaterThan(50);
     expect(only(r.save).poop).toBe(0);
-    expect(CAGES.filter((c) => c.no > 0).length).toBe(38);
+    expect(CAGES.filter((c) => c.no > 0).length).toBe(35); // 원본 시설 표 37종에서 대기실·덮개를 뺀 수
     // 동물원·목장은 온천·양호실보다 약한 쉬는 시설: 스트레스 시간당 -3 (쉬는 시설 -5, 그 밖 -1)
     const relief = (cage: string) => {
       let z = withMon(freshSave(0), { hunger: 100, stress: 50 });
@@ -1147,10 +1147,16 @@ describe('illness', () => {
     expect(cageUnlocked(base, '체육관')).toBe(false);
     expect(cageUnlocked({ ...base, titles: ['m10'] }, '체육관')).toBe(true);
     expect(cagePrice('링')).toBe(60000);
-    // 내성 시설은 형규 지정대로 팔지 않는다
-    expect(cagePrice('신전')).toBe(0);
-    // 웹판에만 있는 미니 숲은 웹판 값
-    expect(cagePrice('미니 숲')).toBe(400);
+    // 내성 시설도 해금되면 판다: 신전 23,000(랭크 값 4 = 브론즈), 동굴 16,000(타이틀 6번)
+    expect(cagePrice('신전')).toBe(23000);
+    expect(cageUnlocked({ ...base, titles: ['m6'] }, '동굴')).toBe(true);
+    expect(shopItems({ ...base, titles: ['m6'] }).some((i) => i.id === 'cage:동굴')).toBe(true);
+    // 원작 시설 표에 없는 미니 숲·미니 공장·미니 얼음은 없다. 옛 저장은 산 값을 돌려받고 디지몬은 기본 케이지로
+    expect(CAGES.some((c) => ['미니 숲', '미니 공장', '미니 얼음'].includes(c.id))).toBe(false);
+    const had = upgradeSave({ ...freshSave(0), bits: 100, cages: [...freshSave(0).cages, '미니 숲', '미니 공장'], digimon: [{ ...newDigimon(1, '깜몬'), cage: '미니 숲', cageInstance: 'x' }] });
+    expect(had.bits).toBe(900);
+    expect(had.cages.some((c) => c.startsWith('미니 숲') || c === '미니 공장')).toBe(false);
+    expect(had.digimon[0]).toMatchObject({ cage: '기본 케이지', cageInstance: null });
     // 옛 저장에도 운동장을 넣는다(한 번만)
     const old = upgradeSave({ ...freshSave(0), cages: ['기본 케이지', '공터'] });
     expect(old.cages.filter((c) => c === '운동장')).toHaveLength(1);

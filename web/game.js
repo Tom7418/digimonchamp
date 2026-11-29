@@ -95,6 +95,9 @@
         save = C.upgradeSave(raw.save);
         view = { ...freshView(), ...raw.view };
         view.poops=(view.poops||[]).map(({sweeping,...poop})=>poop);
+        const removed = (raw.save.cages || []).filter((c) => c in C.REMOVED_CAGES);
+        if (removed.length)
+          view.logs.unshift({ time: stamp(), text: `원작에 없는 케이지(${removed.join('·')})를 없애고 산 값(${removed.reduce((n, c) => n + C.REMOVED_CAGES[c], 0).toLocaleString('ko-KR')} ฿)을 돌려드렸습니다.` });
         if (raw.save.digimon.some(d => d.statVersion !== 1))
           view.logs.unshift({ time: stamp(), text: '디지몬 능력치를 원작 수치 기준으로 갱신했습니다.' });
         view.farmWorld = raw.view.farmWorld; // 없으면 옛 좌표 → 시작할 때 새 월드 크기로 옮긴다
