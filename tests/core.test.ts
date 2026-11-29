@@ -1616,7 +1616,7 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
     expect(Object.values(egg.stats)).toEqual([0,0,0,0,0,0]);
   });
   it('부화·진화는 새 단위 표식을 유지하고 범위 안에서 시작한다', () => {
-    const hatch = advance(freshEggSave(0), EGG_MINUTES, () => 0.5).save.digimon[0];
+    const hatch = advance(freshEggSave(0, () => 0.5), EGG_MINUTES, () => 0.5).save.digimon[0];
     expect(hatch).toMatchObject({ isEgg:false, speciesId:'깜몬', statVersion:1 });
     const start = initialStats('깜몬', () => 0.5);
     expect(hatch.stats).toEqual({ ...start, hp: start.hp + 10 });
@@ -1628,7 +1628,7 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
   });
   it('이전 저장의 재탄생 알은 부화 시 낮은 현재 HP와 회복 타이머를 새로 설정한다', () => {
     const saved = freshEggSave(0);
-    const oldEgg = { ...saved.digimon[0], eggs: 3, stageAge: EGG_MINUTES - 1, hpNow: 1, hpRegenMinutes: 1 };
+    const oldEgg = { ...saved.digimon[0], eggTraining: undefined, eggs: 3, stageAge: EGG_MINUTES - 1, hpNow: 1, hpRegenMinutes: 1 };
     const oldSave = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [oldEgg] })));
     const result = tickFarm(oldSave, () => 0.5);
     const d = result.save.digimon[0];
@@ -1637,6 +1637,30 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
     expect(d).toMatchObject({ isEgg: false, hpNow: d.stats.hp, hpRegenMinutes: 0 });
     expect(result.events.some(e => e.type === 'hatched')).toBe(true);
     expect(tickFarm(result.save, () => 0.5).save.digimon[0].dying).toBeFalsy();
+  });
+  it('육성 성과가 알 6번에 들어가 저장을 거쳐 부화까지 이어진다', () => {
+    const rng = () => 0.5;
+    const saved = freshEggSave(0, rng);
+    expect(initialStats(6, () => 0).hp).toBe(280);
+    expect(initialStats(5, () => 0).hp).toBe(200);
+    expect(baseResist(6).열).toBe(14);
+    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
+    grown.stats.hp = statBounds(grown.speciesId, 'hp').max;
+    grown.resistance = { 열: resistBounds(grown.speciesId, '열').max - baseResist(grown.speciesId).열 };
+    const rebirth = tickFarm({ ...saved, digimon: [grown] }, rng).save;
+    const egg = rebirth.digimon[0];
+    expect(egg).toMatchObject({ isEgg: true, eggs: 6, stats: { hp: 0 }, eggTraining: { kind: 6 } });
+    expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
+    expect(egg.eggTraining?.resistance).toEqual(evolvedResistance(grown, 6, 6, rng));
+    const loaded = upgradeSave(JSON.parse(JSON.stringify(rebirth)));
+    expect(loaded.digimon[0].eggTraining).toEqual(egg.eggTraining);
+    loaded.digimon[0].eggTaps = EGG_TAPS;
+    const d = tickFarm(loaded, rng).save.digimon[0];
+    expect(d.stats.hp).toBe(evolvedStats(egg, d.speciesId, 6, rng).hp);
+    expect(d.stats.hp).toBeGreaterThan(evolvedStats({ ...egg, eggTraining: undefined }, d.speciesId, 6, rng).hp);
+    expect(d.resistance).toEqual(evolvedResistance(egg, d.speciesId, 6, rng));
+    expect(d.hpNow).toBe(d.stats.hp);
+    expect(d.eggTraining).toBeUndefined();
   });
   it('전투는 같은 HP·TP 단위를 사용하며 임시배율을 더하지 않는다', () => {
     const mine = newDigimon(1, '아구몬', () => 0.5);

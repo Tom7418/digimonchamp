@@ -59,6 +59,11 @@ for i in range(216):
 out = {'facilities': facilities, 'summerAdd': array_at_literal(0x02117bc4),
        'winterAdd': array_at_literal(0x02117bc8), 'variance': array_at_literal(0x02117bd4),
        'curves': curves,
+       'eggProfiles': [
+           {'stats': list(struct.unpack_from('<4H2B', arm, 0xc0cb0 + i * 132 + 52)),
+            'resist': list(arm[0xc0cb0 + i * 132 + 64:0xc0cb0 + i * 132 + 69])}
+           for i in range(8)
+       ],
        # 내성 곡선: 같은 표의 7번째 칸(+12). 배틀 피해 계산 overlay19 0x2118294에서 속성 공격의 방어값으로 쓴다
        'resistCurve': [struct.unpack_from('<H', arm, 0xc9528 + i * 16 + 12)[0] for i in range(25)],
        'rebirthBonus': list(arm[0x9ee7c:0x9ee7c + 20])}

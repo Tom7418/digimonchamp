@@ -14,18 +14,20 @@ export function rebirthPercent(eggs: number): number {
 
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
  * ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
- * 알은 내부 훈련치를 웹판에 저장하지 않으므로 HP의 원본 최소 이월량만 적용한다.
+ * 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
  */
-export function evolvedStats(from: Digimon | null, to: string, eggs: number, rng: Rng): Stats {
+export function evolvedStats(from: Digimon | null, to: string | number, eggs: number, rng: Rng): Stats {
   const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
+  const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+  const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
   for (const key of STAT_KEYS) {
     const bounds = statBounds(to, key), span = bounds.max - bounds.min;
     const rebirth = key === 'hp' ? Math.trunc(span / 100) * percent
       : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
     let carried = 0;
-    if (from && !from.isEgg) {
-      const old = statBounds(from.speciesId, key), width = old.max - old.min;
-      const trained = width > 0 ? Math.trunc(100 * (from.stats[key] - old.min) / width) : 0;
+    if (oldSpecies !== undefined && oldStats) {
+      const old = statBounds(oldSpecies, key), width = old.max - old.min;
+      const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
       carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
     }
     // 부화도 공통 이월 경로를 지나고 HP 이월량은 최소 10이다(0x020629C0).
@@ -40,15 +42,17 @@ export function evolvedStats(from: Digimon | null, to: string, eggs: number, rng
  * 같은 줄로 처리한다 — 새 종 첫 값 + 재탄생 보정(범위의 10% × 보정%/10) + 이전 종 훈련 몫(범위 × 진행%의 1/4) → 새 범위로 자름.
  * 웹판 저장은 종 기본값에서의 차이(resistance)이다.
  */
-export function evolvedResistance(from: Digimon | null, to: string, eggs: number, rng: Rng): Record<ResistKey, number> {
+export function evolvedResistance(from: Digimon | null, to: string | number, eggs: number, rng: Rng): Record<ResistKey, number> {
   const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
-  const fromBase = from && !from.isEgg ? baseResist(from.speciesId) : null;
+  const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+  const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
+  const fromBase = oldSpecies === undefined ? null : baseResist(oldSpecies);
   return Object.fromEntries(RESIST_ORDER.map((k) => {
     const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
     let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-    if (from && fromBase) {
-      const old = resistBounds(from.speciesId, k), width = old.max - old.min;
-      const now = fromBase[k] + (from.resistance?.[k] ?? 0);
+    if (oldSpecies !== undefined && fromBase) {
+      const old = resistBounds(oldSpecies, k), width = old.max - old.min;
+      const now = fromBase[k] + (oldResistance?.[k] ?? 0);
       const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
       value += Math.trunc(width * Math.trunc(trained / 4) / 100);
     }

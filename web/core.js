@@ -880,6 +880,144 @@ var ChampCore = (function(exports) {
 				310
 			]
 		],
+		eggProfiles: [
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					1,
+					1,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					1,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					0,
+					0,
+					0,
+					1
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					1,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					1,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					1,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					1,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					1,
+					0,
+					0,
+					0,
+					0
+				]
+			},
+			{
+				"stats": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				],
+				"resist": [
+					0,
+					1,
+					0,
+					0,
+					0
+				]
+			}
+		],
 		resistCurve: [
 			10,
 			14,
@@ -1128,9 +1266,11 @@ var ChampCore = (function(exports) {
 		"어둠",
 		"천둥"
 	];
+	/** 숫자 종 번호 0~7은 알이다. 알을 도감이나 진화 종 목록에 섞지 않는다. */
+	var curveProfile = (id) => typeof id === "number" ? training_default.eggProfiles[id] : ORIGINAL[id];
 	/** 종의 기본 내성 값 (종 표 +64~68 곡선 번호의 값) */
 	function baseResist(id) {
-		const idx = ORIGINAL[id]?.resist ?? [
+		const idx = curveProfile(id)?.resist ?? [
 			0,
 			0,
 			0,
@@ -1144,7 +1284,7 @@ var ChampCore = (function(exports) {
 	* 최저 = 곡선[번호-3], 최고 = 곡선[번호+3]-1 (번호는 0~24로 자른다). 능력치(최저 = 곡선[번호])와 달리 아래로도 3칸 넓다.
 	*/
 	function resistBounds(id, key) {
-		const i = ORIGINAL[id]?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
+		const i = curveProfile(id)?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
 		return {
 			min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0,
 			max: (RESIST_CURVE[Math.min(24, i + 3)] ?? 1) - 1
@@ -1152,9 +1292,9 @@ var ChampCore = (function(exports) {
 	}
 	/** 원본 첫 내성 값: 최저 + (곡선[번호+1] - 최저)/2 안의 난수 (같은 함수). 웹판은 종 기본값(곡선[번호])에서의 차이로 저장한다 */
 	function initialResistance(id, rng = Math.random) {
-		const base = baseResist(id);
+		const base = baseResist(id), indices = curveProfile(id)?.resist;
 		return Object.fromEntries(RESIST_ORDER.map((k, n) => {
-			const i = ORIGINAL[id]?.resist?.[n] ?? 0, { min } = resistBounds(id, k);
+			const i = indices?.[n] ?? 0, { min } = resistBounds(id, k);
 			const slots = Math.trunc(((RESIST_CURVE[Math.min(24, i + 1)] ?? min) - min) / 2);
 			const roll = Math.min(.999999999, Math.max(0, rng()));
 			return [k, min + (slots > 0 ? Math.floor(roll * slots) : 0) - base[k]];
@@ -1162,7 +1302,7 @@ var ChampCore = (function(exports) {
 	}
 	/** 원본 종별 곡선 인덱스가 가리키는 기본 훈련 범위. */
 	function statBounds(id, key) {
-		const column = STAT_KEYS.indexOf(key), index = ORIGINAL[id]?.stats[column] ?? 0;
+		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
 		return {
 			min: training_default.curves[index][column],
 			max: training_default.curves[Math.min(24, index + 3)][column] - (key === "hp" ? 10 : 1)
@@ -1170,9 +1310,11 @@ var ChampCore = (function(exports) {
 	}
 	/** ARM9 0x0206159c: 시작 곡선 값 + 다음 곡선 간격 절반 안의 난수. HP는10단위. */
 	function initialStats(id, rng = Math.random) {
-		getSpecies(id);
+		if (typeof id === "string") getSpecies(id);
+		else if (!training_default.eggProfiles[id]) throw new Error(`Unknown egg profile: ${id}`);
+		const indices = curveProfile(id)?.stats;
 		return Object.fromEntries(STAT_KEYS.map((key, column) => {
-			const index = ORIGINAL[id]?.stats[column] ?? 0, step = key === "hp" ? 10 : 1;
+			const index = indices?.[column] ?? 0, step = key === "hp" ? 10 : 1;
 			const start = training_default.curves[index][column], next = training_default.curves[Math.min(24, index + 1)][column];
 			const slots = Math.trunc(Math.trunc((next - start) / 2) / step);
 			const roll = Math.min(.999999999, Math.max(0, rng()));
@@ -2245,17 +2387,19 @@ var ChampCore = (function(exports) {
 	}
 	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
 	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
-	* 알은 내부 훈련치를 웹판에 저장하지 않으므로 HP의 원본 최소 이월량만 적용한다.
+	* 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
 	*/
 	function evolvedStats(from, to, eggs, rng) {
 		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
 		for (const key of STAT_KEYS) {
 			const bounds = statBounds(to, key), span = bounds.max - bounds.min;
 			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
 			let carried = 0;
-			if (from && !from.isEgg) {
-				const old = statBounds(from.speciesId, key), width = old.max - old.min;
-				const trained = width > 0 ? Math.trunc(100 * (from.stats[key] - old.min) / width) : 0;
+			if (oldSpecies !== void 0 && oldStats) {
+				const old = statBounds(oldSpecies, key), width = old.max - old.min;
+				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
 				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
 			}
 			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
@@ -2270,13 +2414,15 @@ var ChampCore = (function(exports) {
 	*/
 	function evolvedResistance(from, to, eggs, rng) {
 		const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
-		const fromBase = from && !from.isEgg ? baseResist(from.speciesId) : null;
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
+		const fromBase = oldSpecies === void 0 ? null : baseResist(oldSpecies);
 		return Object.fromEntries(RESIST_ORDER.map((k) => {
 			const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
 			let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-			if (from && fromBase) {
-				const old = resistBounds(from.speciesId, k), width = old.max - old.min;
-				const now = fromBase[k] + (from.resistance?.[k] ?? 0);
+			if (oldSpecies !== void 0 && fromBase) {
+				const old = resistBounds(oldSpecies, k), width = old.max - old.min;
+				const now = fromBase[k] + (oldResistance?.[k] ?? 0);
 				const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
 				value += Math.trunc(width * Math.trunc(trained / 4) / 100);
 			}
@@ -4228,7 +4374,7 @@ var ChampCore = (function(exports) {
 			resistVersion: 1
 		};
 	}
-	function freshSave(now = Date.now()) {
+	function freshSave(now = Date.now(), rng = defaultRng) {
 		return {
 			version: 2,
 			clock: 480,
@@ -4248,7 +4394,7 @@ var ChampCore = (function(exports) {
 			},
 			cages: [...START_CAGES],
 			digimon: [{
-				...newDigimon(1, "깜몬"),
+				...newDigimon(1, "깜몬", rng),
 				isEgg: true,
 				stats: {
 					hp: 0,
@@ -4257,6 +4403,11 @@ var ChampCore = (function(exports) {
 					def: 0,
 					int: 0,
 					spd: 0
+				},
+				eggTraining: {
+					kind: 0,
+					stats: initialStats(0, rng),
+					resistance: initialResistance(0, rng)
 				}
 			}],
 			titles: [],
@@ -4732,13 +4883,19 @@ var ChampCore = (function(exports) {
 	* 디지에그로 되돌린다. 원본 사육 overlay18 0x2119B2C: 완전체·궁극체이거나 배틀 10회 이상이면 디지에그,
 	* 아니면 로스트. 수명이든 빈사 방치든 같은 함수를 지나며 디지에그화 횟수(+0x3c)를 1 올린다(최대 100).
 	*/
-	function toEgg(d, countEgg = true) {
+	function toEgg(d, rng) {
+		const eggs = Math.min(100, d.eggs + 1), kind = eggSpriteIndex(eggs);
 		return {
 			...d,
 			isEgg: true,
 			eggTaps: 0,
-			eggs: countEgg ? Math.min(100, d.eggs + 1) : d.eggs,
+			eggs,
 			stageAge: 0,
+			eggTraining: {
+				kind,
+				stats: evolvedStats(d, kind, eggs, rng),
+				resistance: evolvedResistance(d, kind, eggs, rng)
+			},
 			stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
 			hpNow: void 0,
 			hpRegenMinutes: void 0,
@@ -4845,6 +5002,7 @@ var ChampCore = (function(exports) {
 					...d,
 					isEgg: false,
 					eggTaps: 0,
+					eggTraining: void 0,
 					speciesId: baby,
 					stageAge: 0,
 					stats,
@@ -5048,7 +5206,7 @@ var ChampCore = (function(exports) {
 							...d,
 							dying: false,
 							dyingMinutes: 0
-						});
+						}, ctx.rng);
 					}
 					events.push({
 						type: "lost",
@@ -5114,7 +5272,7 @@ var ChampCore = (function(exports) {
 					uid: d.uid,
 					from: sp.id
 				});
-				return toEgg(d);
+				return toEgg(d, ctx.rng);
 			}
 			events.push({
 				type: "lost",

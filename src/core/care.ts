@@ -184,7 +184,7 @@ function fixResistNames(d: Digimon): Partial<Digimon> {
   return { resistance: fixed, resistVersion: 1 };
 }
 
-export function freshSave(now = Date.now()): SaveData {
+export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
   return {
     version: 2,
     clock: START_CLOCK,
@@ -202,7 +202,11 @@ export function freshSave(now = Date.now()): SaveData {
     gear: { hand1: 20, bait1: 10 },
     cages: [...START_CAGES],
     // 원작처럼 디지에그에서 시작한다 (30분 뒤 깜몬 부화)
-    digimon: [{ ...newDigimon(1, '깜몬'), isEgg: true, stats: { hp: 0, tp: 0, atk: 0, def: 0, int: 0, spd: 0 } }],
+    digimon: [{
+      ...newDigimon(1, '깜몬', rng), isEgg: true,
+      stats: { hp: 0, tp: 0, atk: 0, def: 0, int: 0, spd: 0 },
+      eggTraining: { kind: 0, stats: initialStats(0, rng), resistance: initialResistance(0, rng) },
+    }],
     titles: [],
     qualifiedYear: null,
     champion: false,
@@ -574,14 +578,16 @@ function makeSick(d: Digimon, events: FarmEvent[], stress = STRESS.sick, bond = 
  * 디지에그로 되돌린다. 원본 사육 overlay18 0x2119B2C: 완전체·궁극체이거나 배틀 10회 이상이면 디지에그,
  * 아니면 로스트. 수명이든 빈사 방치든 같은 함수를 지나며 디지에그화 횟수(+0x3c)를 1 올린다(최대 100).
  */
-function toEgg(d: Digimon, countEgg = true): Digimon {
+function toEgg(d: Digimon, rng: Rng): Digimon {
+  const eggs = Math.min(100, d.eggs + 1), kind = eggSpriteIndex(eggs);
   return {
     ...d,
     isEgg: true,
     eggTaps: 0,
-    eggs: countEgg ? Math.min(100, d.eggs + 1) : d.eggs,
+    eggs,
     stageAge: 0,
-    // 옛 임시15% 잔여는 폐기. 부화 때 재탄생 횟수 보정을 새 종 범위 안에서 적용한다.
+    // 원본은 횟수를 먼저 올리고 알 종 번호로 공통 이월 함수를 호출한다.
+    eggTraining: { kind, stats: evolvedStats(d, kind, eggs, rng), resistance: evolvedResistance(d, kind, eggs, rng) },
     stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])) as Stats,
     hpNow: undefined,
     hpRegenMinutes: undefined,
@@ -663,7 +669,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       events.push({ type: 'hatched', uid: d.uid, from: '디지에그', to: baby });
       const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
       // 옛 저장의 알에 남아 있던 이전 개체의 HP도 부화 시 새 최대 HP로 교체한다.
-      d = { ...d, isEgg: false, eggTaps: 0, speciesId: baby, stageAge: 0, stats, hpNow: stats.hp, hpRegenMinutes: 0, resistance: evolvedResistance(d, baby, d.eggs, ctx.rng), statVersion: 1 };
+      d = { ...d, isEgg: false, eggTaps: 0, eggTraining: undefined, speciesId: baby, stageAge: 0, stats, hpNow: stats.hp, hpRegenMinutes: 0, resistance: evolvedResistance(d, baby, d.eggs, ctx.rng), statVersion: 1 };
     }
     return d;
   }
@@ -828,7 +834,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       if (d.dyingMinutes >= DYING_LOST_MINUTES) {
         if (endOfLife(d) === 'egg' || ctx.isLast) {
           events.push({ type: 'egg', uid: d.uid, from: sp.id, reason: 'sick' });
-          return toEgg({ ...d, dying: false, dyingMinutes: 0 });
+          return toEgg({ ...d, dying: false, dyingMinutes: 0 }, ctx.rng);
         }
         events.push({ type: 'lost', uid: d.uid, name: sp.name, reason: '빈사 방치' });
         return null;
@@ -874,7 +880,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     }
     if (endOfLife(d) === 'egg' || ctx.isLast) {
       events.push({ type: 'egg', uid: d.uid, from: sp.id });
-      return toEgg(d);
+      return toEgg(d, ctx.rng);
     }
     events.push({ type: 'lost', uid: d.uid, name: sp.name, reason: '수명' });
     return null;
