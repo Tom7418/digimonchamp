@@ -62,7 +62,7 @@ test('실제 게임 프레임이 현재 사냥터, 야간, 일시 정지를 환�
  vm.runInContext(`const C=ChampCore,MINUTES_PER_SECOND=C.MINUTES_PER_SECOND,HUNT_MAP=C.HUNT_MAP;
   const HUNT_NO_NIGHT=['09','10','11'];globalThis.save={clock:17*60};`+hour+night+frame,c);
  c.frame(17);
- c.save.clock=18*60;
+ c.hunt.night=true; // 밤낮은 출발 때 사냥터별로 정해 hunt.night에 둔다
  c.frame(33);
  c.hunt.field.id='크롬 광산';
  c.frame(49);

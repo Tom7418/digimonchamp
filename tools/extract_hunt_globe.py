@@ -9,7 +9,7 @@
 NSBMD 읽기는 apicula(https://github.com/scurest/apicula)의 MDL0 객체·TEX0 구조를 따랐다.
 
 사용: python tools/extract_hunt_globe.py [원본 루트(기본: 저장소의 상위 폴더)]
-결과: web/assets/hunt/globe-day.png, globe-icons.png, globe-space.png, globe.js
+결과: web/assets/hunt/globe-day.png, globe-night.png, globe-icons.png, globe-space.png, globe.js, src/data/hunt-gates.json
 """
 import json, math, struct, sys
 from pathlib import Path
@@ -77,17 +77,20 @@ def objects(b):
     return out
 
 
-def texture_day(b):
+def texture(b, night=False):
+    """낮: Map_fix_day(TEX0 질감 자료 0, 256색 팔레트 0). 밤: Map_fix_night(질감 자료 +0x10000, A3I5, 32색 팔레트 +0x200).
+    원본 밤 질감은 알파가 모두 0이고 실행 중 overlay12 0x0210FD8C가 시각에 따라 알파를 다시 쓴다.
+    그래서 밤 그림은 색(하위 5비트)만 불투명으로 내보내고 알파는 웹판이 같은 계산으로 정한다."""
     t = b.find(b'TEX0')
-    tex = t + struct.unpack_from('<I', b, t + 0x14)[0]
-    pal = t + struct.unpack_from('<I', b, t + 0x38)[0]
+    tex = t + struct.unpack_from('<I', b, t + 0x14)[0] + (0x10000 if night else 0)
+    pal = t + struct.unpack_from('<I', b, t + 0x38)[0] + (0x200 if night else 0)
     colors = []
-    for i in range(256):
+    for i in range(32 if night else 256):
         c = struct.unpack_from('<H', b, pal + i * 2)[0]
         colors.append(((c & 31) * 255 // 31, (c >> 5 & 31) * 255 // 31, (c >> 10 & 31) * 255 // 31))
     rgba = bytearray()
     for i in range(256 * 256):
-        rgba += bytes(colors[b[tex + i]]) + b'\xff'
+        rgba += bytes(colors[b[tex + i] & 0x1F if night else b[tex + i]]) + b'\xff'
     return rgba
 
 
@@ -107,7 +110,8 @@ def main():
         gates.append({'gate': name, 'field': field, 'v': [round(x / n, 4) for x in v],
                       'uv': [round((U0 + lon / 360) % 1, 4), round((90 - lat) / 180, 4)]})
     OUT.mkdir(parents=True, exist_ok=True)
-    art.png(OUT / 'globe-day.png', 256, 256, texture_day(b))
+    art.png(OUT / 'globe-day.png', 256, 256, texture(b))
+    art.png(OUT / 'globe-night.png', 256, 256, texture(b, night=True))
     # 표식 셀을 32×32 칸에 가운데 맞춰 한 줄로
     captured = {}
     write = art.png
@@ -130,6 +134,9 @@ def main():
         '// v: 지구본 중심에서 본 사냥터 방향(원본 좌표, y 위), uv: 지도 질감 위치. u = U0 + 경도/360, v = (90-위도)/180\n'
         'window.HUNT_GLOBE = ' + json.dumps({'U0': U0, 'gates': gates}, ensure_ascii=False, separators=(',', ':')) + ';\n',
         encoding='utf-8')
+    # 규칙 엔진(src/core/hunt-gate.ts)이 사냥터 밤낮을 정할 때 쓰는 사냥터 방향
+    (PROJECT / 'src/data/hunt-gates.json').write_text(
+        json.dumps({g['field']: g['v'] for g in gates}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'사냥터 {len(gates)}곳, 질감 256×256, 표식 셀 {len(captured)}개')
 
 

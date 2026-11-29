@@ -17,6 +17,7 @@ import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../s
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
+import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 
 it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하지 않고 완료한 개체만 즉시 훈련시킨다',()=>{
  const d={...newDigimon(1,'아구몬',()=>.5),cage:'미니 화산',cageInstance:'volcano',trainMinutes:14};
@@ -810,11 +811,32 @@ describe('hunting', () => {
     expect('ropeLevel' in s).toBe(false);
   });
   it('night-only and rare spawns', () => {
-    expect(huntPool(field('잉카 유적'), at(2, 10)).babies).not.toContain('유라몬');
-    const night = huntPool(field('잉카 유적'), at(2, 19));
+    // 잉카 유적은 지구본 위치 때문에 8~15시가 밤, 16시부터 낮이다(원본 해 방향 판정)
+    expect(huntPool(field('잉카 유적'), at(2, 19)).babies).not.toContain('유라몬');
+    const night = huntPool(field('잉카 유적'), at(2, 10));
     expect(night.babies).toEqual(expect.arrayContaining(['유라몬', '푸치몬']));
     expect(night.rare).toEqual(['푸치몬']);
-    expect(huntPool(field('잉카 유적'), at(2, 19)).rookies).not.toContain('코로나몬'); // 가을 낮에만
+    expect(night.rookies).not.toContain('코로나몬'); // 가을 낮에만
+    // 사냥 중에는 출발 때 정한 밤낮을 넘긴다
+    expect(huntPool(field('잉카 유적'), at(2, 19), true).babies).toContain('유라몬');
+  });
+  it('day and night per field follow the sun on the original globe (overlay12 0x02110730)', () => {
+    expect(globeSunAngle(7)).toBe(0x6000);
+    expect(globeSunAngle(22)).toBe(0x6000); // 15시간에 한 바퀴
+    const row = (id: string) => Array.from({ length: 16 }, (_, i) => (huntNightAt(id, 7 + i) ? 'N' : '.')).join('');
+    expect(row('다이나 초원')).toBe('......NNNNNNN...'); // 7~22시
+    expect(row('잉카 유적')).toBe('.NNNNNNNN.......');
+    expect(row('모쥬라의 숲')).toBe('NNNNN........NNN');
+    expect(row('크롬 광산')).toBe('NNNNNNNN.......N');
+    // 웹판 사냥 시간(8~21시)에 사냥터마다 낮과 밤이 모두 온다
+    for (const f of FIELDS) {
+      const hours = Array.from({ length: 14 }, (_, i) => huntNightAt(f.id, 8 + i));
+      expect(hours.includes(true) && hours.includes(false), f.id).toBe(true);
+    }
+  });
+  it('암반 계곡 uses map 08 and 바위산 map 14 (original gate table 0x020C8A78 day map ids 10 and 22)', () => {
+    expect(HUNT_MAP['암반 계곡']).toBe('08');
+    expect(HUNT_MAP['바위산']).toBe('14');
   });
   it('a field with nobody this season is closed, and 잉카 유적 waits for the championship', () => {
     const s = { ...freshSave(0), clock: at(0, 10) };

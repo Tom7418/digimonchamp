@@ -2201,22 +2201,30 @@
       $('#modal').scrollTop=scroll;
     }));
   }
-  // 사냥터 선택 지구본(원작 gate_select). 표식을 고르면 아래 목록의 같은 사냥터 버튼이 강조되고 정보·출발 버튼이 뜬다.
-  let huntGlobe=null;const huntGlobeState={};
+  // 사냥터 선택 지구본(원작 gate_select, web/hunt-globe.js). 원작처럼 열 때마다 처음 방향·선택 없음으로 시작한다.
+  // 표식을 누르면 그 사냥터로 돌고, 같은 표식을 한 번 더 누르면 출발 연출 뒤 사냥을 시작한다. 아래 목록도 그대로 쓴다.
+  let huntGlobe=null;
   function mountHuntGlobe(fields, can, date){
     huntGlobe?.destroy();huntGlobe=null;
     const host=$('#hunt-globe');if(!host||!window.HuntGlobe)return;
     const info=$('#hunt-globe-info');
-    const show=(i)=>{
-      const f=fields[i];if(!f||!info)return;
-      const pool=C.huntPool(f,save.clock),off=!f.open||!can.ok||save.bits<f.fee;
-      const why=!f.open?f.reason:save.bits<f.fee?'비트 부족':!can.ok?can.reason:'';
-      info.innerHTML=`<div><b>${esc(f.id)}</b>${f.fee?` · ${f.fee} ฿`:''}</div><small>${why?esc(why)+' · ':''}이번 계절: ${esc(pool.babies.join(', ')||'없음')}</small><button type="button" data-globe-go${off?' disabled':''}>이 사냥터로 출발</button>`;
-      info.querySelector('[data-globe-go]').onclick=()=>startHunt(f);
-      $('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.classList.toggle('globe-picked',+b.dataset.field===i));
+    const blocked=(f)=>!f.open?f.reason:!can.ok?can.reason:save.bits<f.fee?'비트가 부족해요.':'';
+    const mark=(i)=>$('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.classList.toggle('globe-picked',+b.dataset.field===i));
+    const show=(i,note='')=>{
+      if(!info)return;
+      mark(i);
+      const f=fields[i];
+      if(!f){info.innerHTML='<small>표식을 눌러 사냥터를 고르세요. 고른 표식을 한 번 더 누르면 출발합니다. 지구본은 끌어서 돌립니다.</small>';return;}
+      const night=C.huntNightAt(f.id,date.hour),pool=C.huntPool(f,save.clock,night),why=note||blocked(f);
+      info.innerHTML=`<div><b>${esc(f.id)}</b>${f.fee?` · ${f.fee} ฿`:''} · 지금 ${night?'밤':'낮'}</div><small>${why?`<span class="warn">${esc(why)}</span> · `:''}이번 계절: ${esc(pool.babies.join(', ')||'없음')}</small><button type="button" data-globe-go${blocked(f)?' disabled':''}>이 사냥터로 출발</button>`;
+      info.querySelector('[data-globe-go]').onclick=()=>{if(huntGlobe?.selected()===i)huntGlobe.confirm();else startHunt(f);};
     };
-    huntGlobe=window.HuntGlobe.mount(host,{fields,state:huntGlobeState,night:date.hour>=18||date.hour<6,onPick:(i,fromGlobe)=>{if(fromGlobe)globalThis.ChampSound?.play('menu');show(i);}});
-    if(huntGlobeState.selected!=null)show(huntGlobeState.selected);
+    huntGlobe=window.HuntGlobe.mount(host,{fields,hour:date.hour,
+      onPick:(i)=>show(i),
+      // 원작 0x02112F08: 입장료를 낼 수 없으면 출발하지 않고 안내(0xA3)만 띄운다
+      canGo:(i)=>{const why=blocked(fields[i]);if(why)show(i,why);return !why;},
+      onGo:(i)=>startHunt(fields[i])});
+    show(null);
     $('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.addEventListener('focus',()=>huntGlobe?.pick(+b.dataset.field)));
     $('#modal').addEventListener('close',()=>{huntGlobe?.destroy();huntGlobe=null;},{once:true});
   }
@@ -2305,7 +2313,7 @@
       path:result.path.map(p=>({x:p.x-hunt.view.x,y:p.y-hunt.view.y}))};
   }
   function spawnWild(field) {
-    const id = C.pickWild(field, save.clock, Math.random);
+    const id = C.pickWild(field, save.clock, Math.random, hunt?.night);
     if (!id) return null;
     const spot=C.pickHuntSpawn(hunt.spawnPoints,Math.random);if(!spot)return null;
     const side = Math.random();
@@ -2328,7 +2336,7 @@
     const spawnPoints=C.huntSpawnPoints(terrain,{x0:AREA.x0+24,y0:AREA.y0+24,x1:AREA.x1-24,y1:AREA.y1-24});
     if(!spawnPoints.length)return toast('이 구역에 출현 가능한 바닥이 없습니다. 다시 선택해 주세요.');
     save = { ...save, bits: save.bits - field.fee };
-    hunt = { field,terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
+    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
     // 첫 화면은 출현 가능한 바닥 아무 곳을 가운데에 둔다
     const first=C.pickHuntSpawn(spawnPoints,Math.random)||{x:W/2,y:H/2};
@@ -2379,7 +2387,8 @@
   // 장비 목록에서 고른 것이 와이어 종류면 그 장비 (끌어서 설치한다)
   const wireGear = () => (hunt && hunt.tool === 'gear' ? [C.gearOf($('#gear-select').value)].find((x) => x && x.kind === 'wire') : null);
   const wireMode = () => hunt.tool === 'wire' || !!wireGear();
-  const huntIsNight = () => C.dateOf(save.clock).hour >= C.HUNT_NIGHT_HOUR;
+  // 원작: 출발할 때 사냥터의 지구본 위치와 시각(해 방향)으로 밤낮을 한 번 정한다(core huntNightAt)
+  const huntIsNight = () => !!hunt?.night;
   // 미끼·라이트·고기에 끌리는지 디지몬마다 판정한다 (원본 확률). 끌리지 않으면 미끼·라이트는 그 미끼를 무시하고,
   // 고기는 1초마다 다시 판정한다
   const isMeatBait = (b) => !b.kind || b.kind === 'bait';

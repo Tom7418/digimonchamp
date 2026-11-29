@@ -56,7 +56,7 @@
   let huntField = null, huntNight = false, huntPaused = false;
   const buffers = new Map();
   let music = null, musicName = null, sceneMusic = null, menuMusic = null, baseMusic = null;
-  const loops = new Map(), loopWanted = new Set();
+  const loops = new Map(), loopWanted = new Set(), loopRates = new Map();
 
   function buffer(name) {
     if (!hasFile(name) || !context) return null;
@@ -74,11 +74,14 @@
     const pending = buffer(name);
     if (!pending) return null;
     const info = infoOf(name);
-    const handle = { stopped: false, source: null, stop() { this.stopped = true; try { this.source?.stop(); } catch {} } };
+    const handle = { stopped: false, source: null, rate: 1, stop() { this.stopped = true; try { this.source?.stop(); } catch {} },
+      // 재생 속도(음높이). 원작 SND 트랙 음높이(1/64 반음)를 2^(값/768)로 바꿔 넘긴다
+      setRate(rate) { this.rate = rate; if (this.source) this.source.playbackRate.value = rate; } };
     pending.then((data) => {
       if (!data || handle.stopped || context.state !== 'running') return;
       const source = context.createBufferSource();
       source.buffer = data;
+      if (handle.rate !== 1) source.playbackRate.value = handle.rate;
       if (loop && info.loop) {
         // MP3 앞 공백을 디코더가 지우지 않은 브라우저면(길이가 원본보다 길다) 그만큼 반복 지점을 민다. LAME 기본 지연 1105표본(32 kHz)
         const extra = Number.isFinite(info.dur) ? data.duration - info.dur : 0;
@@ -134,13 +137,18 @@
   function syncLoops() {
     const running = context?.state === 'running' && preferences.enabled;
     for (const [key, handle] of loops) if (!running || !loopWanted.has(key)) { handle.stop(); loops.delete(key); }
-    if (running) for (const key of loopWanted) if (!loops.has(key)) { const h = playFile(cues.loops?.[key], true); if (h) loops.set(key, h); }
+    if (running) for (const key of loopWanted) if (!loops.has(key)) { const h = playFile(cues.loops?.[key], true); if (h) { h.setRate(loopRates.get(key) ?? 1); loops.set(key, h); } }
   }
   // 반복음(사냥 선 긋기 등)을 켜고 끈다. 음원이 없으면 소리 없음
   function setLoop(key, on) {
     if (on === loopWanted.has(key)) return;
     if (on) loopWanted.add(key); else loopWanted.delete(key);
     syncLoops();
+  }
+  // 반복음 음높이(재생 속도). 지구본 회전음처럼 원작이 속도에 따라 음높이를 바꾸는 소리
+  function setLoopRate(key, rate) {
+    loopRates.set(key, rate);
+    loops.get(key)?.setRate(rate);
   }
 
   function syncHunt() {
@@ -298,5 +306,5 @@
   update();
   // 곡을 끄기만 하는 자리표시(음원 목록에 없는 이름이라 아무것도 틀지 않는다)
   const SILENCE = '(silence)';
-  root.ChampSound = { play, setHunt, setMusic, setMenu, setBase, setLoop, cues, hasFile, SILENCE };
+  root.ChampSound = { play, setHunt, setMusic, setMenu, setBase, setLoop, setLoopRate, cues, hasFile, SILENCE };
 })(window);

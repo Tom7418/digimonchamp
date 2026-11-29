@@ -7,6 +7,7 @@
 // - 용량이 가득 차면 잡을 수 없다 ('용량이 가득 찼습니다').
 // 출현표: 나무위키 진화 목록의 출현 장소(src/data/habitats.txt). 성숙기·완전체는 그 단계 로프가 있어야 잡힌다.
 // 임시 값: 세대별 HP(유년기I 1, 유년기II 2, 성장기 3), 성장기 25%·성숙기 이상 10% 출현, 밤 18시~, 드묾 1/5, 와이어 가격·개수.
+import { huntNightAt } from './hunt-gate';
 import { dateOf, FIELDS, getSpecies, originalSpecies, SEASON_CODE, typicalStats, type Field } from './data';
 import { rankName, tamerRank, TITLES } from './titles';
 import shopRaw from '../data/shop.txt?raw';
@@ -19,8 +20,6 @@ export const HUNT_CLOSE_HOUR = 22;
 export const ROOKIE_CHANCE = 0.25;
 /** 성숙기 이상이 출현할 확률 (임시) */
 export const STRONG_CHANCE = 0.1;
-/** 이 시각부터 '밤'에만 나오는 디지몬이 나오고 밤 지도를 쓴다 (임시) */
-export const HUNT_NIGHT_HOUR = 18;
 /** '드묾' 표시 디지몬의 상대 가중치 (임시) */
 export const RARE_WEIGHT = 0.2;
 /** 한 사냥터에 동시에 나오는 야생 디지몬 수 */
@@ -30,17 +29,19 @@ export const HUNT_WILD_COUNT = 10;
 
 export interface HuntField extends Field {
   open: boolean;
+  /** 랭크·타이틀 조건을 채웠는지. 원작 지구본은 이것만 보고 표식을 만든다(overlay12 0x021126F4) */
+  unlocked: boolean;
   reason?: string;
 }
 
 export function huntFields(save: SaveData): HuntField[] {
   const rank = tamerRank(save);
   return FIELDS.map((f) => {
-    if (rank < f.minRank) return { ...f, open: false, reason: `${rankName(f.minRank)}부터 열림` };
-    if (f.needTitle && !save.titles.includes(f.needTitle)) return { ...f, open: false, reason: `타이틀 '${TITLES.find((t) => t.id === f.needTitle)?.name}' 획득 시 열림` };
+    if (rank < f.minRank) return { ...f, open: false, unlocked: false, reason: `${rankName(f.minRank)}부터 열림` };
+    if (f.needTitle && !save.titles.includes(f.needTitle)) return { ...f, open: false, unlocked: false, reason: `타이틀 '${TITLES.find((t) => t.id === f.needTitle)?.name}' 획득 시 열림` };
     const p = huntPool(f, save.clock);
-    if (!p.babies.length && !p.rookies.length && !p.strong.length) return { ...f, open: false, reason: '지금은 디지몬이 없음' };
-    return { ...f, open: true };
+    if (!p.babies.length && !p.rookies.length && !p.strong.length) return { ...f, open: false, unlocked: true, reason: '지금은 디지몬이 없음' };
+    return { ...f, open: true, unlocked: true };
   });
 }
 
@@ -62,11 +63,13 @@ export interface HuntPool {
   rare: string[];
 }
 
-/** 이 계절·시간대에 이 사냥터에 나오는 디지몬을 세대별로 나눈다 */
-export function huntPool(field: Field, clock: number): HuntPool {
-  const { season, hour } = dateOf(clock);
+/**
+ * 이 계절·시간대에 이 사냥터에 나오는 디지몬을 세대별로 나눈다.
+ * 밤낮은 원작처럼 사냥터마다 지구본 위 해 방향으로 정한다(hunt-gate.ts). 사냥 중에는 출발 때 정한 값을 넘긴다.
+ */
+export function huntPool(field: Field, clock: number, night = huntNightAt(field.id, dateOf(clock).hour)): HuntPool {
+  const { season } = dateOf(clock);
   const code = SEASON_CODE[season];
-  const night = hour >= HUNT_NIGHT_HOUR;
   const here = field.spawns.filter(([, w]) => w.includes(code) && !(w.includes('밤') && !night) && !(w.includes('낮') && night));
   const names = [...new Set(here.map(([n]) => n))];
   const by = (ok: (stage: number) => boolean) => names.filter((n) => ok(getSpecies(n).stage));
@@ -86,8 +89,8 @@ function pickWeighted(list: string[], rare: string[], rng: () => number): string
 }
 
 /** 사냥터에 새로 나타날 디지몬. 나올 디지몬이 없으면 null */
-export function pickWild(field: Field, clock: number, rng: () => number): string | null {
-  const p = huntPool(field, clock);
+export function pickWild(field: Field, clock: number, rng: () => number, night?: boolean): string | null {
+  const p = huntPool(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour));
   const roll = rng();
   const order =
     roll < ROOKIE_CHANCE ? [p.rookies, p.babies, p.strong] : roll < ROOKIE_CHANCE + STRONG_CHANCE ? [p.strong, p.babies, p.rookies] : [p.babies, p.rookies, p.strong];

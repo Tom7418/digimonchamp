@@ -15,9 +15,25 @@ test('사냥터 지구본 자료: 원본 노드 16곳이 웹판 사냥터 16곳�
  }
 });
 
-test('고른 사냥터를 정면으로 돌리는 각도: 돌린 뒤 그 사냥터가 화면 가운데(0,0,1)에 온다',()=>{
- for(const g of G.gates){
-  const f=H.facing(g.v),p=H.toView(g.v,f.yaw,f.pitch);
-  assert.ok(Math.abs(p[0])<1e-9&&Math.abs(p[1])<1e-9&&Math.abs(p[2]-Math.hypot(...g.v))<1e-9,g.gate);
- }
+test('끌기 회전: 원본 0x021101F8 각도(1px = 0.61×128 단위)와 손가락 방향',()=>{
+ const {dragRotation:d,apply,START}=H;
+ const r=d(10,0);
+ assert.ok(Math.abs(r.angle-781)<1); // 10px → 약 4.29°
+ // 오른쪽으로 끌면 정면 점이 오른쪽(+x), 아래로 끌면 아래(−y)로 간다
+ assert.ok(apply(r.matrix,[0,0,1])[0]>0);
+ assert.ok(apply(d(0,10).matrix,[0,0,1])[1]<0);
+ assert.equal(d(100,0,H.SPIN_MAX).angle,0x800); // 튕김 상한
+ // 첫 방향(Y축 180°)에서는 다이나 초원이 정면 가까이 있다
+ const g=G.gates.find(x=>x.field==='다이나 초원'),p=apply(START,g.v);
+ assert.ok(p[2]>0.6);
+});
+
+test('회전음 음높이와 밤 질감 띠: 원본 식 그대로',()=>{
+ assert.equal(H.spinRate(1024),1);   // 각도 1024 → 음높이 0
+ assert.equal(H.spinRate(0x800),2);  // 상한 → 한 옥타브 위
+ assert.equal(H.spinRate(0),0.5);
+ const sun=0x6000,off=sun>>8,row=[...Array(256)].map((_,c)=>H.nightAlpha(c,sun));
+ assert.equal(row.filter(a=>a>0).length,127);
+ assert.deepEqual(row.slice(off,off+9),[0,1,2,3,4,5,6,7,7]);
+ assert.deepEqual(row.slice(off+120,off+129),[7,7,6,5,4,3,2,1,0]);
 });

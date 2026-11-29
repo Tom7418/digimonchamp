@@ -654,3 +654,4 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .hunt-globe-info small{opacity:.85}
 .hunt-globe-info button{align-self:flex-start}
 .menu-list button.globe-picked{border-color:#b9a6ff;box-shadow:0 0 0 2px rgba(185,166,255,.45)}
+.hunt-globe-info .warn{margin:0;font-size:inherit}
