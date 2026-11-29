@@ -600,6 +600,17 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 @media(max-width:480px){.hunt-items{padding:8px;border-width:8px}.hunt-item-rack{gap:4px}.hunt-item-slot .hunt-item-copy b{font-size:10px;line-height:1.4}.hunt-item-slot .hunt-item-art{width:36px}.hunt-item-slot{padding:5px 2px}.hunt-item-cards{grid-template-columns:1fr}.hunt-items h3{font-size:16px}}
 
 /* 사냥 중 장비 5칸: 지도 입력 영역 밖에 두어 로프/설치 좌표를 가리지 않는다. */
+/* 사냥 애널라이저는 지도 줌과 별개로 읽을 수 있는 정보 띠에 표시한다. */
+.hunt-analyzer[hidden] {display:none}
+.hunt-analyzer {display:flex; flex:none; align-items:center; gap:6px 14px; flex-wrap:wrap; padding:4px 10px; border-top:1px solid #a98b48; background:#173b35; color:#e9f6f1}
+.hunt-analyzer p {margin:3px 0; font-size:12px}
+.hunt-analyzer-target {display:flex; align-items:center; gap:5px; min-width:112px}
+.hunt-analyzer-target .dex-portrait {zoom:.53}
+.hunt-analyzer-target strong {font-size:14px; color:#ffe399}
+.hunt-analyzer dl {display:flex; flex-wrap:wrap; gap:5px 13px; margin:0; flex:1}
+.hunt-analyzer dt {color:#b1d4c6; font-size:10px}
+.hunt-analyzer dd {display:flex; align-items:center; gap:4px; margin:0; font-size:13px; font-weight:700; white-space:nowrap}
+.hunt-analyzer-attribute {display:inline-block; background-image:url('assets/hunt/plugin-hud.png'); background-repeat:no-repeat; image-rendering:pixelated}
 .hunt-item-hud{display:none}
 .hunting .hunt-item-hud{display:flex;align-items:center;gap:12px;flex:none;padding:6px 10px;background:#12362f;border-top:2px solid #eeb33d}
 .hunt-hud-rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:1;max-width:540px}

@@ -11,10 +11,18 @@ test('레이더는 탐지 대상과 묶인 개체만 원본 점으로 표시하�
  const glyphs=draws.filter(v=>v[0].src?.endsWith('plugin-hud.png'));assert.equal(glyphs.length,3);assert.equal(glyphs[0][1],data.cells[2].x);assert.equal(glyphs[1][1],data.cells[1].x);assert.equal(glyphs[2][1],data.cells[0].x);
  assert.equal(JSON.stringify(h),before);assert.equal(data.marker.loop,false);
 });
-test('속성 네 종류는 원본 Va/Vi/Da/Fr 셀을 쓰며 미확인 속성을 임의 그림으로 바꾸지 않는다',()=>{
- const {r,ctx,draws,data}=setup();
- for(const [name,id] of [['백신',23],['바이러스',24],['데이터',25],['프리',26]]){assert.equal(r.attribute(ctx,name,20,30),true);assert.equal(draws.at(-1)[1],data.cells[id].x);assert.equal(draws.at(-1)[2],data.cells[id].y);}
- const n=draws.length;assert.equal(r.attribute(ctx,'미확인',20,30),false);assert.equal(draws.length,n);
+test('애널라이저는 장착으로 허용된 항목만 보여 주고 원본 속성 셀을 사용한다',()=>{
+ const {r,data}=setup(),updates=[],panel={set innerHTML(html){updates.push(html);}},w={id:'아구몬',max:360,personality:'솔직'};
+ const sp={id:w.id,name:w.id,stage:3,family:'용',attr:'백신',size:10},C={getSpecies:()=>sp,STAGE_LABEL:{3:'성장기'}};
+ const allowed=new Set(['attr','hp']);
+ for(const [name,id] of [['백신',23],['바이러스',24],['데이터',25],['프리',26]]){
+  sp.attr=name;r.analysis(panel,w,allowed,C,String);
+  const html=updates.at(-1),cell=data.cells[id];
+  assert.ok(html.includes(`background-position:-${cell.x}px -${cell.y}px`));assert.match(html,/최대 HP<\/dt><dd>360/);
+  assert.doesNotMatch(html,/성장기|솔직|10G|종족/);
+ }
+ r.analysis(panel,w,allowed,C,String);assert.equal(updates.length,4);
+ r.analysis(panel,null,allowed,C,String);assert.match(updates.at(-1),/분석할 디지몬이 없습니다/);
 });
 test('메모리 체커는 포획 용량 변화와 0·세 자리 숫자를 원본 숫자/G/나눔 셀로 표시한다',()=>{
  const {r,ctx,draws,data}=setup(),count=(current,max)=>{draws.length=0;const box=r.memory(ctx,current,max);assert.ok(box.x>=0&&box.x+box.width<=960);return draws.length;};
@@ -34,8 +42,8 @@ test('실제 장착 검사를 통과한 레이더만 지도를 열고 지도 터
 
 
 test('분석 상세는 화면 안 한 마리에 집중하고 포인터·로프·포획 종료를 따른다',()=>{
- const source=fs.readFileSync('web/game.js','utf8'),a={x:200,y:200},b={x:300,y:200},hidden={x:2000,y:200},c=vm.createContext({hunt:{wilds:[a,b,hidden],cam:{x:0,y:0},zoom:1,inspectWild:b}});
+ const source=fs.readFileSync('web/game.js','utf8'),a={x:200,y:200},b={x:300,y:200},hidden={x:2000,y:200},c=vm.createContext({huntToWorld:p=>p,wildSpriteHit:(w,p)=>Math.abs(w.x-p.x)<16,hunt:{wilds:[a,b,hidden],cam:{x:0,y:0},zoom:1,inspectWild:b}});
  const start=source.indexOf('  function huntAnalysisTarget('),end=source.indexOf('  function drawHuntMinimap(',start);vm.runInContext(source.slice(start,end),c);
- assert.equal(c.huntAnalysisTarget(),b);c.hunt.pull={w:a};assert.equal(c.huntAnalysisTarget(),a);a.gone=true;assert.equal(c.huntAnalysisTarget(),b);b.gone=true;assert.equal(c.huntAnalysisTarget(),null);
+ assert.equal(c.huntAnalysisTarget(),b);c.hunt.inspectScreen={x:200,y:200};assert.equal(c.huntAnalysisTarget(),a);a.x=240;assert.equal(c.huntAnalysisTarget(),b);a.x=200;c.hunt.inspectScreen=null;c.hunt.pull={w:a};assert.equal(c.huntAnalysisTarget(),a);a.gone=true;assert.equal(c.huntAnalysisTarget(),b);b.gone=true;assert.equal(c.huntAnalysisTarget(),null);
  a.gone=false;c.hunt.wilds=[a,hidden];c.hunt.inspectWild=hidden;assert.equal(c.huntAnalysisTarget(),a);
 });

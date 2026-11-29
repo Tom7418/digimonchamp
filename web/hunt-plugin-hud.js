@@ -17,7 +17,6 @@
    for(const w of hunt.wilds){if(w.gone||!(w.bound>0||hunt.plug?.onRadar(species(w.id))))continue;cell(ctx,markerCell(w.bound>0),mm.x+w.x*mm.k-1.5,mm.y+w.y*mm.k-1.5,3,3);}
    cell(ctx,data.viewport,mm.x+hunt.cam.x*mm.k,mm.y+hunt.cam.y*mm.k,960/hunt.zoom*mm.k,560/hunt.zoom*mm.k);ctx.restore();
   }
-  function attribute(ctx,name,x,y,size=12){const id=data.attributes[name];if(id===undefined)return false;ctx.save();ctx.imageSmoothingEnabled=false;const c=data.cells[id];const h=size*c.h/c.w;const ok=cell(ctx,id,x,y+(size-h)/2,size,h);ctx.restore();return ok;}
   function memory(ctx,current,max){
    const text=String(Math.max(0,Math.trunc(current)))+'G/'+String(Math.max(0,Math.trunc(max)))+'G',scale=2;
    const ids=Array.from(text,ch=>ch==='G'?data.g:ch==='/'?data.divider:data.digits[Number(ch)]);
@@ -26,6 +25,27 @@
    for(const id of ids){const c=data.cells[id];cell(ctx,id,pen,25-c.h*scale/2,c.w*scale,c.h*scale);pen+=c.w*scale+2;}ctx.restore();
    return {x:x-8,width:width+16};
   }
-  return {radar,attribute,memory,markerCell};
+  let analysisMarkup;
+  function analysis(panel,w,allowed,C,esc){
+   let html='<p>화면에 분석할 디지몬이 없습니다.</p>';
+   if(w){
+    const sp=C.getSpecies(w.id);
+    const fields=[
+     ['stage','세대',C.STAGE_LABEL[sp.stage]],['family','종족',sp.family],['attr','속성',sp.attr],
+     ['hp','최대 HP',Math.round(w.max)],['personality','성격',w.personality],['size','용량',`${sp.size}G`],
+    ];
+    const details=fields.filter(([key])=>allowed.has(key)).map(([key,label,value])=>{
+     const icon=key==='attr'?data.cells[data.attributes[value]]:null;
+     const glyph=icon?`<span class="hunt-analyzer-attribute" aria-hidden="true" style="width:${icon.w}px;height:${icon.h}px;background-position:-${icon.x}px -${icon.y}px"></span>`:'';
+     return `<div><dt>${label}</dt><dd>${glyph}${esc(value)}</dd></div>`;
+    }).join('');
+    const art=root.DEX_ART,entry=art?.entries[sp.id];
+    const portrait=entry?`<span class="dex-portrait" aria-hidden="true" style="background-position:-${entry.index%art.columns*art.cellWidth}px -${Math.floor(entry.index/art.columns)*art.cellHeight}px"></span>`:'';
+    html=`<div class="hunt-analyzer-target">${portrait}<strong>${esc(sp.name)}</strong></div><dl>${details}</dl>`;
+   }
+   // 프레임마다 같은 마크업을 다시 만들지 않아 포커스와 화면이 흔들리지 않는다.
+   if(html!==analysisMarkup){panel.innerHTML=html;analysisMarkup=html;}
+  }
+  return {radar,memory,markerCell,analysis};
  };
 })(typeof window!=='undefined'?window:globalThis);

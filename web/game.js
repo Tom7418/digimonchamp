@@ -2322,6 +2322,7 @@
     window.resetHuntItemHud($('#hunt-item-hud'));
     log(`${hunt.field.id} 사냥 종료${reason ? ` (${reason})` : ''}`);
     hunt = null;
+    $('#hunt-analyzer').hidden = true;
     document.body.classList.remove('hunting');
     render();
     persist();
@@ -2900,16 +2901,19 @@
     e.preventDefault();
     // OS/브라우저의 터치 취소는 설치/로프 완성과 다르다. 좌표가 없어도 안전하게 정리한다.
     if (type === 'cancel') {
-      hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.pan = null; hunt.lastScreen = null;
+      hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.pan = null; hunt.lastScreen = null; hunt.inspectScreen = null;
       return;
     }
-    if (huntPanPointer(type, e)) return;
-    if (canvas.getBoundingClientRect) hunt.lastScreen = type === 'up' ? null : screenPoint(e);
+    if (huntPanPointer(type, e)) { hunt.inspectScreen = null; return; }
+    if (canvas.getBoundingClientRect) {
+      const screen=screenPoint(e);
+      hunt.lastScreen = type === 'up' ? null : screen;
+      if(e.pointerType!=='touch')hunt.inspectScreen=screen;
+    }
     const p = canvasPoint(e);
     // 분석 대상만 바꾼다. 클릭/드래그의 로프·장비 조작은 아래 경로를 그대로 따른다.
-    if(type==='down'||type==='move'){
-      const pointed=[...hunt.wilds].sort((a,b)=>b.y-a.y).find(w=>!w.gone&&wildSpriteHit(w,p));
-      if(pointed)hunt.inspectWild=pointed;
+    if(type==='down'){
+      hunt.inspectWild=[...hunt.wilds].sort((a,b)=>b.y-a.y).find(w=>!w.gone&&wildSpriteHit(w,p));
     }
     if (type === 'down') {
       const ko = [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.ko && (wildSpriteHit(w,p) || Math.hypot(p.x - w.x, p.y - (w.y - 6)) < 18)); // 쓰러진 그림은 작아서 넉넉히 잡는다
@@ -2974,19 +2978,20 @@
   }
 
   // 미니맵: 지도 전체, 지금 보이는 범위, 야생 디지몬 위치
-  function analyzeText(w, sp) {
-    const a = hunt.plug?.analyze;
-    if (!a?.size) return '';
-    return [a.has('stage') ? C.STAGE_LABEL[sp.stage] : '', a.has('family') ? sp.family : '', a.has('attr') ? sp.attr : '',
-      a.has('hp') ? `최대HP ${C.typicalStats(w.id).hp}` : '', a.has('personality') ? w.personality : '', a.has('size') ? `${sp.size}G` : ''].filter(Boolean).join(' · ');
-  }
-  // 원본 보조 화면은 한 개체의 분석 창이다. 웹은 포인터/당기는 개체를 우선 표시한다.
+  // 로프를 당기는 개체, 지금 포인터 아래의 개체, 마지막에 누른 개체 순으로 확인한다.
   function huntAnalysisTarget(){
     const cam=hunt.cam||{x:0,y:0},zoom=hunt.zoom||1;
     const visible=w=>w&&!w.gone&&w.x>=cam.x&&w.x<=cam.x+960/zoom&&w.y>=cam.y&&w.y<=cam.y+560/zoom;
-    for(const w of [hunt.pull?.w,hunt.inspectWild])if(hunt.wilds.includes(w)&&visible(w))return w;
+    const live=hunt.wilds.filter(visible);
+    if(live.includes(hunt.pull?.w))return hunt.pull.w;
+    if(hunt.inspectScreen){
+      const p=huntToWorld(hunt.inspectScreen);
+      const pointed=live.filter(w=>wildSpriteHit(w,p)).sort((a,b)=>b.y-a.y)[0];
+      if(pointed)return pointed;
+    }
+    if(live.includes(hunt.inspectWild))return hunt.inspectWild;
     const x=cam.x+480/zoom,y=cam.y+280/zoom;
-    return hunt.wilds.filter(visible).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]||null;
+    return live.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]||null;
   }
   function drawHuntMinimap() {
     const mm = huntMinimapBox();
@@ -3122,7 +3127,6 @@
       huntEquipmentArt.draw(ctx,b,dt);
     }
     const order = [...hunt.wilds].sort((a, b) => a.y - b.y);
-    const analysisTarget=huntAnalysisTarget();
     for (const w of order) {
       const rx = footprint(w.id, false, HUNT_SPRITE_SCALE);
       ctx.fillStyle = '#00000033';
@@ -3154,12 +3158,6 @@
       ctx.fillStyle = weak ? '#ffd0c0' : '#ffffff';
       // 종 이름과 정보는 애널라이저 플러그인이 있어야 보인다 (원작 설명: 디지몬의 종류와 ○○를 알 수 있다)
       ctx.fillText((hunt.plug?.species ? sp.name : '???') + (w.ko ? ' (기절 · 눌러서 포획)' : weak ? ` (${C.ropeFor(w.id)?.name ?? '포획 불가'} 필요)` : ''), w.x, w.y + 11);
-      const info = w===analysisTarget?analyzeText(w, sp):'';
-      if (info) {
-        ctx.font = '7px "Noto Sans KR",sans-serif'; ctx.fillStyle = '#d8eef5'; ctx.fillText(info, w.x, w.y + 26);
-        // 속성 애널라이저를 장착했을 때만 원본 Va/Vi/Da/Fr 표시를 덧붙인다.
-        if(hunt.plug?.analyze.has('attr'))hunt.pluginHud?.attribute(ctx,sp.attr,w.x-ctx.measureText(info).width/2-15,w.y+17,12);
-      }
       hunt.health?.draw(ctx,w,w.hp,w.max,w.x-27,w.y+14,54,8);
       if (w.stun > 0) {
         ctx.font = 'bold 10px "Noto Sans KR",sans-serif';
@@ -3207,6 +3205,9 @@
     }
     ctx.restore();
     drawHuntMinimap();
+    const analyzer=$('#hunt-analyzer');
+    analyzer.hidden=!hunt.plug?.species;
+    if(!analyzer.hidden)hunt.pluginHud?.analysis(analyzer,huntAnalysisTarget(),hunt.plug.analyze,C,esc);
     // 카메라 이동/줌과 관계없이 플래시는 사냥 캔버스 안에서만 밝힌다. 정보 글자는 뒤에 그린다.
     const flash=Math.max(0,...hunt.fx.map(f=>huntEquipmentArt.flashAlpha(f)));
     if(flash){ctx.save();ctx.globalAlpha=flash;ctx.fillStyle='#fff';ctx.fillRect(0,0,960,560);ctx.restore();}
@@ -3498,6 +3499,7 @@
   canvas.addEventListener('pointermove', (e) => huntPointer('move', e));
   canvas.addEventListener('pointerup', (e) => huntPointer('up', e));
   canvas.addEventListener('pointercancel', (e) => huntPointer('cancel', e));
+  canvas.addEventListener('pointerleave', () => { if(hunt)hunt.inspectScreen=null; });
   canvas.addEventListener('wheel', (e) => { if (hunt) huntWheel(e); }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => { if (hunt) e.preventDefault(); });
   window.addEventListener('keydown', (e) => {
