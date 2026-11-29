@@ -2341,7 +2341,7 @@
   function setTool(tool) {
     if (hunt) {
       // 도구를 바꾸기 전 그리던 선은 취소한다. 다음 손 떼기로 와이어가 설치되면 안 된다.
-      if (hunt.tool !== tool) { hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.pan = null; hunt.lastScreen = null; }
+      if (hunt.tool !== tool) { hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.pan = null; hunt.lastScreen = null; hunt.rapidShot = null; }
       hunt.tool = tool;
     }
     $('#tool-rope').classList.toggle('active', tool === 'rope');
@@ -2445,7 +2445,7 @@
     const sel=$('#gear-select');
     if(sel.value!==id){
       // 와이어/로프를 그리는 중 장비를 바꾸면 이전 선이 설치되지 않게 취소한다.
-      hunt.drawing=false;hunt.trail=[];hunt.pull=null;hunt.pan=null;hunt.lastScreen=null;
+      hunt.drawing=false;hunt.trail=[];hunt.pull=null;hunt.pan=null;hunt.lastScreen=null;hunt.rapidShot=null;
     }
     sel.value=id;setTool('gear');return true;
   }
@@ -2461,7 +2461,7 @@
     if ((bait || gear?.kind === 'bait') && hunt.baits.filter((b) => b.amount !== undefined).length >= C.MEAT_MAX) return huntNote('고기를 더 놓을 수 없습니다.');
     if (gear?.kind === 'mine' && hunt.traps.filter((t) => t.g.kind === 'mine').length >= C.MINE_MAX) return huntNote('마인을 더 놓을 수 없습니다.');
     const now = performance.now() / 1000;
-    if (shot && now < (hunt.shotReady || 0)) return;
+    if (shot && now + 1e-6 < (hunt.shotReady || 0)) return;
     const next = C.useGear(save, id);
     if (!next) return huntNote('남은 수량이 없습니다.');
     save = next;
@@ -2948,6 +2948,8 @@
   function huntPointer(type, e) {
     if (!hunt) return;
     e.preventDefault();
+    if(hunt.rapidShot&&hunt.rapidShot.pointerId!==e.pointerId)return;
+    if(type==='up'||type==='cancel')hunt.rapidShot=null;
     // OS/브라우저의 터치 취소는 설치/로프 완성과 다르다. 좌표가 없어도 안전하게 정리한다.
     if (type === 'cancel') {
       hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.pan = null; hunt.lastScreen = null; hunt.inspectScreen = null;
@@ -2968,7 +2970,17 @@
       const ko = [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.ko && (wildSpriteHit(w,p) || Math.hypot(p.x - w.x, p.y - (w.y - 6)) < 18)); // 쓰러진 그림은 작아서 넉넉히 잡는다
       if (ko) return captureFainted(ko);
     }
-    if (type === 'down' && hunt.tool === 'gear' && !wireGear()) return useGearAt(p);
+    if (type === 'down' && hunt.tool === 'gear' && !wireGear()) {
+      const id=$('#gear-select').value;
+      if(C.shotOf(id)?.rapid){
+        if(paused||mailOpen||dayEnding||document.hidden||$('#modal').open)return;
+        if(C.gearCount(save,id)>0){
+          hunt.rapidShot={id,pointerId:e.pointerId};
+          canvas.setPointerCapture?.(e.pointerId);
+        }
+      }
+      return useGearAt(p);
+    }
     if (hunt.tool === 'gear' && !wireGear()) return;
     if (type === 'down') {
       const target = hunt.tool === 'rope' && [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.bound > 0 && wildSpriteHit(w,p));
@@ -3155,10 +3167,24 @@
     return null;
   }
 
+  function tickRapidShot(active) {
+    const hold=hunt.rapidShot,screen=hunt.lastScreen;
+    if(!hold)return;
+    if(!active||hunt.tool!=='gear'||$('#gear-select').value!==hold.id||C.gearCount(save,hold.id)<=0){
+      hunt.rapidShot=null;
+      return;
+    }
+    if(!screen||screen.x<0||screen.x>960||screen.y<0||screen.y>560)return;
+    const mm=huntMinimapBox();
+    if(mm&&screen.x>=mm.x&&screen.x<=mm.x+mm.w&&screen.y>=mm.y&&screen.y<=mm.y+mm.h)return;
+    useGearAt(huntToWorld(screen));
+  }
+
   function drawHunt(t, dt) {
     hunt.health?.begin();
     window.HDText?.begin(ctx);
     huntScroll(dt);
+    if(hunt.rapidShot)tickRapidShot(dt>0&&!$('#modal').open);
     const [c1, c2] = FIELD_LOOK[hunt.field.id] || ['#7fb069', '#6a9a57'];
     const map = hunt.map;
     ctx.fillStyle = '#0b1d2a';
@@ -3568,6 +3594,9 @@
   canvas.addEventListener('pointermove', (e) => huntPointer('move', e));
   canvas.addEventListener('pointerup', (e) => huntPointer('up', e));
   canvas.addEventListener('pointercancel', (e) => huntPointer('cancel', e));
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if(hunt?.rapidShot && hunt.rapidShot.pointerId===e.pointerId)hunt.rapidShot=null;
+  });
   canvas.addEventListener('pointerleave', () => { if(hunt)hunt.inspectScreen=null; });
   canvas.addEventListener('wheel', (e) => { if (hunt) huntWheel(e); }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => { if (hunt) e.preventDefault(); });
@@ -3578,7 +3607,7 @@
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k)) { huntKeys.add(k); e.preventDefault(); }
   });
   window.addEventListener('keyup', (e) => huntKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
-  window.addEventListener('blur', () => huntKeys.clear());
+  window.addEventListener('blur', () => { huntKeys.clear(); if(hunt)hunt.rapidShot=null; });
   $('#tool-rope').onclick = () => setTool('rope');
   $('#tool-wire').onclick = () => setTool('wire');
   $('#tool-move').onclick = () => setTool('move');
@@ -3640,6 +3669,7 @@
     requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', () => {
+    if(hunt)hunt.rapidShot=null;
     lastTime = 0;
     persist();
   });

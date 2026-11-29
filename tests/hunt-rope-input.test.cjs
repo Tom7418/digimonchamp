@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function setup(){
  const noop=()=>{},notes=[],canvas={width:960,height:560,setPointerCapture:noop,getBoundingClientRect:()=>({left:100,top:50,width:480,height:280})};
  const ctx=vm.createContext({window:{},hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
-  canvas,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
+  canvas,document:{hidden:false},paused:false,mailOpen:false,dayEnding:false,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
   wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=540;globalThis.huntKeys=new Set();',ctx);
@@ -77,4 +77,26 @@ test('열린 선은 묶지 않고 시작점에서 조금 어긋난 닫힌 고리
   c.huntPointer('up',e(...end,{pointerType:'mouse'}));
   assert.equal(!!w.bound,bound,JSON.stringify(end));
  }
+});
+
+test('래피드 건은 누른 포인터만 따라가고 손을 떼거나 취소하면 연사를 멈춘다',()=>{
+ const {ctx:c,event:e}=setup(),select={value:'rapid1'},fires=[];
+ c.$=id=>id==='#gear-select'?select:{open:false};
+ c.save.gear.rapid1=5;
+ c.hunt.tool='gear';
+ c.useGearAt=p=>{fires.push(p);c.save.gear.rapid1--;};
+ c.huntPointer('down',e(160,180));
+ assert.equal(fires.length,1);
+ c.huntPointer('move',e(200,220,{pointerId:3}));
+ c.tickRapidShot(true);
+ assert.equal(fires[1].x,280);
+ c.huntPointer('move',e(260,240));
+ c.tickRapidShot(true);
+ assert.equal(fires[2].x,330);
+ c.huntPointer('up',e(260,240));c.tickRapidShot(true);
+ assert.equal(fires.length,3);
+ c.huntPointer('down',e(260,240));c.huntPointer('cancel',e(260,240));c.tickRapidShot(true);
+ assert.equal(fires.length,4);
+ c.huntPointer('down',e(260,240));c.tickRapidShot(true);
+ assert.equal(fires.length,5);assert.equal(c.hunt.rapidShot,null);
 });

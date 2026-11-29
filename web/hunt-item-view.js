@@ -35,7 +35,7 @@
    return `<button type="button" class="hunt-hud-slot${active?' active':''}" data-hunt-gear="${esc(id||'')}" aria-pressed="${active}" aria-keyshortcuts="${i+1}" aria-label="${i+1}번 ${esc(description)}" title="${i+1} · ${esc(description)}"${available?'':' disabled'}><kbd>${i+1}</kbd><span class="hunt-hud-icon" data-closed="${!!x&&!available}"><span class="hunt-hud-window">${icon}<span class="hunt-shutter" aria-hidden="true"${x&&!available?'':' hidden'}></span></span></span><span class="hunt-hud-name">${x?esc(x.name):'빈 칸'}</span>${x&&!available?'<small>소진</small>':available&&checked?`<small>×${count}</small>`:''}</button>`;
   }).join('');
   const x=all.find(x=>x.id===selected),using=hunt.tool==='gear'&&x;
-  return `<div class="hunt-hud-rack" role="group" aria-label="사냥 장비 5칸">${buttons}</div><p class="hunt-hud-help">${using?`<b>${esc(x.name)}</b> · ${C.gearCount(save,x.id)<=0?'모두 사용했습니다. 다른 칸을 선택하세요.':x.kind==='wire'?'지도를 끌어 와이어를 설치하세요.':'지도에서 사용할 곳을 누르세요.'}`:'아이콘 또는 숫자키 1~5로 장비 선택'}</p>`;
+  return `<div class="hunt-hud-rack" role="group" aria-label="사냥 장비 5칸">${buttons}</div><p class="hunt-hud-help">${using?`<b>${esc(x.name)}</b> · ${C.gearCount(save,x.id)<=0?'모두 사용했습니다. 다른 칸을 선택하세요.':x.rapid?'지도를 누른 채 조준하면 연사합니다.':x.kind==='wire'?'지도를 끌어 와이어를 설치하세요.':'지도에서 사용할 곳을 누르세요.'}`:'아이콘 또는 숫자키 1~5로 장비 선택'}</p>`;
  };
 
  const hudCache=new WeakMap(),closing=new WeakMap();
