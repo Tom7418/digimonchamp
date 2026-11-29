@@ -37,3 +37,40 @@ test('회전음 음높이와 밤 질감 띠: 원본 식 그대로',()=>{
  assert.deepEqual(row.slice(off,off+9),[0,1,2,3,4,5,6,7,7]);
  assert.deepEqual(row.slice(off+120,off+129),[7,7,6,5,4,3,2,1,0]);
 });
+
+test('확대 중 입장이 막히면 표식이 돌아오고 다시 출발할 수 있다',()=>{
+ const frames=new Map();
+ let nextId=0, now=0, allowed=true, attempts=0;
+ const canvas={
+  setAttribute(){},addEventListener(){},
+  getContext:()=>({createImageData:()=>({}),clearRect(){},beginPath(){},arc(){},stroke(){},fillRect(){}}),
+ };
+ const sandbox=vm.createContext({
+  window:{HUNT_GLOBE:G},
+  document:{createElement:()=>canvas},
+  requestAnimationFrame(cb){frames.set(++nextId,cb);return nextId;},
+  cancelAnimationFrame(id){frames.delete(id);},
+ });
+ vm.runInContext(fs.readFileSync('web/hunt-globe.js','utf8'),sandbox);
+ const gate=sandbox.window.HuntGlobe.mount({replaceChildren(){}},{
+  fields:[{id:'다이나 초원'}], onGo(){attempts++;return allowed;},
+ });
+ const tick=()=>{
+  const [[id,cb]]=frames;
+  frames.delete(id);
+  cb(now+=1000/60);
+ };
+ gate.pick(0);
+ gate.confirm();
+ allowed=false;
+ for(let i=0;i<45;i++)tick();
+ assert.equal(attempts,1);
+ assert.equal(gate.selected(),0);
+ assert.equal(gate.visible().length,1);
+ allowed=true;
+ gate.confirm();
+ for(let i=0;i<45;i++)tick();
+ assert.equal(attempts,2);
+ gate.destroy();
+ assert.equal(frames.size,0);
+});

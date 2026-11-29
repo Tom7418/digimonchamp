@@ -84,7 +84,8 @@
     const ctx = canvas.getContext('2d');
     const img = ctx.createImageData(SIZE, SIZE);
     const R = SIZE / 2 - 6, K = DS_R / R; // 캔버스 px × K = 원본 px
-    const sun = root.ChampCore?.globeSunAngle ? root.ChampCore.globeSunAngle(opt.hour ?? 12) : 0x6000;
+    const sunAt = (hour) => root.ChampCore?.globeSunAngle?.(hour) ?? 0x6000;
+    let sun = sunAt(opt.hour ?? 12);
     let M = START.map((r) => r.slice());
     let selected = null, turn = null, spin = null, drag = null, go = null, alive = true, raf = 0, last = 0, clock = 0, iconAt = 0;
 
@@ -112,7 +113,11 @@
         go.scale = Math.max(0.25, 1 - go.frame / 128);
         go.spinAngle += 0x20 * frames;
         rotate(axisAngle([0, 0, 1], (go.spinAngle * frames / UNIT) * Math.PI * 2));
-        if (go.frame >= GO_FRAMES && !go.done) { go.done = true; opt.onGo?.(go.index); }
+        if (go.frame >= GO_FRAMES && !go.done) {
+          go.done = true;
+          // 확대 중 날짜·시간이나 입장 조건이 바뀔 수 있다.
+          if (opt.onGo?.(go.index) === false) go = null;
+        }
       }
     }
 
@@ -246,6 +251,7 @@
     const api = {
       pick,
       confirm,
+      setHour: (hour) => { sun = sunAt(hour); },
       selected: () => selected,
       // 지금 보이는 표식의 캔버스 좌표(점검·테스트용)
       visible: () => gates.filter((g) => g.screen).map((g) => ({ index: g.index, field: g.field, ...g.screen })),

@@ -55,6 +55,7 @@
     speed = 1,
     lastTime = 0,
     clock = 0,
+    huntPrep = null,
     toastTimer,
     effect = null;
   // 진화 결과는 엔진이 먼저 확정한다. 연출은 원본 그림을 재생하는 화면 전용 큐다.
@@ -301,6 +302,7 @@
     renderTray();
     const d = current();
     const date = C.dateOf(save.clock);
+    huntPrep?.refresh(date);
     const rank = C.tamerRank(save);
     const capacity = C.capacityOf(save);
     $('#coins').textContent = save.bits.toLocaleString('ko-KR');
@@ -1179,6 +1181,10 @@
     $('#modal-body').querySelectorAll('[data-dex]').forEach(b=>b.onclick=()=>{dexMenu(+b.dataset.dex);$('#modal-body').querySelector(`[data-dex="${b.dataset.dex}"]`)?.focus({preventScroll:true});});
   }
   function showModal(title, body, kicker = 'TAMER GUIDE', ok = '사육장으로 돌아가기') {
+    if (huntPrep && kicker !== 'HUNT') {
+      huntPrep.destroy();
+      huntPrep=null;
+    }
     $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
@@ -2168,21 +2174,16 @@
     return (ROPE_COLORS[family] || ROPE_COLORS.digi)[tier - 1];
   }
 
-  function huntMenu() {
-    const can = C.canHuntNow(save);
+  function huntMenu(selected = null) {
     const date = C.dateOf(save.clock);
     const fields = C.huntFields(save);
     showModal(
       '사냥',
-      `<p>${esc(date.seasonName)} ${date.day}일 ${pad(date.hour)}:${pad(date.minute - date.minute % 10)} · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
-       ${can.ok ? '' : `<p class="warn">${esc(can.reason)}</p>`}
-       ${window.HuntGlobe ? `<div class="hunt-globe-wrap"><div id="hunt-globe" class="hunt-globe"></div><div id="hunt-globe-info" class="hunt-globe-info" aria-live="polite"></div></div>` : ''}
-       <div class="menu-list">${fields
+      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
+       <div class="hunt-globe-wrap">${window.HuntGlobe ? '<div id="hunt-globe" class="hunt-globe"></div>' : ''}<section id="hunt-globe-info" class="hunt-globe-info" aria-label="사냥터 정보" aria-live="polite" tabindex="-1"></section></div>
+       <div class="menu-list hunt-field-list">${fields
          .map((f, i) => {
-           const pool = C.huntPool(f, save.clock);
-           const off = !f.open || !can.ok || save.bits < f.fee;
-           const why = !f.open ? f.reason : save.bits < f.fee ? '비트 부족' : '';
-           return `<button data-field="${i}"${off ? ' disabled' : ''}><b>${esc(f.id)}${f.fee ? ` · ${f.fee} ฿` : ''}</b><small>${why ? esc(why) + ' · ' : ''}이번 계절: ${esc(pool.babies.join(', ') || '없음')}${pool.rookies.length ? ` / 성장기 ${esc(pool.rookies.join(', '))}` : ''}${pool.strong.length ? ` / 성숙기 이상 ${esc(pool.strong.join(', '))}` : ''}</small></button>`;
+           return `<button type="button" data-field="${i}" aria-pressed="false"${f.unlocked ? '' : ' disabled'}><b>${esc(f.id)}</b><small>${f.unlocked ? huntFee(f.fee) : esc(f.reason)}</small></button>`;
          })
          .join('')}</div>
        ${huntItemsHtml()}
@@ -2191,45 +2192,108 @@
       'HUNT',
       '취소',
     );
-    $('#modal-body').querySelectorAll('[data-field]').forEach((b) => (b.onclick = () => startHunt(fields[+b.dataset.field])));
-    mountHuntGlobe(fields, can, date);
-    $('#modal-body').querySelectorAll('[data-plugin]').forEach((b) => (b.onclick = () => { save = C.togglePlugin(save, b.dataset.plugin); persist(); huntMenu(); }));
+    mountHuntGlobe(fields, date, selected);
+    $('#modal-body').querySelectorAll('[data-plugin]').forEach((b) => (b.onclick = () => {
+      const scroll=$('#modal').scrollTop,id=b.dataset.plugin;
+      save = C.togglePlugin(save, id); persist(); huntMenu(huntPrep?.selected());
+      $('#modal-body').querySelector(`[data-plugin="${id}"]`)?.focus({preventScroll:true});
+      $('#modal').scrollTop=scroll;
+    }));
     $('#modal-body').querySelectorAll('[data-hunt-item]').forEach((b) => (b.onclick = () => {
       const scroll=$('#modal').scrollTop,id=b.dataset.huntItem;
       const was=C.huntItems(save).includes(id),next=C.toggleHuntItem(save,id),now=C.huntItems(next).includes(id);
       // 원작 사냥 준비(overlay12): 칸에서 빼면 MENU_SE_018_2(0x02115CA0), 칸에 넣으면 MENU_SE_018_1(0x02116040). 웹판은 누르기 한 번이 집기+놓기라 결과음만 낸다
       if(was!==now)globalThis.ChampSound?.play(now?'equipSet':'equipLift');
-      save=next;persist();huntMenu();
+      save=next;persist();huntMenu(huntPrep?.selected());
       $('#modal-body').querySelector(`[data-hunt-item="${id}"]`)?.focus({preventScroll:true});
       $('#modal').scrollTop=scroll;
     }));
   }
-  // 사냥터 선택 지구본(원작 gate_select, web/hunt-globe.js). 원작처럼 열 때마다 처음 방향·선택 없음으로 시작한다.
-  // 표식을 누르면 그 사냥터로 돌고, 같은 표식을 한 번 더 누르면 출발 연출 뒤 사냥을 시작한다. 아래 목록도 그대로 쓴다.
-  let huntGlobe=null;
-  function mountHuntGlobe(fields, can, date){
-    huntGlobe?.destroy();huntGlobe=null;
-    const host=$('#hunt-globe');if(!host||!window.HuntGlobe)return;
+  function huntFee(fee) {
+    return fee ? `${fee.toLocaleString('ko-KR')} ฿` : '무료';
+  }
+  function huntClockLabel(date) {
+    return `${date.seasonName} ${date.day}일 ${pad(date.hour)}:${pad(date.minute - date.minute % 10)}`;
+  }
+
+  // 지구본과 목록에서 고른 사냥터는 같은 정보창과 출발 판정을 사용한다.
+  function mountHuntGlobe(fields, date, initialSelection) {
+    huntPrep?.destroy();
     const info=$('#hunt-globe-info');
-    const blocked=(f)=>!f.open?f.reason:!can.ok?can.reason:save.bits<f.fee?'비트가 부족해요.':'';
-    const mark=(i)=>$('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.classList.toggle('globe-picked',+b.dataset.field===i));
-    const show=(i,note='')=>{
-      if(!info)return;
-      mark(i);
-      const f=fields[i];
-      if(!f){info.innerHTML='<small>표식을 눌러 사냥터를 고르세요. 고른 표식을 한 번 더 누르면 출발합니다. 지구본은 끌어서 돌립니다.</small>';return;}
-      const night=C.huntNightAt(f.id,date.hour),pool=C.huntPool(f,save.clock,night),why=note||blocked(f);
-      info.innerHTML=`<div><b>${esc(f.id)}</b>${f.fee?` · ${f.fee} ฿`:''} · 지금 ${night?'밤':'낮'}</div><small>${why?`<span class="warn">${esc(why)}</span> · `:''}이번 계절: ${esc(pool.babies.join(', ')||'없음')}</small><button type="button" data-globe-go${blocked(f)?' disabled':''}>이 사냥터로 출발</button>`;
-      info.querySelector('[data-globe-go]').onclick=()=>{if(huntGlobe?.selected()===i)huntGlobe.confirm();else startHunt(f);};
+    const clockLabel=$('#hunt-prep-clock');
+    const buttons=$('#modal-body').querySelectorAll('[data-field]');
+    let selected=null, hour=date.hour, season=date.season;
+    const reason=(f)=>{
+      const can=C.canHuntNow(save);
+      return !f?.open ? f?.reason || '지금은 출발할 수 없어요.' : !can.ok ? can.reason : save.bits<f.fee ? '비트가 부족해요.' : '';
     };
-    huntGlobe=window.HuntGlobe.mount(host,{fields,hour:date.hour,
-      onPick:(i)=>show(i),
+    const show=(index)=>{
+      selected=index;
+      for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.field)===index));
+      const field=fields[index];
+      if(!field){
+        const can=C.canHuntNow(save);
+        info.innerHTML=`<p>지구본의 표식이나 목록에서 사냥터를 고르세요.</p>${can.ok?'':`<p class="warn">${esc(can.reason)}</p>`}`;
+        return;
+      }
+      const liveField=C.huntFields(save)[index];
+      const night=C.huntNightAt(field.id,hour);
+      const pool=C.huntPool(field,save.clock,night);
+      const groups=[['유년기',pool.babies],['성장기',pool.rookies],['성숙기 이상',pool.strong]]
+        .filter(([,names])=>names.length);
+      const why=reason(liveField);
+      const focused=info.contains(document.activeElement);
+      info.innerHTML=`<h3>${esc(field.id)}</h3>
+        <dl class="hunt-gate-facts"><div><dt>시간대</dt><dd>${night?'밤':'낮'}</dd></div><div><dt>입장료</dt><dd>${huntFee(field.fee)}</dd></div></dl>
+        ${groups.length ? `<dl class="hunt-gate-spawns" aria-label="지금 출현하는 디지몬">${groups.map(([label,names])=>
+          `<div><dt>${label}</dt><dd>${names.map(name=>esc(name)+(pool.rare.includes(name)?' <small>(드묾)</small>':'')).join(', ')}</dd></div>`
+        ).join('')}</dl>` : '<p>지금 출현하는 디지몬이 없어요.</p>'}
+        ${why?`<p class="warn">${esc(why)}</p>`:''}
+        <button type="button" data-globe-go${why?' disabled':''}>이 사냥터로 출발</button>`;
+      const go=info.querySelector('[data-globe-go]');
+      go.onclick=()=>{if(globe?.selected()===index)globe.confirm();else depart(index);};
+      if(focused)(go.disabled?info:go).focus({preventScroll:true});
+    };
+    const allowed=(i)=>{
+      const why=reason(C.huntFields(save)[i]);
+      if(why)show(i);
+      return !why;
+    };
+    const depart=(i)=>{
+      if(!info.isConnected || !$('#modal').open)return false;
+      const field=C.huntFields(save)[i];
+      if(!reason(field))return startHunt(field);
+      show(i);
+      return false;
+    };
+    const globe=window.HuntGlobe?.mount($('#hunt-globe'),{fields,hour,
+      onPick:show,
       // 원작 0x02112F08: 입장료를 낼 수 없으면 출발하지 않고 안내(0xA3)만 띄운다
-      canGo:(i)=>{const why=blocked(fields[i]);if(why)show(i,why);return !why;},
-      onGo:(i)=>startHunt(fields[i])});
+      canGo:allowed,onGo:depart});
+    huntPrep={
+      selected:()=>selected,
+      destroy:()=>globe?.destroy(),
+      refresh(nextDate){
+        const label=huntClockLabel(nextDate);
+        if(clockLabel.textContent!==label)clockLabel.textContent=label;
+        if(hour===nextDate.hour && season===nextDate.season)return;
+        hour=nextDate.hour;
+        season=nextDate.season;
+        globe?.setHour(hour);
+        show(selected);
+      },
+    };
+    for(const button of buttons)button.onclick=()=>{
+      const index=Number(button.dataset.field);
+      if(globe)globe.pick(index);
+      else show(index);
+      info.focus();
+    };
     show(null);
-    $('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.addEventListener('focus',()=>huntGlobe?.pick(+b.dataset.field)));
-    $('#modal').addEventListener('close',()=>{huntGlobe?.destroy();huntGlobe=null;},{once:true});
+    if(initialSelection!=null && fields[initialSelection]?.unlocked){
+      if(globe)globe.pick(initialSelection);
+      else show(initialSelection);
+    }
   }
   // 원본 아이콘을 사용한 준비 화면. 5칸/보유 수량 판정은 기존 엔진을 그대로 호출한다.
   function huntItemsHtml() {
@@ -2329,15 +2393,14 @@
     };
   }
   function startHunt(field) {
-    if (!field.open) return;
-    if (save.bits < field.fee) return toast('비트가 부족해요.');
-    const terrain=C.huntTerrain(field.id);if(!terrain)return toast('사냥터 지형을 찾을 수 없습니다.');
+    const terrain=C.huntTerrain(field.id);
+    if(!terrain){toast('사냥터 지형을 찾을 수 없습니다.');return false;}
     // 지도 전체를 쓴다 (예전에는 화면 크기만큼 잘라 썼다). 지도 좌표 = 사냥 좌표
     const W=terrain.width*terrain.tileSize,H=terrain.height*terrain.tileSize;
     const viewport={x:0,y:0};
     Object.assign(AREA,{x0:24,y0:24,x1:W-24,y1:H-24});
     const spawnPoints=C.huntSpawnPoints(terrain,{x0:AREA.x0+24,y0:AREA.y0+24,x1:AREA.x1-24,y1:AREA.y1-24});
-    if(!spawnPoints.length)return toast('이 구역에 출현 가능한 바닥이 없습니다. 다시 선택해 주세요.');
+    if(!spawnPoints.length){toast('이 구역에 출현 가능한 바닥이 없습니다. 다시 선택해 주세요.');return false;}
     save = { ...save, bits: save.bits - field.fee };
     hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
@@ -2356,6 +2419,7 @@
     log(`${field.id}에서 사냥을 시작했습니다.`);
     render();
     persist();
+    return true;
   }
   function endHunt(reason) {
     if (!hunt) return;
@@ -3462,7 +3526,12 @@
     closeModal();
   });
   // 창이 닫히면 메뉴 창의 배경곡을 내리고 기본 화면 곡으로 돌아간다
-  $('#modal').addEventListener('close', () => globalThis.ChampSound?.setMenu?.(null));
+  $('#modal').addEventListener('close', () => {
+    if ($('#modal').open) return;
+    huntPrep?.destroy();
+    huntPrep=null;
+    globalThis.ChampSound?.setMenu?.(null);
+  });
   $('#pause').onclick = () => {
     paused = !paused;
     $('#pause').textContent = paused ? '▶ 다시 진행' : 'Ⅱ 일시 정지';

@@ -645,13 +645,22 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .hp-row .original-hp{max-height:12px}
 .vital .original-hp{max-height:16px}
 /* 사냥터 선택 지구본 (원작 gate_select, web/hunt-globe.js). 뒤 배경은 원본 bg_earth 우주 그림 */
-.hunt-globe-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 12px;padding:10px;border:1px solid #33515f;border-radius:8px;background:#061226 url(assets/hunt/globe-space.png) center/cover;image-rendering:pixelated}
-.hunt-globe{flex:0 0 auto;width:min(300px,80vw);aspect-ratio:1}
+.hunt-globe-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;margin:8px 0 12px;padding:12px;border:1px solid #33515f;border-radius:8px;background:#061226 url(assets/hunt/globe-space.png) center/cover}
+.hunt-globe{flex:0 0 auto;width:min(280px,100%);aspect-ratio:1}
 .hunt-globe-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;image-rendering:auto}
 .hunt-globe-canvas:active{cursor:grabbing}
-.hunt-globe-info{flex:1 1 180px;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:6px;background:rgba(6,18,38,.78);color:#eef6f8;min-height:72px}
-.hunt-globe-info b{font-size:1.1em;color:#ffd36a}
-.hunt-globe-info small{opacity:.85}
-.hunt-globe-info button{align-self:flex-start}
-.menu-list button.globe-picked{border-color:#b9a6ff;box-shadow:0 0 0 2px rgba(185,166,255,.45)}
+.hunt-globe-info{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #496782;border-radius:8px;background:rgba(6,18,38,.94);color:#eef6f8}
+.hunt-globe-info:focus-visible{outline:2px solid #b9a6ff;outline-offset:2px}
+.hunt-globe-info h3,.hunt-globe-info p,.hunt-globe-info dl,.hunt-globe-info dd{margin:0}
+.hunt-globe-info h3{color:#ffd36a;font-size:1.25em}
+.hunt-gate-facts{display:flex;flex-wrap:wrap;gap:10px 20px}
+.hunt-gate-facts div{display:flex;align-items:baseline;gap:8px}
+.hunt-gate-facts dt,.hunt-gate-spawns dt{color:#b5d4e8;font-size:.85em}
+.hunt-gate-spawns{display:grid;gap:8px;border-block-start:1px solid #33515f;padding-block-start:10px}
+.hunt-gate-spawns dd{overflow-wrap:anywhere}
+.hunt-gate-spawns small{color:#ffd36a}
+.hunt-globe-info button{align-self:flex-start;border:1px solid #c1a95e;border-radius:6px;background:#ffd36a;color:#231a0a;padding:8px 12px;font-weight:bold}
+.hunt-globe-info button:disabled{opacity:.55}
+.hunt-field-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.hunt-field-list button[aria-pressed="true"]{border-color:#b9a6ff;background:#253454}
 .hunt-globe-info .warn{margin:0;font-size:inherit}
