@@ -243,8 +243,9 @@ export interface Unit {
   koBy?: number;
 }
 
+type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true };
 export type BattleEvent =
-  | { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill }
+  | BattleHit
   | { type: 'heal'; from: number; to: number; amount: number; support?: SupportSkill }
   | { type: 'support'; from:number; targets:number[]; skill:SupportSkill }
   | { type: 'ko'; id: number }
@@ -518,8 +519,22 @@ function flank(u: Unit, target: Unit, speed: number, t: number, forward: -1 | 0 
   move(u, u.x + x * forward - y * lateral, u.y + y * forward + x * lateral, forward === 0 ? speed * (duel ? 0.72 : 0.55) : speed);
 }
 
+// 브라우저는 표시용 공격 프레임과 이펙트가 명중했을 때 이 작업을 한 번만 실행한다.
+const deferredHits = new WeakMap<BattleHit, { state: BattleState; apply: (events: BattleEvent[]) => void }>();
+
+export function resolveBattleHit(s: BattleState, hit: BattleHit): BattleEvent[] | null {
+  const pending = deferredHits.get(hit);
+  if (!pending || pending.state !== s) return null;
+  deferredHits.delete(hit);
+  if (s.over || !s.units[hit.to]?.alive) return null;
+  const events: BattleEvent[] = [];
+  pending.apply(events);
+  finishBattleStep(s);
+  return events;
+}
+
 /** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
-export function stepBattle(s: BattleState, rng: Rng): BattleEvent[] {
+export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {}): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (s.over) return events;
   s.t += DT;
@@ -622,37 +637,48 @@ export function stepBattle(s: BattleState, rng: Rng): BattleEvent[] {
     const dmg = hit.damage * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
     const damage = Math.max(0, Math.round(dmg));
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
-    near.hp = Math.max(0, near.hp - damage);
-    near.wasHit = true;
     if (skill) u.tp -= skill.tpCost;
     // 행동 시간(민첩) + 다음 행동까지 기다림(지능). 형규가 정한 대담·제멋대로 0.9배 유지
     u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1)) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
     if (u.personality === '성급한') u.retreat = 0.8;
-    events.push({ type: 'hit', from: u.id, to: near.id, damage, special, ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}) });
-    // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
-    near.rage = (near.rage ?? 0) + (special ? 10 : 1);
-    const atkIndex = curveIndexOf(attack, 2);
-    const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
-    if (damage <= 0) {
-      // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
-      if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
-    } else if (!hit.critical && near.hp > 0) {
-      // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 216분의 표 확률
-      const effect = attackEffect(skill?.record);
-      const block = EFFECT_BLOCK[effect];
-      const blockIndex = block === undefined || block === null ? null : block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
-      if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
-    }
-    if (near.hp <= 0) {
-      near.alive = false;
-      near.koBy = u.id;
-      near.status = undefined;
-      events.push({ type: 'ko', id: near.id });
-      // 같은 편이 쓰러지면 남은 편의 분노 게이지 +20 (0x2115E6C)
-      for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
-      reviveSupport(s,near,events,rng);
-    }
+    const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,
+      ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
+    events.push(event);
+    const apply = (events: BattleEvent[]) => {
+      near.hp = Math.max(0, near.hp - damage);
+      near.wasHit = true;
+      // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
+      near.rage = (near.rage ?? 0) + (special ? 10 : 1);
+      const atkIndex = curveIndexOf(attack, 2);
+      const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+      if (damage <= 0) {
+        // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
+        if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+      } else if (!hit.critical && near.hp > 0) {
+        // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 216분의 표 확률
+        const effect = attackEffect(skill?.record);
+        const block = EFFECT_BLOCK[effect];
+        const blockIndex = block === undefined || block === null ? null : block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
+        if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+      }
+      if (near.hp <= 0) {
+        near.alive = false;
+        near.koBy = u.id;
+        near.status = undefined;
+        events.push({ type: 'ko', id: near.id });
+        // 같은 편이 쓰러지면 남은 편의 분노 게이지 +20 (0x2115E6C)
+        for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
+        reviveSupport(s,near,events,rng);
+      }
+    };
+    if (deferHits) deferredHits.set(event, { state: s, apply });
+    else apply(events);
   }
+  finishBattleStep(s);
+  return events;
+}
+
+function finishBattleStep(s: BattleState) {
   const alive = [0, 1].map((t) => s.units.some((u) => u.alive && u.team === t));
   if (!alive[0] || !alive[1]) {
     s.over = true;
@@ -664,7 +690,6 @@ export function stepBattle(s: BattleState, rng: Rng): BattleEvent[] {
     s.winner = ratio(0) >= ratio(1) ? 0 : 1;
     s.reason = 'timeout';
   }
-  return events;
 }
 
 export function runBattle(mine: Entrant[], foes: Entrant[], rng: Rng): BattleState {

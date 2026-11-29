@@ -1330,8 +1330,10 @@
     };
   }
   function battleTick(dt) {
-    // 엔진 피해는 한 번만 계산한다. 비행 중 HP/쓰러짐 표시는 이전 상태를 유지하고 도착 때 반영한다.
+    // 공격 자세 또는 투사체 도착에 맞춰 엔진 HP와 화면 피격을 함께 반영한다.
     function battleHitVisual(b,e) {
+      const impact=e.deferred?C.resolveBattleHit(b.state,e):[];
+      if(!impact)return;
       const attacker=b.state.units.find(u=>u.id===e.from);
       const target=b.state.units.find(u=>u.id===e.to);
       const id=SPRITE_BY_NAME[C.getSpecies(target.speciesId).id];
@@ -1350,6 +1352,57 @@
       battleLog(`${attacker.name} · ${attack} → ${target.name} (${outcome}${cost})`, !e.special && !e.critical);
       for (const notify of b.pendingHitFeedback?.get(e) ?? []) notify();
       b.pendingHitFeedback?.delete(e);
+      for(const event of impact)showBattleStateEvent(b,event);
+    }
+    function showBattleStateEvent(b,e,hitFeedbackByTarget) {
+      if (e.type === 'status') {
+        const notify = () => {
+          b.flashes.push({ id: e.id, text: e.status, until: b.visualTime + 900, color: '#c79bff' });
+          battleLog(`${b.state.units[e.id].name}: ${e.status} 상태`);
+        };
+        const pending = hitFeedbackByTarget?.get(e.id);
+        if (pending) pending.push(notify);
+        else notify();
+      }
+      if (e.type === 'statusDamage') {
+        hitFeedbackByTarget?.delete(e.id);
+        b.flashes.push({ id: e.id, text: `-${e.damage} ${e.status}`, until: b.visualTime + 700, color: '#a6e36b' });
+        battleLog(`${b.state.units[e.id].name}: ${e.status} 피해 ${e.damage}`, true);
+      }
+      if (e.type === 'heal') {
+        b.flashes.push({ id: e.to, text: `+${e.amount}`, until: b.visualTime + 700, color: '#8ef0a0' });
+        if(e.support)battleLog(`${b.state.units[e.from].name} · ${e.support.name} → ${b.state.units[e.to].name} +${e.amount}`);
+      }
+      if(e.type==='support'){
+        b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+700,color:'#a3efdf',skill:true});
+        battleLog(`${b.state.units[e.from].name} · ${e.skill.name} (${e.skill.tpCost}TP)`);
+
+      }
+      if(e.type==='revive'){
+        const actor=b.state.units.find(u=>u.id===e.id);
+        const duration=animations.duration(SPRITE_BY_NAME[C.getSpecies(actor.speciesId).id],'shout');
+        b.actions.set(e.id,{kind:'attack',left:duration,duration,state:'shout'});
+        b.flashes.push({id:e.id,text:`+${e.amount}`,until:b.visualTime+900,color:'#8ef0a0'});
+        battleLog(`${actor.name} 다시 일어났다!`);
+      }
+      // 치료도 지원 시전자 동작을 재생한다. 전원 치료의 대상별 이벤트는 같은 틱에 시작한다.
+      // 원본 지원 행동0x211a6c0 → 배우12 → NANR35. 부활 배우20 → NANR33.
+      const support=e.type==='heal'?e.support:e.type==='support'?e.skill:null;
+      if(support){
+        const actor=b.state.units.find(u=>u.id===e.from);
+        if(actor?.alive&&([28,29].includes(support.id)||b.actions.get(e.from)?.kind!=='hit')){
+          const state=[28,29].includes(support.id)?'shout':'shoutFrame2';
+          const id=SPRITE_BY_NAME[C.getSpecies(actor.speciesId).id];
+          const duration=animations.duration(id,state);
+          b.actions.set(e.from,{kind:'attack',left:duration,duration,state});
+        }
+      }
+      if (e.type === 'ko') {
+        const message = `${b.state.units[e.id].name} 쓰러짐!`;
+        const pending = hitFeedbackByTarget?.get(e.id);
+        if (pending) pending.push(() => battleLog(message));
+        else battleLog(message);
+      }
     }
     function tickBattleArt(b,dt,allows,focus) {
       // 같은 턴에 다른 공격이 들어와도 컷인은 자기 시전 자세를 재생한다.
@@ -1374,7 +1427,7 @@
       (b.effects.ready===false||b.statusEffects?.ready===false||battleBackdrop.status(b.map)==='loading'||b.state.units.some(u=>{const a=spriteOf(u.speciesId,false);return a&&!a.image.complete;}))){
       b.assetWait=(b.assetWait??0)+dt;drawArena(0);return;
     }
-    // 강조 중에는 다음 전투 틱을 보류한다. 이미 발생한 피해/TP는 재계산하지 않는다.
+    // 강조 중에는 다음 전투 틱을 보류하고 컷인 공격의 명중만 처리한다.
     if(b.presentation?.busy){
       const focus=b.presentation.snapshot(),step=dt;
       b.presentation.tick(step);
@@ -1393,7 +1446,7 @@
     while (b.acc >= stepSeconds && !b.state.over && !b.presentation?.busy) {
       b.acc -= stepSeconds;
       const before=new Map(b.state.units.map(u=>[u.id,{...u}]));
-      const events=C.stepBattle(b.state, Math.random);
+      const events=C.stepBattle(b.state, Math.random, {deferHits:true});
       for(const u of b.state.units){
         const p=before.get(u.id);
         b.motion.set(u.id,{dx:u.x-p.x,dy:u.y-p.y});
@@ -1406,7 +1459,7 @@
       const hpBeforeHit = new Map([...before].map(([id,unit])=>[id,unit.hp]));
       for (const e of events) {
         const hp = hpBeforeHit.get(e.to ?? e.id);
-        const shownLoss = e.type==='hit' ? Math.min(hp,e.damage) : 0;
+        const shownLoss = e.type==='hit'&&!e.deferred ? Math.min(hp,e.damage) : 0;
         if(e.type==='hit')hpBeforeHit.set(e.to,hp-shownLoss);
         if(e.type==='statusDamage')hpBeforeHit.set(e.id,Math.max(0,hp-e.damage));
         if(e.type==='heal')hpBeforeHit.set(e.to,hp+e.amount);
@@ -1419,7 +1472,7 @@
         // 짧은 필살기는 원본 프레임 순서대로 더 오래 보여 주고 발사 시점도 준비 동작과 맞춘다.
         const playback=e.special&&attackDuration>0?Math.max(1,.68/attackDuration):1;
         const leadIn=e.special?Math.max(0,.16-poseWindup*playback):0;
-        const windup=e.type==='hit'&&!e.special?Math.min(.25,poseWindup||attackDuration/2):poseWindup*playback+leadIn;
+        const windup=e.type==='hit'&&!e.special?(poseWindup||attackDuration/2):poseWindup*playback+leadIn;
         const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss);
         // 실제 적중 이벤트로 공격/피격을 연결하고 각 종 NANR 유지 시간을 사용한다.
         if(e.type==='hit'){
@@ -1450,54 +1503,7 @@
             b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
           }
         }
-        if (e.type === 'status') {
-          const notify = () => {
-            b.flashes.push({ id: e.id, text: e.status, until: b.visualTime + 900, color: '#c79bff' });
-            battleLog(`${b.state.units[e.id].name}: ${e.status} 상태`);
-          };
-          const pending = hitFeedbackByTarget.get(e.id);
-          if (pending) pending.push(notify);
-          else notify();
-        }
-        if (e.type === 'statusDamage') {
-          hitFeedbackByTarget.delete(e.id);
-          b.flashes.push({ id: e.id, text: `-${e.damage} ${e.status}`, until: b.visualTime + 700, color: '#a6e36b' });
-          battleLog(`${b.state.units[e.id].name}: ${e.status} 피해 ${e.damage}`, true);
-        }
-        if (e.type === 'heal') {
-          b.flashes.push({ id: e.to, text: `+${e.amount}`, until: b.visualTime + 700, color: '#8ef0a0' });
-          if(e.support)battleLog(`${b.state.units[e.from].name} · ${e.support.name} → ${b.state.units[e.to].name} +${e.amount}`);
-        }
-        if(e.type==='support'){
-          b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+700,color:'#a3efdf',skill:true});
-          battleLog(`${b.state.units[e.from].name} · ${e.skill.name} (${e.skill.tpCost}TP)`);
-
-        }
-        if(e.type==='revive'){
-          const actor=b.state.units.find(u=>u.id===e.id);
-          const duration=animations.duration(SPRITE_BY_NAME[C.getSpecies(actor.speciesId).id],'shout');
-          b.actions.set(e.id,{kind:'attack',left:duration,duration,state:'shout'});
-          b.flashes.push({id:e.id,text:`+${e.amount}`,until:b.visualTime+900,color:'#8ef0a0'});
-          battleLog(`${actor.name} 다시 일어났다!`);
-        }
-        // 치료도 지원 시전자 동작을 재생한다. 전원 치료의 대상별 이벤트는 같은 틱에 시작한다.
-        // 원본 지원 행동0x211a6c0 → 배우12 → NANR35. 부활 배우20 → NANR33.
-        const support=e.type==='heal'?e.support:e.type==='support'?e.skill:null;
-        if(support){
-          const actor=b.state.units.find(u=>u.id===e.from);
-          if(actor?.alive&&([28,29].includes(support.id)||b.actions.get(e.from)?.kind!=='hit')){
-            const state=[28,29].includes(support.id)?'shout':'shoutFrame2';
-            const id=SPRITE_BY_NAME[C.getSpecies(actor.speciesId).id];
-            const duration=animations.duration(id,state);
-            b.actions.set(e.from,{kind:'attack',left:duration,duration,state});
-          }
-        }
-        if (e.type === 'ko') {
-          const message = `${b.state.units[e.id].name} 쓰러짐!`;
-          const pending = hitFeedbackByTarget.get(e.id);
-          if (pending) pending.push(() => battleLog(message));
-          else battleLog(message);
-        }
+        showBattleStateEvent(b,e,hitFeedbackByTarget);
       }
     }
     drawArena(dt);

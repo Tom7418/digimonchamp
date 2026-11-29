@@ -279,12 +279,14 @@ test('아구몬은 원본 준비15프레임이 지난 순간 입을 벌린12번 
  const id='m201_agumon',wait=player.windup(id,'attack1');assert.equal(wait,15/60);
  assert.equal(player.sample(id,'attack1',wait-.001),11);assert.equal(player.sample(id,'attack1',wait),12);assert.equal(player.sample(id,'attack1',4),12);
 });
-test('전체 종의 스킬 준비 시간은 종별 원본 첫 프레임 시간이며 복합 공격 순서를 보존한다',()=>{
+test('전체 종의 스킬 준비 시간은 그림이 바뀔 때까지이며 복합 공격 순서를 보존한다',()=>{
  for(const [id,bank] of Object.entries(data.sprites)){
   if(id.endsWith('_digitama'))continue;
   for(const [n,state] of [[7,'attack1'],[8,'attack2'],[9,'attack3'],[10,'attack4']]){
-   const seq=data.banks[bank][n],wait=player.windup(id,state);assert.equal(wait,seq.frames.length>1?seq.frames[0][1]/60:0);
-   if(seq.frames.length>1)assert.equal(player.sample(id,state,wait+1e-6),seq.frames[1][0]);
+   const seq=data.banks[bank][n],wait=player.windup(id,state);
+   const active=seq.frames.findIndex(([cell])=>cell!==seq.frames[0][0]);
+   assert.equal(wait,active<0?0:seq.frames.slice(0,active).reduce((ticks,[,hold])=>ticks+hold,0)/60);
+   if(active>=0)assert.equal(player.sample(id,state,wait+1e-6),seq.frames[active][0]);
   }
  }
  const id='m205_gaomon',q=data.banks[data.sprites[id]][9];assert.ok(q.frames.length>2);
@@ -368,4 +370,30 @@ test('짧은 필살기는 준비와 발사를 함께 늦추고 컷인은 피격�
  c.battleTick(focus.transition+.1);
  assert.ok(Math.abs(focus.action.left-(focus.action.duration-.1))<1e-9);
  assert.equal(battle.actions.get(0).left,.2);
+});
+
+test('긴 기본 공격은 실제 타격 셀이 시작될 때까지 엔진 HP와 피격 자세를 유지한다',()=>{
+ const source=fs.readFileSync('web/game.js','utf8');
+ const c=vm.createContext({window:{},Image:function(){},drawArena(){},finishBattle(){},battleLog(){}});
+ for(const file of ['core.js','assets/sprites.js','assets/animations.js','animation.js','assets/battle/effects.js','battle-effects.js'])
+  vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
+ vm.runInContext(`
+  const C=ChampCore, animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS);
+  const SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));
+  const active=C.newDigimon(1,'캔들몬',()=>.5), other=C.newDigimon(2,'아구몬',()=>.5);
+  active.stats.atk=2500;other.stats.hp=1000;
+  const state=C.createBattle([C.entrantOf(active)],[C.entrantOf(other)]);
+  state.units[0].x=state.units[1].x-20;state.units[0].intent={kind:'basic'};state.units[1].cd=100;
+  const battleBackdrop={spriteScale:()=>1},spriteOf=()=>null;
+  const battle={acc:0,state,motion:new Map(),actions:new Map(),flashes:[],effects:window.createBattleEffects()};
+  globalThis.b=battle;globalThis.windup=animations.windup(SPRITE_BY_NAME.캔들몬,'attack4');
+ `+source.slice(source.indexOf('  function battleTick('),source.indexOf('  function battleLog(')),c);
+ assert.ok(c.windup>.25);
+ c.battleTick(.1);assert.equal(c.b.state.units[1].hp,1000);
+ c.battleTick(c.windup-.001);
+ assert.equal(c.b.state.units[1].hp,1000);
+ assert.equal(c.b.actions.has(1),false);
+ c.battleTick(.002);
+ assert.ok(c.b.state.units[1].hp<1000);
+ assert.equal(c.b.actions.get(1).kind,'hit');
 });

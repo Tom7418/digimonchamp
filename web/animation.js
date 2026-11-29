@@ -7,24 +7,22 @@
     function sequence(id, state) {
       return data.banks[data.sprites[id]]?.[data.states[state]] || { frames: [[0, 1]], loop: true, start: 0 };
     }
-    // 원본 스킬은 첫 NANR 프레임이 준비, 그 다음부터 발사 동작이다.
-    // 복합 공격의 나머지 프레임은 임의로 잘라내지 않는다.
-    function windup(id,state) {
-      const seq=sequence(id,state);
-      return seq.frames.length>1?seq.frames[0][1]/data.tickRate:0;
+    // 준비 자세가 여러 셀로 반복되면 실제 그림이 바뀌는 순간까지 기다린다.
+    function attackTiming(id,state) {
+      const {frames}=sequence(id,state);
+      const first=frames.findIndex(([cell])=>cell!==frames[0][0]);
+      if(first<0)return {windup:0,activeEnd:0};
+      const ticks=frames.slice(0,first).reduce((n,f)=>n+f[1],0);
+      return {windup:ticks/data.tickRate,activeEnd:(ticks+frames[first][1])/data.tickRate};
     }
-    function castExtension(id,state,holdUntil) {
-      const frames=sequence(id,state).frames;
-      const activeEnd=frames.slice(0,2).reduce((n,f)=>n+f[1],0)/data.tickRate;
-      return frames.length>1?Math.max(0,holdUntil-activeEnd):0;
-    }
+    function windup(id,state) {return attackTiming(id,state).windup;}
     function castDuration(id,state,holdUntil=0) {
-      return duration(id,state)+castExtension(id,state,holdUntil);
+      const {activeEnd}=attackTiming(id,state);
+      return duration(id,state)+(activeEnd?Math.max(0,holdUntil-activeEnd):0);
     }
     function sampleCast(id,state,elapsed,holdUntil=0) {
-      const frames=sequence(id,state).frames;
-      const activeEnd=frames.slice(0,2).reduce((n,f)=>n+f[1],0)/data.tickRate;
-      const extension=castExtension(id,state,holdUntil);
+      const {activeEnd}=attackTiming(id,state);
+      const extension=activeEnd?Math.max(0,holdUntil-activeEnd):0;
       // 빔이 길면 발사 프레임을 늘리고, 복귀 프레임은 빔 종료 뒤 원래 순서대로 재생한다.
       const played=elapsed<activeEnd?elapsed:elapsed<activeEnd+extension?activeEnd-1e-6:elapsed-extension;
       return sample(id,state,played);

@@ -14,7 +14,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle } from '../src/core/battle';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 
@@ -1954,6 +1954,29 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     waiting.units.forEach(u=>u.cd=2);
     stepBattle(waiting,()=>.5);
     expect(waiting.units[0].y).not.toBe(125);
+  });
+  it('브라우저의 명중 예약은 접촉 전에는 HP와 생존을 유지하고 접촉 때 한 번만 적용한다',()=>{
+    const state=duel();
+    const [attacker,target]=state.units;
+    attacker.stats.atk=2500;
+    attacker.x=target.x-20;
+    attacker.intent={kind:'basic'};
+    target.hp=1;
+    target.cd=100;
+    const hit=stepBattle(state,()=>.9,{deferHits:true}).find(event=>event.type==='hit');
+    if(!hit)throw Error('공격 예약 누락');
+    expect(hit.deferred).toBe(true);
+    expect(hit.damage).toBeGreaterThan(0);
+    expect(target.hp).toBe(1);
+    expect(target.alive).toBe(true);
+    expect(target.wasHit).toBeFalsy();
+    expect(state.over).toBe(false);
+    expect(resolveBattleHit(state,hit)).toEqual([{type:'ko',id:target.id}]);
+    expect(target.hp).toBe(0);
+    expect(target.wasHit).toBe(true);
+    expect(state.over).toBe(true);
+    expect(state.winner).toBe(0);
+    expect(resolveBattleHit(state,hit)).toBeNull();
   });
   it('1대1과 3대3에서 측면 경로로 경기장 상하를 사용하며 공격까지 이어 간다',()=>{
     for (const size of [1,3]) {

@@ -11775,8 +11775,19 @@ var ChampCore = (function(exports) {
 		const lateral = (Math.floor(t / 5.2 + (duel ? u.team * .35 : u.id % 3 * .38)) % 2 ? -1 : 1) * (forward === 0 ? 1 : duel ? .64 : .45);
 		move(u, u.x + x * forward - y * lateral, u.y + y * forward + x * lateral, forward === 0 ? speed * (duel ? .72 : .55) : speed);
 	}
+	var deferredHits = /* @__PURE__ */ new WeakMap();
+	function resolveBattleHit(s, hit) {
+		const pending = deferredHits.get(hit);
+		if (!pending || pending.state !== s) return null;
+		deferredHits.delete(hit);
+		if (s.over || !s.units[hit.to]?.alive) return null;
+		const events = [];
+		pending.apply(events);
+		finishBattleStep(s);
+		return events;
+	}
 	/** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
-	function stepBattle(s, rng) {
+	function stepBattle(s, rng, { deferHits = false } = {}) {
 		const events = [];
 		if (s.over) return events;
 		s.t += DT;
@@ -11877,43 +11888,56 @@ var ChampCore = (function(exports) {
 			const dmg = hit.damage * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
 			const damage = Math.max(0, Math.round(dmg));
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
-			near.hp = Math.max(0, near.hp - damage);
-			near.wasHit = true;
 			if (skill) u.tp -= skill.tpCost;
 			u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1)) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 			if (u.personality === "성급한") u.retreat = .8;
-			events.push({
+			const event = {
 				type: "hit",
 				from: u.id,
 				to: near.id,
 				damage,
 				special,
 				...hit.critical ? { critical: true } : {},
-				...skill ? { skill } : {}
+				...skill ? { skill } : {},
+				...deferHits ? { deferred: true } : {}
+			};
+			events.push(event);
+			const apply = (events) => {
+				near.hp = Math.max(0, near.hp - damage);
+				near.wasHit = true;
+				near.rage = (near.rage ?? 0) + (special ? 10 : 1);
+				const atkIndex = curveIndexOf(attack, 2);
+				const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+				if (damage <= 0) {
+					if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+				} else if (!hit.critical && near.hp > 0) {
+					const effect = attackEffect(skill?.record);
+					const block = EFFECT_BLOCK[effect];
+					const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
+					if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+				}
+				if (near.hp <= 0) {
+					near.alive = false;
+					near.koBy = u.id;
+					near.status = void 0;
+					events.push({
+						type: "ko",
+						id: near.id
+					});
+					for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
+					reviveSupport(s, near, events, rng);
+				}
+			};
+			if (deferHits) deferredHits.set(event, {
+				state: s,
+				apply
 			});
-			near.rage = (near.rage ?? 0) + (special ? 10 : 1);
-			const atkIndex = curveIndexOf(attack, 2);
-			const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
-			if (damage <= 0) {
-				if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
-			} else if (!hit.critical && near.hp > 0) {
-				const effect = attackEffect(skill?.record);
-				const block = EFFECT_BLOCK[effect];
-				const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
-				if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
-			}
-			if (near.hp <= 0) {
-				near.alive = false;
-				near.koBy = u.id;
-				near.status = void 0;
-				events.push({
-					type: "ko",
-					id: near.id
-				});
-				for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
-				reviveSupport(s, near, events, rng);
-			}
+			else apply(events);
 		}
+		finishBattleStep(s);
+		return events;
+	}
+	function finishBattleStep(s) {
 		const alive = [0, 1].map((t) => s.units.some((u) => u.alive && u.team === t));
 		if (!alive[0] || !alive[1]) {
 			s.over = true;
@@ -11925,7 +11949,6 @@ var ChampCore = (function(exports) {
 			s.winner = ratio(0) >= ratio(1) ? 0 : 1;
 			s.reason = "timeout";
 		}
-		return events;
 	}
 	function runBattle(mine, foes, rng) {
 		const s = createBattle(mine, foes);
@@ -13211,6 +13234,7 @@ var ChampCore = (function(exports) {
 	exports.remember = remember;
 	exports.reqScale = reqScale;
 	exports.resistBounds = resistBounds;
+	exports.resolveBattleHit = resolveBattleHit;
 	exports.restoreFloorFood = restoreFloorFood;
 	exports.reviveSupport = reviveSupport;
 	exports.rivalBeaten = rivalBeaten;
