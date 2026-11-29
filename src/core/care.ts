@@ -8,13 +8,13 @@ import { capacityOf, migrateTitleIds, tamerRank } from './titles';
 import { bestRope, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { pluginPrice, shopPlugins, togglePlugin } from './plugins';
 /**
- * 자연 회복 간격(게임 분 = 실시간 초). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
+ * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
  * 형규 지시(2026-11-22)로 2분마다로 줄였다 — 원작보다 5.5배 빠름.
  */
 export const HP_REGEN_EVERY = 2;
 /**
  * 쉬는 시설(미니 양호실·온천·양호실·동물원·목장)의 HP 회복량 배율. 원본 시설 표 값(예: 미니 양호실 2분마다 +8)에
- * 형규 지시(2026-11-22)로 ×5 — 예전 10초마다 보이던 양(+40)이 2초마다 찬다.
+ * 형규 지시(2026-11-22)로 ×5 — 예전 10게임분마다 보이던 양(+40)이 2게임분마다 찬다.
  */
 export const REST_HP_BOOST = 5;
 import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type SaveData, type Stats } from './types';

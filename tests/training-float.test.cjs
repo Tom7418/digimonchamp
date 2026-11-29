@@ -31,28 +31,30 @@ test('두 종의 실제 훈련 결과를 머리 위 표시까지 전달하며 �
  assert.equal(ctx.trainingFloats.get(1).lines[1],`방어 ${ctx.result0.stats.def-40}`);
 });
 
-test('실제 화면 틱은 2초마다 게임 2분을 진행하고(10초에 10분) 정지 중에는 진행하지 않는다',()=>{
+test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정지와 23:59에는 멈춘다',()=>{
  const source=fs.readFileSync('web/game.js','utf8');
  const a=source.indexOf('  function frame(now)'),b=source.indexOf("  document.addEventListener('visibilitychange'",a);
  const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,
    lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
-   spoilFoods(){},checkSchedule(){},render(){},persist(){},drawFarm(){},farmSounds(){},drawPortrait(){},requestAnimationFrame(){}});
+   spoilFoods(){},checkSchedule(){},render(){},persist(){},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},drawPortrait(){},requestAnimationFrame(){}});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('const C=ChampCore;globalThis.save={...C.freshSave(0),clock:510};const MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;'+source.slice(a,b),ctx);
- for(let i=1;i<=110;i++)ctx.frame(1+i*1000/60);
- assert.equal(ctx.save.clock,510); // 2초 전까지 08:30 유지
- for(let i=111;i<=540;i++)ctx.frame(1+i*1000/60);
- assert.equal(ctx.save.clock,518); // 9초: 2분씩 4번
- for(let i=541;i<=600;i++)ctx.frame(1+i*1000/60);
- assert.equal(ctx.save.clock,520); // 시작08:00→08:10
- ctx.paused=true;for(let i=601;i<=1200;i++)ctx.frame(1+i*1000/60);
+ for(let i=1;i<=95;i++)ctx.frame(1+i*1000/60);
+ assert.equal(ctx.save.clock,510); // 첫 육성 틱은 1.6초 뒤
+ for(let i=96;i<480;i++)ctx.frame(1+i*1000/60);
+ assert.equal(ctx.save.clock,518); // 화면 표시 시간은 08:30
+ ctx.frame(8001);
+ assert.equal(ctx.save.clock,520); // 8초 시점의 화면 표시 시간은 08:40
+ ctx.paused=true;for(let i=1;i<=480;i++)ctx.frame(8001+i*1000/60);
  assert.equal(ctx.save.clock,520);
  ctx.paused=false;
- for(let i=1;i<=100;i++)ctx.frame(20001+i*100); // 10fps여도 실제10초는 게임10분
+ ctx.hunt={};
+ for(let i=1;i<=80;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 8초에 10분
  assert.equal(ctx.save.clock,530);
+ ctx.hunt=null;
  ctx.save.clock=23*60+50;ctx.clock=0;
  ctx.checkSchedule=()=>{if(ctx.ChampCore.isNight(ctx.save))ctx.dayEnding=true;};
- for(let i=1;i<=600;i++)ctx.frame(30001+i*1000/60);
+ for(let i=1;i<=480;i++)ctx.frame(24001+i*1000/60);
  assert.equal(ctx.save.clock,1439);assert.equal(ctx.dayEnding,true);assert.equal(ctx.clock,0);
 });

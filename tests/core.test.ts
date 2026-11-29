@@ -1453,9 +1453,8 @@ describe('종별 낮잠 주기', () => {
 
 describe('원본 훈련 결과와 실제 변화량', () => {
   const rolls = (...values: number[]) => { let i = 0; return () => values[i++] ?? 0.5; };
-  it('시간 배율은 실제10초에 게임10분이며 화면은10분씩 갱신한다', () => {
-    expect(MINUTES_PER_SECOND).toBe(1);
-    expect(10 / MINUTES_PER_SECOND).toBe(10);
+  it('시간 배율은 현실 8초에 게임 10분이다', () => {
+    expect(8 * MINUTES_PER_SECOND).toBe(10);
   });
   it('시설은70/20/10 경계에서 서로 다른 결과를 선택한다', () => {
     const train = (roll: number) => {
