@@ -74,7 +74,7 @@
           setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } });
       }
       for (const free of C.dailyFreeBattleLineup(date.year, date.season, date.day, format)) {
-        choices.push({ group: '프리 배틀', name: free.label, members: free.foes, day,
+        choices.push({ group: '프리 배틀', name: free.label.replace(/^Lv\d+ /, ''), members: free.foes, day,
           key: `free:${day}:${free.label}:${free.foes.map(f => f.no).join(',')}`, closed: !freeOpen(date),
           setup: { title: `프리 배틀 ${free.label}`, format, stage: free.stage, scale: 1, prize: free.prize, free } });
       }
@@ -93,24 +93,30 @@
     const speciesList = members => members?.map(d => C.getSpecies(d.speciesId).name).join(' · ');
     const reward = choice => choice.reward || `상금 ${bits(choice.setup.prize)}`;
     const noticeHtml = message => message ? `<p class="entry-issue" role="status">${esc(message)}</p>` : '';
+    function difficultyStars(level) {
+      // 대진의 레벨 수만큼 별을 그리고, 별이 많으면 두 줄로 나눈다.
+      const firstRow = level < 3 ? level : Math.ceil(level / 2);
+      const stars = n => `<span>${'★'.repeat(n)}</span>`;
+      return `<span class="entry-free-rank" role="img" aria-label="난이도 ${level}, 별 ${level}개">
+        <span aria-hidden="true">RANK</span>
+        <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
+      </span>`;
+    }
+
     function freeOpponentGroup(choices, date) {
-      const groups = new Map();
-      choices.forEach((choice, index) => {
+      const cards = choices.flatMap((choice, index) => {
         const free = choice.setup.free;
-        if (!free) return;
-        if (!groups.has(free.stage)) groups.set(free.stage, []);
-        groups.get(free.stage).push(`<button type="button" data-opponent="${index}" aria-pressed="false"${choice.closed ? ' disabled' : ''}>
-          <b>${esc(choice.name)}</b><small>${esc(reward(choice))}</small></button>`);
-      });
-      // 편성 엔진의 세대 순서를 그대로 쓰고, 세대명도 표시해 색상만으로 구분하지 않는다.
-      const stages = [...groups].map(([stage, cards]) => `<section class="entry-free-stage" data-free-stage="${stage}">
-        <h4 id="entry-free-stage-${stage}">${esc(C.STAGE_LABEL[stage])}</h4>
-        <div role="group" class="entry-free-cards" aria-labelledby="entry-free-stage-${stage}">${cards.join('')}</div></section>`).join('');
+        if (!free) return [];
+        const rankBand = Math.min(5, Math.ceil(free.level / 2));
+        return [`<button type="button" data-opponent="${index}" data-rank-band="${rankBand}" aria-pressed="false"${choice.closed ? ' disabled' : ''}>
+          <b>${esc(choice.name)}</b>
+          <span class="entry-free-card-meta">${difficultyStars(free.level)}<small>${esc(reward(choice))}</small></span></button>`];
+      }).join('');
       return `<section class="battle-opponent-group entry-free">
         <h3 id="entry-free-heading">프리 배틀</h3>
         ${freeOpen(date) ? `<div class="entry-free-preview" aria-live="polite"></div>`
           : '<p class="hint">프리 배틀은 08:00~21:00에 신청할 수 있습니다.</p>'}
-        <div class="entry-free-list" role="region" aria-labelledby="entry-free-heading" tabindex="0">${stages}</div>
+        <div class="entry-free-list entry-free-cards" role="region" aria-labelledby="entry-free-heading" tabindex="0">${cards}</div>
       </section>`;
     }
 
@@ -118,7 +124,7 @@
       const preview = body().querySelector('.entry-free-preview');
       if (!preview) return;
       preview.innerHTML = choice ? `<div class="entry-free-preview-head"><b>${esc(choice.name)}</b>
-        <span>${esc(C.STAGE_LABEL[choice.setup.free.stage])} · ${esc(reward(choice))}</span></div>
+        <span class="entry-free-card-meta">${difficultyStars(choice.setup.free.level)} <small>${esc(reward(choice))}</small></span></div>
         <ol class="entry-free-shadows" aria-label="상대 디지몬 실루엣">
           ${choice.members.map((d, i) => `<li aria-label="상대 ${i + 1}">${portrait(d)}</li>`).join('')}
         </ol>` : '<p class="hint">상대를 선택하면 디지몬의 실루엣이 표시됩니다.</p>';
