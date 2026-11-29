@@ -644,3 +644,13 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .original-hp.enemy-hp .hp-fill{background-image:url('assets/ui/hp-red.png')}
 .hp-row .original-hp{max-height:12px}
 .vital .original-hp{max-height:16px}
+/* 사냥터 선택 지구본 (원작 gate_select, web/hunt-globe.js). 뒤 배경은 원본 bg_earth 우주 그림 */
+.hunt-globe-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 12px;padding:10px;border:1px solid #33515f;border-radius:8px;background:#061226 url(assets/hunt/globe-space.png) center/cover;image-rendering:pixelated}
+.hunt-globe{flex:0 0 auto;width:min(300px,80vw);aspect-ratio:1}
+.hunt-globe-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;image-rendering:auto}
+.hunt-globe-canvas:active{cursor:grabbing}
+.hunt-globe-info{flex:1 1 180px;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:6px;background:rgba(6,18,38,.78);color:#eef6f8;min-height:72px}
+.hunt-globe-info b{font-size:1.1em;color:#ffd36a}
+.hunt-globe-info small{opacity:.85}
+.hunt-globe-info button{align-self:flex-start}
+.menu-list button.globe-picked{border-color:#b9a6ff;box-shadow:0 0 0 2px rgba(185,166,255,.45)}

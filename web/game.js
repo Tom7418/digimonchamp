@@ -2173,6 +2173,7 @@
       '사냥',
       `<p>${esc(date.seasonName)} ${date.day}일 ${pad(date.hour)}:${pad(date.minute - date.minute % 10)} · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
        ${can.ok ? '' : `<p class="warn">${esc(can.reason)}</p>`}
+       ${window.HuntGlobe ? `<div class="hunt-globe-wrap"><div id="hunt-globe" class="hunt-globe"></div><div id="hunt-globe-info" class="hunt-globe-info" aria-live="polite"></div></div>` : ''}
        <div class="menu-list">${fields
          .map((f, i) => {
            const pool = C.huntPool(f, save.clock);
@@ -2188,6 +2189,7 @@
       '취소',
     );
     $('#modal-body').querySelectorAll('[data-field]').forEach((b) => (b.onclick = () => startHunt(fields[+b.dataset.field])));
+    mountHuntGlobe(fields, can, date);
     $('#modal-body').querySelectorAll('[data-plugin]').forEach((b) => (b.onclick = () => { save = C.togglePlugin(save, b.dataset.plugin); persist(); huntMenu(); }));
     $('#modal-body').querySelectorAll('[data-hunt-item]').forEach((b) => (b.onclick = () => {
       const scroll=$('#modal').scrollTop,id=b.dataset.huntItem;
@@ -2198,6 +2200,25 @@
       $('#modal-body').querySelector(`[data-hunt-item="${id}"]`)?.focus({preventScroll:true});
       $('#modal').scrollTop=scroll;
     }));
+  }
+  // 사냥터 선택 지구본(원작 gate_select). 표식을 고르면 아래 목록의 같은 사냥터 버튼이 강조되고 정보·출발 버튼이 뜬다.
+  let huntGlobe=null;const huntGlobeState={};
+  function mountHuntGlobe(fields, can, date){
+    huntGlobe?.destroy();huntGlobe=null;
+    const host=$('#hunt-globe');if(!host||!window.HuntGlobe)return;
+    const info=$('#hunt-globe-info');
+    const show=(i)=>{
+      const f=fields[i];if(!f||!info)return;
+      const pool=C.huntPool(f,save.clock),off=!f.open||!can.ok||save.bits<f.fee;
+      const why=!f.open?f.reason:save.bits<f.fee?'비트 부족':!can.ok?can.reason:'';
+      info.innerHTML=`<div><b>${esc(f.id)}</b>${f.fee?` · ${f.fee} ฿`:''}</div><small>${why?esc(why)+' · ':''}이번 계절: ${esc(pool.babies.join(', ')||'없음')}</small><button type="button" data-globe-go${off?' disabled':''}>이 사냥터로 출발</button>`;
+      info.querySelector('[data-globe-go]').onclick=()=>startHunt(f);
+      $('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.classList.toggle('globe-picked',+b.dataset.field===i));
+    };
+    huntGlobe=window.HuntGlobe.mount(host,{fields,state:huntGlobeState,night:date.hour>=18||date.hour<6,onPick:(i,fromGlobe)=>{if(fromGlobe)globalThis.ChampSound?.play('menu');show(i);}});
+    if(huntGlobeState.selected!=null)show(huntGlobeState.selected);
+    $('#modal-body').querySelectorAll('[data-field]').forEach(b=>b.addEventListener('focus',()=>huntGlobe?.pick(+b.dataset.field)));
+    $('#modal').addEventListener('close',()=>{huntGlobe?.destroy();huntGlobe=null;},{once:true});
   }
   // 원본 아이콘을 사용한 준비 화면. 5칸/보유 수량 판정은 기존 엔진을 그대로 호출한다.
   function huntItemsHtml() {
