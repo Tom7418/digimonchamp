@@ -5,6 +5,8 @@ import { STAT_KEYS, STAT_LABEL, type Digimon, type ApKey, type Personality } fro
 
 // overlay18 0x02117274의 항목 순서. 표시명은 txt_list #19~40과 대응한다.
 const AP_ORDER: ApKey[] = ['바이러스', '백신', '데이터', '용', '짐승', '물', '새', '기계', '성', '벌레풀', '암흑'];
+// 원본 저장 슬롯은 AP마다 7비트. 웹판은 범위를 넘기면 되감기 대신 경계에서 멈춘다.
+const AP_MAX = 127;
 /** 훈련 결과 번호 11~15의 내성 (원본 overlay18 0x2117274: 11 +0x70 열, 12 +0x74 추위, 13 +0x80 천둥, 14 +0x7C 어둠, 15 +0x78 빛.
  *  신전(빛)은 15, 동굴(어둠)은 14를 올린다). 예전에는 14·15를 빛·어둠으로 거꾸로 붙였다 → upgradeSave에서 바로잡음 */
 export const RESIST_KEYS = ['열', '추위', '천둥', '어둠', '빛'] as const;
@@ -75,7 +77,7 @@ export function applyTraining(d: Digimon, cage: Cage, season: number, rng: Rng, 
     let before: number, after: number, label: string;
     if (key < 11) {
       const k = AP_ORDER[key];
-      before = d.ap[k]; after = Math.max(0, Math.min(99, before + amount)); // AP 0~99는 웹판 정책
+      before = d.ap[k]; after = Math.max(0, Math.min(AP_MAX, before + amount));
       d.ap[k] = after; label = `${k} 수치`;
     } else if (key < 16) {
       const k = RESIST_KEYS[key - 11];

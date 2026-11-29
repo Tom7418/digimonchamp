@@ -1542,12 +1542,23 @@ describe('원본 훈련 결과와 실제 변화량', () => {
   it('AP·내성의 실제 증감과 한계, 저장 재개를 보존한다', () => {
     // 예전 저장처럼 내성 차이가 없는 개체(= 종 기본값)
     const d = { ...newDigimon(1, '아구몬',()=>.5), resistance: undefined };d.ap['용'] = 98;d.ap['짐승'] = 2;
-    expect(applyTraining(d, getCage('화산'), 0, rolls(0, 0.5, 0.5))).toEqual(['용 수치 +1', '짐승 수치 -2']);
+    expect(applyTraining(d, getCage('화산'), 0, rolls(0, 0.5, 0.5))).toEqual(['용 수치 +5', '짐승 수치 -2']);
+    expect(d.ap.용).toBe(103);
     const before = JSON.stringify(d);
     // 내성 하한은 곡선[번호-3](원본)이라 종 기본값 아래로도 내려간다
     expect(applyTraining(d, getCage('화산'), 0, rolls(0.7, 0.5, 0.5))).toEqual(['열 내성 +9', '추위 내성 -11']);
     expect(JSON.parse(JSON.stringify(d)).resistance).toEqual({ 열: 9, 추위: -11 });
     expect(JSON.parse(before).resistance).toBeUndefined();
+  });
+  it('훈련 AP는 7비트 저장 범위 안에서 포화되며 재접속해도 유지된다', () => {
+    const d = newDigimon(1, '아구몬', () => 0.5);
+    d.ap.용 = 126;
+    d.ap.짐승 = 1;
+    const cage = getCage('화산');
+    expect(applyTraining(d, cage, 0, rolls(0, 0.5, 0.5))).toEqual(['용 수치 +1', '짐승 수치 -1']);
+    expect(applyTraining(d, cage, 0, rolls(0, 0.5, 0.5))).toEqual(['용 수치 +0 (상한)', '짐승 수치 +0 (하한)']);
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...freshSave(0), digimon: [d] })));
+    expect(loaded.digimon[0].ap).toMatchObject({ 용: 127, 짐승: 0 });
   });
 });
 

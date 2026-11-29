@@ -1729,6 +1729,7 @@ var ChampCore = (function(exports) {
 		"벌레풀",
 		"암흑"
 	];
+	var AP_MAX = 127;
 	/** 훈련 결과 번호 11~15의 내성 (원본 overlay18 0x2117274: 11 +0x70 열, 12 +0x74 추위, 13 +0x80 천둥, 14 +0x7C 어둠, 15 +0x78 빛.
 	*  신전(빛)은 15, 동굴(어둠)은 14를 올린다). 예전에는 14·15를 빛·어둠으로 거꾸로 붙였다 → upgradeSave에서 바로잡음 */
 	var RESIST_KEYS = [
@@ -1809,7 +1810,7 @@ var ChampCore = (function(exports) {
 			if (key < 11) {
 				const k = AP_ORDER[key];
 				before = d.ap[k];
-				after = Math.max(0, Math.min(99, before + amount));
+				after = Math.max(0, Math.min(AP_MAX, before + amount));
 				d.ap[k] = after;
 				label = `${k} 수치`;
 			} else if (key < 16) {
