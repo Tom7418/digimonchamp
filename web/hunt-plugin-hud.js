@@ -5,6 +5,15 @@
   function cell(ctx,id,x,y,w,h){const c=data.cells[id];if(!c||!image.complete||!image.naturalWidth)return false;ctx.drawImage(image,c.x,c.y,c.w,c.h,x,y,w??c.w,h??c.h);return true;}
   // 이 NANR는 반복 동작이 아니다. 기존 웹판의 묶임/탐지 색 구분에 원본 두 셀을 사용한다.
   function markerCell(bound){return data.marker.frames[bound?0:1][0];}
+  const radarTargets=(hunt,species)=>hunt.wilds.filter(w=>!w.gone&&(w.bound>0||hunt.plug?.onRadar(species(w.id))));
+  function radarHit(hunt,mm,point,species,radius=8){
+   let nearest=null,best=radius;
+   for(const w of radarTargets(hunt,species)){
+    const distance=Math.hypot(mm.x+w.x*mm.k-point.x,mm.y+w.y*mm.k-point.y);
+    if(distance<=best){best=distance;nearest=w;}
+   }
+   return nearest;
+  }
   function radar(ctx,hunt,mm,species){
    ctx.save();ctx.imageSmoothingEnabled=false;
    if(frame.complete&&frame.naturalWidth){
@@ -13,8 +22,15 @@
     for(let j=0;j<3;j++)for(let i=0;i<3;i++)ctx.drawImage(frame,sx[i],sy[j],sx[i+1]-sx[i],sy[j+1]-sy[j],dx[i],dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j]);
    }
    else{ctx.fillStyle='#143e32';ctx.fillRect(mm.x-6,mm.y-6,mm.w+12,mm.h+12);}
-   if(hunt.map?.complete&&hunt.map.naturalWidth)ctx.drawImage(hunt.map,0,0,hunt.size.w,hunt.size.h,mm.x,mm.y,mm.w,mm.h);
-   for(const w of hunt.wilds){if(w.gone||!(w.bound>0||hunt.plug?.onRadar(species(w.id))))continue;cell(ctx,markerCell(w.bound>0),mm.x+w.x*mm.k-1.5,mm.y+w.y*mm.k-1.5,3,3);}
+   ctx.beginPath();ctx.rect(mm.x,mm.y,mm.w,mm.h);ctx.clip();
+   if(hunt.map?.complete&&hunt.map.naturalWidth)ctx.drawImage(hunt.map,hunt.view?.x??0,hunt.view?.y??0,hunt.size.w,hunt.size.h,mm.x,mm.y,mm.w,mm.h);
+   for(const w of radarTargets(hunt,species)){
+    const x=mm.x+w.x*mm.k,y=mm.y+w.y*mm.k;
+    cell(ctx,markerCell(w.bound>0),x-2,y-2,4,4);
+    if(w===hunt.inspectWild){
+     ctx.lineWidth=1;ctx.strokeStyle='#fff0ad';ctx.strokeRect(x-4,y-4,8,8);
+    }
+   }
    cell(ctx,data.viewport,mm.x+hunt.cam.x*mm.k,mm.y+hunt.cam.y*mm.k,960/hunt.zoom*mm.k,560/hunt.zoom*mm.k);ctx.restore();
   }
   function memory(ctx,current,max){
@@ -46,6 +62,6 @@
    // 프레임마다 같은 마크업을 다시 만들지 않아 포커스와 화면이 흔들리지 않는다.
    if(html!==analysisMarkup){panel.innerHTML=html;analysisMarkup=html;}
   }
-  return {radar,memory,markerCell,analysis};
+  return {radar,radarHit,memory,markerCell,analysis};
  };
 })(typeof window!=='undefined'?window:globalThis);

@@ -3002,9 +3002,11 @@
   function huntPanPointer(type, e) {
     if (!hunt.cam || !canvas.getBoundingClientRect) return false;
     const s = screenPoint(e), mm = huntMinimapBox();
+    if (type === 'down' && hunt.pan?.minimap) return true;
     if (type === 'down' && mm && s.x >= mm.x && s.x <= mm.x + mm.w && s.y >= mm.y && s.y <= mm.y + mm.h) {
       huntCenter((s.x - mm.x) / mm.k, (s.y - mm.y) / mm.k);
-      hunt.pan = { minimap: true };
+      hunt.pan = { minimap: true, start: s, pointerId: e.pointerId, dragged: false };
+      canvas.setPointerCapture?.(e.pointerId);
       return true;
     }
     if (type === 'down' && (hunt.tool === 'move' || e.button === 1 || e.button === 2)) {
@@ -3013,8 +3015,27 @@
       return true;
     }
     if (!hunt.pan) return false;
-    if (type === 'move' && hunt.pan.minimap && e.buttons) huntCenter((s.x - mm.x) / mm.k, (s.y - mm.y) / mm.k);
-    else if (type === 'move' && !hunt.pan.minimap) {
+    if(hunt.pan.minimap){
+      const pan=hunt.pan;
+      if(e.pointerId!==pan.pointerId)return true;
+      if(!mm){hunt.pan=null;return true;}
+      // 터치와 마우스 모두 짧은 누름만 탐지점 선택으로 처리한다.
+      if(Math.hypot(s.x-pan.start.x,s.y-pan.start.y)>6)pan.dragged=true;
+      if(type==='move'&&pan.dragged){
+        const x=Math.max(0,Math.min(mm.w,s.x-mm.x)),y=Math.max(0,Math.min(mm.h,s.y-mm.y));
+        huntCenter(x/mm.k,y/mm.k);
+      }
+      if(type==='up'){
+        if(!pan.dragged){
+          const radius=e.pointerType==='touch'?14:8;
+          const target=hunt.pluginHud?.radarHit(hunt,mm,s,C.getSpecies,radius);
+          if(target){hunt.inspectWild=target;huntCenter(target.x,target.y);}
+        }
+        hunt.pan=null;
+      }
+      return true;
+    }
+    if (type === 'move') {
       hunt.cam.x = hunt.pan.cx - (s.x - hunt.pan.x) / hunt.zoom;
       hunt.cam.y = hunt.pan.cy - (s.y - hunt.pan.y) / hunt.zoom;
       huntClampCam();
