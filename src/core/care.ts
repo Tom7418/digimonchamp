@@ -359,6 +359,21 @@ export const trainingHpCost = (cageNo: number) => (EFFECTS[String(cageNo)] ?? []
 export const facilityHpEffects = (cageNo: number) => facilityPeriodic(cageNo, 1);
 /** 시설 상시 효과 중 한 종류. 종류 번호는 훈련 부가 명령과 같다(1 HP, 2 스트레스) */
 export const facilityPeriodic = (cageNo: number, type: number) => (EFFECTS[String(cageNo)] ?? []).filter((c) => c.command === 6 && c.args[1] === type).map((c) => ({ every: c.args[0], amount: c.args[2] }));
+
+/** 시설 상시 효과의 실제 적용량. 간격은 게임 분, 배율은 웹판 돌봄 설정을 따른다. */
+export function facilityCareEffects(cageNo: number, level = 0) {
+  const factor = CAGE_LEVEL_FACTOR[level] ?? 1;
+  return (EFFECTS[String(cageNo)] ?? []).flatMap<{ kind: 'hp' | 'stress' | 'bond'; every: number; amount: number }>(({ command, args }) => {
+    if (command !== 6) return [];
+    const [every, type, amount] = args;
+    switch (type) {
+      case 1: return [{ kind: 'hp', every, amount: amount * factor * REST_HP_BOOST }];
+      case 2: return [{ kind: 'stress', every, amount: amount * factor }];
+      case 3: return [{ kind: 'bond', every, amount }];
+      default: return [];
+    }
+  });
+}
 /**
  * 훈련 부가 명령 (overlay18 0x2117BE4~0x2117F30, 표 facility-effects.json). 병·부상·빈사면 적용하지 않는다.
  *  명령0 포만감(원본 단위 1 = 종 용량 G분의 1) · 1 현재 HP(최소 1) · 2 스트레스(+0x1C, 0~100) · 5 부상 위험도(0~100).
@@ -664,13 +679,13 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       hp += Math.trunc(maxHp / 100);
     }
   } else d.hpRegenMinutes = 0;
-  // 양호실 등 쉬는 시설의 HP 회복에도 케이지 레벨 배율(×2·×3)을 붙인다 — 사용자 결정(원본 미확인)
-  const hpFactor = CAGE_LEVEL_FACTOR[ctx.cageLevels?.[cage.id] ?? 0] ?? 1;
-  for (const e of facilityHpEffects(cage.no)) if (ctx.clock % e.every === 0) hp += e.amount * hpFactor * REST_HP_BOOST;
-  // 시설 상시 스트레스 (원본 시설 표 명령6 종류2): 미니 양호실·목장·양호실 6분마다 -1, 온천 3분마다 -1, 동물원 4시간마다 +1. 배율은 HP와 같게(형규 지정)
-  for (const e of facilityPeriodic(cage.no, 2)) if (ctx.clock % e.every === 0) addStress(d, e.amount * hpFactor);
-  // 시설 상시 유대 (명령6 종류3, 0x2118020 → 0x2119A90): 온천 2시간마다 +1. 배율은 붙이지 않는다(원본 표 값 그대로)
-  for (const e of facilityPeriodic(cage.no, 3)) if (ctx.clock % e.every === 0) addBond(d, e.amount);
+  // 원본 시설 명령6의 HP·스트레스·유대 간격과 현재 케이지 레벨 효과를 안내창과 공유한다.
+  for (const e of facilityCareEffects(cage.no, ctx.cageLevels?.[cage.id])) {
+    if (ctx.clock % e.every !== 0) continue;
+    if (e.kind === 'hp') hp += e.amount;
+    else if (e.kind === 'stress') addStress(d, e.amount);
+    else addBond(d, e.amount);
+  }
   // 동거 (0x21182CC~0x211848C): 같은 케이지에 다른 디지몬이 있으면 +0x1AC가 매분 늘고 720을 넘으면 0으로 돌리며 정산, 혼자면 줄어든다
   const mates = ctx.mates ?? [];
   if (mates.length) {

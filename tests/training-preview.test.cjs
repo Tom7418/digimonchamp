@@ -5,8 +5,8 @@ function setup(){
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext(`const C=ChampCore;const save=C.freshSave(0);save.clock=10*1440+8*60;
  const current=()=>save.digimon[0];
- const L={types:{gym:{core:'체육관',name:'체육관'},volcano:{core:'화산',name:'화산'}}};
- const view={selected:0,team:[{cageId:'gym'}],layout:[{id:'gym',kind:'gym'},{id:'volcano',kind:'volcano'}]};`,ctx);
+ const L={types:{gym:{core:'체육관',name:'체육관'},volcano:{core:'화산',name:'화산'},spa:{core:'온천',name:'온천'},zoo:{core:'동물원',name:'동물원'}}};
+ const view={selected:0,team:[{cageId:'gym'}],layout:[{id:'gym',kind:'gym'},{id:'volcano',kind:'volcano'},{id:'spa',kind:'spa'},{id:'zoo',kind:'zoo'}]};`,ctx);
  const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function trainingMenu('),b=source.indexOf('  function shopMenu(',a);
  assert.ok(a>0&&b>a);vm.runInContext(source.slice(a,b)+';globalThis.openTraining=trainingMenu',ctx);
  return {ctx,node,messages};
@@ -27,4 +27,19 @@ test('설치 시설이 없으면 빈 표를 열지 않으며 훈련 안내 버�
 
 test('솔직 개체의 훈련 안내는 실제1.15배 범위를 보여 주며 조회로 능력치를 바꾸지 않는다',()=>{
  const s=setup();vm.runInContext("save.digimon[0].personality='솔직'",s.ctx);const before=vm.runInContext('JSON.stringify(save)',s.ctx);s.ctx.openTraining();assert.match(s.messages[0].html,/솔직: 증가량1.15배/);assert.equal(vm.runInContext('JSON.stringify(save)',s.ctx),before);
+});
+
+test('휴식 시설의 간격과 적용량을 보여 주고 동물원의 자동 돌봄도 안내한다',()=>{
+ const s=setup();
+ vm.runInContext('save.cageLevels={온천:2}',s.ctx);
+ s.ctx.openTraining('spa');
+ const spa=s.messages[0].html;
+ assert.match(spa,/케이지 상시 효과/);
+ assert.match(spa,/현재 HP<\/th><td>게임 2분마다<\/td><td>\+300/);
+ assert.match(spa,/스트레스<\/th><td>게임 3분마다<\/td><td>-3/);
+ assert.match(spa,/유대<\/th><td>게임 2시간마다<\/td><td>\+1/);
+ assert.doesNotMatch(spa,/발생 비율|자동 돌봄/);
+ s.node.onchange({target:{value:'zoo'}});
+ assert.match(s.messages[1].html,/스트레스<\/th><td>게임 4시간마다<\/td><td>\+1/);
+ assert.match(s.messages[1].html,/자동 돌봄<\/b> · 포만감이 50% 미만/);
 });

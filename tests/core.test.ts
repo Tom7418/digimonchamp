@@ -2679,9 +2679,12 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const c = cure(s, 1, () => 0).save.digimon[0];
     expect(c).toMatchObject({ sick: false, stress: 0, bond: 27 });
   });
-  it('온천은 2시간마다 유대 +1 (시설 표 명령6 종류3)', () => {
-    const d = tickFarm(farm([mon(1, '아구몬', { cage: '온천', cageInstance: 'h1' })], 11 * 60 + 59), seeded(1)).save.digimon[0];
-    expect(d.bond).toBe(1);
+  it('레벨 2 온천은 해당 시각에만 HP +300, 스트레스 -3, 유대 +1을 적용한다', () => {
+    const d = mon(1, '아구몬', { cage: '온천', cageInstance: 'h1', hpNow: 500, stress: 20, bond: 0 });
+    d.stats = { ...d.stats, hp: 1000 };
+    const at = (clock: number) => tickFarm({ ...farm([d], clock), cageLevels: { 온천: 2 } }, seeded(1)).save.digimon[0];
+    expect(at(11 * 60 + 58)).toMatchObject({ hpNow: 500, stress: 20, bond: 0 });
+    expect(at(11 * 60 + 59)).toMatchObject({ hpNow: 800, stress: 17, bond: 1 });
   });
   it('훈련을 마치면 유대 +1, 마지막이 아닌 후보로 진화하면 +10이고 스트레스는 50까지만 이어진다', () => {
     const t = tickFarm(farm([mon(1, '아구몬', { trainDone: false, trainMinutes: 14 })]), seeded(1)).save.digimon[0];

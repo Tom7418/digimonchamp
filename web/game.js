@@ -1210,22 +1210,30 @@
     }
   }
 
-  // 설치된 시설의 현재 계절 결과표를 읽기만 한다. 안내 열기로 훈련/재고/선택 개체를 바꾸지 않는다.
+  // 설치 시설의 훈련과 상시 돌봄을 같은 창에서 조회한다.
   function trainingMenu(cageId=view.team[view.selected]?.cageId) {
     const cages=view.layout,chosen=cages.find(c=>c.id===cageId)||cages[0];
     if(!chosen)return toast('설치된 케이지가 없습니다.');
-    const cage=C.getCage(L.types[chosen.kind].core),date=C.dateOf(save.clock),learner=current(),level=C.cageLevelOf(save,cage.id),preview=C.trainingPreview(cage,date.season,learner?.personality,C.CAGE_LEVEL_FACTOR[level]??1);
+    const cage=C.getCage(L.types[chosen.kind].core),date=C.dateOf(save.clock),learner=current(),level=C.cageLevelOf(save,cage.id);
+    const factor=C.CAGE_LEVEL_FACTOR[level]??1;
+    const preview=cage.up||cage.apUp||cage.battleUp?C.trainingPreview(cage,date.season,learner?.personality,factor):null;
     const signed=n=>n>0?`+${n}`:String(n);
     const range=({min,max,unit=''})=>min===max?`${signed(min)}${unit}`:`${signed(min)}${unit} ~ ${signed(max)}${unit}`;
-    const rows=preview.outcomes.map(row=>`<tr><td>${row.weight}%</td><td>${row.changes.length?row.changes.map(c=>`${esc(c.label)} ${range(c)}`).join('<br>'):'능력치·종족·속성·내성 변화 없음'}</td></tr>`).join('');
+    const rows=preview?.outcomes.map(row=>`<tr><td>${row.weight}%</td><td>${row.changes.length?row.changes.map(c=>`${esc(c.label)} ${range(c)}`).join('<br>'):'능력치·종족·속성·내성 변화 없음'}</td></tr>`).join('');
     // 각 결과에 공통으로 붙는 효과는 확률 표 아래에서 한 번만 표시한다.
     const side=C.trainingSidePreview(cage.no,date.season,level);
     if(cage.battleUp)side.push({label:'배틀 수',min:cage.battleUp,max:cage.battleUp});
-    showModal('케이지 훈련 효과',`<label>시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
-      <p>${esc(date.seasonName)} 기준 · 케이지 Lv${level}${level?` (훈련 결과 기본값 ×${C.CAGE_LEVEL_FACTOR[level]})`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}</p>
-      <table class="training-effects-table"><thead><tr><th>발생 비율</th><th>예상 변화 범위</th></tr></thead><tbody>${rows}</tbody></table>
+    const care=C.facilityCareEffects(cage.no,level);
+    const careLabel={hp:'현재 HP',stress:'스트레스',bond:'유대'};
+    const interval=minutes=>minutes%60===0?`${minutes/60}시간`:`${minutes}분`;
+    showModal('케이지 효과',`<label>시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
+      <p>케이지 Lv${level}${preview?` · ${esc(date.seasonName)} 기준${level?` · 훈련 결과 기본값 ×${factor}`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}`:''}</p>
+      ${preview?`<table class="training-effects-table"><caption>훈련 결과</caption><thead><tr><th>발생 비율</th><th>예상 변화 범위</th></tr></thead><tbody>${rows}</tbody></table>`:''}
       ${side.length?`<table class="training-effects-table"><caption>훈련 1회당 부가 효과</caption><tbody>${side.map(c=>`<tr><th scope="row">${esc(c.label)}</th><td>${range(c)}</td></tr>`).join('')}</tbody></table>`:''}
-      <p class="hint">시설 동작을 세 번 마치면 위 결과 중 하나와 부가 효과가 적용됩니다. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`,'TRAINING');
+      ${preview?`<p class="hint">시설 동작을 세 번 마치면 훈련 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`:''}
+      ${care.length?`<table class="training-effects-table"><caption>케이지 상시 효과</caption><thead><tr><th>항목</th><th>간격</th><th>회당 변화</th></tr></thead><tbody>${care.map(c=>`<tr><th scope="row">${careLabel[c.kind]}</th><td>게임 ${interval(c.every)}마다</td><td>${signed(c.amount)}</td></tr>`).join('')}</tbody></table>`:''}
+      ${cage.autoCare?`<p><b>자동 돌봄</b> · 포만감이 ${C.AUTO_FEED_BELOW}% 미만이면 자동으로 채우고, 새 배설물을 처리합니다.</p>`:''}
+      ${!preview&&!side.length&&!care.length&&!cage.autoCare?'<p>기본 사육용 케이지입니다.</p>':''}`,'TRAINING');
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }
 

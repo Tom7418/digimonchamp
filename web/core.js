@@ -4443,6 +4443,32 @@ var ChampCore = (function(exports) {
 		every: c.args[0],
 		amount: c.args[2]
 	}));
+	/** 시설 상시 효과의 실제 적용량. 간격은 게임 분, 배율은 웹판 돌봄 설정을 따른다. */
+	function facilityCareEffects(cageNo, level = 0) {
+		const factor = CAGE_LEVEL_FACTOR[level] ?? 1;
+		return (EFFECTS[String(cageNo)] ?? []).flatMap(({ command, args }) => {
+			if (command !== 6) return [];
+			const [every, type, amount] = args;
+			switch (type) {
+				case 1: return [{
+					kind: "hp",
+					every,
+					amount: amount * factor * 5
+				}];
+				case 2: return [{
+					kind: "stress",
+					every,
+					amount: amount * factor
+				}];
+				case 3: return [{
+					kind: "bond",
+					every,
+					amount
+				}];
+				default: return [];
+			}
+		});
+	}
 	/**
 	* 훈련 부가 명령 (overlay18 0x2117BE4~0x2117F30, 표 facility-effects.json). 병·부상·빈사면 적용하지 않는다.
 	*  명령0 포만감(원본 단위 1 = 종 용량 G분의 1) · 1 현재 HP(최소 1) · 2 스트레스(+0x1C, 0~100) · 5 부상 위험도(0~100).
@@ -4838,10 +4864,12 @@ var ChampCore = (function(exports) {
 				hp += Math.trunc(maxHp / 100);
 			}
 		} else d.hpRegenMinutes = 0;
-		const hpFactor = CAGE_LEVEL_FACTOR[ctx.cageLevels?.[cage.id] ?? 0] ?? 1;
-		for (const e of facilityHpEffects(cage.no)) if (ctx.clock % e.every === 0) hp += e.amount * hpFactor * 5;
-		for (const e of facilityPeriodic(cage.no, 2)) if (ctx.clock % e.every === 0) addStress(d, e.amount * hpFactor);
-		for (const e of facilityPeriodic(cage.no, 3)) if (ctx.clock % e.every === 0) addBond(d, e.amount);
+		for (const e of facilityCareEffects(cage.no, ctx.cageLevels?.[cage.id])) {
+			if (ctx.clock % e.every !== 0) continue;
+			if (e.kind === "hp") hp += e.amount;
+			else if (e.kind === "stress") addStress(d, e.amount);
+			else addBond(d, e.amount);
+		}
 		const mates = ctx.mates ?? [];
 		if (mates.length) {
 			d.mateMinutes = (d.mateMinutes ?? 0) + 1;
@@ -13283,6 +13311,7 @@ var ChampCore = (function(exports) {
 	exports.evolvedStats = evolvedStats;
 	exports.explain = explain;
 	exports.extraFreeBattleLineup = extraFreeBattleLineup;
+	exports.facilityCareEffects = facilityCareEffects;
 	exports.facilityHpEffects = facilityHpEffects;
 	exports.facilityPeriodic = facilityPeriodic;
 	exports.faintWakeSeconds = faintWakeSeconds;
