@@ -27,6 +27,12 @@ Codex와 Claude Code가 번갈아 작업하므로 아래 규칙을 지킨다.
 5. 작업을 마치면 `docs/roadmap.md`의 상태와 다음 할 일을 갱신한다.
 6. 원작 수치를 새로 확인했거나 임시 값을 정했으면 `docs/design.md` 표에 근거(영상·위키·임시)와 함께 적는다.
 
+## 새 디지몬 추가 분담 (형규 지정 2026-11-29)
+원작에 없는 디지몬을 웹판에 추가할 때 나눠 맡는다.
+- Codex: 도트 그림과 동작. 64×45 같은 칸 크기의 스프라이트 시트와 seq_0~seq_39 동작 표(웹판 DIGIMON_ANIMATIONS 형식). 예: 엑스브이몬 `root/xv-mon-preview`
+- Claude: 디지몬 위키·도감·Digimon API 등을 참고해 진화 루트와 조건, 종족·속성·능력치, 기술 배치, 도감 설명, 사냥·배틀 등장을 정한다(src/data의 species.txt·evolutions.txt·battle-skills.json·support-skills.json·dex.txt 등)
+- 추가 디지몬의 값은 원작 값이 아니므로 docs/design.md에 '웹판 추가'와 참고 출처를 함께 적는다. 위키 설명 글은 그대로 옮기지 않고 새로 쓴다.
+
 ## 규칙
 - 원작에서 확인한 값과 임시로 정한 값을 섞지 말고 주석이나 문서에 구분해 둔다.
 - 환경: Windows + VS Code 우선. PowerShell 명령은 Windows 문법으로 쓴다.
