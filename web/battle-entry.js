@@ -74,7 +74,7 @@
           setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } });
       }
       for (const free of C.dailyFreeBattleLineup(date.year, date.season, date.day, format)) {
-        choices.push({ group: '프리 배틀', name: free.label, members: free.foes, stageNote: C.STAGE_LABEL[free.stage], day,
+        choices.push({ group: '프리 배틀', name: free.label, members: free.foes, day,
           key: `free:${day}:${free.label}:${free.foes.map(f => f.no).join(',')}`, closed: !freeOpen(date),
           setup: { title: `프리 배틀 ${free.label}`, format, stage: free.stage, scale: 1, prize: free.prize, free } });
       }
@@ -93,26 +93,74 @@
     const speciesList = members => members?.map(d => C.getSpecies(d.speciesId).name).join(' · ');
     const reward = choice => choice.reward || `상금 ${bits(choice.setup.prize)}`;
     const noticeHtml = message => message ? `<p class="entry-issue" role="status">${esc(message)}</p>` : '';
+    function freeOpponentGroup(choices, date) {
+      const groups = new Map();
+      choices.forEach((choice, index) => {
+        const free = choice.setup.free;
+        if (!free) return;
+        if (!groups.has(free.stage)) groups.set(free.stage, []);
+        groups.get(free.stage).push(`<button type="button" data-opponent="${index}" aria-pressed="false"${choice.closed ? ' disabled' : ''}>
+          <b>${esc(choice.name)}</b><small>${esc(reward(choice))}</small></button>`);
+      });
+      // 편성 엔진의 세대 순서를 그대로 쓰고, 세대명도 표시해 색상만으로 구분하지 않는다.
+      const stages = [...groups].map(([stage, cards]) => `<section class="entry-free-stage" data-free-stage="${stage}">
+        <h4 id="entry-free-stage-${stage}">${esc(C.STAGE_LABEL[stage])}</h4>
+        <div role="group" class="entry-free-cards" aria-labelledby="entry-free-stage-${stage}">${cards.join('')}</div></section>`).join('');
+      return `<section class="battle-opponent-group entry-free">
+        <h3 id="entry-free-heading">프리 배틀</h3>
+        ${freeOpen(date) ? `<div class="entry-free-preview" aria-live="polite"></div>`
+          : '<p class="hint">프리 배틀은 08:00~21:00에 신청할 수 있습니다.</p>'}
+        <div class="entry-free-list" role="region" aria-labelledby="entry-free-heading" tabindex="0">${stages}</div>
+      </section>`;
+    }
+
+    function renderFreePreview(choice) {
+      const preview = body().querySelector('.entry-free-preview');
+      if (!preview) return;
+      preview.innerHTML = choice ? `<div class="entry-free-preview-head"><b>${esc(choice.name)}</b>
+        <span>${esc(C.STAGE_LABEL[choice.setup.free.stage])} · ${esc(reward(choice))}</span></div>
+        <ol class="entry-free-shadows" aria-label="상대 디지몬 실루엣">
+          ${choice.members.map((d, i) => `<li aria-label="상대 ${i + 1}">${portrait(d)}</li>`).join('')}
+        </ol>` : '<p class="hint">상대를 선택하면 디지몬의 실루엣이 표시됩니다.</p>';
+    }
+
     function opponentStep(error = '') {
       const save = getSave(), date = C.dateOf(save.clock), choices = opponents(save, date);
       if (titleRoute && !choices.length && !C.todaysMatches(save, { ignoreEntryHours: true }).length)
         return formatStep('오늘은 타이틀매치가 열리지 않는 날 입니다.');
       const sections = (titleRoute ? ['타이틀 매치'] : ['도전장', '프리 배틀']).map(group => {
+        if (group === '프리 배틀') return freeOpponentGroup(choices, date);
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
           const { setup } = choice;
           return [`<button type="button" data-opponent="${i}"${choice.closed ? ' disabled' : ''}><b>${esc(choice.name)}</b>
-            <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, choice.stageNote, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
+            <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
               setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`];
         });
         if (!matches.length && group === '도전장') return '';
-        const note = group === '타이틀 매치' && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' :
-          group === '프리 배틀' && !freeOpen(date) ? '프리 배틀은 08:00~21:00에 신청할 수 있습니다.' : '';
+        const note = titleRoute && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' : '';
         const schedule = titleRoute && !matches.length ? C.upcoming(save)[0] : '';
         return `<section class="battle-opponent-group">${titleRoute ? '' : `<h3>${group}</h3>`}${note ? `<p class="hint">${note}</p>` : ''}
           ${schedule ? `<p class="hint">다음 일정 · ${esc(schedule)}</p>` : ''}<div class="menu-list">${matches.join('')}</div></section>`;
       }).join('');
-      step(titleRoute ? 0 : 1, titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, noticeHtml(error) + sections, { back: formatStep });
+      const canPreview = !titleRoute && freeOpen(date);
+      let selectedFree = canPreview ? choices.find(choice => choice.setup.free && choice.key === offer?.key) : undefined;
+      const freeButtons = () => body().querySelectorAll('.entry-free-cards [data-opponent]');
+      const confirmFree = () => {
+        if (!selectedFree) return;
+        const problem = offerProblem(selectedFree);
+        if (problem) return opponentStep(problem);
+        rosterStep();
+      };
+      step(titleRoute ? 0 : 1, titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, noticeHtml(error) + sections,
+        { back: formatStep, ...(canPreview && { label: '출전 디지몬 선택', next: confirmFree }) });
+      function showSelection() {
+        renderFreePreview(selectedFree);
+        primary().disabled = !selectedFree;
+        for (const button of freeButtons())
+          button.setAttribute('aria-pressed', String(choices[Number(button.dataset.opponent)] === selectedFree));
+      }
+      if (canPreview) showSelection();
       for (const button of body().querySelectorAll('[data-opponent]')) {
         button.onclick = () => {
           const choice = choices[Number(button.dataset.opponent)];
@@ -124,7 +172,10 @@
           }
           offer = choice;
           format = choice.setup.format;
-          rosterStep();
+          if (choice.setup.free) {
+            selectedFree = choice;
+            showSelection();
+          } else rosterStep();
         };
       }
     }
