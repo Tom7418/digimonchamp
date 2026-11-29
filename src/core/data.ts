@@ -252,7 +252,8 @@ type StatKey2 = keyof Stats;
 
 // 케이지: 이름·순서·효과는 원작 글(txt_list487~566), 정원은 아래 실행 코드 추출값을 우선한다.
 //   no는 원작 번호이자 그림 번호(root/training/field_cmNN_01).
-// price·minRank는 임시. 훈련은 training.ts의 원본 결과표가 우선하며,
+// price·minRank는 원본 아이템 표에 없는 웹판 케이지(미니 숲·미니 공장)에만 쓴다. 나머지 사는 값·해금은 cage-shop.txt(care.ts cagePrice·cageUnlocked).
+// price 0이면 팔지 않는다. 훈련은 training.ts의 원본 결과표가 우선하며,
 // up/apUp은 시설 분류·표시용, gain/down/apDown은 원본 표에 없는 시설의 임시 대체에만 사용.
 // 내성(빛·열·추위·천둥·어둠) 시설은 내성 규칙이 아직 없어 팔지 않는다(price 0). 대기실(28)·덮개(29)는 설명이 없어 뺐다.
 export const CAGES: Cage[] = [
@@ -309,7 +310,8 @@ export const CAGE_RENAMES: Record<string, string> = {
   '바이러스 연구실': '가스실',
 };
 export const getCage = (id: string) => CAGES.find((c) => c.id === id) ?? CAGES[0];
-export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '미니 운동장'];
+// 원작 시작 소지: 공터·운동장·미니 양호실(아이템 표 '처음 가진 수'). 기본 케이지·미니 운동장은 웹판 시작 배치(형규 지정)
+export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '미니 운동장', '운동장'];
 
 // ---------- 사냥터 ----------
 // 사냥터 이름·순서: GameFAQs Digimon World Championship FAQ(영문판 14곳 + 잉카 유적)와

@@ -1580,7 +1580,8 @@ var ChampCore = (function(exports) {
 		"기본 케이지",
 		"미니 양호실",
 		"공터",
-		"미니 운동장"
+		"미니 운동장",
+		"운동장"
 	];
 	var FIELD_LIST = [
 		{
@@ -4202,6 +4203,7 @@ var ChampCore = (function(exports) {
 			].slice(0, level);
 		}
 		if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
+		if (Array.isArray(s.cages) && !s.cages.includes("운동장")) s.cages = [...s.cages, "운동장"];
 		if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
 		if (s.medicine == null) {
 			s.medicine = s.pills ?? 0;
@@ -5519,7 +5521,7 @@ var ChampCore = (function(exports) {
 		};
 	}
 	function shopItems(save) {
-		const rank = tamerRank(save);
+		tamerRank(save);
 		const items = [
 			{
 				id: "meat",
@@ -5645,15 +5647,16 @@ var ChampCore = (function(exports) {
 			available: (s) => s.memoryCard < c.size && itemUnlocked(s, c.name)
 		});
 		for (const c of CAGES) {
-			if (c.price > 0) items.push({
+			const price = cagePrice(c.id);
+			if (price > 0) items.push({
 				id: `cage:${c.id}`,
 				name: `케이지: ${c.id}`,
-				price: c.price,
+				price,
 				apply: (s) => ({
 					...s,
 					cages: [...s.cages, c.id]
 				}),
-				available: (s) => !s.cages.includes(c.id) && rank >= c.minRank
+				available: (s) => !s.cages.includes(c.id) && cageUnlocked(s, c.id)
 			});
 			const up = cageLevelUp(save, c.id);
 			if (up.ok) items.push({
@@ -5671,6 +5674,25 @@ var ChampCore = (function(exports) {
 			});
 		}
 		return items.filter((i) => i.available(save));
+	}
+	/**
+	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 원본 표에 없는 웹판 케이지는 data.ts 값.
+	* 내성 시설(신전·사막·얼음·발전소·동굴 등)은 형규 지정대로 팔지 않는다(data.ts price 0).
+	* 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다.
+	*/
+	function cagePrice(cageId) {
+		const c = getCage(cageId);
+		if (!c || c.price <= 0) return 0;
+		const shop = CAGE_SHOP[cageId];
+		return shop ? shop.buy : c.price;
+	}
+	/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
+	function cageUnlocked(save, cageId) {
+		const shop = CAGE_SHOP[cageId];
+		if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
+		if (shop.unlockKind === 0) return true;
+		if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;
+		return save.titles.includes(`m${shop.unlockValue}`);
 	}
 	var cageLevelOf = (save, cageId) => save.cageLevels?.[cageId] ?? 0;
 	/**
@@ -13206,7 +13228,9 @@ var ChampCore = (function(exports) {
 	exports.buy = buy;
 	exports.cageLevelOf = cageLevelOf;
 	exports.cageLevelUp = cageLevelUp;
+	exports.cagePrice = cagePrice;
 	exports.cageSpaceOf = cageSpaceOf;
+	exports.cageUnlocked = cageUnlocked;
 	exports.canHuntNow = canHuntNow;
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.capacityOf = capacityOf;

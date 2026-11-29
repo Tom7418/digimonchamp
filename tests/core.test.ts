@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped } from '../src/core/care';
+import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
@@ -1131,6 +1131,30 @@ describe('illness', () => {
     expect(shopItems(champ).some((i) => i.id === 'cagelv:운동장')).toBe(true);
     // 배율: 계절 가산 뒤 곱하고 난수 폭을 더한다
     expect(trainingDelta(0, 3, 0, () => 0.5, 2)).toBe(trainingDelta(0, 6, 0, () => 0.5, 1));
+  });
+  it('케이지 사는 값·해금은 원본 아이템 표(cage-shop.txt)', () => {
+    const base = { ...freshSave(0), bits: 9999999, titles: [] as string[] };
+    const cages = (s: typeof base) => shopItems(s).filter((i) => i.id.startsWith('cage:')).map((i) => [i.id.slice(5), i.price]);
+    // 처음부터 파는 것: 미니 체육관 4000(해금 0). 공터·운동장·미니 양호실은 처음부터 가진다
+    expect(cages(base)).toContainEqual(['미니 체육관', 4000]);
+    expect(freshSave(0).cages).toEqual(expect.arrayContaining(['공터', '운동장', '미니 양호실']));
+    expect(cagePrice('운동장')).toBe(0);
+    // 랭크 해금(값 1 = 블루): 초원 11000
+    expect(cageUnlocked(base, '초원')).toBe(false);
+    expect(cageUnlocked({ ...base, titles: rankUp(2) }, '초원')).toBe(true);
+    expect(cagePrice('초원')).toBe(11000);
+    // 타이틀 해금: 체육관은 10번 타이틀
+    expect(cageUnlocked(base, '체육관')).toBe(false);
+    expect(cageUnlocked({ ...base, titles: ['m10'] }, '체육관')).toBe(true);
+    expect(cagePrice('링')).toBe(60000);
+    // 내성 시설은 형규 지정대로 팔지 않는다
+    expect(cagePrice('신전')).toBe(0);
+    // 웹판에만 있는 미니 숲은 웹판 값
+    expect(cagePrice('미니 숲')).toBe(400);
+    // 옛 저장에도 운동장을 넣는다(한 번만)
+    const old = upgradeSave({ ...freshSave(0), cages: ['기본 케이지', '공터'] });
+    expect(old.cages.filter((c) => c === '운동장')).toHaveLength(1);
+    expect(upgradeSave(old).cages.filter((c) => c === '운동장')).toHaveLength(1);
   });
   it('부상 위험도는 상처약·진화로 0이 되고, 약·상처약 확률은 원본 표', () => {
     expect(CURE_CHANCE.slice(1)).toEqual([1, 1, 1, 1, 1, 1]);

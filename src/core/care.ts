@@ -138,6 +138,8 @@ export function upgradeSave(save: SaveData): SaveData {
     s.ropes = ['digi1', 'hard1', 'clone1', 'ultima1'].slice(0, level);
   }
   if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
+  // 원작은 운동장을 처음부터 가진다(원본 아이템 표 '처음 가진 수' 1). 2026-11-29 이전 저장에도 넣어 준다(설치는 하지 않음)
+  if (Array.isArray(s.cages) && !s.cages.includes('운동장')) s.cages = [...s.cages, '운동장'];
   if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
   // 예전 알약은 병·부상 치료용이었다 → 약으로 옮기고, 알약은 이제 프로틴(강화)
   if (s.medicine == null) {
@@ -1154,8 +1156,9 @@ export function shopItems(save: SaveData): ShopItem[] {
     if (c.price > 0)
       items.push({ id: `card:${c.id}`, name: c.name, price: c.price, apply: (s) => ({ ...s, memoryCard: Math.max(s.memoryCard, c.size) }), available: (s) => s.memoryCard < c.size && itemUnlocked(s, c.name) });
   for (const c of CAGES) {
-    if (c.price > 0)
-      items.push({ id: `cage:${c.id}`, name: `케이지: ${c.id}`, price: c.price, apply: (s) => ({ ...s, cages: [...s.cages, c.id] }), available: (s) => !s.cages.includes(c.id) && rank >= c.minRank });
+    const price = cagePrice(c.id);
+    if (price > 0)
+      items.push({ id: `cage:${c.id}`, name: `케이지: ${c.id}`, price, apply: (s) => ({ ...s, cages: [...s.cages, c.id] }), available: (s) => !s.cages.includes(c.id) && cageUnlocked(s, c.id) });
     // 케이지 레벨 업 (원본 상점 overlay9_17 0x2110D90): 가진 케이지만, 랭크가 허락하는 레벨까지
     const up = cageLevelUp(save, c.id);
     if (up.ok)
@@ -1164,6 +1167,25 @@ export function shopItems(save: SaveData): ShopItem[] {
   return items.filter((i) => i.available(save));
 }
 
+/**
+ * 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 원본 표에 없는 웹판 케이지는 data.ts 값.
+ * 내성 시설(신전·사막·얼음·발전소·동굴 등)은 형규 지정대로 팔지 않는다(data.ts price 0).
+ * 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다.
+ */
+export function cagePrice(cageId: string): number {
+  const c = getCage(cageId);
+  if (!c || c.price <= 0) return 0;
+  const shop = CAGE_SHOP[cageId];
+  return shop ? shop.buy : c.price;
+}
+/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
+export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'>, cageId: string): boolean {
+  const shop = CAGE_SHOP[cageId];
+  if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
+  if (shop.unlockKind === 0) return true;
+  if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;
+  return save.titles.includes(`m${shop.unlockValue}`);
+}
 export const cageLevelOf = (save: Pick<SaveData, 'cageLevels'>, cageId: string) => save.cageLevels?.[cageId] ?? 0;
 /**
  * 케이지 레벨 업 가능 여부와 값 (원본 상점 overlay9_17 0x2110D90~0x2110EA0, 랭크 표 arm9 0xE214C).
