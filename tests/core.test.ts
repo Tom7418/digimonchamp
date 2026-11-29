@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
+import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
@@ -1904,6 +1904,26 @@ describe('training effect preview',()=>{
     const cage=getCage('체육관'),before=JSON.stringify(cage);
     expect(trainingPreview(cage,1)).toEqual(trainingPreview(cage,1));expect(JSON.stringify(cage)).toBe(before);
     expect(trainingPreview({...cage,no:999},0).source).toBe('temporary');
+  });
+  it('운동장 부가 효과는 시설 레벨·계절·난수 양끝에서 실제 훈련 결과와 일치한다', () => {
+    const cage = getCage('운동장'), level = 2, season = 3;
+    const preview = trainingSidePreview(cage.no, season, level);
+    expect(preview).toEqual([
+      { label: '포만감', unit: '칸', min: -1, max: -1 },
+      { label: '현재 HP', min: -410, max: -312 },
+      { label: '부상 위험도', min: 3, max: 3 },
+    ]);
+    expect(trainingSidePreview(getCage('미니 양호실').no, season, level)).toEqual([]);
+    expect(trainingSidePreview(getCage('연구소').no, season, level)).toContainEqual({ label: '스트레스', min: 9, max: 9 });
+    const base = freshSave(0);
+    const d = { ...newDigimon(1, '아구몬', () => 0.5), cage: cage.id, cageInstance: 'field', hpNow: 600 };
+    d.stats = { ...d.stats, hp: 1800 };
+    const s = { ...base, clock: 30 * 1440 + 480, digimon: [d], cageLevels: { [cage.id]: level } };
+    for (const [roll, key] of [[0, 'min'], [0.99, 'max']] as const) {
+      const result = completeTraining(s, new Set([1]), () => roll).save.digimon[0];
+      expect(result.hpNow).toBe(d.hpNow + preview[1][key]);
+      expect(result.injuryRisk).toBe(preview[2][key]);
+    }
   });
 });
 

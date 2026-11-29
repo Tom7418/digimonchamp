@@ -1742,8 +1742,7 @@ var ChampCore = (function(exports) {
 	var percentile = (rng) => Math.min(99, Math.max(0, Math.floor(rng() * 100)));
 	/** 초기화·진화와 같은 범위를 공유한다. */
 	var trainingBounds = statBounds;
-	/** 원본 시설 결과표 + 여름/겨울 가산 + 항목별 난수 폭. 시설 모드 배수는 미연결(기본0). */
-	/** factor: 케이지 레벨 배율(원본 시설 모드, overlay18 0x2117C68: 계절 가산 뒤, 난수 폭 전에 곱한다) */
+	/** 원본 시설 결과표. 케이지 레벨 배율은 계절 가산 뒤, 난수 폭 전에 곱한다(overlay18 0x2117C68). */
 	function trainingDelta(key, base, season, rng, factor = 1) {
 		let value = (base + (season === 1 ? training_default.summerAdd[key] : season === 3 ? training_default.winterAdd[key] : 0)) * factor;
 		if (season === 1 && value === 0) value = -1;
@@ -1761,7 +1760,7 @@ var ChampCore = (function(exports) {
 		...(cage.apDown ?? []).map((k) => [AP_ORDER.indexOf(k), -1])
 	];
 	/** 현재 웹 엔진이 사용하는 결과표 안내. 난수100가지를 열거하므로 HP 반올림·계절 보정도 실제 처리와 같다.
-	* 시설 모드/부가 효과의 미확인 동작을 예측에 섞지 않는다. 개체별 상하한 적용 전 범위다.
+	* 개체별 상하한 적용 전 범위다. 훈련 부가 효과는 care.ts의 trainingSidePreview에서 읽는다.
 	*/
 	function trainingPreview(cage, season, personality, factor = 1) {
 		const original = outcomes[String(cage.no)];
@@ -1771,7 +1770,7 @@ var ChampCore = (function(exports) {
 		}]).filter((c) => c.weight > 0).map((c) => ({
 			weight: c.weight,
 			changes: c.changes.map(([key, base]) => {
-				const values = (original ? Array.from({ length: 100 }, (_, i) => trainingDelta(key, base, season, () => i / 100, factor)) : [base]).map((n) => personalityTraining(n, personality));
+				const values = (original ? Array.from({ length: 100 }, (_, i) => trainingDelta(key, base, season, () => i / 100, factor)) : [base * factor]).map((n) => personalityTraining(n, personality));
 				return {
 					label: key < 11 ? `${AP_ORDER[key]} 수치` : key < 16 ? `${RESIST_KEYS[key - 11]} 내성` : STAT_LABEL[STAT_KEYS[key - 16]],
 					min: Math.min(...values),
@@ -4435,7 +4434,7 @@ var ChampCore = (function(exports) {
 	*/
 	var hpOf = (d) => Math.max(0, Math.min(d.stats.hp, d.hpNow ?? d.stats.hp));
 	var EFFECTS = facility_effects_default;
-	/** 훈련 한 번의 HP 증감 (부가 명령1 기본값. 계절·난수 폭 표는 아직 연결하지 않음) */
+	/** 훈련 한 번의 HP 증감 기본값 (부가 명령1의 레벨·계절·난수 보정 전). */
 	var trainingHpCost = (cageNo) => (EFFECTS[String(cageNo)] ?? []).filter((c) => c.command === 1).reduce((n, c) => n + c.args[0], 0);
 	/** 시설 상시 효과 [간격 분, 종류, 값] (종류 1 = HP) */
 	var facilityHpEffects = (cageNo) => facilityPeriodic(cageNo, 1);
@@ -4448,9 +4447,9 @@ var ChampCore = (function(exports) {
 	* 훈련 부가 명령 (overlay18 0x2117BE4~0x2117F30, 표 facility-effects.json). 병·부상·빈사면 적용하지 않는다.
 	*  명령0 포만감(원본 단위 1 = 종 용량 G분의 1) · 1 현재 HP(최소 1) · 2 스트레스(+0x1C, 0~100) · 5 부상 위험도(0~100).
 	*  +0x1C가 스트레스인 근거: 같은 칸이 케이지 인원 수만큼 늘고(0x211AE94), 변비 때 +3(0x211B95C), 100이 되면 병(help #127·mail #96).
-	*  명령 번호+22 칸의 계절 가산(겨울 부상 위험도 +1)과 난수 폭(HP ±50, 피로 ±1)을 원본 표(arm9 0x209FCF4·0x209FBA4·0x209FB34)대로.
+	*  명령 번호+22 칸의 계절 가산(겨울 부상 위험도 +1)과 난수 보정 폭(HP 50, 스트레스 1)을 원본 표(arm9 0x209FCF4·0x209FBA4·0x209FB34)대로.
 	*  명령4(배틀 횟수, 링)는 기존 cage.battleUp과 같아 따로 더하지 않는다. 명령3은 쓰는 시설이 없다.
-	*  훈련 뒤 배가 비면 부상 위험도 +3(0x211D8C8). 0x211D8F4의 +3 조건(+0x404 플래그)은 미해석이라 웹판은 피로 90 이상으로 둔다(임시).
+	*  훈련 뒤 배가 비거나 스트레스가 90 이상이면 각각 부상 위험도 +3(0x211D8C8, 0x211D8F4).
 	*/
 	var SIDE_WINTER = [
 		0,
@@ -4478,12 +4477,35 @@ var ChampCore = (function(exports) {
 		}
 		return value;
 	}
+	var trainingSideBase = (command, base, level) => base * (CAGE_LEVEL_SIDE_FACTOR[level]?.[command] ?? 1);
+	var TRAINING_SIDE_LABELS = {
+		0: {
+			label: "포만감",
+			unit: "칸"
+		},
+		1: { label: "현재 HP" },
+		2: { label: "스트레스" },
+		5: { label: "부상 위험도" }
+	};
+	/** 한 번의 시설 훈련에 붙는 변화량. 개체별 상하한·추가 부상 위험도는 적용 전이다. */
+	function trainingSidePreview(cageNo, season, level = 0) {
+		return (EFFECTS[String(cageNo)] ?? []).flatMap(({ command, args }) => {
+			const label = TRAINING_SIDE_LABELS[command];
+			if (!label) return [];
+			const base = trainingSideBase(command, args[0], level);
+			return [{
+				...label,
+				min: trainingSideDelta(command, base, season, () => 0),
+				max: trainingSideDelta(command, base, season, () => .99)
+			}];
+		});
+	}
 	function applyTrainingSideEffects(d, cageNo, season, rng, level = 0) {
 		const out = [];
 		if (d.sick || d.injured || d.dying) return out;
 		for (const c of EFFECTS[String(cageNo)] ?? []) {
 			if (c.command > 5) continue;
-			const v = trainingSideDelta(c.command, c.args[0] * (CAGE_LEVEL_SIDE_FACTOR[level]?.[c.command] ?? 1), season, rng);
+			const v = trainingSideDelta(c.command, trainingSideBase(c.command, c.args[0], level), season, rng);
 			if (c.command === 0) {
 				d.hunger = Math.max(0, Math.min(100, d.hunger + v * 100 / Math.max(1, getSpecies(d.speciesId).size)));
 				out.push(`포만감 ${v > 0 ? "+" : ""}${v}칸`);
@@ -13403,6 +13425,7 @@ var ChampCore = (function(exports) {
 	exports.trainingHpCost = trainingHpCost;
 	exports.trainingPreview = trainingPreview;
 	exports.trainingSideDelta = trainingSideDelta;
+	exports.trainingSidePreview = trainingSidePreview;
 	exports.treat = treat;
 	exports.typicalStats = typicalStats;
 	exports.unlockText = unlockText;

@@ -14,8 +14,7 @@ const percentile = (rng: Rng) => Math.min(99, Math.max(0, Math.floor(rng() * 100
 /** 초기화·진화와 같은 범위를 공유한다. */
 export const trainingBounds = statBounds;
 
-/** 원본 시설 결과표 + 여름/겨울 가산 + 항목별 난수 폭. 시설 모드 배수는 미연결(기본0). */
-/** factor: 케이지 레벨 배율(원본 시설 모드, overlay18 0x2117C68: 계절 가산 뒤, 난수 폭 전에 곱한다) */
+/** 원본 시설 결과표. 케이지 레벨 배율은 계절 가산 뒤, 난수 폭 전에 곱한다(overlay18 0x2117C68). */
 export function trainingDelta(key: number, base: number, season: number, rng: Rng, factor = 1): number {
   let value = (base + (season === 1 ? table.summerAdd[key] : season === 3 ? table.winterAdd[key] : 0)) * factor;
   // 원작 여름 보정으로 -2가 0이 되는 경우에도 감소를 남긴다.
@@ -38,7 +37,7 @@ const fallbackChanges = (cage: Cage): number[][] => [
 ];
 
 /** 현재 웹 엔진이 사용하는 결과표 안내. 난수100가지를 열거하므로 HP 반올림·계절 보정도 실제 처리와 같다.
- * 시설 모드/부가 효과의 미확인 동작을 예측에 섞지 않는다. 개체별 상하한 적용 전 범위다.
+ * 개체별 상하한 적용 전 범위다. 훈련 부가 효과는 care.ts의 trainingSidePreview에서 읽는다.
  */
 export function trainingPreview(cage: Cage, season: number, personality?: Personality, factor = 1) {
   const original = outcomes[String(cage.no)];
@@ -46,7 +45,7 @@ export function trainingPreview(cage: Cage, season: number, personality?: Person
   const rows = choices.filter(c => c.weight > 0).map(c => ({
     weight:c.weight,
     changes:c.changes.map(([key,base]) => {
-      const values=(original ? Array.from({length:100},(_,i)=>trainingDelta(key,base,season,()=>i/100,factor)) : [base]).map(n=>personalityTraining(n,personality));
+      const values=(original ? Array.from({length:100},(_,i)=>trainingDelta(key,base,season,()=>i/100,factor)) : [base * factor]).map(n=>personalityTraining(n,personality));
       const label=key<11 ? `${AP_ORDER[key]} 수치` : key<16 ? `${RESIST_KEYS[key-11]} 내성` : STAT_LABEL[STAT_KEYS[key-16]];
       return {label,min:Math.min(...values),max:Math.max(...values)};
     }),

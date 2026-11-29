@@ -14,6 +14,7 @@ function setup(){
 test('선택 디지몬의 시설부터 안내를 열고 다른 시설로 바꿔도 게임 저장은 변경되지 않는다',()=>{
  const s=setup(),before=vm.runInContext('JSON.stringify({save,view})',s.ctx);s.ctx.openTraining();
  assert.match(s.messages[0].html,/<option value="gym" selected>/);assert.match(s.messages[0].html,/원본 시설 결과표/);assert.match(s.messages[0].html,/발생 비율/);
+ assert.match(s.messages[0].html,/훈련 1회당 부가 효과/);assert.match(s.messages[0].html,/현재 HP<\/th><td>-250 ~ -152/);
  assert.match(s.messages[0].html,/여름/);s.node.onchange({target:{value:'volcano'}});
  assert.match(s.messages[1].html,/<option value="volcano" selected>/);assert.match(s.messages[1].html,/용 수치/);
  assert.equal(vm.runInContext('JSON.stringify({save,view})',s.ctx),before);

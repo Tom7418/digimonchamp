@@ -353,7 +353,7 @@ export const DYING_LOST_MINUTES = 1440;
  */
 export const hpOf = (d: Digimon) => Math.max(0, Math.min(d.stats.hp, d.hpNow ?? d.stats.hp));
 const EFFECTS = facilityEffects as Record<string, { command: number; args: number[] }[]>;
-/** 훈련 한 번의 HP 증감 (부가 명령1 기본값. 계절·난수 폭 표는 아직 연결하지 않음) */
+/** 훈련 한 번의 HP 증감 기본값 (부가 명령1의 레벨·계절·난수 보정 전). */
 export const trainingHpCost = (cageNo: number) => (EFFECTS[String(cageNo)] ?? []).filter((c) => c.command === 1).reduce((n, c) => n + c.args[0], 0);
 /** 시설 상시 효과 [간격 분, 종류, 값] (종류 1 = HP) */
 export const facilityHpEffects = (cageNo: number) => facilityPeriodic(cageNo, 1);
@@ -363,9 +363,9 @@ export const facilityPeriodic = (cageNo: number, type: number) => (EFFECTS[Strin
  * 훈련 부가 명령 (overlay18 0x2117BE4~0x2117F30, 표 facility-effects.json). 병·부상·빈사면 적용하지 않는다.
  *  명령0 포만감(원본 단위 1 = 종 용량 G분의 1) · 1 현재 HP(최소 1) · 2 스트레스(+0x1C, 0~100) · 5 부상 위험도(0~100).
  *  +0x1C가 스트레스인 근거: 같은 칸이 케이지 인원 수만큼 늘고(0x211AE94), 변비 때 +3(0x211B95C), 100이 되면 병(help #127·mail #96).
- *  명령 번호+22 칸의 계절 가산(겨울 부상 위험도 +1)과 난수 폭(HP ±50, 피로 ±1)을 원본 표(arm9 0x209FCF4·0x209FBA4·0x209FB34)대로.
+ *  명령 번호+22 칸의 계절 가산(겨울 부상 위험도 +1)과 난수 보정 폭(HP 50, 스트레스 1)을 원본 표(arm9 0x209FCF4·0x209FBA4·0x209FB34)대로.
  *  명령4(배틀 횟수, 링)는 기존 cage.battleUp과 같아 따로 더하지 않는다. 명령3은 쓰는 시설이 없다.
- *  훈련 뒤 배가 비면 부상 위험도 +3(0x211D8C8). 0x211D8F4의 +3 조건(+0x404 플래그)은 미해석이라 웹판은 피로 90 이상으로 둔다(임시).
+ *  훈련 뒤 배가 비거나 스트레스가 90 이상이면 각각 부상 위험도 +3(0x211D8C8, 0x211D8F4).
  */
 const SIDE_WINTER = [0, 0, 0, 0, 0, 1];
 const SIDE_VARIANCE = [0, 50, 1, 0, 0, 0];
@@ -379,12 +379,31 @@ export function trainingSideDelta(command: number, base: number, season: number,
   }
   return value;
 }
+const trainingSideBase = (command: number, base: number, level: number) =>
+  base * (CAGE_LEVEL_SIDE_FACTOR[level]?.[command] ?? 1);
+const TRAINING_SIDE_LABELS: Partial<Record<number, { label: string; unit?: string }>> = {
+  0: { label: '포만감', unit: '칸' },
+  1: { label: '현재 HP' },
+  2: { label: '스트레스' },
+  5: { label: '부상 위험도' },
+};
+
+/** 한 번의 시설 훈련에 붙는 변화량. 개체별 상하한·추가 부상 위험도는 적용 전이다. */
+export function trainingSidePreview(cageNo: number, season: number, level = 0) {
+  return (EFFECTS[String(cageNo)] ?? []).flatMap(({ command, args }) => {
+    const label = TRAINING_SIDE_LABELS[command];
+    if (!label) return [];
+    const base = trainingSideBase(command, args[0], level);
+    // 난수 보정은 단조 증가하므로 가장 낮은 백분위와 높은 백분위가 범위의 양끝이다.
+    return [{ ...label, min: trainingSideDelta(command, base, season, () => 0), max: trainingSideDelta(command, base, season, () => 0.99) }];
+  });
+}
 function applyTrainingSideEffects(d: Digimon, cageNo: number, season: number, rng: Rng, level = 0): string[] {
   const out: string[] = [];
   if (d.sick || d.injured || d.dying) return out;
   for (const c of EFFECTS[String(cageNo)] ?? []) {
     if (c.command > 5) continue;
-    const v = trainingSideDelta(c.command, c.args[0] * (CAGE_LEVEL_SIDE_FACTOR[level]?.[c.command] ?? 1), season, rng);
+    const v = trainingSideDelta(c.command, trainingSideBase(c.command, c.args[0], level), season, rng);
     if (c.command === 0) {
       d.hunger = Math.max(0, Math.min(100, d.hunger + (v * 100) / Math.max(1, getSpecies(d.speciesId).size)));
       out.push(`포만감 ${v > 0 ? '+' : ''}${v}칸`);

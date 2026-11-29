@@ -241,6 +241,7 @@ dialog p,dialog li{color:#e3f2ff}
 #training-info { width:100%; margin:0 0 12px; padding:8px 10px; }
 #training-cage { max-width:100%; padding:6px; }
 .training-effects-table { width:100%; border-collapse:collapse; margin:14px 0; }
+.training-effects-table caption { text-align:left; color:#ffd36a; font-weight:700; padding:4px 10px; }
 .training-effects-table th,.training-effects-table td { padding:10px; text-align:left; vertical-align:top; border-bottom:1px solid #ffffff26; line-height:1.7; }
 .training-effects-table th:first-child { width:6em; }
 
