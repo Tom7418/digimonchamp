@@ -1,7 +1,7 @@
 {
   "species": 216,
   "eggProfiles": 8,
-  "instructionChecks": 28,
+  "instructionChecks": 38,
   "hashes": {
     "arm9": "48db2d1f92e951fe3413f0ec50e5148e9e50082d05ecfbab4a6de5db434e8a09",
     "overlay18": "44183ea85e90332dca3747699c2ff6033d8c0cd1e5deb3d6e2b0350f112d386e",
@@ -14,7 +14,10 @@
     "battleRefill": "0x021179e4",
     "hatchInheritanceCall": "0x0211aaa0",
     "rebirthEggCall": "0x02128e48",
-    "inheritedHpMinimum": 10
+    "inheritedHpMinimum": 10,
+    "eggState": 22,
+    "eggDispatch": "0x0211ab8c",
+    "eggStateExit": "0x0211fefc"
   },
   "webPolicy": [
     "이전 저장 능력치는 별도 보관하고 초기 중앙값~상한으로 한 번만 이전",

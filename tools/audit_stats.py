@@ -40,6 +40,16 @@ verify(farm, 0x0210e8a0, {
     0x0211aa8c: 0xebfd1ac2,  # initialize the new species
     0x0211aa94: 0xe5951114,  # argument r1 is the old egg
     0x0211aaa0: 0xebfd1dec,  # apply the common inheritance routine
+    0x0211ab28: 0xe3500000,  # stage 0 -> return state 22
+    0x0211ab2c: 0x03a00016,
+    0x0211ab30: 0x08bd8008,
+    0x0211ab90: 0xe3500008,  # egg species 0~7 -> return state 22 before choosing actions
+    0x0211ab94: 0xb3a00016,
+    0x0211ab98: 0xb8bd80f8,
+    0x0212bf50: 0x0211fe0c,  # state 22 condition
+    0x0212bf60: 0x0211fefc,  # state 22 exit
+    0x0211fe58: 0xe3500003,  # the egg counts taps
+    0x0211ff04: 0xebffe93d,  # state exit calls hatch (0x0211a400)
 })
 verify(battle, 0x0210e8a0, {
     0x021179e8: 0xe5910058, 0x021179ec: 0xe5810050,  # maximum HP -> current HP
@@ -65,13 +75,14 @@ for line in (REPO / 'src/data/species.txt').read_text(encoding='utf-8').splitlin
         slots = (table['curves'][min(24, index + 1)][column] - lo) // 2 // step
         assert lo <= lo + max(0, slots - 1) * step <= hi, fields[0]
     count += 1
-report = {'species': count, 'eggProfiles': 8, 'instructionChecks': 28,
+report = {'species': count, 'eggProfiles': 8, 'instructionChecks': 38,
           'hashes': {name: hashlib.sha256(data).hexdigest() for name, data in [('arm9', arm), ('overlay18', farm), ('overlay19', battle)]},
           'verified': {'initial': '0x0206159c', 'evolution': '0x02062258',
                        'rebirthTable': '0x0209ee7c', 'battleRefill': '0x021179e4',
-                       'hatchInheritanceCall': '0x0211aaa0', 'rebirthEggCall': '0x02128e48', 'inheritedHpMinimum': 10},
+                       'hatchInheritanceCall': '0x0211aaa0', 'rebirthEggCall': '0x02128e48', 'inheritedHpMinimum': 10,
+                       'eggState': 22, 'eggDispatch': '0x0211ab8c', 'eggStateExit': '0x0211fefc'},
           'webPolicy': ['이전 저장 능력치는 별도 보관하고 초기 중앙값~상한으로 한 번만 이전',
                         '상대 배율·피해 공식·진화 조건/AP 이월은 기존 웹판 정책',
                         '알 내부 데이터를 별도 기록하고 재탄생·부화 양쪽에 공통 이월식을 적용. 옛 알에 기록이 없으면 기존 최소 HP 이월을 적용']}
 (REPO / 'docs/stats-code-audit.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-print(f'{count} species ranges, 8 egg profiles and 28 instruction references verified')
+print(f'{count} species ranges, 8 egg profiles and 38 instruction references verified')

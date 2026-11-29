@@ -4273,7 +4273,8 @@ var ChampCore = (function(exports) {
 	/** 훈련 케이지에 있는데 훈련을 못 하는 이유. 할 수 있으면 null */
 	function trainingBlocker(d) {
 		const cage = getCage(d.cage);
-		if (!(cage.up || cage.apUp || cage.battleUp) || d.isEgg) return null;
+		if (!(cage.up || cage.apUp || cage.battleUp)) return null;
+		if (d.isEgg) return "부화한 뒤 이 케이지에서 훈련할 수 있습니다";
 		if (d.trainDone) return "이미 이 케이지에서 훈련을 마쳤습니다. 다른 케이지로 옮겼다 다시 넣으면 또 훈련합니다";
 		if (isSleeping(d)) return "자고 있어서 훈련하지 않습니다";
 		if (d.sick) return "병에 걸려 훈련하지 않습니다";

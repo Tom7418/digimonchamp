@@ -341,14 +341,24 @@
     $('#level').textContent = d.isEgg ? '부화 대기' : C.STAGE_LABEL[sp.stage];
     $('#stage').textContent = d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.size}G`;
     const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
-    $('#mood').textContent = d.isEgg
-      ? `${Math.max(0, C.EGG_MINUTES - d.stageAge)}분 뒤 부화합니다. 손으로 세 번 두드리면 바로 깨어납니다.`
-      : `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`;
-    $('#xp-label').textContent = `${Math.floor(d.stageAge / 60)}시간 / ${Math.floor(life / 60)}시간`;
+    $('#xp-heading').textContent = d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)';
+    if (d.isEgg) {
+      const taps = clamp(d.eggTaps ?? 0, 0, C.EGG_TAPS);
+      const remaining = Math.max(0, life - d.stageAge);
+      $('#mood').textContent = !remaining || taps === C.EGG_TAPS
+        ? '부화 준비 완료'
+        : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`;
+      $('#xp-label').textContent = `${Math.min(d.stageAge, life)}분 / ${life}분`;
+    } else {
+      $('#mood').textContent = `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`;
+      $('#xp-label').textContent = `${Math.floor(d.stageAge / 60)}시간 / ${Math.floor(life / 60)}시간`;
+    }
     $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
     $('#training-info').disabled=!!battle||!!hunt;
     const where = view.team[view.selected];
-    $('#cage-status').textContent = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';
+    const cageStatus = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';
+    const eggTrainingNote = d.isEgg && where?.cageId ? C.trainingBlocker(d) : null;
+    $('#cage-status').textContent = eggTrainingNote ? `${cageStatus} · ${eggTrainingNote}` : cageStatus;
     setHtml(
       '#vitals',
       [

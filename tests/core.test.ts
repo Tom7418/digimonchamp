@@ -2859,6 +2859,21 @@ describe('부화 (원본 overlay18 0x211FE44)', () => {
     expect(tickFarm(eggSave({ stageAge: EGG_MINUTES - 2 }), seeded(1)).save.digimon[0].isEgg).toBe(true);
     expect(tickFarm(eggSave({ stageAge: EGG_MINUTES - 1 }), seeded(1)).save.digimon[0].isEgg).toBe(false);
   });
+  it('훈련 케이지에서는 알의 부화를 기다린 뒤 같은 자리에서 훈련한다', () => {
+    const rng = () => 0.5;
+    const initial = freshEggSave(0, rng);
+    const egg = relocate(initial.digimon[0], '미니 운동장', 'track');
+    const saved = { ...initial, digimon: [egg] };
+    expect(trainingBlocker(egg)).toMatch(/부화한 뒤/);
+    expect(trainingBlocker(initial.digimon[0])).toBeNull();
+    expect(completeTraining(saved, new Set([egg.uid]), rng).events).toEqual([]);
+    const waiting = advance(saved, 15, rng).save.digimon[0];
+    expect(waiting.eggTraining).toEqual(egg.eggTraining);
+    expect(waiting.trainMinutes ?? 0).toBe(0);
+    const hatched = tickFarm({ ...saved, digimon: [{ ...waiting, eggTaps: EGG_TAPS }] }, rng).save;
+    expect(isTraining(hatched.digimon[0])).toBe(true);
+    expect(completeTraining(hatched, new Set([egg.uid]), rng).events.some(e => e.type === 'trained')).toBe(true);
+  });
   it('손으로 세 번 두드리면 다음 분에 바로 부화한다', () => {
     let s = eggSave();
     for (let i = 1; i <= EGG_TAPS; i++) {
