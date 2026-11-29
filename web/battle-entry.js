@@ -2,8 +2,6 @@
 
 (function (root) {
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist }) {
-    const freeSteps = ['경기 형식', '상대 팀', '출전 디지몬', '배틀 로비'];
-    const titleSteps = ['타이틀 매치', '출전 디지몬', '배틀 로비'];
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -14,10 +12,8 @@
     const primary = () => $('#modal-ok');
     const team = () => roster.map(uid => getSave().digimon.find(d => d.uid === uid));
 
-    function step(index, title, content, { back, next, label = '취소' } = {}) {
-      const steps = titleRoute ? titleSteps : freeSteps;
-      const progress = steps.map((name, i) => `<li${i === index ? ' aria-current="step"' : ''}>${name}</li>`).join('');
-      showModal(title, `<section class="battle-entry"><ol class="battle-entry-steps" aria-label="배틀 준비 단계">${progress}</ol>
+    function step(title, content, { back, next, label = '취소' } = {}) {
+      showModal(title, `<section class="battle-entry">
         ${back ? '<button type="button" class="quiet entry-back" data-entry-back>‹ 이전</button>' : ''}
         ${content}</section>`, 'BATTLE ENTRY', label);
       const modal = $('#modal');
@@ -30,12 +26,22 @@
       heading.focus({ preventScroll: true });
     }
 
+    function formatCard(count, left, right) {
+      const side = (species, direction) => `<span class="entry-format-team ${direction}">${species.map(speciesId => portrait({ speciesId }, true)).join('')}</span>`;
+      return `<button type="button" data-format="${count}">
+        <span class="entry-format-field" aria-hidden="true">${side(left, 'inward')}
+          <span class="entry-format-versus">VS</span>${side(right, 'opponents')}</span>
+        <b>${count} vs ${count}</b>
+      </button>`;
+    }
+
     function formatStep(notice = '') {
       if (titleRoute) resetSelection();
       titleRoute = false;
-      step(0, '배틀 형식 선택', `${noticeHtml(notice)}<div class="battle-format-options">${[1, 3].map(n =>
-        `<button type="button" data-format="${n}"><b>${n} vs ${n}</b><span>${n === 1 ? '한 마리로 출전' : '세 마리로 팀 출전'}</span></button>`
-      ).join('')}<button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button></div>`);
+      step('배틀 형식 선택', `${noticeHtml(notice)}<div class="battle-format-options">
+        ${formatCard(1, ['아구몬'], ['파닥몬'])}
+        ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
+        <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button></div>`);
       body().querySelector('[data-title-route]').onclick = () => {
         resetSelection();
         titleRoute = true;
@@ -96,7 +102,8 @@
     function difficultyStars(level) {
       // 대진의 레벨 수만큼 별을 그리고, 별이 많으면 두 줄로 나눈다.
       const firstRow = level < 3 ? level : Math.ceil(level / 2);
-      const stars = n => `<span>${'★'.repeat(n)}</span>`;
+      const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
+        `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
       return `<span class="entry-free-rank" role="img" aria-label="난이도 ${level}, 별 ${level}개">
         <span aria-hidden="true">RANK</span>
         <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
@@ -158,7 +165,7 @@
         if (problem) return opponentStep(problem);
         rosterStep();
       };
-      step(titleRoute ? 0 : 1, titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, noticeHtml(error) + sections,
+      step(titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, noticeHtml(error) + sections,
         { back: formatStep, ...(canPreview && { label: '출전 디지몬 선택', next: confirmFree }) });
       function showSelection() {
         renderFreePreview(selectedFree);
@@ -203,7 +210,7 @@
         return `<button type="button" data-entrant="${d.uid}" aria-pressed="false"${problem ? ' disabled' : ''}><b><span class="roster-order"></span>${esc(nameOf(d))}</b>
           <small>${esc(detail)}</small>${sp ? `<small>SP · ${esc(sp)}</small>` : ''}</button>`;
       }).join('');
-      step(titleRoute ? 1 : 2, '출전 디지몬 선택', `<p class="entry-match">${esc(offer.name)}</p>
+      step('출전 디지몬 선택', `<p class="entry-match">${esc(offer.name)}</p>
         <p class="hint">디지몬 ${format}마리를 골라 주세요.${format === 3 ? ' 선택한 순서대로 출전합니다.' : ''}</p>
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
@@ -234,11 +241,15 @@
       updateSelection();
     }
 
-    function portrait(d) {
+    function portrait(d, fitted = false) {
       const art = root.DEX_ART, entry = art?.entries[d.speciesId];
       if (!entry) return '';
-      const x = entry.index % art.columns * 96, y = Math.floor(entry.index / art.columns) * 80;
-      return `<span class="dex-portrait" aria-hidden="true" style="background-position:-${x}px -${y}px"></span>`;
+      const { cellWidth, cellHeight, columns } = art;
+      const { index, width, height } = entry;
+      const x = index % columns * cellWidth + (fitted ? Math.floor((cellWidth - width) / 2) : 0);
+      const y = Math.floor(index / columns) * cellHeight + (fitted ? cellHeight - height - 4 : 0);
+      const size = fitted ? `width:${width}px;height:${height}px;` : '';
+      return `<span class="dex-portrait" aria-hidden="true" style="${size}background-position:-${x}px -${y}px"></span>`;
     }
 
     function teamProblem() {
@@ -260,7 +271,7 @@
         const species = C.getSpecies(f.speciesId).name, nick = offer.members?.[i]?.nick;
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}</li>`;
       }).join('');
-      step(titleRoute ? 2 : 3, '배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '일반 경기장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '일반 경기장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);
