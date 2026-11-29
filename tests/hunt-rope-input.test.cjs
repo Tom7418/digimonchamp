@@ -3,7 +3,7 @@ function setup(){
  const noop=()=>{},notes=[],canvas={width:960,height:560,setPointerCapture:noop,getBoundingClientRect:()=>({left:100,top:50,width:480,height:280})};
  const ctx=vm.createContext({window:{},hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
   canvas,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
-  huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30});
+  wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=540;globalThis.huntKeys=new Set();',ctx);
  const src=fs.readFileSync('web/game.js','utf8');
@@ -47,4 +47,34 @@ test('실제 로프 체력 감소→기절→클릭 포획은 한 번만 등록�
  c.huntPointer('down',e(w.x,w.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,carried);
  const rejected={...w,gone:false,ko:true};c.hunt.wilds=[rejected];c.hunt.carried=c.save.memoryCard;
  c.huntPointer('down',e(rejected.x,rejected.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,c.save.memoryCard);assert.equal(rejected.ko,false);
+});
+
+test('원·삼각형·교차 고리는 점 개수에 관계없이 닫힌 내부만 묶고 손을 뗀 곳에 로프 끝을 남긴다',()=>{
+ for(const trail of [
+  Array.from({length:13},(_,i)=>[300+80*Math.cos(i*Math.PI/6),240+70*Math.sin(i*Math.PI/6)]),
+  [[230,310],[300,150],[385,310],[230,310]],
+  [[200,180],[400,180],[400,320],[240,320],[240,140]],
+ ]){
+  const {ctx:c,event:e}=setup(),w={id:'깜몬',x:350,y:435},outside={id:'깜몬',x:310,y:414};
+  c.hunt.wilds=[w,outside];
+  c.huntPointer('down',e(...trail[0]));
+  for(const p of trail.slice(1,-1))c.huntPointer('move',e(...p));
+  c.huntPointer('up',e(...trail.at(-1)));
+  assert.ok(w.bound>0,JSON.stringify(trail));
+  assert.equal(outside.bound,undefined);
+  assert.ok(Math.abs(w.anchor.x-(200+trail.at(-1)[0]/2))<1e-7);
+  assert.ok(Math.abs(w.anchor.y-(300+trail.at(-1)[1]/2))<1e-7);
+ }
+});
+
+test('열린 선은 묶지 않고 시작점에서 조금 어긋난 닫힌 고리는 허용한다',()=>{
+ for(const [end,bound] of [[[268,288],false],[[236,314],true]]){
+  const {ctx:c,event:e}=setup(),w={id:'깜몬',x:350,y:435};
+  c.hunt.wilds=[w];
+  c.huntPointer('down',e(230,310));
+  c.huntPointer('move',e(300,150));
+  c.huntPointer('move',e(385,310));
+  c.huntPointer('up',e(...end,{pointerType:'mouse'}));
+  assert.equal(!!w.bound,bound,JSON.stringify(end));
+ }
 });

@@ -755,10 +755,17 @@
     }
     return null;
   }
+  function wildSpritePose(w){
+    const drawn=spriteFrames.get(w);
+    return {x:w.x,y:w.y,scale:HUNT_SPRITE_SCALE,frame:drawn?.speciesId===w.id?drawn.frame:0,flip:drawn?.flip??w.vx>0,
+      radius:(6+C.getSpecies(w.id).stage*3)*0.8*HUNT_SPRITE_SCALE};
+  }
   function wildSpriteHit(w,pt){
-    const drawn=spriteFrames.get(w),a=spriteOf(w.id,false);
-    return spriteHit(a,{x:w.x,y:w.y,scale:HUNT_SPRITE_SCALE,frame:drawn?.speciesId===w.id?drawn.frame:0,flip:drawn?.flip??w.vx>0,
-      radius:(6+C.getSpecies(w.id).stage*3)*0.8*HUNT_SPRITE_SCALE},pt);
+    return spriteHit(spriteOf(w.id,false),wildSpritePose(w),pt);
+  }
+  function wildRopePoint(w){
+    const bounds=spriteVisualBounds(spriteOf(w.id,false),wildSpritePose(w));
+    return {x:bounds.cx,y:bounds.cy};
   }
   function drawPetNote(im,p){
     const d=digi(p.uid);if(!d||!im.complete||!im.naturalWidth)return;
@@ -2176,7 +2183,7 @@
          .join('')}</div>
        ${huntItemsHtml()}
        ${loadoutHtml()}
-       <p class="hint">드래그로 디지몬을 둘러싸고 처음 위치 근처에서 손을 떼면 로프가 감깁니다. 감긴 디지몬을 누른 채 끌어 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
+       <p class="hint">드래그로 디지몬을 둘러싸고 선을 닫은 뒤 손을 떼면 로프가 감깁니다. 감긴 디지몬을 누른 채 끌어 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
       'HUNT',
       '취소',
     );
@@ -2826,12 +2833,54 @@
   }
 
   // 로프를 감는다: 닫힌 고리 안의 디지몬을 묶는다. 로프 끝은 고리를 다 그린 곳
-  function wrapRope(poly) {
+  function* ropeLoops(trail,tolerance){
+    const cross=(ax,ay,bx,by)=>ax*by-ay*bx;
+    const hasArea=poly=>{
+      const first=poly[0];
+      let area=0;
+      for(let i=2;i<poly.length;i++){
+        const a=poly[i-1],b=poly[i];
+        area+=cross(a.x-first.x,a.y-first.y,b.x-first.x,b.y-first.y);
+      }
+      return Math.abs(area)>1e-5;
+    };
+    for(let end=3;end<trail.length;end++){
+      const a=trail[end-1],b=trail[end],dx=b.x-a.x,dy=b.y-a.y;
+      for(let start=0;start<end-2;start++){
+        const c=trail[start],d=trail[start+1],ux=d.x-c.x,uy=d.y-c.y;
+        const den=cross(dx,dy,ux,uy);
+        if(Math.abs(den)<1e-8)continue;
+        const x=c.x-a.x,y=c.y-a.y,t=cross(x,y,ux,uy)/den,u=cross(x,y,dx,dy)/den;
+        if(t<0||t>1||u<0||u>1)continue;
+        const at={x:a.x+dx*t,y:a.y+dy*t};
+        const loop=[at,...trail.slice(start+1,end)];
+        if(hasArea(loop))yield loop;
+      }
+    }
+    // 점 개수나 모양을 검사하지 않는다. 시작점에서 손을 떼는 오차만 경로 길이에 비례해 좁힌다.
+    if(trail.length<3)return;
+    let length=0;
+    const first=trail[0],last=trail.at(-1);
+    for(let i=1;i<trail.length;i++){
+      const a=trail[i-1],b=trail[i];
+      length+=Math.hypot(b.x-a.x,b.y-a.y);
+    }
+    if(hasArea(trail)&&Math.hypot(last.x-first.x,last.y-first.y)<=Math.min(tolerance,length*.15))yield trail;
+  }
+
+  function wrapRope(trail,tolerance) {
+    const enclosed=new Set();
+    const targets=hunt.wilds.filter(w=>!w.gone&&!w.ko).map(w=>[w,wildRopePoint(w)]);
+    let closed=false;
+    for(const loop of ropeLoops(trail,tolerance)){
+      closed=true;
+      for(const [w,point] of targets)if(!enclosed.has(w)&&inside(point,loop))enclosed.add(w);
+      if(enclosed.size===targets.length)break;
+    }
+    if(!closed)return false;
     globalThis.ChampSound?.play('ropeClose'); // 원작: 고리가 닫히면 안에 디지몬이 없어도 울린다
-    let any = false;
-    for (const w of hunt.wilds) {
-      if (w.gone || w.ko || !inside(w, poly)) continue;
-      any = true;
+    const end=trail.at(-1);
+    for (const w of enclosed) {
       const name = C.getSpecies(w.id).name;
       if (!C.ropeDamage(save, w.id)) {
         const need = C.ropeFor(w.id);
@@ -2844,11 +2893,11 @@
       globalThis.ChampSound?.play('rope');
       w.waking = false;
       w.runAway = 0;
-      const end = poly[poly.length - 1];
       w.anchor = { x: end.x, y: end.y };
       huntNote(`${name}에게 로프를 감았다! 디지몬을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
     }
-    if (!any) huntNote('둘러싼 디지몬이 없습니다.');
+    if (!enclosed.size) huntNote('둘러싼 디지몬이 없습니다.');
+    return true;
   }
 
   // 체력이 0이 되면 그 자리에서 기절한다. 테이머가 누르면 포획
@@ -2939,7 +2988,8 @@
     } else if (type === 'move' && hunt.drawing) {
       const last = hunt.trail[hunt.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) > 3) hunt.trail.push(p);
-      if (hunt.trail.length > 400) hunt.trail.shift();
+      // 긴 선에서도 첫 점을 보존해 고리를 닫을 수 있게 한다.
+      if (hunt.trail.length > 400) hunt.trail = hunt.trail.filter((_,i) => i % 2 === 0);
       if (wireMode() && hunt.trail.length > 2) hunt.trail = [hunt.trail[0], p];
     } else if (type === 'up' && hunt.drawing) {
       hunt.drawing = false;
@@ -2971,9 +3021,12 @@
         render();
         return;
       }
-      const closed = t.length > 8 && Math.hypot(t[0].x - t[t.length - 1].x, t[0].y - t[t.length - 1].y) < 45;
-      if (closed) wrapRope(t);
-      else if (t.length > 12) huntNote('고리가 닫히지 않았습니다. 처음 위치 근처에서 손을 떼세요.');
+      const last=t.at(-1);
+      if(last&&(last.x!==p.x||last.y!==p.y))t.push(p);
+      const zoom=hunt.zoom||1;
+      const scale=canvas.getBoundingClientRect ? canvas.width/canvas.getBoundingClientRect().width : 1;
+      const tolerance=Math.min(24,(e.pointerType==='touch'?10:6)*scale)/zoom;
+      if(!wrapRope(t,tolerance)&&t.length>=4)huntNote('선을 이어 닫힌 고리로 둘러싸세요.');
     }
   }
 
@@ -3217,12 +3270,7 @@
       ctx.moveTo(hunt.trail[0].x, hunt.trail[0].y);
       for (const p of hunt.trail) ctx.lineTo(p.x, p.y);
       ctx.stroke();
-      if (hunt.tool === 'rope') {
-        ctx.strokeStyle = ropeColor() + '88';
-        ctx.beginPath();
-        ctx.arc(hunt.trail[0].x, hunt.trail[0].y, 45, 0, 7);
-        ctx.stroke();
-      }
+
     }
     ctx.restore();
     drawHuntMinimap();
