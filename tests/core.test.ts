@@ -14,7 +14,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle } from '../src/core/battle';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle } from '../src/core/battle';
 import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 
@@ -711,6 +711,7 @@ describe('titles and hunting', () => {
     const s = { ...freshSave(0), clock: 1440 * 2 + 9 * 60 };
     expect(todaysMatches(s).map((m) => m.name)).toEqual(['봄의 시작']);
     expect(todaysMatches({ ...s, clock: s.clock + 7 * 60 })).toEqual([]);
+    expect(todaysMatches({ ...s, clock: s.clock + 7 * 60 }, { ignoreEntryHours: true })).toEqual(todaysMatches(s));
   });
   it('capture respects capacity', () => {
     const s = freshSave(0);
@@ -1691,6 +1692,28 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
    }
   }
   expect(Math.abs(upsets/eligible-FREE_TEAM_UPSET_CHANCE)).toBeLessThan(.04);
+ });
+ it('일일 프리 배틀은 형식별 11경기로 원본과 추가 대진을 섞고 실제 대표 세대별로 최소 두 경기씩 배정한다',()=>{
+  for(const format of [1,3] as const){
+   const first=dailyFreeBattleLineup(1,0,1,format);
+   expect(dailyFreeBattleLineup(1,0,1,format)).toEqual(first);
+   expect(dailyFreeBattleLineup(1,0,2,format)).not.toEqual(first);
+   for(let year=1;year<=3;year++)for(let season=0;season<4;season++)for(let day=1;day<=8;day++){
+    const matches=dailyFreeBattleLineup(year,season,day,format);
+    expect(matches).toHaveLength(11);
+    expect(new Set(matches.map(match=>format===1?match.foes[0].speciesId:match.label)).size).toBe(11);
+    for(const stage of [2,3,4,5,6])expect(matches.filter(match=>match.stage===stage).length).toBeGreaterThanOrEqual(2);
+    for(const match of matches){
+     expect(match.foes).toHaveLength(format);
+     expect(match.stage).toBe(getSpecies(match.foes[0].speciesId).stage);
+     expect(match.prize).toBe(match.foes.reduce((n,foe)=>n+foe.prize,0));
+    }
+    const original=freeBattleLineup(year,season,day).filter(match=>match.format===format);
+    const isOriginal=(match: (typeof matches)[number])=>original.some(other=>other.label===match.label&&other.foes.every((foe,i)=>foe.no===match.foes[i]?.no));
+    expect(matches.some(isOriginal)).toBe(true);
+    expect(matches.some(match=>!isOriginal(match))).toBe(true);
+   }
+  }
  });
  it('프리 배틀 상대 능력치는 원본 NPC 표의 곡선 번호대로 (0x02061DA8)',()=>{
   expect(freeFoeStats(FREE_FOES.get(456)!)).toEqual({hp:280,tp:14,atk:14,def:14,int:14,spd:14});

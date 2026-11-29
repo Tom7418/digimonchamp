@@ -200,9 +200,9 @@ export const ENTRY_CLOSE_HOUR = 15;
 
 // 타이틀 매치는 딴 뒤에도, 같은 날에도 몇 번이든 다시 도전해 상금을 받을 수 있다(형규 지정)
 /** 오늘 도전할 수 있는 매치 */
-export function todaysMatches(save: SaveData): Match[] {
+export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {}): Match[] {
   const d = dateOf(save.clock);
-  if (d.hour < ENTRY_OPEN_HOUR || d.hour >= ENTRY_CLOSE_HOUR) return [];
+  if (!ignoreEntryHours && (d.hour < ENTRY_OPEN_HOUR || d.hour >= ENTRY_CLOSE_HOUR)) return [];
   const rank = tamerRank(save);
   const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= t.minRank);
   if (d.season === CHAMP_SEASON && !save.champion) {

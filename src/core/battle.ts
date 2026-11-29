@@ -78,7 +78,7 @@ const extraFoesByStage = new Map(STAGE_TEAMS.map(([stage]) =>
   [stage, [...FREE_FOES.values()].filter(foe => getSpecies(foe.speciesId).stage === stage)] as const));
 
 export function extraFreeBattleLineup(year: number, season: number, day: number, format: 1 | 3 = 3): FreeBattle[] {
-  // 기존 대진과 분리하고, 3대3의 날짜별 편성도 그대로 유지한다.
+  // 추가 팀의 멤버는 원본 대진과 다른 날짜 시드로 뽑는다.
   const salt = format === 3 ? 0x51c9a62d : 0x69d8ef4b;
   const rng = seeded(Math.imul((year * 4 + season) * 32 + day, 0x85ebca6b) ^ salt);
   const usedSpecies = new Set<string>();
@@ -98,6 +98,45 @@ export function extraFreeBattleLineup(year: number, season: number, day: number,
     const label = format === 1 ? `Lv${level} ${lead.nick}` : teamName;
     return { label, format, level, stage, foes, prize: foes.reduce((sum, foe) => sum + foe.prize, 0) };
   }));
+}
+
+/** 웹판 일일 대진. 각 세대에서 두 경기씩 고른 뒤 남은 후보 중 한 경기를 더 뽑는다. */
+export function dailyFreeBattleLineup(year: number, season: number, day: number, format: 1 | 3): FreeBattle[] {
+  const rng = seeded(Math.imul((year * 4 + season) * 32 + day, 0x27d4eb2d) ^ format);
+  const original = freeBattleLineup(year, season, day).filter(match => match.format === format);
+  // 1대1에서 윗세대가 뽑혔다면 실제 출전 개체의 세대로 센다. 3대3은 대표 개체의 세대를 따른다.
+  const extra = extraFreeBattleLineup(year, season, day, format).map(match => ({
+    ...match, stage: getSpecies(match.foes[0].speciesId).stage as Stage,
+  }));
+  const all = [...original, ...extra];
+  const line: FreeBattle[] = [];
+  const key = (match: FreeBattle) => format === 1 ? match.foes[0].speciesId : match.label;
+  const used = new Set<string>();
+  const take = (pool: FreeBattle[]) => {
+    const available = pool.filter(match => !used.has(key(match)));
+    if (!available.length) return false;
+    const match = pick(rng, available);
+    line.push(match);
+    used.add(key(match));
+    return true;
+  };
+  for (const [stage] of STAGE_TEAMS) {
+    const regular = original.filter(match => match.stage === stage);
+    const additional = extra.filter(match => match.stage === stage);
+    const target = line.length + 2;
+    take(regular);
+    if (line.length < target) take(additional);
+    if (line.length < target) take([...regular, ...additional]);
+    // 1대1 윗세대 편성으로 해당 세대가 비면 같은 세대의 NPC 후보로 채운다.
+    while (line.length < target) {
+      const candidates = extraFoesByStage.get(stage)!.map(foe => ({
+        label: `Lv${foe.level + 1} ${foe.nick}`, format, level: foe.level + 1, stage, foes: [foe], prize: foe.prize,
+      }));
+      if (!take(candidates)) break;
+    }
+  }
+  take(all);
+  return line.sort((a, b) => a.stage - b.stage || a.level - b.level);
 }
 
 /** 프리 배틀 상대의 원본 능력치 (arm9 0x02061DA8): HP는 종 HP 곡선의 시작값, 나머지는 NPC 표의 곡선 번호 값. 난수 없음 */

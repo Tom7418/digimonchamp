@@ -30,10 +30,10 @@
       heading.focus({ preventScroll: true });
     }
 
-    function formatStep() {
+    function formatStep(notice = '') {
       if (titleRoute) resetSelection();
       titleRoute = false;
-      step(0, '배틀 형식 선택', `<div class="battle-format-options">${[1, 3].map(n =>
+      step(0, '배틀 형식 선택', `${noticeHtml(notice)}<div class="battle-format-options">${[1, 3].map(n =>
         `<button type="button" data-format="${n}"><b>${n} vs ${n}</b><span>${n === 1 ? '한 마리로 출전' : '세 마리로 팀 출전'}</span></button>`
       ).join('')}<button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button></div>`);
       body().querySelector('[data-title-route]').onclick = () => {
@@ -73,16 +73,11 @@
           members: challenger.members, key: `rival:${challenge.id}:${challenge.team}`, challengeId: challenge.id,
           setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } });
       }
-      const dateArgs = [date.year, date.season, date.day];
-      function addFree(free, group, extra = false) {
-        const stage = C.getSpecies(free.foes[0].speciesId).stage;
-        const stageNote = extra && format === 1 && stage !== free.stage ? C.STAGE_LABEL[stage] : undefined;
-        choices.push({ group, extra, name: free.label, members: free.foes, stageNote, day,
+      for (const free of C.dailyFreeBattleLineup(date.year, date.season, date.day, format)) {
+        choices.push({ group: '프리 배틀', name: free.label, members: free.foes, stageNote: C.STAGE_LABEL[free.stage], day,
           key: `free:${day}:${free.label}:${free.foes.map(f => f.no).join(',')}`, closed: !freeOpen(date),
           setup: { title: `프리 배틀 ${free.label}`, format, stage: free.stage, scale: 1, prize: free.prize, free } });
       }
-      for (const free of C.freeBattleLineup(...dateArgs).filter(f => f.format === format)) addFree(free, '프리 배틀');
-      for (const free of C.extraFreeBattleLineup(...dateArgs, format)) addFree(free, C.STAGE_LABEL[free.stage], true);
       return choices;
     }
 
@@ -97,10 +92,12 @@
 
     const speciesList = members => members?.map(d => C.getSpecies(d.speciesId).name).join(' · ');
     const reward = choice => choice.reward || `상금 ${bits(choice.setup.prize)}`;
+    const noticeHtml = message => message ? `<p class="entry-issue" role="status">${esc(message)}</p>` : '';
     function opponentStep(error = '') {
       const save = getSave(), date = C.dateOf(save.clock), choices = opponents(save, date);
-      const extraGroups = [...new Set(choices.filter(choice => choice.extra).map(choice => choice.group))];
-      const sections = (titleRoute ? ['타이틀 매치'] : ['도전장', '프리 배틀', ...extraGroups]).map(group => {
+      if (titleRoute && !choices.length && !C.todaysMatches(save, { ignoreEntryHours: true }).length)
+        return formatStep('오늘은 타이틀매치가 열리지 않는 날 입니다.');
+      const sections = (titleRoute ? ['타이틀 매치'] : ['도전장', '프리 배틀']).map(group => {
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
           const { setup } = choice;
@@ -108,9 +105,6 @@
             <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, choice.stageNote, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
               setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`];
         });
-        if (extraGroups.includes(group)) {
-          return `<details class="entry-stage-teams"><summary>${esc(group)} · ${matches.length}${format === 1 ? '명' : '팀'}</summary><div class="menu-list">${matches.join('')}</div></details>`;
-        }
         if (!matches.length && group === '도전장') return '';
         const note = group === '타이틀 매치' && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' :
           group === '프리 배틀' && !freeOpen(date) ? '프리 배틀은 08:00~21:00에 신청할 수 있습니다.' : '';
@@ -118,8 +112,7 @@
         return `<section class="battle-opponent-group">${titleRoute ? '' : `<h3>${group}</h3>`}${note ? `<p class="hint">${note}</p>` : ''}
           ${schedule ? `<p class="hint">다음 일정 · ${esc(schedule)}</p>` : ''}<div class="menu-list">${matches.join('')}</div></section>`;
       }).join('');
-      const notice = error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : '';
-      step(titleRoute ? 0 : 1, titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, notice + sections, { back: formatStep });
+      step(titleRoute ? 0 : 1, titleRoute ? '타이틀 매치' : `${format} vs ${format} 상대 선택`, noticeHtml(error) + sections, { back: formatStep });
       for (const button of body().querySelectorAll('[data-opponent]')) {
         button.onclick = () => {
           const choice = choices[Number(button.dataset.opponent)];
