@@ -26,7 +26,7 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
  assert.match(fitted,/^width:29px;height:29px;/);
- assert.match(fitted,/background-position:-17px -2px$/);
+ assert.match(fitted,/background-position:-21px -2px$/);
  assert.equal(c.window.SPRITES[0].name,'엑스브이몬');assert.equal(c.window.DIGIMON_ANIMATIONS.banks[0].length,40);
  const names=['잎새몬','데롱몬','추추몬','스팅몬','주엘비몬'];
  for(const [i,name] of names.entries()){

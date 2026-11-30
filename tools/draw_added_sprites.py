@@ -216,7 +216,7 @@ PAL = {
     "worm": ("2d4125 536a2d 7e9e46 b0c869 613847 a84d73 d57d9c 636849 443751 705580 af91b4 558caa 252b3b e8ecdc 9c7846"),
     "sting": ("23362f 344e36 4c6944 6b8751 733d3c 383c46 545b66 a5b6b9 51616b 8d7448 c7a566 ab4b4b 252a35 d9e3de 675241"),
     "jewel": ("2b412d 426648 729557 abc381 6d493e 415963 7796a3 b4cdd0 715746 b39759 e1cb86 ab4f42 603631 e9dfb0 65462d"),
-    "xv": ("243852 335680 477aae 6a9cce 694555 4d586c 788491 c9ccca e5e8e4 d6bb63 e9d992 a24d4f 272f49 e8e5d9 745b38"),
+    "xv": ("223963 2b5487 3274b6 4799cf 75bbdd 595b78 a0acc1 c9ccca e3e8ee edc75e e9d992 c84a47 172342 e8e5d9 745b38"),
 }
 
 BASE_POSES = (
@@ -297,6 +297,24 @@ def artwork_bounds(points):
     return min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
 
 
+def apply_xv_walk_study(frames):
+    # Native 29 × 29 crops at (21, 2), indexed in the species palette.
+    source = Path(__file__).with_name("xvmon-b-walk.pixels").read_text(encoding="ascii")
+    idle, step = [
+        {(21 + x, 2 + y): int(dot, 16)
+         for y, row in enumerate(pose.splitlines())
+         for x, dot in enumerate(row) if dot != "."}
+        for pose in source.strip().split("\n\n")
+    ]
+    frames[0] = idle
+    # Lower the upper body on the second idle beat while keeping the feet planted.
+    frames[1] = {(x, y + int(y < 19)): color for (x, y), color in idle.items()}
+    for cell in (4, 59):
+        frames[cell] = idle
+    for cell in (5, 60):
+        frames[cell] = step
+
+
 def main():
     for name, species, w, h, baseline, portrait_file in (
         ("x001_xvmon", "xv", 64, 45, 31, False),
@@ -309,6 +327,8 @@ def main():
         palette = bytes.fromhex("000000 " + PAL[species] + " d35a50 23272f ffffff")
         poses = XV_POSES if species == "xv" else BASE_POSES
         frames = [frame(species, pose, (w, h), baseline, i) for i, pose in enumerate(poses)]
+        if species == "xv":
+            apply_xv_walk_study(frames)
         save_png(ASSETS / f"{name}.png", w * len(frames), h, frames, palette, w)
         x, y, bw, bh = artwork_bounds(frames[0])
         if portrait_file:
