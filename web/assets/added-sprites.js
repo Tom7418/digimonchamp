@@ -30,20 +30,20 @@
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
-      portrait: { x: 20, y: 1, width: 26, height: 30 },
+      portrait: { x: 17, y: 2, width: 29, height: 29 },
       clips: [{"frames":[[0,31],[1,22]],"loop":true,"start":0},{"frames":[[2,37],[3,28]],"loop":true,"start":0},{"frames":[[4,8],[5,7],[59,8],[60,7]],"loop":true,"start":0},{"frames":[[4,5],[5,4],[59,5],[60,4]],"loop":true,"start":0},{"frames":[[6,37]],"loop":false,"start":0},{"frames":[[7,7]],"loop":false,"start":0},{"frames":[[8,7]],"loop":false,"start":0},{"frames":[[16,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[11,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[13,3],[12,3],[14,3],[15,3],[14,3],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":3},{"frames":[[9,12],[10,7],[15,12]],"loop":false,"start":0,"hitCell":10,"hitTick":12},{"frames":[[17,5],[18,6]],"loop":true,"start":0},{"frames":[[19,37],[20,37]],"loop":true,"start":0},{"frames":[[21,37]],"loop":false,"start":0},{"frames":[[22,25],[23,31]],"loop":true,"start":0},{"frames":[[24,31]],"loop":false,"start":0},{"frames":[[25,31],[26,22]],"loop":true,"start":0},{"frames":[[27,37],[28,28]],"loop":true,"start":0},{"frames":[[29,15],[30,12]],"loop":true,"start":0},{"frames":[[29,7],[30,7]],"loop":true,"start":0},{"frames":[[31,37]],"loop":false,"start":0},{"frames":[[32,5],[33,6]],"loop":true,"start":0},{"frames":[[34,37],[35,37]],"loop":true,"start":0},{"frames":[[36,37]],"loop":false,"start":0},{"frames":[[37,25],[38,31]],"loop":true,"start":0},{"frames":[[39,31]],"loop":false,"start":0},{"frames":[[40,6],[6,3],[40,9],[41,9]],"loop":false,"start":0},{"frames":[[42,2]],"loop":false,"start":0},{"frames":[[43,15],[44,21]],"loop":true,"start":0},{"frames":[[45,11],[46,16]],"loop":true,"start":0},{"frames":[[47,10],[48,37]],"loop":true,"start":0},{"frames":[[49,37]],"loop":false,"start":0},{"frames":[[50,7]],"loop":false,"start":0},{"frames":[[51,31],[52,37]],"loop":false,"start":0},{"frames":[[53,37]],"loop":false,"start":0},{"frames":[[54,37]],"loop":false,"start":0},{"frames":[[55,37]],"loop":false,"start":0},{"frames":[[56,37]],"loop":false,"start":0},{"frames":[[57,7]],"loop":false,"start":0},{"frames":[[58,2]],"loop":false,"start":0}] },
   ];
   ADDED.push(
     { meta: { id: 'x002_leafmon', width: 48, height: 42, frames: 18, baseline: 29, cx: 17, body: 12, name: '잎새몬' },
-      portrait: { x: 28, y: 40, width: 40, height: 36, image: 'x002_leafmon-portrait.png' }, clips: wormmonLineClips },
+      portrait: { x: 39, y: 60, width: 17, height: 16, image: 'x002_leafmon-portrait.png' }, clips: wormmonLineClips },
     { meta: { id: 'x003_minomon', width: 48, height: 42, frames: 18, baseline: 29, cx: 23.5, body: 12, name: '데롱몬' },
-      portrait: { x: 16, y: 2, width: 15, height: 27 }, clips: wormmonLineClips },
+      portrait: { x: 14, y: 7, width: 20, height: 22 }, clips: wormmonLineClips },
     { meta: { id: 'x004_wormmon', width: 48, height: 42, frames: 18, baseline: 30, cx: 24, body: 12, name: '추추몬' },
-      portrait: { x: 8, y: 2, width: 31, height: 28 }, clips: wormmonLineClips },
+      portrait: { x: 11, y: 5, width: 26, height: 25 }, clips: wormmonLineClips },
     { meta: { id: 'x005_stingmon', width: 64, height: 45, frames: 18, baseline: 31, cx: 32, body: 16, name: '스팅몬' },
-      portrait: { x: 30, y: 29, width: 36, height: 47, image: 'x005_stingmon-portrait.png' }, clips: wormmonLineClips },
+      portrait: { x: 34, y: 45, width: 28, height: 31, image: 'x005_stingmon-portrait.png' }, clips: wormmonLineClips },
     { meta: { id: 'x006_jewelbeemon', width: 72, height: 56, frames: 18, baseline: 42, cx: 36, body: 17, name: '주엘비몬' },
-      portrait: { x: 28, y: 21, width: 39, height: 55, image: 'x006_jewelbeemon-portrait.png' }, clips: wormmonLineClips },
+      portrait: { x: 30, y: 45, width: 35, height: 31, image: 'x006_jewelbeemon-portrait.png' }, clips: wormmonLineClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {

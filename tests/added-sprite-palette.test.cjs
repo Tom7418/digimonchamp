@@ -12,8 +12,8 @@ const zlib = require('node:zlib');
 
 const ASSETS = path.join(__dirname, '..', 'web', 'assets');
 const MAX_COLORS = 15;
-// 다시 찍기 전까지 기다리는 종. 새 도트가 들어와 기준을 지키면 여기서 지운다(지우지 않으면 시험이 알려 준다).
-const PENDING_REDRAW = { 엑스브이몬: '2026-11-30 기준 441색, 다시 찍기 대기' };
+const EFFECT_CELLS = { x001_xvmon: new Set([40, 41, 42, 58]) };
+const LINE_EFFECT_CELLS = new Set([10, 11, 12]);
 
 /** 작은 PNG 해석기: 8비트 RGBA/RGB/회색, 1~8비트 팔레트(tRNS 포함). 비월(interlace) PNG는 받지 않는다. */
 function readPng(file) {
@@ -70,7 +70,7 @@ function inspect(png, x0, y0, w, h) {
     if (a < 255) semi++;
     colors.add((r << 16) | (g << 8) | b);
   }
-  return { colors: colors.size, semi };
+  return { colors, semi };
 }
 
 /** added-sprites.js를 실행해 추가 종 목록(meta)과 따로 쓰는 초상 그림 파일을 모은다. */
@@ -91,18 +91,20 @@ test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', ()
 });
 
 for (const meta of metas) {
-  test(`추가 디지몬 도트 기준: ${meta.name} — 프레임마다 불투명 ${MAX_COLORS}색 이하, 반투명 픽셀 없음`, (t) => {
+  test(`추가 디지몬 도트 기준: ${meta.name} — 공통 15색 팔레트, 반투명 픽셀 없음`, () => {
     const png = readPng(path.join(ASSETS, `${meta.id}.png`));
+    assert.equal(png.width, meta.width * meta.frames);
+    assert.equal(png.height, meta.height);
+    const palette = new Set();
+    const effects = EFFECT_CELLS[meta.id] ?? (meta.id.match(/^x00[2-6]_/) ? LINE_EFFECT_CELLS : new Set());
     const bad = [];
     for (let i = 0; i < meta.frames; i++) {
       const r = inspect(png, i * meta.width, 0, meta.width, meta.height);
-      if (r.colors > MAX_COLORS || r.semi) bad.push(`칸 ${i}: ${r.colors}색${r.semi ? `, 반투명 ${r.semi}px` : ''}`);
+      assert.ok(r.colors.size > 0, `빈 칸: ${meta.name} ${i}`);
+      if (r.colors.size > MAX_COLORS || r.semi) bad.push(`칸 ${i}: ${r.colors.size}색${r.semi ? `, 반투명 ${r.semi}px` : ''}`);
+      if (!effects.has(i)) for (const color of r.colors) palette.add(color);
     }
-    if (PENDING_REDRAW[meta.name]) {
-      assert.ok(bad.length, `${meta.name}은 이제 기준을 지킨다. tests/added-sprite-palette.test.cjs PENDING_REDRAW에서 지우세요`);
-      t.skip(`${PENDING_REDRAW[meta.name]} (${bad.length}칸 초과)`);
-      return;
-    }
+    assert.ok(palette.size <= MAX_COLORS, `${meta.name} 공통 팔레트: ${palette.size}색`);
     assert.deepEqual(bad, [], `${meta.name} (${meta.id}.png)은 원작 도트 기준을 넘는다. 큰 그림을 줄이지 말고 16색 팔레트로 직접 찍어 주세요 (docs/roadmap.md '추가 디지몬 도트 기준')`);
   });
 }
@@ -111,7 +113,7 @@ for (const file of portraits) {
   test(`추가 디지몬 초상 기준: ${file} — 불투명 ${MAX_COLORS}색 이하, 반투명 픽셀 없음`, () => {
     const png = readPng(path.join(ASSETS, file));
     const r = inspect(png, 0, 0, png.width, png.height);
-    assert.ok(r.colors <= MAX_COLORS && !r.semi, `${file}: ${r.colors}색, 반투명 ${r.semi}px`);
+    assert.ok(r.colors.size > 0 && r.colors.size <= MAX_COLORS && !r.semi, `${file}: ${r.colors.size}색, 반투명 ${r.semi}px`);
   });
 }
 
@@ -122,7 +124,7 @@ test('PNG 해석기 점검: 원작 스프라이트는 기준을 지킨다', () =
     const png = readPng(path.join(ASSETS, `${meta.id}.png`));
     for (let i = 0; i < Math.min(meta.frames, Math.floor(png.width / meta.width)); i++) {
       const r = inspect(png, i * meta.width, 0, meta.width, meta.height);
-      assert.ok(r.colors <= MAX_COLORS && !r.semi, `${meta.name} 칸 ${i}: ${r.colors}색`);
+      assert.ok(r.colors.size <= MAX_COLORS && !r.semi, `${meta.name} 칸 ${i}: ${r.colors.size}색`);
     }
   }
 });
