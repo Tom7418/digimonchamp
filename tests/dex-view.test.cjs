@@ -22,5 +22,10 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
  assert.match(html,/X 레이저/);assert.match(html,/assets\/x001_xvmon\.png/);
+ assert.match(html,/padding:46px 35px 4px 35px/);
+ assert.match(html,/background-origin:content-box;background-clip:content-box/);
+ const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
+ assert.match(fitted,/^width:26px;height:30px;/);
+ assert.match(fitted,/background-position:-20px -1px$/);
  assert.equal(c.window.SPRITES.at(-1).name,'엑스브이몬');assert.equal(c.window.DIGIMON_ANIMATIONS.banks.at(-1).length,40);
 });
