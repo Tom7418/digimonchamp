@@ -1,0 +1,67 @@
+'use strict';
+// 육성 기록 백업 파일 (웹판 편의 기능, 2026-11-30).
+// 기록은 이 브라우저 localStorage에만 있어서, 브라우저 데이터를 지우거나 다른 PC로 옮기면 사라진다.
+// 파일로 내보내 두었다가 같은 화면에서 불러오면 그대로 이어서 할 수 있다. 불러온 기록은 평소처럼 load()의 이전 처리(upgradeSave)를 거친다.
+(function (root) {
+  const FORMAT = 'digimonchamp-backup';
+  const SAVE_KEY = 'champion-web-v2';
+  // 함께 옮길 설정: 소리(음량·발소리)
+  const KEYS = [SAVE_KEY, 'champion-sound-v1'];
+
+  function stamp(d = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+  /** 지금 브라우저의 기록을 백업 객체로. 기록이 없으면 null */
+  function snapshot(storage = root.localStorage) {
+    const data = {};
+    for (const k of KEYS) {
+      const v = storage.getItem(k);
+      if (v != null) data[k] = v;
+    }
+    if (!data[SAVE_KEY]) return null;
+    return { format: FORMAT, version: 1, exportedAt: new Date().toISOString(), data };
+  }
+  /** 백업 파일 내용 검사. 맞으면 { ok: true, backup, summary }, 아니면 { ok: false, reason } */
+  function parse(text) {
+    let backup;
+    try { backup = JSON.parse(text); } catch { return { ok: false, reason: '백업 파일을 읽을 수 없습니다.' }; }
+    if (!backup || backup.format !== FORMAT || !backup.data || typeof backup.data[SAVE_KEY] !== 'string')
+      return { ok: false, reason: '디지몬 챔피언십 웹판 백업 파일이 아닙니다.' };
+    let raw;
+    try { raw = JSON.parse(backup.data[SAVE_KEY]); } catch { return { ok: false, reason: '백업 파일의 육성 기록이 깨져 있습니다.' }; }
+    const s = raw?.save;
+    if (!s || s.version !== 2 || !Array.isArray(s.digimon) || !raw.view)
+      return { ok: false, reason: '이 웹판에서 쓸 수 없는 기록입니다.' };
+    const living = s.digimon.filter((d) => d && !d.isEgg).length, eggs = s.digimon.length - living;
+    const summary = { exportedAt: backup.exportedAt || '', digimon: living, eggs, bits: Number(s.bits) || 0, titles: Array.isArray(s.titles) ? s.titles.length : 0 };
+    return { ok: true, backup, summary };
+  }
+  /** 검사한 백업을 브라우저에 쓴다. 쓰고 나면 페이지를 다시 열어야 한다 */
+  function apply(backup, storage = root.localStorage) {
+    for (const k of KEYS) {
+      if (typeof backup.data[k] === 'string') storage.setItem(k, backup.data[k]);
+      else if (k !== SAVE_KEY) storage.removeItem(k);
+    }
+  }
+  /** 파일로 내려받기 */
+  function download(backup) {
+    const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `digimonchamp-backup-${stamp()}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  // 저장 시각은 ISO(UTC)로 넣고 보여 줄 때 이 컴퓨터 시각으로 바꾼다
+  function localTime(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  const describe = (sm) => `디지몬 ${sm.digimon}마리${sm.eggs ? `·알 ${sm.eggs}개` : ''}, ${sm.bits.toLocaleString('ko-KR')} ฿, 타이틀 ${sm.titles}개${sm.exportedAt ? ` (${localTime(sm.exportedAt)} 저장)` : ''}`;
+  root.SaveBackup = { FORMAT, KEYS, snapshot, parse, apply, download, describe, stamp };
+})(typeof window !== 'undefined' ? window : globalThis);

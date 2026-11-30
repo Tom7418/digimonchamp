@@ -665,3 +665,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .hunt-field-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
 .hunt-field-list button[aria-pressed="true"]{border-color:#b9a6ff;background:#253454}
 .hunt-globe-info .warn{margin:0;font-size:inherit}
+/* 기록 백업(타이틀 화면) */
+.title-backup .tbtn-row{justify-content:center}
+.title-backup p{font-size:15px}
+.backup-hint{margin-top:10px}

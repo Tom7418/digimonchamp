@@ -113,7 +113,9 @@
     view = freshView();
     view.logs.push({ time: stamp(), text: '디지몬 챔피언십 참가 메일이 도착했습니다. 디지에그를 잘 돌봐 주세요.' });
   }
+  let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
   function persist() {
+    if (skipPersist) return;
     try {
       save = { ...save, lastSavedAt: Date.now() };
       localStorage.setItem(
@@ -1180,8 +1182,9 @@
       field(118, 68, 100, `${open} / ${C.FIELDS.length}`) +
       field(118, 111, 100, `${battles}회`) +
       field(118, 132, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-') +
-      `</div>`;
+      `</div><p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
     showModal('테이머 정보', body, 'TAMER INFO');
+    $('#modal-body').querySelector('[data-backup-save]').onclick = () => { persist(); const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
   // 도감: 원작 도감 순서(arm9 0x020EDE78). 손에 넣거나 진화한 종만 내용이 보인다. 원작 설명 글은 옮기지 않는다
   function dexMenu(selectedNo = null) {
@@ -3633,6 +3636,45 @@
       closeTitle();
     };
     $('#title-help').onclick = () => $('#help').click();
+    // 기록 백업(웹판 편의): 파일로 저장하거나, 백업 파일을 확인한 뒤 이 브라우저 기록을 바꾸고 다시 연다
+    const B = window.SaveBackup, panel = $('#title-backup-panel'), text = $('#title-backup-text'), file = $('#title-backup-file');
+    const backupDefault = text.innerHTML;
+    let pending = null;
+    const showMenu = () => { panel.hidden = true; menu.hidden = false; $('#title-backup').focus(); };
+    $('#title-backup').onclick = () => {
+      pending = null;
+      text.innerHTML = backupDefault;
+      $('#title-backup-confirm').hidden = true;
+      $('#title-backup-save').disabled = !hadSave;
+      menu.hidden = true; panel.hidden = false;
+      $(hadSave ? '#title-backup-save' : '#title-backup-load').focus();
+    };
+    $('#title-backup-close').onclick = $('#title-backup-cancel').onclick = showMenu;
+    $('#title-backup-save').onclick = () => {
+      persist();
+      const snap = B.snapshot();
+      if (!snap) { text.textContent = '저장할 육성 기록이 없습니다.'; return; }
+      B.download(snap);
+      const sm = B.parse(JSON.stringify(snap)).summary;
+      text.textContent = `파일로 저장했습니다: ${B.describe(sm)}`;
+    };
+    $('#title-backup-load').onclick = () => { file.value = ''; file.click(); };
+    file.onchange = async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      const r = B.parse(await f.text());
+      if (!r.ok) { pending = null; $('#title-backup-confirm').hidden = true; text.textContent = r.reason; return; }
+      pending = r.backup;
+      text.innerHTML = `${esc(B.describe(r.summary))}<br>${hadSave ? '지금 이 브라우저의 기록은 지워지고 이 기록으로 바뀝니다.' : '이 기록으로 시작합니다.'}`;
+      $('#title-backup-confirm').hidden = false;
+      $('#title-backup-apply').focus();
+    };
+    $('#title-backup-apply').onclick = () => {
+      if (!pending) return;
+      skipPersist = true;
+      B.apply(pending);
+      location.reload();
+    };
     $('#title-continue').focus();
   })();
   // 타이틀 왼쪽 그림: 원작 시설 그림을 떠 있는 육각 섬으로, 그 위에 디지몬, 앞에 오프닝의 구슬

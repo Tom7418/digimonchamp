@@ -1,0 +1,31 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+function setup(){
+ const store=new Map(),storage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+ const c=vm.createContext({window:{localStorage:storage}});
+ vm.runInContext(fs.readFileSync('web/save-backup.js','utf8'),c);
+ return {B:c.window.SaveBackup,store,storage};
+}
+const raw=(n=2)=>JSON.stringify({save:{version:2,bits:1234,titles:['m0'],digimon:[{uid:1,speciesId:'아구몬'},{uid:2,isEgg:true}].slice(0,n)},view:{layout:[]}});
+
+test('기록 백업: 저장 기록과 소리 설정을 함께 담고, 다른 브라우저에 그대로 옮긴다',()=>{
+ const a=setup();a.storage.setItem('champion-web-v2',raw());a.storage.setItem('champion-sound-v1','{"footsteps":false}');a.storage.setItem('other','x');
+ const snap=a.B.snapshot();
+ assert.equal(snap.format,'digimonchamp-backup');assert.deepEqual(Object.keys(snap.data),['champion-web-v2','champion-sound-v1']);
+ const r=a.B.parse(JSON.stringify(snap));
+ assert.equal(r.ok,true);assert.deepEqual({...r.summary,exportedAt:''},{exportedAt:'',digimon:1,eggs:1,bits:1234,titles:1});
+ const b=setup();b.storage.setItem('champion-web-v2','old');b.storage.setItem('champion-sound-v1','old');
+ b.B.apply(r.backup);
+ assert.equal(b.storage.getItem('champion-web-v2'),raw());assert.equal(b.storage.getItem('champion-sound-v1'),'{"footsteps":false}');
+ // 소리 설정이 없는 백업이면 받는 쪽 설정을 지운다(기본값)
+ const c=setup();c.storage.setItem('champion-sound-v1','old');c.B.apply({...r.backup,data:{'champion-web-v2':raw()}});assert.equal(c.storage.getItem('champion-sound-v1'),null);
+});
+
+test('기록 백업: 기록이 없으면 저장하지 않고, 다른 파일·깨진 기록은 거절한다',()=>{
+ const {B}=setup();
+ assert.equal(B.snapshot(),null);
+ assert.equal(B.parse('not json').ok,false);
+ assert.equal(B.parse(JSON.stringify({format:'x',data:{}})).ok,false);
+ assert.equal(B.parse(JSON.stringify({format:B.FORMAT,data:{'champion-web-v2':'{broken'}})).ok,false);
+ assert.equal(B.parse(JSON.stringify({format:B.FORMAT,data:{'champion-web-v2':JSON.stringify({save:{version:1,digimon:[]},view:{}})}})).ok,false);
+ assert.match(B.describe({exportedAt:'2026-11-30T15:00:00',digimon:3,eggs:0,bits:5000,titles:2}),/디지몬 3마리, 5,000 ฿, 타이틀 2개 \(2026-11-30 15:00 저장\)/);
+});

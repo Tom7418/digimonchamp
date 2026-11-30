@@ -48,8 +48,8 @@ export const meets = (d: Digimon, cond: Cond) => explain(d, cond).every((c) => c
 
 /** 테이머 랭크로 진화 가능한 최대 세대 */
 export function maxStageForRank(rank: number): Stage {
-  // 레드 테이머(랭크 4)에서 성숙기 허용은 영상 확인, 완전체·궁극체 기준은 임시
-  // 레드(랭크 3)에서 성숙기 허용만 영상 확인. 브론즈 완전체·골드 궁극체는 임시
+  // 원본 랭크 표(arm9 0x020E213C, 랭크마다 36바이트) +24 = 3·3·4·4·5·5·6·6·6·6.
+  // 사육장 진화 판정(overlay18 0x02116484)은 이 값이 진화 대상 세대(0부터: 성장기 2, 성숙기 3…)보다 클 때만 진화시킨다.
   if (rank >= 7) return 6;
   if (rank >= 5) return 5;
   if (rank >= 3) return 4;
