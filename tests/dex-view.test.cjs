@@ -27,5 +27,31 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
  assert.match(fitted,/^width:26px;height:30px;/);
  assert.match(fitted,/background-position:-20px -1px$/);
- assert.equal(c.window.SPRITES.at(-1).name,'엑스브이몬');assert.equal(c.window.DIGIMON_ANIMATIONS.banks.at(-1).length,40);
+ assert.equal(c.window.SPRITES[0].name,'엑스브이몬');assert.equal(c.window.DIGIMON_ANIMATIONS.banks[0].length,40);
+ const names=['잎새몬','데롱몬','추추몬','스팅몬','주엘비몬'];
+ for(const [i,name] of names.entries()){
+   save.seen.push(name);
+   const added=C.dexEntries(save).find(e=>e.id===name);
+   assert.equal(added.no,218+i);
+   const meta=c.window.SPRITES.find(m=>m.name===name);
+   const image=fs.readFileSync('web/assets/'+meta.id+'.png');
+   assert.equal(image.readUInt32BE(16),meta.width*meta.frames);
+   assert.equal(image.readUInt32BE(20),meta.height);
+   const art=c.window.addedPortraitStyle(name,true);
+   const filename=art.match(/url\((assets\/[^)]+)\)/)[1];
+   assert.ok(fs.existsSync('web/'+filename));
+   assert.ok(c.window.dexViewHtml(C,save,added.no,String).includes(filename));
+   const bank=c.window.DIGIMON_ANIMATIONS.banks[i+1];
+   assert.equal(bank.length,40);
+   const used=new Set();
+   for(const clip of bank)for(const [cell,ticks] of clip.frames){
+     assert.ok(cell>=0&&cell<meta.frames&&ticks>0);
+     used.add(cell);
+   }
+   assert.equal(used.size,meta.frames);
+   assert.equal(bank[7].hitCell,bank[7].frames[1][0]);
+   assert.equal(bank[7].hitTick,bank[7].frames[0][1]);
+   assert.equal(bank[10].hitCell,bank[10].frames[1][0]);
+   assert.equal(bank[10].hitTick,bank[10].frames[0][1]);
+ }
 });

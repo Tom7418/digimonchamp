@@ -2591,6 +2591,35 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
 });
 
 describe('도감 (원본 순서 0x020EDE78)', () => {
+  it('추추몬 계열은 사냥 포획·도감·저장 복원·배틀을 거쳐 그랜쿠가몬까지 진화한다', () => {
+    const line = ['잎새몬', '데롱몬', '추추몬', '스팅몬', '주엘비몬', '그랜쿠가몬'];
+    const meadow = FIELDS.find((field) => field.id === '다이나 초원')!;
+    expect(meadow.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 3)));
+    const rng = seeded(29);
+    const caught = capture({ ...freshEggSave(0), digimon: [], champion: true }, line[0], rng);
+    expect(caught.ok).toBe(true);
+    let save = upgradeSave(JSON.parse(JSON.stringify(caught.save)));
+    for (const [index, speciesId] of line.entries()) {
+      const d = save.digimon[0];
+      expect(d.speciesId).toBe(speciesId);
+      expect(dexEntries(save).find((entry) => entry.id === speciesId)?.registered).toBe(true);
+      if (index >= 2) {
+        const battle = createBattle([entrantOf(d)], [entrantOf(newDigimon(99, '그레이몬', rng))]);
+        expect(battle.units[0].speciesId).toBe(speciesId);
+        expect(() => stepBattle(battle, rng)).not.toThrow();
+      }
+      if (index === line.length - 1) break;
+      d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
+      d.ap.벌레풀 = 50;
+      d.battles = 16;
+      d.wins = 8;
+      d.eggs = 1;
+      const next = evaluateEvolutions(save, rng);
+      expect(next.events).toContainEqual(expect.objectContaining({ type: 'evolved', to: line[index + 1] }));
+      save = next.save;
+    }
+  });
+
   it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });

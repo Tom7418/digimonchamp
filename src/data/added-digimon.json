@@ -18,5 +18,460 @@
     "support": { "personalities": ["열혈", "대담"], "pairs": [[11, 0], [10, 0], [24, 0]] },
     "habitat": 4,
     "critLevel": 1
+  },
+  "잎새몬": {
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=leafmon",
+      "웹판 임시 수치 기준: 새싹몬"
+    ],
+    "species": {
+      "attr": "없음",
+      "family": "벌레풀",
+      "stage": 1,
+      "english": "LEAFMON",
+      "size": 6,
+      "life": 1440,
+      "stats": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "speed": 0.8,
+      "awake": [
+        360,
+        420
+      ],
+      "sleep": [
+        30,
+        60
+      ],
+      "kind": 0,
+      "ropeSize": 1,
+      "ropePower": 1,
+      "resist": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "era": 0,
+      "price": 1000,
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": null,
+      "skills": []
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
+  },
+  "데롱몬": {
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=minomon",
+      "웹판 임시 수치 기준: 시드몬"
+    ],
+    "species": {
+      "attr": "없음",
+      "family": "벌레풀",
+      "stage": 2,
+      "english": "MINOMON",
+      "size": 8,
+      "life": 5760,
+      "stats": [
+        1,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "speed": 0.8,
+      "awake": [
+        600,
+        660
+      ],
+      "sleep": [
+        30,
+        60
+      ],
+      "kind": 0,
+      "ropeSize": 1,
+      "ropePower": 1,
+      "resist": [
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "era": 0,
+      "price": 2250,
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        3,
+        3,
+        1,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": 35,
+      "skills": [
+        {
+          "record": 86,
+          "name": "파인콘",
+          "englishName": "Pinecone",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 4,
+          "rangeClass": 2
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "대담"
+      ],
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
+  },
+  "추추몬": {
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=wormmon",
+      "웹판 임시 수치 기준: 쿠네몬"
+    ],
+    "species": {
+      "attr": "프리",
+      "family": "벌레풀",
+      "stage": 3,
+      "english": "WORMMON",
+      "size": 10,
+      "life": 11520,
+      "stats": [
+        4,
+        5,
+        4,
+        5,
+        4,
+        4
+      ],
+      "speed": 0.8,
+      "awake": [
+        960,
+        1020
+      ],
+      "sleep": [
+        60,
+        120
+      ],
+      "kind": 0,
+      "ropeSize": 1,
+      "ropePower": 1,
+      "resist": [
+        3,
+        5,
+        5,
+        5,
+        7
+      ],
+      "era": 0,
+      "price": 3600,
+      "itemResist": [
+        2,
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1,
+        3,
+        3,
+        3,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": 85,
+      "skills": [
+        {
+          "record": 86,
+          "name": "스티키 넷",
+          "englishName": "Sticky Net",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 6,
+          "rangeClass": 2
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "대담",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          14,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
+  },
+  "스팅몬": {
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=stingmon",
+      "웹판 임시 수치 기준: 쿠가몬"
+    ],
+    "species": {
+      "attr": "프리",
+      "family": "벌레풀",
+      "stage": 4,
+      "english": "STINGMON",
+      "size": 14,
+      "life": 17280,
+      "stats": [
+        8,
+        8,
+        9,
+        9,
+        8,
+        8
+      ],
+      "speed": 0.9,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 8,
+      "ropeSize": 2,
+      "ropePower": 2,
+      "resist": [
+        5,
+        8,
+        8,
+        8,
+        10
+      ],
+      "era": 0,
+      "price": 15600,
+      "itemResist": [
+        3,
+        1,
+        2,
+        2,
+        3,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": 198,
+      "skills": [
+        {
+          "record": 199,
+          "name": "스파이킹 피니시",
+          "englishName": "Spiking Finish",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 10,
+          "rangeClass": 1
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "대담",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          16,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          14,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
+  },
+  "주엘비몬": {
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=jewelbeemon",
+      "웹판 임시 수치 기준: 오쿠와몬"
+    ],
+    "species": {
+      "attr": "백신",
+      "family": "벌레풀",
+      "stage": 5,
+      "english": "JEWELBEEMON",
+      "size": 18,
+      "life": 24480,
+      "stats": [
+        12,
+        12,
+        13,
+        13,
+        12,
+        12
+      ],
+      "speed": 1,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 8,
+      "ropeSize": 3,
+      "ropePower": 2,
+      "resist": [
+        9,
+        12,
+        12,
+        12,
+        15
+      ],
+      "era": 0,
+      "price": 15000,
+      "itemResist": [
+        3,
+        1,
+        2,
+        3,
+        3,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": 333,
+      "skills": [
+        {
+          "record": 334,
+          "name": "스파이크 버스터",
+          "englishName": "Spike Buster",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 20,
+          "rangeClass": 1
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "대담",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          17,
+          12
+        ],
+        [
+          17,
+          10
+        ],
+        [
+          17,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
   }
 }
