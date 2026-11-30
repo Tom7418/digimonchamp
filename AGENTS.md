@@ -31,6 +31,7 @@ Codex와 Claude Code가 번갈아 작업하므로 아래 규칙을 지킨다.
 원작에 없는 디지몬을 웹판에 추가할 때 나눠 맡는다.
 - Codex: 도트 그림과 동작. 64×45 같은 칸 크기의 스프라이트 시트와 seq_0~seq_39 동작 표(웹판 DIGIMON_ANIMATIONS 형식). 저장소에는 시트를 `web/assets/xNNN_이름.png`로 넣고 `web/assets/added-sprites.js`의 ADDED 목록에 meta(name = 종 이름)와 clips를 한 줄 추가한다. 예: 엑스브이몬 x001_xvmon
 - Claude: 디지몬 위키·도감·Digimon API 등을 참고해 진화 루트와 조건, 종족·속성·능력치, 기술 배치, 사냥·배틀 등장을 정한다. 종 자료는 `src/data/added-digimon.json`(원본 추출 파일 species.txt·battle-skills.json 등은 도구가 다시 만들므로 손대지 않는다), 진화는 `src/data/evolutions.txt` 끝의 '웹판 추가' 줄. 도감은 원본 216종 뒤 번호로 자동으로 붙는다
+- 추가 디지몬 도트는 원작과 같은 규칙으로 직접 찍는다: 프레임당 불투명 15색 이하·반투명 없음·짙은 같은 계열 1px 테두리·왼쪽을 보는 3/4 측면·같은 세대 원작 크기. 자세한 기준은 docs/roadmap.md '추가 디지몬 도트 기준', 색 검사는 tests/added-sprite-palette.test.cjs
 - 추가 디지몬의 값은 원작 값이 아니므로 docs/design.md에 '웹판 추가'와 참고 출처를 함께 적는다. 위키 설명 글은 그대로 옮기지 않고 새로 쓴다.
 
 ## 규칙
