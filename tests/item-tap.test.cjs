@@ -42,9 +42,12 @@ test('케이지 안에서 걸어와 한 입씩 먹고 배가 차면 남은 고�
   s.seekFood(p,d,0); // 일시정지에서는 씹기 시간도 흐르지 않는다.
   assert.equal(s.ctx.save.meat,2);
   s.seekFood(p,d,10);
-  assert.equal(s.ctx.view.foods[0].remaining,95);assert.equal(s.ctx.save.meat,2);assert.equal(s.ctx.save.digimon[0].hunger,10);
-  for(let i=0;i<9;i++) s.seekFood(p,s.ctx.save.digimon[0],10);
-  assert.equal(s.ctx.save.digimon[0].hunger,100);assert.equal(s.ctx.view.foods[0].remaining,50);
+  // 원본: 유년기는 한 입에 고기 1(16 중), 4입마다 배 한 칸(깜몬 용량 6 → 포만감 100/6)
+  assert.equal(s.ctx.view.foods[0].remaining,100-100/16);assert.equal(s.ctx.save.meat,2);
+  assert.equal(s.ctx.save.digimon[0].hunger,0);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
+  s.ctx.save.digimon[0].hunger=100-100/6;
+  for(let i=0;i<3;i++) s.seekFood(p,s.ctx.save.digimon[0],10);
+  assert.equal(s.ctx.save.digimon[0].hunger,100);assert.equal(s.ctx.view.foods[0].remaining,75);
   assert.equal(s.seekFood(p,s.ctx.save.digimon[0],1),false);
 });
 test('먹다가 잠들면 예약을 풀고 깰 때까지 음식과 위치를 보존한다',()=>{
@@ -59,7 +62,7 @@ test('먹다가 잠들면 예약을 풀고 깰 때까지 음식과 위치를 보
   s.seekFood(p,d,10); // 새 씹기 예약만 생긴다
   assert.equal(d.hunger,0);
   s.seekFood(p,d,10);
-  assert.equal(s.ctx.save.digimon[0].hunger,10);
+  assert.equal(s.ctx.save.digimon[0].mealCarry,1);assert.equal(s.ctx.view.foods[0].remaining,100-100/16);
 });
 
 test('케이지 이동 후 원래 먹이의 뒤늦은 소비를 막는다',()=>{
@@ -124,7 +127,7 @@ for(const right of [false,true]) test((right?'오른쪽':'왼쪽')+' 옆에서 �
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];p.x=right?300:100;
  s.seekFood(p,s.ctx.save.digimon[0],10);
  assert.equal(p.y,300);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
- s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].hunger,10);
+ s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 test('한쪽이 울타리에 막히면 다른 옆자리를 고르고 두 쪽 모두 막히면 먹지 않는다',()=>{
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];
@@ -136,7 +139,7 @@ test('식사 중 먹이가 이동하면 새 옆자리로 걸어간 뒤에만 다
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];s.seekFood(p,s.ctx.save.digimon[0],10);
  s.ctx.view.foods[0].x+=150;s.seekFood(p,s.ctx.save.digimon[0],10);
  assert.equal(s.ctx.save.digimon[0].hunger,0);assert.ok(p.x<350);
- s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].hunger,10);
+ s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 
 test('빗자루는 겹친 똥을 먼저 치우고 먹이는 다음 청소 동작에서 치운다',()=>{
@@ -182,8 +185,8 @@ test('먹이 양옆을 두 마리까지 예약하고 서로 마주 보며 실제
  assert.ok(s.ctx.view.team[0].x<200);assert.ok(s.ctx.view.team[1].x>200);
  assert.equal(s.ctx.view.team[0].direction,1);assert.equal(s.ctx.view.team[1].direction,-1);
  eat(1);const partner=s.feeding.get(2);assert.equal(partner.food,s.ctx.view.foods[0]);
- eat(2);assert.equal(s.ctx.view.foods[0].remaining,90);
- assert.equal(s.ctx.save.digimon[0].hunger,10);assert.equal(s.ctx.save.digimon[1].hunger,10);assert.equal(s.ctx.save.meat,2);
+ eat(2);assert.equal(s.ctx.view.foods[0].remaining,100-200/16);
+ assert.equal(s.ctx.save.digimon[0].mealCarry,1);assert.equal(s.ctx.save.digimon[1].mealCarry,1);assert.equal(s.ctx.save.meat,2);
 });
 test('마지막 한 조각은 한 번만 소비하고 양쪽 예약을 정리해 중복 재고 차감을 막는다',()=>{
  const s=setup(),eat=sharedTable(s,5);eat(1);eat(2);eat(1);

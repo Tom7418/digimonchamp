@@ -62,9 +62,15 @@ export function eatFloorFood(save: SaveData, foods: readonly FloorFood[], uid: n
   return { ...result, foods: result.ok ? foods.filter((_, i) => i !== index) : foods };
 }
 
-/** 한 입 단위 섭취. 유년기 5/10은 사용자 요청, 이후 세대 잔량 10/20/25/50은 임시 균형값.
- * 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다.
+/**
+ * 원본 사육장 식사(overlay9_18 0x0211BC24~0x0211BDCC): 먹기 동작 한 바퀴마다 세대별 표 0x02129AC0
+ * [알 0, 유년기Ⅰ 1, 유년기Ⅱ 1, 성장기 1, 성숙기 2, 완전체 3, 궁극체 4]만큼 고기를 먹는다(남은 양보다 많이는 못 먹음, 0x0210F220).
+ * 먹은 양을 개체 +0x194에 모아 4가 될 때마다 배(+0x08) +1(종 용량까지)·HP +최대의 1%.
+ * 고기 양은 일반 16·큰 고기 32(0x0210EDF0). 웹판 잔량은 100 = 원본 16으로 보여 준다.
  */
+export const FARM_BITE = [0, 1, 1, 1, 2, 3, 4];
+export const MEAT_UNIT = 100 / 16;
+/** 한 입 단위 섭취. 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다. */
 export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: number, index: number) {
   const food = foods[index], d = save.digimon.find(d => d.uid === uid);
   if (!food || !d || d.isEgg || isSleeping(d) || save[STOCK[food.kind]] <= 0 || (food.kind !== 'pill' && d.hunger >= 100))
@@ -77,13 +83,17 @@ export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: 
     return {ok: true, save: next, foods: foods.filter((_, i) => i !== index), message: '알약을 다 먹고 힘이 솟는다!', boosted: true};
   }
   if (food.kind === 'rotten') return eatFloorFood(save, foods, uid, index);
-  const amount = [0, 5, 5, 10, 20, 25, 50][getSpecies(d.speciesId).stage];
+  const sp = getSpecies(d.speciesId);
   const remaining = food.remaining ?? fullAmount(food);
-  // 마지막 조각과 포만감 상한에도 실제 먹은 양에 비례한다.
-  const bite = Math.min(amount, remaining, (100 - d.hunger) / 2);
-  const rest = remaining - bite;
+  // 잔량을 원본 단위(16 = 100)로 바꿔 세대별 한 입만큼 먹는다. 옛 저장의 어중간한 잔량도 최소 1로 본다
+  const left = Math.max(1, Math.round(remaining / MEAT_UNIT));
+  const eaten = Math.min(FARM_BITE[sp.stage] ?? 1, left);
+  const rest = left - eaten <= 0 ? 0 : remaining - eaten * MEAT_UNIT;
+  // 4만큼 모일 때마다 배 한 칸(웹판 포만감 100/종 용량)과 HP 1%. 배는 종 용량(포만감 100)까지
+  const carry = (d.mealCarry ?? 0) + eaten, steps = Math.floor(carry / 4);
+  const gain = steps * (100 / Math.max(1, sp.size));
   const next = {...save, meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
-    digimon: save.digimon.map(p => p.uid === uid ? scheduleMealPoop(eatHp({...p, hunger: p.hunger + bite * 2, starvingMinutes: 0}, bite * 2),save.clock) : p)};
+    digimon: save.digimon.map(p => p.uid === uid ? scheduleMealPoop(eatHp({...p, hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6), mealCarry: carry % 4, starvingMinutes: 0}, gain),save.clock) : p)};
   return {ok: true, save: next,
     foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {...f, remaining: rest} : f),
     message: '고기를 한 입 먹었다.'};

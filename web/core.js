@@ -5557,14 +5557,15 @@ var ChampCore = (function(exports) {
 		if (!d || d.isEgg || isSleeping(d)) return fail(save, "먹이를 줄 수 없어요.");
 		if (save.meat <= 0) return fail(save, "고기가 없어요. 상점에서 사세요.");
 		if (d.hunger >= 100) return fail(save, "배가 불러서 안 먹어요.");
+		const gain = 400 / Math.max(1, getSpecies(d.speciesId).size);
 		return {
 			ok: true,
 			message: "고기를 먹었다.",
 			save: {
 				...update(save, uid, (x) => scheduleMealPoop(eatHp({
 					...x,
-					hunger: Math.min(100, x.hunger + 35)
-				}, Math.min(100, x.hunger + 35) - x.hunger), save.clock)),
+					hunger: Math.min(100, x.hunger + gain)
+				}, gain), save.clock)),
 				meat: save.meat - 1
 			}
 		};
@@ -13124,9 +13125,23 @@ var ChampCore = (function(exports) {
 			foods: result.ok ? foods.filter((_, i) => i !== index) : foods
 		};
 	}
-	/** 한 입 단위 섭취. 유년기 5/10은 사용자 요청, 이후 세대 잔량 10/20/25/50은 임시 균형값.
-	* 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다.
+	/**
+	* 원본 사육장 식사(overlay9_18 0x0211BC24~0x0211BDCC): 먹기 동작 한 바퀴마다 세대별 표 0x02129AC0
+	* [알 0, 유년기Ⅰ 1, 유년기Ⅱ 1, 성장기 1, 성숙기 2, 완전체 3, 궁극체 4]만큼 고기를 먹는다(남은 양보다 많이는 못 먹음, 0x0210F220).
+	* 먹은 양을 개체 +0x194에 모아 4가 될 때마다 배(+0x08) +1(종 용량까지)·HP +최대의 1%.
+	* 고기 양은 일반 16·큰 고기 32(0x0210EDF0). 웹판 잔량은 100 = 원본 16으로 보여 준다.
 	*/
+	var FARM_BITE = [
+		0,
+		1,
+		1,
+		1,
+		2,
+		3,
+		4
+	];
+	var MEAT_UNIT = 100 / 16;
+	/** 한 입 단위 섭취. 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다. */
 	function biteFloorFood(save, foods, uid, index) {
 		const food = foods[index], d = save.digimon.find((d) => d.uid === uid);
 		if (!food || !d || d.isEgg || isSleeping(d) || save[STOCK[food.kind]] <= 0 || food.kind !== "pill" && d.hunger >= 100) return {
@@ -13162,18 +13177,13 @@ var ChampCore = (function(exports) {
 			};
 		}
 		if (food.kind === "rotten") return eatFloorFood(save, foods, uid, index);
-		const amount = [
-			0,
-			5,
-			5,
-			10,
-			20,
-			25,
-			50
-		][getSpecies(d.speciesId).stage];
+		const sp = getSpecies(d.speciesId);
 		const remaining = food.remaining ?? fullAmount(food);
-		const bite = Math.min(amount, remaining, (100 - d.hunger) / 2);
-		const rest = remaining - bite;
+		const left = Math.max(1, Math.round(remaining / MEAT_UNIT));
+		const eaten = Math.min(FARM_BITE[sp.stage] ?? 1, left);
+		const rest = left - eaten <= 0 ? 0 : remaining - eaten * MEAT_UNIT;
+		const carry = (d.mealCarry ?? 0) + eaten;
+		const gain = Math.floor(carry / 4) * (100 / Math.max(1, sp.size));
 		return {
 			ok: true,
 			save: {
@@ -13181,9 +13191,10 @@ var ChampCore = (function(exports) {
 				meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
 				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(eatHp({
 					...p,
-					hunger: p.hunger + bite * 2,
+					hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6),
+					mealCarry: carry % 4,
 					starvingMinutes: 0
-				}, bite * 2), save.clock) : p)
+				}, gain), save.clock) : p)
 			},
 			foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {
 				...f,
@@ -13420,6 +13431,7 @@ var ChampCore = (function(exports) {
 	exports.ENTRY_OPEN_HOUR = ENTRY_OPEN_HOUR;
 	exports.FAINT_RECOVER_DELAY = FAINT_RECOVER_DELAY;
 	exports.FAMILIES = FAMILIES;
+	exports.FARM_BITE = FARM_BITE;
 	exports.FIELDS = FIELDS;
 	exports.FINAL = FINAL;
 	exports.FINAL_ROUNDS = FINAL_ROUNDS;
@@ -13446,6 +13458,7 @@ var ChampCore = (function(exports) {
 	exports.MEAT_AMOUNT = MEAT_AMOUNT;
 	exports.MEAT_MAX = MEAT_MAX;
 	exports.MEAT_REACH = MEAT_REACH;
+	exports.MEAT_UNIT = MEAT_UNIT;
 	exports.MEMORY_CARDS = MEMORY_CARDS;
 	exports.MINE_BOX = MINE_BOX;
 	exports.MINE_MAX = MINE_MAX;

@@ -36,7 +36,7 @@ import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNp
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, SaveData, Stage } from '../src/core/types';
-import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, type FloorFood } from '../src/core/food';
+import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
@@ -251,7 +251,8 @@ describe('floor food reservations', () => {
     expect(availableFood(direct.save, foods, 'meat')).toBe(0);
     const floor = eatFloorFood(direct.save, foods, 1, 0);
     expect(floor.save.meat).toBe(0);
-    expect(floor.save.digimon[0].hunger).toBe(70);
+    // 고기 하나 = 배 4칸(포만감 400/종 용량), 두 개면 그 두 배(100까지)
+    expect(floor.save.digimon[0].hunger).toBeCloseTo(Math.min(100, 800 / getSpecies('깜몬').size));
     expect(s.meat).toBe(2);
     expect(foods).toHaveLength(1);
   });
@@ -1332,28 +1333,39 @@ describe('day flow', () => {
   });
 });
 
-describe('partial meat bites', () => {
-  it('babies eat 5 remaining for 10 fullness and preserve progress across saves', () => {
+describe('partial meat bites (원본 사육장 식사 overlay9_18 0x0211BC24)', () => {
+  it('세대별 한 입 표 [1,1,1,2,3,4], 4만큼 먹으면 배 한 칸(포만감 100/종 용량)·HP 1%, 잔량은 저장을 넘어 이어진다', () => {
+    expect(FARM_BITE).toEqual([0, 1, 1, 1, 2, 3, 4]);
     const s = freshSave(0); s.digimon = [newDigimon(1, '깜몬')]; s.digimon[0].hunger = 0;
-    const r = biteFloorFood(s, [{kind:'meat',x:200,y:300}], 1, 0);
-    expect(r.save.digimon[0].hunger).toBe(10);
-    expect(r.foods[0].remaining).toBe(95);
+    const size = getSpecies('깜몬').size;
+    let r = biteFloorFood(s, [{kind:'meat',x:200,y:300}], 1, 0);
+    expect(r.save.digimon[0]).toMatchObject({ hunger: 0, mealCarry: 1 });
+    expect(r.foods[0].remaining).toBe(100 - MEAT_UNIT);
     expect(r.save.meat).toBe(s.meat);
     expect(restoreFloorFood(r.save, JSON.parse(JSON.stringify(r.foods)))).toEqual(r.foods);
+    for (let i = 0; i < 3; i++) r = biteFloorFood(r.save, r.foods, 1, 0);
+    expect(r.save.digimon[0].hunger).toBeCloseTo(100 / size); expect(r.save.digimon[0].mealCarry).toBe(0);
+    expect(r.foods[0].remaining).toBe(75);
     expect(s.digimon[0].hunger).toBe(0);
+    // 성숙기는 한 입에 2, 궁극체는 4: 고기 하나(16)를 8입·4입에 먹는다
+    const bites = (id: string) => { let t = { ...freshSave(0), meat: 1, digimon: [{ ...newDigimon(1, id), hunger: 0 }] }, f: readonly FloorFood[] = [{ kind: 'meat', x: 1, y: 1 }], n = 0; while (f.length && n < 50) { const q = biteFloorFood(t, f, 1, 0); if (!q.ok) break; t = q.save; f = q.foods; n++; } return { n, hunger: t.digimon[0].hunger }; };
+    expect(bites('그레이몬').n).toBe(8);
+    expect(bites('워그레이몬').n).toBe(4);
+    // 고기 하나 = 배 4칸: 종 용량이 클수록 덜 찬다
+    expect(bites('그레이몬').hunger).toBeCloseTo(400 / getSpecies('그레이몬').size);
   });
   it('last fragment consumes stock once and cannot be eaten twice', () => {
     const s = freshSave(0); s.digimon = [newDigimon(1, '깜몬')]; s.digimon[0].hunger = 0;
     const r = biteFloorFood(s, [{kind:'meat',x:200,y:300,remaining:2}], 1, 0);
-    expect(r.save.digimon[0].hunger).toBe(4); expect(r.foods).toHaveLength(0);
+    expect(r.foods).toHaveLength(0);
     expect(r.save.meat).toBe(s.meat-1);
     expect(biteFloorFood(r.save,r.foods,1,0).ok).toBe(false);
   });
-  it('fullness caps proportional consumption and eggs/full digimon refuse', () => {
-    const s = freshSave(0); s.digimon = [newDigimon(1, '아구몬')]; s.digimon[0].hunger=99;
+  it('배는 종 용량(포만감 100)까지, 가득 차면 먹지 않는다. 알도 먹지 않는다', () => {
+    const s = freshSave(0); s.digimon = [{ ...newDigimon(1, '아구몬'), mealCarry: 3 }]; s.digimon[0].hunger=99;
     const f: FloorFood[]=[{kind:'meat',x:200,y:300,remaining:100}];
     const r=biteFloorFood(s,f,1,0);
-    expect(r.save.digimon[0].hunger).toBe(100); expect(r.foods[0].remaining).toBe(99.5);
+    expect(r.save.digimon[0].hunger).toBe(100); expect(r.foods[0].remaining).toBe(100 - MEAT_UNIT);
     expect(biteFloorFood(r.save,r.foods,1,0).ok).toBe(false);
     s.digimon[0].isEgg=true; expect(biteFloorFood(s,f,1,0).ok).toBe(false);
   });

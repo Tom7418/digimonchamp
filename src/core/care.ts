@@ -1024,7 +1024,9 @@ export function feed(save: SaveData, uid: number): ActionResult {
   if (!d || d.isEgg || isSleeping(d)) return fail(save, '먹이를 줄 수 없어요.');
   if (save.meat <= 0) return fail(save, '고기가 없어요. 상점에서 사세요.');
   if (d.hunger >= 100) return fail(save, '배가 불러서 안 먹어요.');
-  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => scheduleMealPoop(eatHp({ ...x, hunger: Math.min(100, x.hunger + 35) }, Math.min(100, x.hunger + 35) - x.hunger),save.clock)), meat: save.meat - 1 } };
+  // 끌어서 바로 주기(웹판 기능)도 바닥 고기 하나를 다 먹은 것과 같게: 원본 고기 16 = 배 4칸(포만감 400/종 용량)·HP 4%
+  const gain = 400 / Math.max(1, getSpecies(d.speciesId).size);
+  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => scheduleMealPoop(eatHp({ ...x, hunger: Math.min(100, x.hunger + gain) }, gain),save.clock)), meat: save.meat - 1 } };
 }
 
 /** 썩은 고기 두 개를 먹으면 병에 걸린다 (페널티 진화용) */

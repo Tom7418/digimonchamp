@@ -106,6 +106,8 @@ export interface Digimon {
   restCycle?: { species: string; awakeLeft: number; sleepLeft: number };
   /** 오늘 먹은 알약(프로틴) 수. 다음 배틀 공격 상승, 많으면 부상 위험. 배틀 뒤·밤에 0 */
   protein?: number;
+  /** 먹은 고기 중 아직 배 한 칸이 안 된 양(원본 개체 +0x194, 0~3). 4가 되면 배 +1·HP +1% */
+  mealCarry?: number;
   /** 스트레스 0~100. 화면에는 수치 없이 80 이상일 때 말풍선으로만 보인다 */
   stress?: number;
   /** 이번 배고픔(20 미만) 동안 이미 더한 스트레스 */
