@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
+import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
@@ -1426,10 +1426,11 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
 describe('스트레스 (형규가 정한 값)', () => {
   const one = (patch: Partial<Digimon>) => ({ ...freshEggSave(0), clock: 10 * 60, digimon: [{ ...newDigimon(1, '아구몬'), hunger: 100, ...patch }] }) as SaveData;
   it('배고픔 20 아래로 1 내려갈 때마다 1.5, 배고픔 0에서 합계 30', () => {
-    expect(tickFarm(one({ hunger: 20.05 }), seeded(1)).save.digimon[0].stress ?? 0).toBeCloseTo(0.045, 1);
-    const half = tickFarm(one({ hunger: 10.08 }), seeded(1)).save.digimon[0];
-    expect(half.stress).toBeCloseTo(15, 0);
-    let s = one({ hunger: 0.05 });
+    expect(tickFarm(one({ hunger: 20 }), seeded(1)).save.digimon[0].stress ?? 0).toBe(0);
+    expect(tickFarm(one({ hunger: 19 }), seeded(1)).save.digimon[0].stress).toBeCloseTo(1.5, 5);
+    const half = tickFarm(one({ hunger: 10 }), seeded(1)).save.digimon[0];
+    expect(half.stress).toBeCloseTo(15, 5);
+    let s = one({ hunger: 0 });
     for (let i = 0; i < 5; i++) s = tickFarm(s, seeded(1)).save;
     expect(s.digimon[0].stress).toBeCloseTo(30, 5); // 0에 머물러도 더 쌓이지 않는다
   });
@@ -2194,10 +2195,17 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(chosen.filter(s=>s.slot===1)).toHaveLength(300);
     for(let i=0;i<100;i++)expect(pickBattleSkill('아구몬',()=>i/100,5,'솔직')).toBeNull();
   });
-  it('열혈의 깨어 있는 포만감 감소는1.3배이며 잠들면 소비하지 않는다',()=>{
-    const a=mon(1,'열혈'),b=mon(2,'쿨');const s=saveOf(a,b),r=tickFarm(s,()=>.5).save;
-    expect((80-r.digimon[0].hunger)/(80-r.digimon[1].hunger)).toBeCloseTo(1.3);
-    a.restCycle!.sleepLeft=10;expect(tickFarm(saveOf(a),()=>.5).save.digimon[0].hunger).toBe(80);
+  it('배고픔은 원본대로 먹은 뒤 4시간은 그대로, 그 뒤 2시간마다 배 한 칸(포만감 100/용량). 잠든 동안은 세지 않는다',()=>{
+    const unit=100/getSpecies('아구몬').size;
+    let s=saveOf(mon(1,'쿨'));
+    for(let i=0;i<240;i++)s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBe(80);expect(s.digimon[0].hungerGrace).toBe(240);
+    for(let i=0;i<119;i++)s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBe(80);
+    s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBeCloseTo(80-unit,5);expect(s.digimon[0].hungerStep).toBe(0);
+    const a=mon(1,'열혈');a.restCycle!.sleepLeft=10;a.hungerGrace=240;a.hungerStep=119;
+    expect(tickFarm(saveOf(a),()=>.5).save.digimon[0]).toMatchObject({hunger:80,hungerStep:119});
   });
   it('성급한 달리기는 깨어 있고 실제 훈련 중일 때만 판정한다',()=>{
     const d={...mon(1,'성급한'),cage:'체육관'};expect(isTraining(d)).toBe(true);
@@ -2324,13 +2332,57 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
   expect(special('게으름',.16)).toBe(false);expect(special('솔직',.16)).toBe(true);
   expect(special('솔직',.2)).toBe(false);expect(special('쿨',.2)).toBe(true);
 });
-it('열혈은 기존 피해1.2배와 새 포만감 감소1.3배를 함께 유지한다',()=>{
+it('열혈은 기존 피해1.2배를 유지한다 (포만감 1.3배는 2026-12-01 원본 배고픔 규칙으로 바뀜)',()=>{
   const damage=(personality:Digimon['personality'])=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality},foe={...d,uid:2,personality:'쿨' as const};
     const s=createBattle([entrantOf(d,'일반')],[entrantOf(foe,'일반')]);s.units[0].x=380;s.units[0].cd=0;
     const event=stepBattle(s,firstThen(.3)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'?event.damage:0;
   };
   expect(damage('열혈')).toBeGreaterThan(damage('쿨'));expect(Math.abs(damage('열혈')-damage('쿨')*1.2)).toBeLessThanOrEqual(1);
+});
+
+describe('배고픔 타이머 (원본 overlay9_18 0x02118058)', () => {
+  const at = (season: number, day: number) => (season * 8 + day - 1) * 24 * 60 + 10 * 60;
+  const d0 = (personality: Digimon['personality'], species = '아구몬'): Digimon => ({ ...newDigimon(1, species, () => .5), personality, hunger: 100 });
+  const run = (d: Digimon, clock: number, minutes: number) => { for (let i = 0; i < minutes; i++) hungerTick(d, clock + i); return d; };
+  it('먹은 뒤 240분 유예, 그 뒤 120분마다 배 −1, 배 0에서 멈춤', () => {
+    expect(HUNGER_TIMER).toEqual({ graceMinutes: 240, stepMinutes: 120, autumnHotBlood: 10 });
+    const size = getSpecies('깜몬').size, d = d0('쿨', '깜몬');
+    run(d, at(0, 1), 240 + 120 * 3);
+    expect(d.hunger).toBeCloseTo(100 - 300 / size, 5);
+    run(d, at(0, 1), 120 * 100);
+    expect(d.hunger).toBe(0);
+    expect(d.hungerStep).toBe(0);
+  });
+  it('고기 하나(배 4칸)는 어느 세대든 4시간 + 8시간 = 12시간 가는 양이다', () => {
+    for (const id of ['깜몬', '아구몬', '그레이몬', '워그레이몬']) {
+      const size = getSpecies(id).size, d = { ...d0('쿨', id), hunger: 400 / size };
+      run(d, at(0, 1), 12 * 60 - 1);
+      expect(d.hunger).toBeGreaterThan(0);
+      run(d, at(0, 1), 1);
+      expect(d.hunger).toBeCloseTo(0, 5);
+    }
+  });
+  it('가을 1·3·5·7일의 열혈은 10배 빨리 센다 (그 밖의 계절·날·성격은 보통)', () => {
+    const unit = 100 / getSpecies('아구몬').size;
+    const fast = run(d0('열혈'), at(2, 1), 24 + 12);
+    expect(fast.hunger).toBeCloseTo(100 - unit, 5);
+    expect(run(d0('열혈'), at(2, 2), 36).hunger).toBe(100);
+    expect(run(d0('열혈'), at(1, 1), 36).hunger).toBe(100);
+    expect(run(d0('쿨'), at(2, 1), 36).hunger).toBe(100);
+    expect(run(d0('열혈'), at(2, 7), 36).hunger).toBeCloseTo(100 - unit, 5);
+  });
+  it('먹을 때마다(바닥 고기 한 입·바로 주기·상한 고기·알약) 두 카운터가 0으로 돌아간다', () => {
+    const hungry = { ...d0('쿨'), hunger: 50, hungerGrace: 240, hungerStep: 100 };
+    expect(ateMeal(hungry)).toMatchObject({ hungerGrace: 0, hungerStep: 0, hunger: 50 });
+    const s = { ...freshEggSave(0), meat: 2, rotten: 1, pills: 1, digimon: [hungry] } as SaveData;
+    expect(feed(s, 1).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    expect(biteFloorFood(s, [{ kind: 'meat', x: 1, y: 1 }], 1, 0).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    expect(feedRotten(s, 1).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    let p = { save: s, foods: [{ kind: 'pill', x: 1, y: 1 }] as readonly FloorFood[] };
+    for (let i = 0; i < 4; i++) { const r = biteFloorFood(p.save, p.foods, 1, 0); p = { save: r.save, foods: r.foods }; }
+    expect(p.save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0, protein: 1 });
+  });
 });
 
 describe('타이틀 홀더 (원본 팀 표 0x020EC0B4)', () => {

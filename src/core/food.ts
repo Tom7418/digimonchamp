@@ -1,4 +1,4 @@
-import { eatHp, feed, feedRotten, isSleeping, scheduleMealPoop, type ActionResult } from './care';
+import { ateMeal, eatHp, feed, feedRotten, isSleeping, scheduleMealPoop, type ActionResult } from './care';
 import { getSpecies } from './data';
 import type { SaveData } from './types';
 
@@ -79,7 +79,7 @@ export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: 
   if (food.kind === 'pill') {
     const rest = (food.remaining ?? 100) - 25;
     if (rest > 0) return {ok: true, save, foods: foods.map((f, i) => i === index ? {...f, remaining: rest} : f), message: '알약을 깨물었다.'};
-    const next = {...save, pills: save.pills - 1, digimon: save.digimon.map(p => p.uid === uid ? {...p, protein: (p.protein ?? 0) + 1} : p)};
+    const next = {...save, pills: save.pills - 1, digimon: save.digimon.map(p => p.uid === uid ? ateMeal({...p, protein: (p.protein ?? 0) + 1}) : p)};
     return {ok: true, save: next, foods: foods.filter((_, i) => i !== index), message: '알약을 다 먹고 힘이 솟는다!', boosted: true};
   }
   if (food.kind === 'rotten') return eatFloorFood(save, foods, uid, index);
@@ -93,7 +93,7 @@ export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: 
   const carry = (d.mealCarry ?? 0) + eaten, steps = Math.floor(carry / 4);
   const gain = steps * (100 / Math.max(1, sp.size));
   const next = {...save, meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
-    digimon: save.digimon.map(p => p.uid === uid ? scheduleMealPoop(eatHp({...p, hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6), mealCarry: carry % 4, starvingMinutes: 0}, gain),save.clock) : p)};
+    digimon: save.digimon.map(p => p.uid === uid ? scheduleMealPoop(ateMeal(eatHp({...p, hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6), mealCarry: carry % 4, starvingMinutes: 0}, gain)),save.clock) : p)};
   return {ok: true, save: next,
     foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {...f, remaining: rest} : f),
     message: '고기를 한 입 먹었다.'};

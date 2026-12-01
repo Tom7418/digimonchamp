@@ -4392,6 +4392,44 @@ var ChampCore = (function(exports) {
 		};
 	}
 	/** 한 입마다 늘리지 않고 첫 식사 예약을 유지한다. 이후 섭취로 기한을 미루지 않는다. */
+	/**
+	* 원본 배고픔(overlay9_18 0x02118058, 육성 화면이 게임 시간마다 호출 0x0211478C):
+	*  - 먹을 때마다(한 입마다, 0x0211BC30) 두 카운터를 0으로 → 먹은 뒤 4시간(+0x174가 시간 단위 60분 × 4까지)은 배가 줄지 않는다.
+	*  - 그 뒤 +0x170이 2시간(60 × 2)에 닿을 때마다 배(+0x08) −1, 카운터 0. 배가 0이면 더 줄지 않는다.
+	*  - 가을(계절 2)·열혈(성격 4)·계절 안 1·3·5·7일(0부터 센 날이 짝수)·시계가 도는 동안이면 흐르는 시간을 10배로 센다
+	*    (0x021180D0~0x02118110, 시간 단위 표 arm9 0x020C7F6C = 계절 4·날 8·시 24·분 60).
+	* 웹판 포만감 100 = 배가 종 용량만큼 → 배 한 칸 = 100/용량. 잠든 동안(밤·낮잠)은 세지 않는다(웹판 기존 규칙, 형규 지정).
+	*/
+	var HUNGER_TIMER = {
+		graceMinutes: 240,
+		stepMinutes: 120,
+		autumnHotBlood: 10
+	};
+	function ateMeal(d) {
+		return {
+			...d,
+			hungerGrace: 0,
+			hungerStep: 0
+		};
+	}
+	function hungerTick(d, clock, minutes = 1) {
+		if (d.isEgg || d.hunger <= 0) return;
+		const { season, day } = dateOf(clock);
+		const add = minutes * (season === 2 && d.personality === "열혈" && day % 2 === 1 ? HUNGER_TIMER.autumnHotBlood : 1);
+		const grace = d.hungerGrace ?? 0;
+		if (grace < HUNGER_TIMER.graceMinutes) {
+			d.hungerGrace = Math.min(HUNGER_TIMER.graceMinutes, grace + add);
+			return;
+		}
+		const step = (d.hungerStep ?? 0) + add;
+		if (step < HUNGER_TIMER.stepMinutes) {
+			d.hungerStep = step;
+			return;
+		}
+		d.hungerStep = 0;
+		const unit = 100 / Math.max(1, getSpecies(d.speciesId).size);
+		d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
+	}
 	function scheduleMealPoop(d, clock, rng = defaultRng) {
 		const bowel = bowelAt(d, clock);
 		if (bowel.mealDueAt === void 0) bowel.mealDueAt = clock + MEAL_POOP_DELAY.min + Math.floor(rng() * (MEAL_POOP_DELAY.max - MEAL_POOP_DELAY.min + 1));
@@ -5260,14 +5298,17 @@ var ChampCore = (function(exports) {
 		d.bowel = bowelAt(d, ctx.clock);
 		if (sleeping) d.fatigue = Math.max(0, d.fatigue - .3);
 		else {
-			d.hunger = Math.max(0, d.hunger - .08 * (d.personality === "열혈" ? 1.3 : 1));
+			hungerTick(d, ctx.clock);
 			d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
 			if (d.bowel.count < 4) d.poopTimer += 1;
 		}
 		if (cage.autoCare) {
 			d.poopTimer = 0;
 			d.bowel.mealDueAt = void 0;
-			if (d.hunger < 50) d.hunger = 100;
+			if (d.hunger < 50) Object.assign(d, ateMeal({
+				...d,
+				hunger: 100
+			}));
 		}
 		const poopDue = d.bowel.mealDueAt !== void 0 ? ctx.clock >= d.bowel.mealDueAt : d.poopTimer >= poopInterval(sp.stage);
 		if (!sleeping && !cage.autoCare && d.bowel.count < 4 && poopDue) {
@@ -5603,10 +5644,10 @@ var ChampCore = (function(exports) {
 			ok: true,
 			message: "고기를 먹었다.",
 			save: {
-				...update(save, uid, (x) => scheduleMealPoop(eatHp({
+				...update(save, uid, (x) => scheduleMealPoop(ateMeal(eatHp({
 					...x,
 					hunger: Math.min(100, x.hunger + gain)
-				}, gain), save.clock)),
+				}, gain)), save.clock)),
 				meat: save.meat - 1
 			}
 		};
@@ -5619,11 +5660,11 @@ var ChampCore = (function(exports) {
 		if (d.sick) return fail(save, "이미 병에 걸려 있어요.");
 		const events = [];
 		const s = update(save, uid, (x) => {
-			const y = scheduleMealPoop(eatHp({
+			const y = scheduleMealPoop(ateMeal(eatHp({
 				...x,
 				hunger: Math.min(100, x.hunger + 15),
 				rottenEaten: x.rottenEaten + 1
-			}, Math.min(100, x.hunger + 15) - x.hunger), save.clock);
+			}, Math.min(100, x.hunger + 15) - x.hunger)), save.clock);
 			addStress(y, STRESS.rotten);
 			if (y.rottenEaten >= 2) {
 				y.rottenEaten = 0;
@@ -13207,10 +13248,10 @@ var ChampCore = (function(exports) {
 				save: {
 					...save,
 					pills: save.pills - 1,
-					digimon: save.digimon.map((p) => p.uid === uid ? {
+					digimon: save.digimon.map((p) => p.uid === uid ? ateMeal({
 						...p,
 						protein: (p.protein ?? 0) + 1
-					} : p)
+					}) : p)
 				},
 				foods: foods.filter((_, i) => i !== index),
 				message: "알약을 다 먹고 힘이 솟는다!",
@@ -13230,12 +13271,12 @@ var ChampCore = (function(exports) {
 			save: {
 				...save,
 				meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
-				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(eatHp({
+				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(ateMeal(eatHp({
 					...p,
 					hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6),
 					mealCarry: carry % 4,
 					starvingMinutes: 0
-				}, gain), save.clock) : p)
+				}, gain)), save.clock) : p)
 			},
 			foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {
 				...f,
@@ -13484,6 +13525,7 @@ var ChampCore = (function(exports) {
 	exports.GEARS = GEARS;
 	exports.GRUMBLE = GRUMBLE;
 	exports.HP_REGEN_EVERY = HP_REGEN_EVERY;
+	exports.HUNGER_TIMER = HUNGER_TIMER;
 	exports.HUNT_CLOSE_HOUR = HUNT_CLOSE_HOUR;
 	exports.HUNT_ITEM_IDS = HUNT_ITEM_IDS;
 	exports.HUNT_ITEM_SLOTS = HUNT_ITEM_SLOTS;
@@ -13604,6 +13646,7 @@ var ChampCore = (function(exports) {
 	exports.applyMatch = applyMatch;
 	exports.applyTraining = applyTraining;
 	exports.applyWin = applyWin;
+	exports.ateMeal = ateMeal;
 	exports.attackEffect = attackEffect;
 	exports.attackPower = attackPower;
 	exports.attracted = attracted;
@@ -13690,6 +13733,7 @@ var ChampCore = (function(exports) {
 	exports.heal = heal;
 	exports.hints = hints;
 	exports.hpOf = hpOf;
+	exports.hungerTick = hungerTick;
 	exports.huntFields = huntFields;
 	exports.huntItems = huntItems;
 	exports.huntNightAt = huntNightAt;
