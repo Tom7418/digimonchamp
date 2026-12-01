@@ -43,7 +43,16 @@
     if (!assets.has(id) && meta.has(id)) {
       const image = new Image();
       image.src = `assets/${id}.png`;
-      assets.set(id, { ...meta.get(id), image });
+      const entry = { ...meta.get(id), image };
+      // HD 그림(원작 칸의 N배, web/assets/hd/hd-sprites.js 목록)이 있으면 그리기에만 쓴다. 판정·몸 크기는 원래 그림으로 잰다
+      const hdScale = window.HD_SPRITES?.[id];
+      if (hdScale > 1) {
+        const hdImage = window.PixelScale?.markHD(new Image()) ?? new Image();
+        hdImage.onerror = () => { entry.hdImage = null; };
+        hdImage.src = `assets/hd/${id}.png`;
+        Object.assign(entry, { hdImage, hdScale });
+      }
+      assets.set(id, entry);
     }
     return assets.get(id);
   }
@@ -1658,7 +1667,7 @@
     const el = $('#arena');
     if (!el || !battle) return;
     if(battle.done && $('#modal').classList?.contains('title-result-modal'))return;
-    const ctx = el.getContext('2d');
+    const ctx = window.PixelScale?.install(el.getContext('2d')) ?? el.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     window.HDText?.begin(ctx);
     const s = battle.state;
@@ -1793,12 +1802,17 @@
     context.save();
     context.translate(Math.round(x), Math.round(y));
     if (flip) context.scale(-1, 1);
+    // 실제 배율이 정수에 가까우면(12% 안) 정수로 맞춰 점이 고르게 찍히게 한다. 원점이 발끝이라 위치는 그대로
+    if (window.PixelScale && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = window.PixelScale.snapScale(context, scale);
+    // HD 그림이 다 불러와졌으면 그것을, 아니면 원래 그림을 쓴다 (같은 칸 배치, 크기만 hdScale배)
+    const hd = a.hdImage?.complete && a.hdImage.naturalWidth ? a.hdScale : 0;
+    const k = hd || 1;
     context.drawImage(
-      a.image,
-      (frame % a.frames) * a.width,
+      hd ? a.hdImage : a.image,
+      (frame % a.frames) * a.width * k,
       0,
-      a.width,
-      a.height,
+      a.width * k,
+      a.height * k,
       // 칸 가운데가 아니라 몸의 가로 중심(cx)을 x에 맞춘다
       -(a.cx ?? a.width / 2) * scale,
       // 칸 맨 아래가 아니라 발끝 줄(baseline)을 y에 맞춰 땅에 붙인다
@@ -1846,6 +1860,8 @@
   const canvas = $('#world');
   const ctx = canvas.getContext('2d');
   const portrait = $('#portrait').getContext('2d');
+  // 소수 배율에서도 도트가 고르게 보이도록 drawImage를 감싼다 (web/pixel-scale.js)
+  for (const c of [ctx, portrait, $('#evolution-canvas')?.getContext('2d')]) window.PixelScale?.install(c); // 배틀 #arena는 drawArena에서
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 
@@ -3068,8 +3084,9 @@
   }
   function screenPoint(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * canvas.width / r.width,
-      y: (e.clientY - r.top) * canvas.height / r.height };
+    // 캔버스 실제 픽셀은 화면 크기를 따라가므로(PixelScale.fit) 논리 크기 960×560으로 바꾼다
+    return { x: (e.clientX - r.left) * 960 / r.width,
+      y: (e.clientY - r.top) * 560 / r.height };
   }
   function huntPointer(type, e) {
     if (!hunt) return;
@@ -3162,7 +3179,7 @@
       const last=t.at(-1);
       if(last&&(last.x!==p.x||last.y!==p.y))t.push(p);
       const zoom=hunt.zoom||1;
-      const scale=canvas.getBoundingClientRect ? canvas.width/canvas.getBoundingClientRect().width : 1;
+      const scale=canvas.getBoundingClientRect ? 960/canvas.getBoundingClientRect().width : 1;
       const tolerance=Math.min(24,(e.pointerType==='touch'?10:6)*scale)/zoom;
       if(!wrapRope(t,tolerance)&&t.length>=4)huntNote('선을 이어 닫힌 고리로 둘러싸세요.');
     }
@@ -3832,8 +3849,10 @@
         // 멈춘 동안(메일·일시정지)은 합성 환경음만 멈추고 사냥터 곡은 유지한다(전에는 육성 곡이 대신 나왔다).
         globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), !active);
         globalThis.ChampSound?.setLoop?.('draw', active && hunt.drawing); // 선을 긋는 동안 원작 반복음
+        // 사육장·사냥 캔버스: 논리 크기 960×560으로 그리고, 실제 픽셀은 화면 크기 × DPR (web/pixel-scale.js)
+        globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
         drawHunt(now / 1000, active ? dt : 0);
-      } else { farmSounds(dt); drawFarm(now / 1000, dt); }
+      } else { farmSounds(dt); globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560)); drawFarm(now / 1000, dt); }
       drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);

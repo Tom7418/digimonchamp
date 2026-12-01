@@ -1,8 +1,7 @@
 'use strict';
-// 웹판 추가 디지몬 도트가 원작 스프라이트와 같은 규칙을 지키는지 본다 (docs/roadmap.md '추가 디지몬 도트 기준').
-// 원작 근거: web/assets 원본 변환 스프라이트 13,246프레임 전체를 세어 보면 한 프레임의 불투명 색은 최대 15색
-// (DS 4비트 팔레트 16색 중 1색이 투명), 반투명 픽셀은 0개다 (Claude 확인 2026-11-30).
-// 큰 그림을 줄여 만든 도트는 경계에 중간색이 수백 개 생겨 흐릿하고 지글거려 보이므로 여기서 걸러낸다.
+// 도트 그림 규칙 검사 (docs/roadmap.md 'HD 도트 기준', 형규 결정 2026-12-01).
+// 예전 기준(프레임마다 15색 이하·반투명 없음, 2026-11-30)은 원작 2008년 화질에 맞춘 것이라 폐지했다.
+// 지금은 HD 그림(web/assets/hd/, 원래 칸의 4배)이 원래 시트와 칸 배치가 맞는지, 추가 디지몬 시트가 제대로 있는지 본다.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,9 +10,9 @@ const vm = require('node:vm');
 const zlib = require('node:zlib');
 
 const ASSETS = path.join(__dirname, '..', 'web', 'assets');
-const MAX_COLORS = 15;
-// 다시 찍기 전까지 기다리는 종. 새 도트가 들어와 기준을 지키면 여기서 지운다(지우지 않으면 시험이 알려 준다).
-const PENDING_REDRAW = { 엑스브이몬: '2026-11-30 기준 441색, 다시 찍기 대기' };
+// 원작 변환 스프라이트는 DS 4비트 팔레트라 프레임마다 불투명 15색 이하·반투명 0 (PNG 해석기 점검용)
+const ORIGINAL_MAX_COLORS = 15;
+const HD_SCALE = 4;
 
 /** 작은 PNG 해석기: 8비트 RGBA/RGB/회색, 1~8비트 팔레트(tRNS 포함). 비월(interlace) PNG는 받지 않는다. */
 function readPng(file) {
@@ -91,27 +90,42 @@ test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', ()
 });
 
 for (const meta of metas) {
-  test(`추가 디지몬 도트 기준: ${meta.name} — 프레임마다 불투명 ${MAX_COLORS}색 이하, 반투명 픽셀 없음`, (t) => {
+  test(`추가 디지몬 시트: ${meta.name} — 칸 수만큼 그림이 있다`, () => {
     const png = readPng(path.join(ASSETS, `${meta.id}.png`));
-    const bad = [];
-    for (let i = 0; i < meta.frames; i++) {
-      const r = inspect(png, i * meta.width, 0, meta.width, meta.height);
-      if (r.colors > MAX_COLORS || r.semi) bad.push(`칸 ${i}: ${r.colors}색${r.semi ? `, 반투명 ${r.semi}px` : ''}`);
-    }
-    if (PENDING_REDRAW[meta.name]) {
-      assert.ok(bad.length, `${meta.name}은 이제 기준을 지킨다. tests/added-sprite-palette.test.cjs PENDING_REDRAW에서 지우세요`);
-      t.skip(`${PENDING_REDRAW[meta.name]} (${bad.length}칸 초과)`);
-      return;
-    }
-    assert.deepEqual(bad, [], `${meta.name} (${meta.id}.png)은 원작 도트 기준을 넘는다. 큰 그림을 줄이지 말고 16색 팔레트로 직접 찍어 주세요 (docs/roadmap.md '추가 디지몬 도트 기준')`);
+    assert.ok(png.width >= meta.width * meta.frames && png.height >= meta.height, `${meta.id}.png ${png.width}×${png.height}, 필요 ${meta.width * meta.frames}×${meta.height}`);
   });
 }
 
 for (const file of portraits) {
-  test(`추가 디지몬 초상 기준: ${file} — 불투명 ${MAX_COLORS}색 이하, 반투명 픽셀 없음`, () => {
-    const png = readPng(path.join(ASSETS, file));
-    const r = inspect(png, 0, 0, png.width, png.height);
-    assert.ok(r.colors <= MAX_COLORS && !r.semi, `${file}: ${r.colors}색, 반투명 ${r.semi}px`);
+  test(`추가 디지몬 초상: ${file} — 파일이 있다`, () => {
+    assert.ok(fs.existsSync(path.join(ASSETS, file)), file);
+  });
+}
+
+/** HD 목록(web/assets/hd/hd-sprites.js)과 원래 시트 정보(sprites.js + added-sprites.js) */
+function hdList() {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(ASSETS, 'hd', 'hd-sprites.js'), 'utf8'), { window });
+  return window.HD_SPRITES || {};
+}
+const allMeta = (() => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(ASSETS, 'sprites.js'), 'utf8'), { window });
+  return new Map([...window.SPRITES, ...metas].map((m) => [m.id, m]));
+})();
+
+test('HD 목록을 읽을 수 있다', () => { assert.equal(typeof hdList(), 'object'); });
+
+for (const [id, scale] of Object.entries(hdList())) {
+  test(`HD 도트: ${id} — 원래 칸의 ${scale}배, 칸 배치가 같다`, () => {
+    const meta = allMeta.get(id);
+    assert.ok(meta, `${id}: 원래 시트 정보(sprites.js·added-sprites.js)에 없음`);
+    assert.equal(scale, HD_SCALE, `${id}: HD 배율은 ${HD_SCALE}배로 맞춘다`);
+    const file = path.join(ASSETS, 'hd', `${id}.png`);
+    assert.ok(fs.existsSync(file), `web/assets/hd/${id}.png 없음`);
+    const png = readPng(file);
+    assert.equal(png.height, meta.height * scale, `${id}: 높이 ${png.height}, 필요 ${meta.height * scale}`);
+    assert.ok(png.width >= meta.width * meta.frames * scale, `${id}: 너비 ${png.width}, 필요 ${meta.width * meta.frames * scale} 이상`);
   });
 }
 
@@ -122,7 +136,7 @@ test('PNG 해석기 점검: 원작 스프라이트는 기준을 지킨다', () =
     const png = readPng(path.join(ASSETS, `${meta.id}.png`));
     for (let i = 0; i < Math.min(meta.frames, Math.floor(png.width / meta.width)); i++) {
       const r = inspect(png, i * meta.width, 0, meta.width, meta.height);
-      assert.ok(r.colors <= MAX_COLORS && !r.semi, `${meta.name} 칸 ${i}: ${r.colors}색`);
+      assert.ok(r.colors <= ORIGINAL_MAX_COLORS && !r.semi, `${meta.name} 칸 ${i}: ${r.colors}색`);
     }
   }
 });
