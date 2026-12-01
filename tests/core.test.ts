@@ -6,12 +6,12 @@ import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked } from '../src/core/care';
+import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
@@ -1409,10 +1409,30 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(entrantOf(d, '일반').stats.atk).toBeGreaterThan(d.stats.atk);
     expect(applyBattleResult(d, true, false, () => 0.99).protein).toBe(0);
   });
-  it('알약을 과식하면 KO가 아니어도 부상 위험이 생긴다', () => {
-    const d = { ...newDigimon(1, '아구몬'), protein: 6 };
-    expect(applyBattleResult(d, true, false, () => 0.3).injured).toBe(true);
-    expect(applyBattleResult({ ...d, protein: 1 }, true, false, () => 0.3).injured).toBe(false);
+  it('배틀로는 다치지 않고, 쓰러지면 +10·지면 +10 부상 위험도가 쌓인다 (원본 overlay9_19 0x02111C38·0x02111DE0)', () => {
+    const d = { ...newDigimon(1, '아구몬'), protein: 6, injuryRisk: 25 };
+    expect(applyBattleResult(d, true, false, () => 0)).toMatchObject({ injured: false, injuryRisk: 25, protein: 0 });
+    expect(applyBattleResult(d, false, false, () => 0)).toMatchObject({ injured: false, injuryRisk: 35 });
+    expect(applyBattleResult(d, false, true, () => 0)).toMatchObject({ injured: false, injuryRisk: 45 });
+    expect(applyBattleResult({ ...d, injuryRisk: 95 }, false, true, () => 0).injuryRisk).toBe(100);
+    expect(applyBattleResult({ ...d, injured: true }, true, false, () => 0).injured).toBe(true);
+  });
+  it('훈련을 마칠 때만 위험도 30 초과면 그 % 확률로 다치고 유대 −5·페널티 +1(7까지), 프로틴 하나는 위험도 +1', () => {
+    const train = (risk: number, r: number, extra: Partial<Digimon> = {}) => tickFarm({ ...freshEggSave(0), clock: 10 * 60, digimon: [{ ...newDigimon(1, '아구몬'), hunger: 100, cage: '미니 운동장', trainMinutes: 14, injuryRisk: risk, bond: 50, ...extra }] } as SaveData, () => r).save.digimon[0];
+    expect(INJURY).toEqual({ battleKo: 10, battleLoss: 10, protein: 1, rollAbove: 30, bond: -5 });
+    // 훈련 부가 효과로 위험도가 먼저 오른 뒤(미니 운동장 +2 안팎) 굴린다: 다침 ⇔ 위험도 > 30 이고 ⌊난수×100⌋ < 위험도
+    for (const risk of [20, 28, 29, 40, 70]) for (const r of [0, 0.3, 0.31, 0.5, 0.99]) {
+      const t = train(risk, r);
+      expect(t.injured).toBe(t.injuryRisk! > 30 && Math.floor(r * 100) < t.injuryRisk!);
+    }
+    expect(train(28, 0).injured).toBe(false);
+    expect(train(40, 0).injured).toBe(true);
+    const hurt = train(60, 0.5, { penalties: 7 });
+    expect(hurt).toMatchObject({ injured: true, penalties: PENALTY_MAX });
+    expect(hurt.bond).toBe(50 + BOND.training + INJURY.bond);
+    let p = { save: { ...freshEggSave(0), pills: 1, digimon: [{ ...newDigimon(1, '아구몬'), injuryRisk: 99 }] } as SaveData, foods: [{ kind: 'pill', x: 1, y: 1 }] as readonly FloorFood[] };
+    for (let i = 0; i < 4; i++) { const r = biteFloorFood(p.save, p.foods, 1, 0); p = { save: r.save, foods: r.foods }; }
+    expect(p.save.digimon[0].injuryRisk).toBe(100);
   });
   it('옛 저장의 알약(치료용)은 약으로 옮긴다', () => {
     const old = { ...freshEggSave(0), pills: 3 } as Partial<SaveData>;
@@ -1426,10 +1446,11 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
 describe('스트레스 (형규가 정한 값)', () => {
   const one = (patch: Partial<Digimon>) => ({ ...freshEggSave(0), clock: 10 * 60, digimon: [{ ...newDigimon(1, '아구몬'), hunger: 100, ...patch }] }) as SaveData;
   it('배고픔 20 아래로 1 내려갈 때마다 1.5, 배고픔 0에서 합계 30', () => {
-    expect(tickFarm(one({ hunger: 20.05 }), seeded(1)).save.digimon[0].stress ?? 0).toBeCloseTo(0.045, 1);
-    const half = tickFarm(one({ hunger: 10.08 }), seeded(1)).save.digimon[0];
-    expect(half.stress).toBeCloseTo(15, 0);
-    let s = one({ hunger: 0.05 });
+    expect(tickFarm(one({ hunger: 20 }), seeded(1)).save.digimon[0].stress ?? 0).toBe(0);
+    expect(tickFarm(one({ hunger: 19 }), seeded(1)).save.digimon[0].stress).toBeCloseTo(1.5, 5);
+    const half = tickFarm(one({ hunger: 10 }), seeded(1)).save.digimon[0];
+    expect(half.stress).toBeCloseTo(15, 5);
+    let s = one({ hunger: 0 });
     for (let i = 0; i < 5; i++) s = tickFarm(s, seeded(1)).save;
     expect(s.digimon[0].stress).toBeCloseTo(30, 5); // 0에 머물러도 더 쌓이지 않는다
   });
@@ -1454,9 +1475,15 @@ describe('스트레스 (형규가 정한 값)', () => {
     const early = tickFarm({ ...base, digimon: [1, 2, 3].map((u) => mon(u, 10)) }, seeded(1)).save.digimon;
     expect(early[0]).toMatchObject({ stress: relief, crowdMinutes: 11 });
   });
-  it('100이 되면 병에 걸린다 (한 번만)', () => {
-    const s = tickFarm(one({ stress: 100 }), seeded(1)).save;
-    expect(s.digimon[0]).toMatchObject({ sick: true, stress: 100, penalties: 1 });
+  it('100이고 병이 아니면 병에 걸린다: 유대 −5·페널티 +2(7까지), 고쳐도 스트레스가 그대로면 다시 (원본 0x0211874C)', () => {
+    const s = tickFarm(one({ stress: 100, bond: 20 }), seeded(1)).save;
+    expect(s.digimon[0]).toMatchObject({ sick: true, stress: 100, penalties: 2, bond: 15 });
+    expect(tickFarm(one({ stress: 100, penalties: 6 }), seeded(1)).save.digimon[0].penalties).toBe(PENALTY_MAX);
+    // 옛 저장의 '한 번만' 표시가 남아 있어도 다시 걸린다
+    expect(tickFarm(one({ stress: 100, stressSick: true }), seeded(1)).save.digimon[0].sick).toBe(true);
+    // 약으로 고치면 스트레스도 0(원본 0x02119A68)이라 바로 다시 걸리지 않는다
+    const cured = cure({ ...s, medicine: 1 }, 1, () => 0).save;
+    expect(tickFarm(cured, seeded(1)).save.digimon[0]).toMatchObject({ sick: false, stress: 0 });
     expect(STRESS.show).toBe(70);
   });
   it('훈련 스트레스는 원본 시설 표대로(연구소·병원·가스실 +10±1), 1시간마다 -1', () => {
@@ -2141,16 +2168,10 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       expect(attacks).toBeGreaterThan(5);
     }
   });
-  it('KO 기본 부상25%, 대담35%의 경계와 기존 부상·알약·겨울 보정을 유지한다',()=>{
+  it('배틀 KO 부상은 성격과 상관없이 원본대로 위험도 +10 (예전 25%·대담 35%는 형규 결정 2026-12-01로 없앰)',()=>{
     for(const p of ['솔직','쿨','열혈','대담','겁쟁이','게으름','성급한','제멋대로'] as const){
-      const chance=p==='대담'?.35:.25,d=mon(1,p);
-      expect(applyBattleResult(d,false,true,()=>chance-.0001).injured).toBe(true);
-      expect(applyBattleResult(d,false,true,()=>chance).injured).toBe(false);
-      expect(applyBattleResult(d,true,false,()=>0).injured).toBe(false);
+      expect(applyBattleResult(mon(1,p),false,true,()=>0)).toMatchObject({injured:false,injuryRisk:20});
     }
-    expect(applyBattleResult({...mon(),injured:true},true,false,()=>.99).injured).toBe(true);
-    expect(applyBattleResult(mon(),false,true,()=>.49,true).injured).toBe(true);
-    expect(applyBattleResult({...mon(),protein:4},false,true,()=>.39).injured).toBe(true);
   });
   it('게으름0.85배는 첫 피격 전후 동일하고 대담은1.1배 이동한다',()=>{
     const movement=(p:Digimon['personality'],wasHit=false)=>{const s=duel(p);s.units[0].wasHit=wasHit;stepBattle(s,()=>.99);return s.units[0].x-70;};
@@ -2194,10 +2215,23 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(chosen.filter(s=>s.slot===1)).toHaveLength(300);
     for(let i=0;i<100;i++)expect(pickBattleSkill('아구몬',()=>i/100,5,'솔직')).toBeNull();
   });
-  it('열혈의 깨어 있는 포만감 감소는1.3배이며 잠들면 소비하지 않는다',()=>{
-    const a=mon(1,'열혈'),b=mon(2,'쿨');const s=saveOf(a,b),r=tickFarm(s,()=>.5).save;
-    expect((80-r.digimon[0].hunger)/(80-r.digimon[1].hunger)).toBeCloseTo(1.3);
-    a.restCycle!.sleepLeft=10;expect(tickFarm(saveOf(a),()=>.5).save.digimon[0].hunger).toBe(80);
+  it('배고픔은 원본대로 먹은 뒤 4시간은 그대로, 그 뒤 2시간마다 배 한 칸(포만감 100/용량). 낮잠 중에도 세고 밤에는 세지 않는다',()=>{
+    const unit=100/getSpecies('아구몬').size;
+    let s=saveOf(mon(1,'쿨'));
+    for(let i=0;i<240;i++)s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBe(80);expect(s.digimon[0].hungerGrace).toBe(240);
+    for(let i=0;i<119;i++)s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBe(80);
+    s=tickFarm(s,()=>.5).save;
+    expect(s.digimon[0].hunger).toBeCloseTo(80-unit,5);expect(s.digimon[0].hungerStep).toBe(0);
+    const a=mon(1,'쿨');a.restCycle!.sleepLeft=10;a.hungerGrace=240;a.hungerStep=119;
+    const napped=tickFarm(saveOf(a),()=>.5).save.digimon[0];
+    expect(isSleeping(napped)).toBe(true);
+    expect(napped).toMatchObject({hungerStep:0});expect(napped.hunger).toBeCloseTo(80-unit,5);
+    const night={...saveOf({...a,restCycle:{species:'아구몬',awakeLeft:10000,sleepLeft:0}}),clock:24*60+2*60};
+    expect(isNight(night)).toBe(true);
+    // 밤은 하루 마감(endDay)이 잠든 채로 진행한다 → 배고픔 카운터도 멈춘다
+    expect(endDay(night,()=>.5).save.digimon[0]).toMatchObject({hunger:80,hungerStep:119});
   });
   it('성급한 달리기는 깨어 있고 실제 훈련 중일 때만 판정한다',()=>{
     const d={...mon(1,'성급한'),cage:'체육관'};expect(isTraining(d)).toBe(true);
@@ -2324,13 +2358,57 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
   expect(special('게으름',.16)).toBe(false);expect(special('솔직',.16)).toBe(true);
   expect(special('솔직',.2)).toBe(false);expect(special('쿨',.2)).toBe(true);
 });
-it('열혈은 기존 피해1.2배와 새 포만감 감소1.3배를 함께 유지한다',()=>{
+it('열혈은 기존 피해1.2배를 유지한다 (포만감 1.3배는 2026-12-01 원본 배고픔 규칙으로 바뀜)',()=>{
   const damage=(personality:Digimon['personality'])=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality},foe={...d,uid:2,personality:'쿨' as const};
     const s=createBattle([entrantOf(d,'일반')],[entrantOf(foe,'일반')]);s.units[0].x=380;s.units[0].cd=0;
     const event=stepBattle(s,firstThen(.3)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'?event.damage:0;
   };
   expect(damage('열혈')).toBeGreaterThan(damage('쿨'));expect(Math.abs(damage('열혈')-damage('쿨')*1.2)).toBeLessThanOrEqual(1);
+});
+
+describe('배고픔 타이머 (원본 overlay9_18 0x02118058)', () => {
+  const at = (season: number, day: number) => (season * 8 + day - 1) * 24 * 60 + 10 * 60;
+  const d0 = (personality: Digimon['personality'], species = '아구몬'): Digimon => ({ ...newDigimon(1, species, () => .5), personality, hunger: 100 });
+  const run = (d: Digimon, clock: number, minutes: number) => { for (let i = 0; i < minutes; i++) hungerTick(d, clock + i); return d; };
+  it('먹은 뒤 240분 유예, 그 뒤 120분마다 배 −1, 배 0에서 멈춤', () => {
+    expect(HUNGER_TIMER).toEqual({ graceMinutes: 240, stepMinutes: 120, autumnHotBlood: 10 });
+    const size = getSpecies('깜몬').size, d = d0('쿨', '깜몬');
+    run(d, at(0, 1), 240 + 120 * 3);
+    expect(d.hunger).toBeCloseTo(100 - 300 / size, 5);
+    run(d, at(0, 1), 120 * 100);
+    expect(d.hunger).toBe(0);
+    expect(d.hungerStep).toBe(0);
+  });
+  it('고기 하나(배 4칸)는 어느 세대든 4시간 + 8시간 = 12시간 가는 양이다', () => {
+    for (const id of ['깜몬', '아구몬', '그레이몬', '워그레이몬']) {
+      const size = getSpecies(id).size, d = { ...d0('쿨', id), hunger: 400 / size };
+      run(d, at(0, 1), 12 * 60 - 1);
+      expect(d.hunger).toBeGreaterThan(0);
+      run(d, at(0, 1), 1);
+      expect(d.hunger).toBeCloseTo(0, 5);
+    }
+  });
+  it('가을 1·3·5·7일의 열혈은 10배 빨리 센다 (그 밖의 계절·날·성격은 보통)', () => {
+    const unit = 100 / getSpecies('아구몬').size;
+    const fast = run(d0('열혈'), at(2, 1), 24 + 12);
+    expect(fast.hunger).toBeCloseTo(100 - unit, 5);
+    expect(run(d0('열혈'), at(2, 2), 36).hunger).toBe(100);
+    expect(run(d0('열혈'), at(1, 1), 36).hunger).toBe(100);
+    expect(run(d0('쿨'), at(2, 1), 36).hunger).toBe(100);
+    expect(run(d0('열혈'), at(2, 7), 36).hunger).toBeCloseTo(100 - unit, 5);
+  });
+  it('먹을 때마다(바닥 고기 한 입·바로 주기·상한 고기·알약) 두 카운터가 0으로 돌아간다', () => {
+    const hungry = { ...d0('쿨'), hunger: 50, hungerGrace: 240, hungerStep: 100 };
+    expect(ateMeal(hungry)).toMatchObject({ hungerGrace: 0, hungerStep: 0, hunger: 50 });
+    const s = { ...freshEggSave(0), meat: 2, rotten: 1, pills: 1, digimon: [hungry] } as SaveData;
+    expect(feed(s, 1).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    expect(biteFloorFood(s, [{ kind: 'meat', x: 1, y: 1 }], 1, 0).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    expect(feedRotten(s, 1).save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0 });
+    let p = { save: s, foods: [{ kind: 'pill', x: 1, y: 1 }] as readonly FloorFood[] };
+    for (let i = 0; i < 4; i++) { const r = biteFloorFood(p.save, p.foods, 1, 0); p = { save: r.save, foods: r.foods }; }
+    expect(p.save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0, protein: 1 });
+  });
 });
 
 describe('타이틀 홀더 (원본 팀 표 0x020EC0B4)', () => {
@@ -2548,6 +2626,14 @@ describe('정식 명칭 표시', () => {
     expect(getSpecies('쁘띠메라몬').name).toBe('페티메라몬');
     expect(getSpecies('푸치몬').name).toBe('쁘띠몬');
     expect(getSpecies('쁘띠메라몬').id).toBe('쁘띠메라몬');
+  });
+  it('공식 도감 한국어판 이름 (2026-12-01)', () => {
+    expect(getSpecies('즈루몬').name).toBe('얍실몬');
+    expect(getSpecies('이글몬').name).toBe('크로스몬');
+    expect(getSpecies('메탈그레이몬(청)').name).toBe('메탈그레이몬(청)');
+    expect(getSpecies('가르고몬').name).toBe('가르고몬');
+    expect(getSpecies('황제드라몬').name).toBe('황제드라몬: 파이터 모드');
+    expect(getSpecies('황제드라몬').id).toBe('황제드라몬');
   });
 });
 
@@ -2959,5 +3045,48 @@ describe('부화 (원본 overlay18 0x211FE44)', () => {
     expect(r.events.some((e) => e.type === 'hatched')).toBe(true);
     expect(r.save.digimon[0]).toMatchObject({ isEgg: false, eggTaps: 0 });
     expect(tickFarm(eggSave({ eggTaps: 2 }), seeded(1)).save.digimon[0].isEgg).toBe(true);
+  });
+});
+
+describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
+  const rng = () => 0.5;
+  it('디지에그화마다 훈련 진행도 × 10%가 쌓이고 50%에서 멈춘다', () => {
+    expect(CEILING_BONUS).toEqual({ perEgg: 10, max: 50 });
+    const d = newDigimon(1, '워그레이몬', rng);
+    d.stats.atk = statBounds('워그레이몬', 'atk').max; // 다 키움 → +10%
+    const half = statBounds('워그레이몬', 'def');
+    d.stats.def = half.min + Math.round((half.max - half.min) / 2); // 절반 → 약 +5%
+    const once = nextCeilingBonus(d);
+    expect(once.atk).toBe(10);
+    expect(once.def).toBeCloseTo(5, 0);
+    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
+    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
+  });
+  it('보너스는 비율이라 어느 종이든 그 종 범위 폭에 비례해 최고값을 올린다', () => {
+    const b = statBounds('워그레이몬', 'atk'), w = b.max - b.min;
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toEqual({ min: b.min, max: b.max + Math.floor(w / 10) });
+    const baby = statBounds('깜몬', 'atk');
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '깜몬', 'atk').max).toBe(baby.max + Math.floor((baby.max - baby.min) / 10));
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toEqual(statBounds(6, 'atk')); // 알 프로필에는 없음
+    expect(digimonBounds(null, '워그레이몬', 'atk')).toEqual(b);
+  });
+  it('훈련은 보너스만큼 원작 최고값을 넘어 오른다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 10 } };
+    const cap = digimonBounds(d, '워그레이몬', 'atk').max;
+    expect(cap).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
+    d.stats.atk = cap - 1;
+    expect(d.stats.atk).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
+    expect(evolvedStats(d, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(cap);
+  });
+  it('수명이 다해 디지에그가 되면 보너스가 쌓이고 알 내부 능력치는 원작대로 계산된다', () => {
+    const saved = freshEggSave(0, rng);
+    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
+    grown.stats.atk = statBounds(grown.speciesId, 'atk').max;
+    const egg = tickFarm({ ...saved, digimon: [grown] }, rng).save.digimon[0];
+    expect(egg.isEgg).toBe(true);
+    expect(egg.ceilingBonus?.atk).toBe(10);
+    expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
+    expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
   });
 });

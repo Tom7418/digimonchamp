@@ -108,6 +108,10 @@ export interface Digimon {
   protein?: number;
   /** 먹은 고기 중 아직 배 한 칸이 안 된 양(원본 개체 +0x194, 0~3). 4가 되면 배 +1·HP +1% */
   mealCarry?: number;
+  /** 마지막 식사 뒤 배가 줄기 시작할 때까지 센 분(원본 개체 +0x174, 0~240) */
+  hungerGrace?: number;
+  /** 배 한 칸이 줄 때까지 센 분(원본 개체 +0x170, 0~119) */
+  hungerStep?: number;
   /** 스트레스 0~100. 화면에는 수치 없이 80 이상일 때 말풍선으로만 보인다 */
   stress?: number;
   /** 이번 배고픔(20 미만) 동안 이미 더한 스트레스 */
@@ -141,6 +145,8 @@ export interface Digimon {
   lonelyMinutes?: number;
   /** 완전체·궁극체가 정원 2 이하 케이지에 있던 시간 (원본 +0x1B4): 180을 넘으면 스트레스 +1. 옛 저장은 없음 = 0 */
   crampedMinutes?: number;
+  /** 최대치 보너스 % (웹판 규칙, src/core/stats.ts CEILING_BONUS). 디지에그화마다 훈련 진행도 × 10%씩 쌓여 최대 50%. 옛 저장은 없음 = 0 */
+  ceilingBonus?: Partial<Record<StatKey, number>>;
   /** 쓰다듬은 분 (원본 +0x198). 5를 넘으면 유대 +1·스트레스 -1 후 0. 옛 저장은 없음 = 0 */
   petMinutes?: number;
 }

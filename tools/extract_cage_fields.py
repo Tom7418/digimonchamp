@@ -5,7 +5,7 @@
 인자를 생략하면 저장소 옆의 root 폴더를 찾는다.
 
 - NBSR(.nbs) 헤더: magic/version/가로 타일 수/세로 타일 수/레이어 수(각 4바이트), 칸 값은 16비트
-  (아래 10비트 타일 번호, 1024 좌우 뒤집기, 2048 상하 뒤집기).
+  (아래 14비트 타일 번호, 0x4000 좌우 뒤집기, 0x8000 상하 뒤집기 — 2026-12-01 바로잡음).
 - 물·용암처럼 움직이는 부분은 _anim.bsa(BSAR)가 따로 채운다. 프레임 0만 바탕 아래에 깐다
   (형식 설명은 tools/extract_hunt_maps.py).
 - 분홍(255,0,255에 가까운 색)은 원본의 투명 표시라 지운다 (묘지).
@@ -75,9 +75,10 @@ def render(number):
     for y in range(h):
         for x in range(w):
             entry = struct.unpack_from('<H', screen, 20+((y//8)*tw+x//8)*2)[0]
-            tx = 7-x % 8 if entry & 1024 else x % 8
-            ty = 7-y % 8 if entry & 2048 else y % 8
-            n = (entry & 1023)*64+ty*8+tx
+            # NBSR 칸: 아래 14비트 타일, bit14 좌우·bit15 상하 반전 (NSCR의 1024·2048 반전과 다름, extract_battle_maps.py와 같음)
+            tx = 7-x % 8 if entry & 0x4000 else x % 8
+            ty = 7-y % 8 if entry & 0x8000 else y % 8
+            n = (entry & 0x3fff)*64+ty*8+tx
             index = data[n] if n < len(data) else 0
             c = colors[index]
             if index and not (c[0] > 230 and c[1] < 30 and c[2] > 230):

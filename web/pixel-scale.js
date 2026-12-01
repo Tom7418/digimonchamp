@@ -1,0 +1,87 @@
+'use strict';
+// 도트 그림이 소수 배율에서 깨지지 않게 그리는 도구 (형규 지정 2026-12-01 '도트 깨짐 해결', docs/design.md 'HD 도트').
+//  1) fit: 캔버스의 실제 픽셀 수를 화면에 보이는 크기 × 기기 배율(DPR)로 맞춘다. 브라우저가 캔버스를 통째로 늘리지 않는다.
+//     게임 코드는 그대로 논리 좌표(예: 960×560)로 그리고, 프레임마다 setTransform(k)으로 실제 픽셀에 옮긴다.
+//  2) install: 그 컨텍스트의 drawImage를 감싸, 부드럽게 끄기(imageSmoothingEnabled=false)로 그릴 때
+//     실제 배율이 정수가 아니면 'sharp-bilinear'로 그린다 — 원본을 배율보다 작은 가장 큰 정수배(내림)로 또렷하게 키운
+//     중간 그림을 만들어 두고, 남은 1~2배만 부드럽게 늘린다. 점 크기가 고르고 점 경계만 1px 안쪽으로 섞인다.
+//     절충안(형규 결정 2026-12-01): 실제 배율이 2 미만이면 원작처럼 가장 가까운 점으로 그린다(작은 창에서 흐려지지 않게).
+//     2 이상이면서 정수가 아닐 때만 sharp-bilinear, 정수에 가깝거나 4 이상이면(점 하나가 4px 이상) 원래대로 그린다.
+//     디지몬은 game.js sprite()가 정수 배율에 가까우면 정수로 맞춰(snap) 아예 또렷하게 그린다.
+//  3) markHD: 고해상도(HD) 그림은 늘 부드럽게 줄여 그린다.
+(function(root){
+ const MIN_SHARP=2,MAX_PRESCALE=4,CACHE_LIMIT=160,EPS=0.05;
+ const cache=new Map(),ids=new WeakMap(),hd=new WeakSet();let nextId=1;
+ const idOf=img=>{let id=ids.get(img);if(!id){id=nextId++;ids.set(img,id);}return id;};
+ const sizeOf=img=>({w:img.naturalWidth||img.videoWidth||img.width||0,h:img.naturalHeight||img.videoHeight||img.height||0});
+ function makeCanvas(w,h){
+  if(typeof OffscreenCanvas==='function')return new OffscreenCanvas(w,h);
+  if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+  return null;
+ }
+ /** 원본의 (sx,sy,sw,sh) 조각을 n배(정수)로 또렷하게 키운 그림. 최근 것 CACHE_LIMIT개만 남긴다 */
+ function prescaled(img,sx,sy,sw,sh,n){
+  const key=`${idOf(img)}:${sx},${sy},${sw},${sh}@${n}`;
+  let c=cache.get(key);
+  if(c){cache.delete(key);cache.set(key,c);return c;}
+  c=makeCanvas(Math.ceil(sw*n),Math.ceil(sh*n));if(!c)return null;
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,sx,sy,sw,sh,0,0,sw*n,sh*n);
+  cache.set(key,c);
+  if(cache.size>CACHE_LIMIT)cache.delete(cache.keys().next().value);
+  return c;
+ }
+ /** 캔버스 실제 픽셀을 보이는 크기 × DPR로 맞추고 논리 → 실제 배율 k를 돌려준다 */
+ function fit(canvas,w,h){
+  const r=canvas.getBoundingClientRect?.();
+  if(!r||!(r.width>0))return canvas.width/w;
+  const dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));
+  const k=Math.max(0.25,Math.round(r.width*dpr)/w),W=Math.round(w*k),H=Math.round(h*k);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  return W/w;
+ }
+ /** 프레임 시작: 논리 좌표로 그리도록 배율을 걸고 도트용 설정으로 되돌린다 */
+ function begin(ctx,k){ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingEnabled=false;}
+ /** 그리기 방식 결정 (시험용으로 따로 뺌): 'native' | 'smooth' | n(정수배 중간 그림) */
+ function plan(scale,{smoothing,isHD}){
+  if(isHD)return 'smooth';
+  if(smoothing||!(scale>=MIN_SHARP))return 'native';
+  if(Math.abs(scale-Math.round(scale))<EPS||scale>=MAX_PRESCALE)return 'native';
+  return Math.floor(scale);
+ }
+ function install(ctx){
+  if(!ctx||ctx.__pixelScale)return ctx;
+  const native=ctx.drawImage.bind(ctx);
+  ctx.__pixelScale=true;
+  ctx.drawImage=function(img,...a){
+   const {w:iw,h:ih}=sizeOf(img||{});
+   if(!img||!iw||!ih||!ctx.getTransform)return native(img,...a);
+   let sx=0,sy=0,sw=iw,sh=ih,dx,dy,dw,dh;
+   if(a.length>=8)[sx,sy,sw,sh,dx,dy,dw,dh]=a;
+   else if(a.length>=4)[dx,dy,dw,dh]=a;
+   else{[dx,dy]=a;dw=iw;dh=ih;}
+   if(!(sw>0&&sh>0&&dw!==0&&dh!==0))return native(img,...a);
+   const m=ctx.getTransform(),scale=Math.max(Math.hypot(m.a,m.b)*Math.abs(dw/sw),Math.hypot(m.c,m.d)*Math.abs(dh/sh));
+   const how=plan(scale,{smoothing:ctx.imageSmoothingEnabled,isHD:hd.has(img)});
+   if(how==='native')return native(img,...a);
+   const before=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   try{
+    if(how==='smooth')native(img,sx,sy,sw,sh,dx,dy,dw,dh);
+    else{
+     const c=prescaled(img,sx,sy,sw,sh,how);
+     if(c)native(c,0,0,c.width,c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;native(img,...a);}
+    }
+   }finally{ctx.imageSmoothingEnabled=before;ctx.imageSmoothingQuality=quality;}
+  };
+  return ctx;
+ }
+ /** 디지몬처럼 기준점(발끝)을 원점으로 그리는 그림의 배율을 정수 실제 배율에 맞춘다. 차이가 tolerance(비율) 안일 때만 */
+ function snapScale(ctx,scale,tolerance=0.12){
+  if(!ctx?.getTransform||!(scale>0))return scale;
+  const m=ctx.getTransform(),k=Math.hypot(m.a,m.b),s=k*scale;
+  if(!(k>0)||s>=MAX_PRESCALE)return scale;
+  const n=Math.max(1,Math.round(s));
+  return Math.abs(s-n)/s<=tolerance?n/k:scale;
+ }
+ root.PixelScale={fit,begin,install,snapScale,markHD:img=>{if(img)hd.add(img);return img;},plan,MIN_SHARP,MAX_PRESCALE};
+})(typeof window!=='undefined'?window:globalThis);

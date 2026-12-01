@@ -96,6 +96,17 @@ export const OFFICIAL_NAMES: Record<string, string> = {
   스컬맘모스몬: '스컬맘몬', 미러지가오몬: '미라쥬가오가몬', 헤라크레스캅테리몬: '헤라클레스캅테리몬', 다이아나몬: '디아나몬',
   // 2026-11-22 형규 지시로 추가
   쁘띠메라몬: '페티메라몬',
+  // 2026-12-01 형규 지시: 공식 디지몬 도감 한국어판(digimon.net/reference_ko) 이름에 맞춤. 주석은 도감 주소의 directory_name.
+  // 가르고몬·메탈그레이몬(청)은 형규 결정으로 원래 이름 유지(도감의 고르고몬은 다른 디지몬)
+  즈루몬: '얍실몬', // zurumon
+  페크몬: '펙크몬', // peckmon
+  아트라캅테리몬: '아트라캅테리몬(청)', // atlurkabuterimon-blue (원작 그림이 파란 종)
+  스콜피온몬: '스콜피오몬', // anomalocarimon
+  트리세라몬: '트리케라몬', // triceramon
+  그리폰몬: '그리포몬', // griffomon
+  이글몬: '크로스몬', // crossmon
+  프레시오몬: '플레시오몬', // plesiomon
+  황제드라몬: '황제드라몬: 파이터 모드', // imperialdramonfightermode (원작 그림은 파이터 모드)
 };
 
 function build(): Record<string, Species> {

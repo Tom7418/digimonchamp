@@ -43,7 +43,16 @@
     if (!assets.has(id) && meta.has(id)) {
       const image = new Image();
       image.src = `assets/${id}.png`;
-      assets.set(id, { ...meta.get(id), image });
+      const entry = { ...meta.get(id), image };
+      // HD 그림(원작 칸의 N배, web/assets/hd/hd-sprites.js 목록)이 있으면 그리기에만 쓴다. 판정·몸 크기는 원래 그림으로 잰다
+      const hdScale = window.HD_SPRITES?.[id];
+      if (hdScale > 1) {
+        const hdImage = window.PixelScale?.markHD(new Image()) ?? new Image();
+        hdImage.onerror = () => { entry.hdImage = null; };
+        hdImage.src = `assets/hd/${id}.png`;
+        Object.assign(entry, { hdImage, hdScale });
+      }
+      assets.set(id, entry);
     }
     return assets.get(id);
   }
@@ -378,7 +387,8 @@
         )
         .join(''),
     );
-    setHtml('#stats', C.STAT_KEYS.map((k) => `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong></div>`).join(''));
+    // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const b = d.ceilingBonus?.[k] ?? 0; return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong>${b > 0 ? `<small title="디지에그화로 늘어난 최대치"> 한계 +${Math.round(b)}%</small>` : ''}</div>`; }).join(''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     setHtml(
       '#ap',
@@ -1792,12 +1802,17 @@
     context.save();
     context.translate(Math.round(x), Math.round(y));
     if (flip) context.scale(-1, 1);
+    // 실제 배율이 정수에 가까우면(12% 안) 정수로 맞춰 점이 고르게 찍히게 한다. 원점이 발끝이라 위치는 그대로
+    if (window.PixelScale && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = window.PixelScale.snapScale(context, scale);
+    // HD 그림이 다 불러와졌으면 그것을, 아니면 원래 그림을 쓴다 (같은 칸 배치, 크기만 hdScale배)
+    const hd = a.hdImage?.complete && a.hdImage.naturalWidth ? a.hdScale : 0;
+    const k = hd || 1;
     context.drawImage(
-      a.image,
-      (frame % a.frames) * a.width,
+      hd ? a.hdImage : a.image,
+      (frame % a.frames) * a.width * k,
       0,
-      a.width,
-      a.height,
+      a.width * k,
+      a.height * k,
       // 칸 가운데가 아니라 몸의 가로 중심(cx)을 x에 맞춘다
       -(a.cx ?? a.width / 2) * scale,
       // 칸 맨 아래가 아니라 발끝 줄(baseline)을 y에 맞춰 땅에 붙인다
@@ -1845,6 +1860,9 @@
   const canvas = $('#world');
   const ctx = canvas.getContext('2d');
   const portrait = $('#portrait').getContext('2d');
+  // 소수 배율에서도 도트가 고르게 보이도록 drawImage를 감싼다 (web/pixel-scale.js, 실제 배율 2 이상에서만)
+  // 사육장·사냥 캔버스만 적용한다. 초상·진화·배틀 캔버스는 크기가 고정이라 CSS로 늘어나므로 원작 그리기 그대로(후속: 캔버스 해상도 정리)
+  window.PixelScale?.install(ctx);
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 
@@ -2163,11 +2181,13 @@
   function huntUsesNightMap(field) {
     return huntIsNight() && !HUNT_NO_NIGHT.includes(HUNT_MAP[field.id]);
   }
-  function huntMapImage(field) {
+  function huntMapKey(field) {
     const no = HUNT_MAP[field.id];
-    if (!no) return null;
-    const night = huntUsesNightMap(field);
-    const key = `${no}_${night ? '02' : '01'}`;
+    return no ? `${no}_${huntUsesNightMap(field) ? '02' : '01'}` : null;
+  }
+  function huntMapImage(field) {
+    const key = huntMapKey(field);
+    if (!key) return null;
     if (!huntMaps[key]) {
       const img = new Image();
       img.src = `assets/fields/${key}.png`;
@@ -2434,6 +2454,7 @@
     huntCenter(first.x,first.y);
     window.resetHuntItemHud($('#hunt-item-hud'));
     hunt.map = huntMapImage(field);
+    hunt.mapKey = huntMapKey(field);
     for (let i = 0; i < C.HUNT_WILD_COUNT; i++) {
       const w = spawnWild(field);
       if (w) hunt.wilds.push(w);
@@ -3067,8 +3088,9 @@
   }
   function screenPoint(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * canvas.width / r.width,
-      y: (e.clientY - r.top) * canvas.height / r.height };
+    // 캔버스 실제 픽셀은 화면 크기를 따라가므로(PixelScale.fit) 논리 크기 960×560으로 바꾼다
+    return { x: (e.clientX - r.left) * 960 / r.width,
+      y: (e.clientY - r.top) * 560 / r.height };
   }
   function huntPointer(type, e) {
     if (!hunt) return;
@@ -3161,7 +3183,7 @@
       const last=t.at(-1);
       if(last&&(last.x!==p.x||last.y!==p.y))t.push(p);
       const zoom=hunt.zoom||1;
-      const scale=canvas.getBoundingClientRect ? canvas.width/canvas.getBoundingClientRect().width : 1;
+      const scale=canvas.getBoundingClientRect ? 960/canvas.getBoundingClientRect().width : 1;
       const tolerance=Math.min(24,(e.pointerType==='touch'?10:6)*scale)/zoom;
       if(!wrapRope(t,tolerance)&&t.length>=4)huntNote('선을 이어 닫힌 고리로 둘러싸세요.');
     }
@@ -3322,6 +3344,8 @@
       // 원본 지도는 도트 그대로 그린다
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(map, hunt.view.x, hunt.view.y, hunt.size?.w ?? 960, hunt.size?.h ?? 560, 0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);
+      // 물·용암 움직임(원본 움직이는 칸 + 웹판 물결·반짝임·불티, web/hunt-liquid.js)
+      window.HuntLiquid?.draw(ctx, { key: hunt.mapKey, t, dt, view: hunt.view, size: hunt.size, cam: hunt.cam, zoom: hunt.zoom, night: huntUsesNightMap(hunt.field) });
     } else {
       ctx.fillStyle = c2;
       ctx.fillRect(0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);
@@ -3636,6 +3660,8 @@
       closeTitle();
     };
     $('#title-help').onclick = () => $('#help').click();
+    // 접속자 수(웹판 기능): 설정이 있을 때만 30분마다 접속 기록, 타이틀에 '최근 1시간 접속 n명'. 실패하면 표시만 숨긴다
+    window.OnlineCount?.start({el: $('#title-online'), config: window.ONLINE_CONFIG, titleVisible: () => titleOpen});
     // 기록 백업(웹판 편의): 파일로 저장하거나, 백업 파일을 확인한 뒤 이 브라우저 기록을 바꾸고 다시 연다
     const B = window.SaveBackup, panel = $('#title-backup-panel'), text = $('#title-backup-text'), file = $('#title-backup-file');
     const backupDefault = text.innerHTML;
@@ -3831,8 +3857,10 @@
         // 멈춘 동안(메일·일시정지)은 합성 환경음만 멈추고 사냥터 곡은 유지한다(전에는 육성 곡이 대신 나왔다).
         globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), !active);
         globalThis.ChampSound?.setLoop?.('draw', active && hunt.drawing); // 선을 긋는 동안 원작 반복음
+        // 사육장·사냥 캔버스: 논리 크기 960×560으로 그리고, 실제 픽셀은 화면 크기 × DPR (web/pixel-scale.js)
+        globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
         drawHunt(now / 1000, active ? dt : 0);
-      } else { farmSounds(dt); drawFarm(now / 1000, dt); }
+      } else { farmSounds(dt); globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560)); drawFarm(now / 1000, dt); }
       drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);

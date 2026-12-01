@@ -1636,7 +1636,16 @@ var ChampCore = (function(exports) {
 		미러지가오몬: "미라쥬가오가몬",
 		헤라크레스캅테리몬: "헤라클레스캅테리몬",
 		다이아나몬: "디아나몬",
-		쁘띠메라몬: "페티메라몬"
+		쁘띠메라몬: "페티메라몬",
+		즈루몬: "얍실몬",
+		페크몬: "펙크몬",
+		아트라캅테리몬: "아트라캅테리몬(청)",
+		스콜피온몬: "스콜피오몬",
+		트리세라몬: "트리케라몬",
+		그리폰몬: "그리포몬",
+		이글몬: "크로스몬",
+		프레시오몬: "플레시오몬",
+		황제드라몬: "황제드라몬: 파이터 모드"
 	};
 	function build() {
 		const out = {};
@@ -2310,6 +2319,109 @@ var ChampCore = (function(exports) {
 			1
 		]
 	];
+	// src/core/stats.ts
+	/** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
+	function rebirthPercent(eggs) {
+		const count = Math.max(0, Math.min(100, Math.trunc(eggs)));
+		if (!count) return 0;
+		if (count < 20) return training_default.rebirthBonus[count];
+		if (count < 99) return 25;
+		return count === 99 ? 99 : 50;
+	}
+	/**
+	* 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
+	* 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
+	* 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
+	* 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+	*/
+	var CEILING_BONUS = {
+		perEgg: 10,
+		max: 50
+	};
+	/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
+	function digimonBounds(d, id, key) {
+		const b = statBounds(id, key), pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
+		if (!(pct > 0)) return b;
+		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
+		return {
+			min: b.min,
+			max: b.max + (key === "hp" ? Math.floor(raw / 10) * 10 : raw)
+		};
+	}
+	/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
+	function nextCeilingBonus(d) {
+		const out = { ...d.ceilingBonus };
+		for (const key of STAT_KEYS) {
+			const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
+			const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
+			const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
+			out[key] = Math.round(next * 100) / 100;
+		}
+		return out;
+	}
+	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
+	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
+	* 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
+	*/
+	function evolvedStats(from, to, eggs, rng) {
+		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
+		for (const key of STAT_KEYS) {
+			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
+			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
+			let carried = 0;
+			if (oldSpecies !== void 0 && oldStats) {
+				const old = statBounds(oldSpecies, key), width = old.max - old.min;
+				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
+				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
+			}
+			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
+			stats[key] = Math.max(bounds.min, Math.min(cap, stats[key] + rebirth + carried));
+		}
+		return stats;
+	}
+	/**
+	* 내성도 능력치와 같은 계산을 거친다: 원본 이월 함수(arm9 0x02062258)는 능력치 5개와 내성 5개(+0x70~+0x80)를
+	* 같은 줄로 처리한다 — 새 종 첫 값 + 재탄생 보정(범위의 10% × 보정%/10) + 이전 종 훈련 몫(범위 × 진행%의 1/4) → 새 범위로 자름.
+	* 웹판 저장은 종 기본값에서의 차이(resistance)이다.
+	*/
+	function evolvedResistance(from, to, eggs, rng) {
+		const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
+		const fromBase = oldSpecies === void 0 ? null : baseResist(oldSpecies);
+		return Object.fromEntries(RESIST_ORDER.map((k) => {
+			const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
+			let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
+			if (oldSpecies !== void 0 && fromBase) {
+				const old = resistBounds(oldSpecies, k), width = old.max - old.min;
+				const now = fromBase[k] + (oldResistance?.[k] ?? 0);
+				const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
+				value += Math.trunc(width * Math.trunc(trained / 4) / 100);
+			}
+			return [k, Math.max(bounds.min, Math.min(bounds.max, value)) - base[k]];
+		}));
+	}
+	/** 구버전의 단위·진화 경로를 복원할 수 없으므로 결정적으로 이전한다(웹판 정책).
+	* 원래 수치는 별도 보존하고, 새 초기 중앙값보다 낮으면 올리며 새 상한을 넘으면 제한한다.
+	* 시각·재고·훈련/진화 조건·배치·저장 버전2는 그대로 유지한다.
+	*/
+	function upgradeStats(d) {
+		if (d.statVersion === 1) return d;
+		const baseline = initialStats(d.speciesId, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
+		const stats = Object.fromEntries(STAT_KEYS.map((key) => {
+			const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
+			const bounds = statBounds(d.speciesId, key);
+			return [key, d.isEgg ? 0 : Math.max(bounds.min, Math.min(bounds.max, Math.round(Math.max(old, baseline[key]))))];
+		}));
+		return {
+			...d,
+			stats,
+			statVersion: 1,
+			legacyStats: d.legacyStats ?? { ...d.stats }
+		};
+	}
 	// src/core/training.ts
 	var AP_ORDER = [
 		"바이러스",
@@ -2418,7 +2530,7 @@ var ChampCore = (function(exports) {
 				d.resistance[k] = after;
 				label = `${k} 내성`;
 			} else {
-				const k = STAT_KEYS[key - 16], bounds = trainingBounds(d.speciesId, k);
+				const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
 				before = d.stats[k];
 				after = Math.max(Math.min(before, bounds.min), Math.min(Math.max(before, bounds.max), before + amount));
 				d.stats[k] = after;
@@ -2829,78 +2941,6 @@ var ChampCore = (function(exports) {
 		"28": [],
 		"29": []
 	};
-	// src/core/stats.ts
-	/** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
-	function rebirthPercent(eggs) {
-		const count = Math.max(0, Math.min(100, Math.trunc(eggs)));
-		if (!count) return 0;
-		if (count < 20) return training_default.rebirthBonus[count];
-		if (count < 99) return 25;
-		return count === 99 ? 99 : 50;
-	}
-	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
-	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
-	* 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
-	*/
-	function evolvedStats(from, to, eggs, rng) {
-		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
-		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
-		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
-		for (const key of STAT_KEYS) {
-			const bounds = statBounds(to, key), span = bounds.max - bounds.min;
-			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-			let carried = 0;
-			if (oldSpecies !== void 0 && oldStats) {
-				const old = statBounds(oldSpecies, key), width = old.max - old.min;
-				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
-				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
-			}
-			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
-			stats[key] = Math.max(bounds.min, Math.min(bounds.max, stats[key] + rebirth + carried));
-		}
-		return stats;
-	}
-	/**
-	* 내성도 능력치와 같은 계산을 거친다: 원본 이월 함수(arm9 0x02062258)는 능력치 5개와 내성 5개(+0x70~+0x80)를
-	* 같은 줄로 처리한다 — 새 종 첫 값 + 재탄생 보정(범위의 10% × 보정%/10) + 이전 종 훈련 몫(범위 × 진행%의 1/4) → 새 범위로 자름.
-	* 웹판 저장은 종 기본값에서의 차이(resistance)이다.
-	*/
-	function evolvedResistance(from, to, eggs, rng) {
-		const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
-		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
-		const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
-		const fromBase = oldSpecies === void 0 ? null : baseResist(oldSpecies);
-		return Object.fromEntries(RESIST_ORDER.map((k) => {
-			const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
-			let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-			if (oldSpecies !== void 0 && fromBase) {
-				const old = resistBounds(oldSpecies, k), width = old.max - old.min;
-				const now = fromBase[k] + (oldResistance?.[k] ?? 0);
-				const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
-				value += Math.trunc(width * Math.trunc(trained / 4) / 100);
-			}
-			return [k, Math.max(bounds.min, Math.min(bounds.max, value)) - base[k]];
-		}));
-	}
-	/** 구버전의 단위·진화 경로를 복원할 수 없으므로 결정적으로 이전한다(웹판 정책).
-	* 원래 수치는 별도 보존하고, 새 초기 중앙값보다 낮으면 올리며 새 상한을 넘으면 제한한다.
-	* 시각·재고·훈련/진화 조건·배치·저장 버전2는 그대로 유지한다.
-	*/
-	function upgradeStats(d) {
-		if (d.statVersion === 1) return d;
-		const baseline = initialStats(d.speciesId, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
-		const stats = Object.fromEntries(STAT_KEYS.map((key) => {
-			const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
-			const bounds = statBounds(d.speciesId, key);
-			return [key, d.isEgg ? 0 : Math.max(bounds.min, Math.min(bounds.max, Math.round(Math.max(old, baseline[key]))))];
-		}));
-		return {
-			...d,
-			stats,
-			statVersion: 1,
-			legacyStats: d.legacyStats ?? { ...d.stats }
-		};
-	}
 	// src/core/evolution.ts
 	/**
 	* 요구 수치 배율. 예전에는 위키 설명대로 디지에그화마다 5%씩 줄였지만, 원본 진화 판정(overlay18 0x2115E70~)은
@@ -4694,6 +4734,46 @@ var ChampCore = (function(exports) {
 		};
 	}
 	/** 한 입마다 늘리지 않고 첫 식사 예약을 유지한다. 이후 섭취로 기한을 미루지 않는다. */
+	/**
+	* 원본 배고픔(overlay9_18 0x02118058, 육성 화면이 게임 시간마다 호출 0x0211478C):
+	*  - 먹을 때마다(한 입마다, 0x0211BC30) 두 카운터를 0으로 → 먹은 뒤 4시간(+0x174가 시간 단위 60분 × 4까지)은 배가 줄지 않는다.
+	*  - 그 뒤 +0x170이 2시간(60 × 2)에 닿을 때마다 배(+0x08) −1, 카운터 0. 배가 0이면 더 줄지 않는다.
+	*  - 가을(계절 2)·열혈(성격 4)·계절 안 1·3·5·7일(0부터 센 날이 짝수)·시계가 도는 동안이면 흐르는 시간을 10배로 센다
+	*    (0x021180D0~0x02118110, 시간 단위 표 arm9 0x020C7F6C = 계절 4·날 8·시 24·분 60).
+	* 웹판 포만감 100 = 배가 종 용량만큼 → 배 한 칸 = 100/용량.
+	* 낮잠 중에도 센다: 육성 배우 상태 표(overlay9_18 0x0212BA30, 상태마다 함수 4개)에서 상태 4 = 잠(진입 0x0211B888·깸 0x0211B8FC),
+	* 상태 5 = 먹기(0x0211B9C4~, 한 입 0x0211BC18)이고 이 함수는 상태 5만 건너뛴다. 밤(21시~7시)은 원본도 시계가 멈춰(경과 분 0, 0x021217DC) 세지 않는다.
+	*/
+	var HUNGER_TIMER = {
+		graceMinutes: 240,
+		stepMinutes: 120,
+		autumnHotBlood: 10
+	};
+	function ateMeal(d) {
+		return {
+			...d,
+			hungerGrace: 0,
+			hungerStep: 0
+		};
+	}
+	function hungerTick(d, clock, minutes = 1) {
+		if (d.isEgg || d.hunger <= 0) return;
+		const { season, day } = dateOf(clock);
+		const add = minutes * (season === 2 && d.personality === "열혈" && day % 2 === 1 ? HUNGER_TIMER.autumnHotBlood : 1);
+		const grace = d.hungerGrace ?? 0;
+		if (grace < HUNGER_TIMER.graceMinutes) {
+			d.hungerGrace = Math.min(HUNGER_TIMER.graceMinutes, grace + add);
+			return;
+		}
+		const step = (d.hungerStep ?? 0) + add;
+		if (step < HUNGER_TIMER.stepMinutes) {
+			d.hungerStep = step;
+			return;
+		}
+		d.hungerStep = 0;
+		const unit = 100 / Math.max(1, getSpecies(d.speciesId).size);
+		d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
+	}
 	function scheduleMealPoop(d, clock, rng = defaultRng) {
 		const bowel = bowelAt(d, clock);
 		if (bowel.mealDueAt === void 0) bowel.mealDueAt = clock + MEAL_POOP_DELAY.min + Math.floor(rng() * (MEAL_POOP_DELAY.max - MEAL_POOP_DELAY.min + 1));
@@ -5176,8 +5256,21 @@ var ChampCore = (function(exports) {
 	*/
 	var SUMMER = 1;
 	var WINTER = 3;
-	/** 프로틴을 먹은 채 훈련하면 1개당 부상 확률 +2% (help #138, 수치 임시) */
-	var PROTEIN_TRAIN_INJURY = .02;
+	/**
+	* 부상 위험도(개체 +0x40, 0~100)를 쌓는 원본 경로: 훈련 시작 때 배 0이면 +3·스트레스 90 이상이면 +3(0x0211D8B8),
+	* 프로틴 하나를 다 먹으면 +1(0x0211BC84), 배틀에서 쓰러지면 +10·지면 +10(overlay9_19 0x02111C38·0x02111DE0).
+	* 부상은 훈련을 마칠 때만 굴린다: 위험도가 30을 넘으면 그 % 확률(0x0211D5F8). 배틀 자체로는 다치지 않는다.
+	*/
+	var INJURY = {
+		battleKo: 10,
+		battleLoss: 10,
+		protein: 1,
+		rollAbove: 30,
+		bond: -5
+	};
+	function addInjuryRisk(d, n) {
+		d.injuryRisk = Math.max(0, Math.min(100, (d.injuryRisk ?? 0) + n));
+	}
 	/**
 	* 쓰다듬기 (help #143). 효과는 원본: 쓰다듬는 상태(배우 +0x430=1, overlay18 0x2110100)인 동안 +0x198이 게임 분마다 늘고,
 	* 5를 넘으면(6분째) 0으로 돌리며 유대 +1·스트레스 -1 (0x21185C0~0x2118620). 세던 분은 손을 떼도 남는다.
@@ -5320,13 +5413,18 @@ var ChampCore = (function(exports) {
 		period: 240,
 		chancePerSick: 20
 	};
-	function makeSick(d, events, stress = STRESS.sick, bond = 0) {
+	/** 원본 페널티(개체 +0x3D)는 7까지 (0x021187DC·0x0211D6A4·0x02127050) */
+	var PENALTY_MAX = 7;
+	function addPenalty(d, n) {
+		d.penalties = Math.min(7, Math.max(d.penalties ?? 0, (d.penalties ?? 0) + n));
+	}
+	function makeSick(d, events, stress = STRESS.sick, bond = 0, penalty = 1) {
 		if (d.sick) return;
 		addStress(d, stress);
 		if (bond) addBond(d, bond);
 		d.sick = true;
 		d.sickMinutes = 0;
-		d.penalties += 1;
+		addPenalty(d, penalty);
 		events.push({
 			type: "sick",
 			uid: d.uid,
@@ -5350,6 +5448,7 @@ var ChampCore = (function(exports) {
 				stats: evolvedStats(d, kind, eggs, rng),
 				resistance: evolvedResistance(d, kind, eggs, rng)
 			},
+			ceilingBonus: nextCeilingBonus(d),
 			stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
 			hpNow: void 0,
 			hpRegenMinutes: void 0,
@@ -5394,11 +5493,11 @@ var ChampCore = (function(exports) {
 			changes: changes.join(", ")
 		});
 		const risk = d.injuryRisk ?? 0;
-		const chance = (risk > 30 ? risk / 100 : 0) + (d.protein ?? 0) * PROTEIN_TRAIN_INJURY;
-		if (!d.injured && chance > 0 && rng() < chance) {
+		if (!d.injured && risk > INJURY.rollAbove && Math.floor(rng() * 100) < Math.min(100, risk)) {
 			d.injured = true;
 			d.sickMinutes = 0;
-			d.penalties += 1;
+			addBond(d, INJURY.bond);
+			addPenalty(d, 1);
 			events.push({
 				type: "injured",
 				uid: d.uid,
@@ -5561,14 +5660,17 @@ var ChampCore = (function(exports) {
 		d.bowel = bowelAt(d, ctx.clock);
 		if (sleeping) d.fatigue = Math.max(0, d.fatigue - .3);
 		else {
-			d.hunger = Math.max(0, d.hunger - .08 * (d.personality === "열혈" ? 1.3 : 1));
 			d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
 			if (d.bowel.count < 4) d.poopTimer += 1;
 		}
+		if (!ctx.sleep) hungerTick(d, ctx.clock);
 		if (cage.autoCare) {
 			d.poopTimer = 0;
 			d.bowel.mealDueAt = void 0;
-			if (d.hunger < 50) d.hunger = 100;
+			if (d.hunger < 50) Object.assign(d, ateMeal({
+				...d,
+				hunger: 100
+			}));
 		}
 		const poopDue = d.bowel.mealDueAt !== void 0 ? ctx.clock >= d.bowel.mealDueAt : d.poopTimer >= poopInterval(sp.stage);
 		if (!sleeping && !cage.autoCare && d.bowel.count < 4 && poopDue) {
@@ -5590,11 +5692,8 @@ var ChampCore = (function(exports) {
 				d.hungerStress = due;
 			}
 		} else d.hungerStress = 0;
-		if ((d.stress ?? 0) < 100) d.stressSick = false;
-		else if (!d.stressSick) {
-			d.stressSick = true;
-			makeSick(d, events, 0, BOND.stressSick);
-		}
+		if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
+		d.stressSick = false;
 		d.starvingMinutes = d.hunger <= 0 ? d.starvingMinutes + (sleeping ? 0 : 1) : 0;
 		if (d.starvingMinutes === 240 && !sleeping || d.fatigue >= 95 && ctx.rng() < .01) makeSick(d, events);
 		if (d.sick || d.injured) {
@@ -5904,10 +6003,10 @@ var ChampCore = (function(exports) {
 			ok: true,
 			message: "고기를 먹었다.",
 			save: {
-				...update(save, uid, (x) => scheduleMealPoop(eatHp({
+				...update(save, uid, (x) => scheduleMealPoop(ateMeal(eatHp({
 					...x,
 					hunger: Math.min(100, x.hunger + gain)
-				}, gain), save.clock)),
+				}, gain)), save.clock)),
 				meat: save.meat - 1
 			}
 		};
@@ -5920,11 +6019,11 @@ var ChampCore = (function(exports) {
 		if (d.sick) return fail(save, "이미 병에 걸려 있어요.");
 		const events = [];
 		const s = update(save, uid, (x) => {
-			const y = scheduleMealPoop(eatHp({
+			const y = scheduleMealPoop(ateMeal(eatHp({
 				...x,
 				hunger: Math.min(100, x.hunger + 15),
 				rottenEaten: x.rottenEaten + 1
-			}, Math.min(100, x.hunger + 15) - x.hunger), save.clock);
+			}, Math.min(100, x.hunger + 15) - x.hunger)), save.clock);
 			addStress(y, STRESS.rotten);
 			if (y.rottenEaten >= 2) {
 				y.rottenEaten = 0;
@@ -12761,9 +12860,8 @@ var ChampCore = (function(exports) {
 	}
 	/** 배틀 결과를 디지몬에게 반영: 횟수·승수, 피로, 쓰러진 디지몬의 부상 */
 	/** endHp: 배틀이 끝났을 때 남은 HP. 원본처럼 그대로 현재 HP로 남는다 */
-	function applyBattleResult(d, won, ko, rng, winter = false, endHp) {
-		const overeat = Math.max(0, (d.protein ?? 0) - 3) * .15;
-		const injuryChance = Math.min(1, ((ko ? d.personality === "대담" ? .35 : .25 : 0) + overeat) * (winter ? 2 : 1));
+	function applyBattleResult(d, won, ko, _rng, _winter = false, endHp) {
+		const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
 		return {
 			...d,
 			protein: 0,
@@ -12771,7 +12869,7 @@ var ChampCore = (function(exports) {
 			wins: d.wins + (won ? 1 : 0),
 			fatigue: Math.min(100, d.fatigue + 20),
 			hunger: Math.max(0, d.hunger - 10),
-			injured: d.injured || rng() < injuryChance,
+			injuryRisk,
 			...endHp === void 0 ? {} : { hpNow: Math.max(0, Math.min(d.stats.hp, Math.round(endHp))) }
 		};
 	}
@@ -12898,7 +12996,7 @@ var ChampCore = (function(exports) {
 	* 확인했지만 미적용: '찾아냄' 때 무작위 디지몬 +0x2C 칸 변화(0x207DAAC 인자 1·5), 생일 메일 0xC5~0xC7(생일 설정이 없음).
 	*/
 	var MOTHER_TEXT = [
-		"요즘 날씨가 계속 맑구나.\n혹시 산몬 덕분일까?",
+		"요즘 날씨가 계속 맑구나.\n혹시 썬몬 덕분일까?",
 		"끼니는 거르지 말고 챙겨 먹으렴.\n안 먹다간 워매몬처럼 될라.",
 		"쿠네몬을 정글 케이지에 두었더니\n커다란 투구벌레가 되었다더라!\n신기하지?",
 		"키우기 벅차면 놓아줘도 괜찮단다.\n언젠가 또 만나게 될 거야.",
@@ -13473,6 +13571,12 @@ var ChampCore = (function(exports) {
 	* 먹은 양을 개체 +0x194에 모아 4가 될 때마다 배(+0x08) +1(종 용량까지)·HP +최대의 1%.
 	* 고기 양은 일반 16·큰 고기 32(0x0210EDF0). 웹판 잔량은 100 = 원본 16으로 보여 준다.
 	*/
+	/** 프로틴 하나를 다 먹으면 부상 위험도 +1 (원본 0x0211BC84) */
+	var withRisk = (d, n) => {
+		const x = { ...d };
+		addInjuryRisk(x, n);
+		return x;
+	};
 	var FARM_BITE = [
 		0,
 		1,
@@ -13508,10 +13612,10 @@ var ChampCore = (function(exports) {
 				save: {
 					...save,
 					pills: save.pills - 1,
-					digimon: save.digimon.map((p) => p.uid === uid ? {
+					digimon: save.digimon.map((p) => p.uid === uid ? withRisk(ateMeal({
 						...p,
 						protein: (p.protein ?? 0) + 1
-					} : p)
+					}), INJURY.protein) : p)
 				},
 				foods: foods.filter((_, i) => i !== index),
 				message: "알약을 다 먹고 힘이 솟는다!",
@@ -13531,12 +13635,12 @@ var ChampCore = (function(exports) {
 			save: {
 				...save,
 				meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
-				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(eatHp({
+				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(ateMeal(eatHp({
 					...p,
 					hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6),
 					mealCarry: carry % 4,
 					starvingMinutes: 0
-				}, gain), save.clock) : p)
+				}, gain)), save.clock) : p)
 			},
 			foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {
 				...f,
@@ -13751,6 +13855,7 @@ var ChampCore = (function(exports) {
 	exports.CAGE_SPACE_BY_RANK = CAGE_SPACE_BY_RANK;
 	exports.CAPACITY = CAPACITY;
 	exports.CAPACITY_BY_RANK = CAPACITY_BY_RANK;
+	exports.CEILING_BONUS = CEILING_BONUS;
 	exports.CHAMP_DAY = CHAMP_DAY;
 	exports.CHAMP_PRIZE = CHAMP_PRIZE;
 	exports.CHAMP_SEASON = CHAMP_SEASON;
@@ -13784,6 +13889,7 @@ var ChampCore = (function(exports) {
 	exports.GEARS = GEARS;
 	exports.GRUMBLE = GRUMBLE;
 	exports.HP_REGEN_EVERY = HP_REGEN_EVERY;
+	exports.HUNGER_TIMER = HUNGER_TIMER;
 	exports.HUNT_CLOSE_HOUR = HUNT_CLOSE_HOUR;
 	exports.HUNT_ITEM_IDS = HUNT_ITEM_IDS;
 	exports.HUNT_ITEM_SLOTS = HUNT_ITEM_SLOTS;
@@ -13791,6 +13897,7 @@ var ChampCore = (function(exports) {
 	exports.HUNT_OPEN_HOUR = HUNT_OPEN_HOUR;
 	exports.HUNT_WILD_COUNT = HUNT_WILD_COUNT;
 	exports.HUNT_WIRE_MAX = HUNT_WIRE_MAX;
+	exports.INJURY = INJURY;
 	exports.ITEM_EFFECT = ITEM_EFFECT;
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIGHT_REACH = LIGHT_REACH;
@@ -13815,6 +13922,7 @@ var ChampCore = (function(exports) {
 	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
 	exports.PARALYSIS_MEAT_DELAY = PARALYSIS_MEAT_DELAY;
+	exports.PENALTY_MAX = PENALTY_MAX;
 	exports.PERSONALITIES = PERSONALITIES;
 	exports.PET = PET;
 	exports.PLUGINS = PLUGINS;
@@ -13832,7 +13940,6 @@ var ChampCore = (function(exports) {
 	exports.PRIZE_SCALE = PRIZE_SCALE;
 	exports.PROTEIN_ATK = PROTEIN_ATK;
 	exports.PROTEIN_SAFE = PROTEIN_SAFE;
-	exports.PROTEIN_TRAIN_INJURY = PROTEIN_TRAIN_INJURY;
 	exports.RANDOM_BATTLE_MAPS = RANDOM_BATTLE_MAPS;
 	exports.RANK_NAMES = RANK_NAMES;
 	exports.RANK_UP = RANK_UP;
@@ -13895,6 +14002,8 @@ var ChampCore = (function(exports) {
 	exports.actionSeconds = actionSeconds;
 	exports.addBits = addBits;
 	exports.addBond = addBond;
+	exports.addInjuryRisk = addInjuryRisk;
+	exports.addPenalty = addPenalty;
 	exports.addStress = addStress;
 	exports.advance = advance;
 	exports.advanceOffline = advanceOffline;
@@ -13904,6 +14013,7 @@ var ChampCore = (function(exports) {
 	exports.applyMatch = applyMatch;
 	exports.applyTraining = applyTraining;
 	exports.applyWin = applyWin;
+	exports.ateMeal = ateMeal;
 	exports.attackEffect = attackEffect;
 	exports.attackPower = attackPower;
 	exports.attracted = attracted;
@@ -13944,6 +14054,7 @@ var ChampCore = (function(exports) {
 	exports.defaultRng = defaultRng;
 	exports.dexCount = dexCount;
 	exports.dexEntries = dexEntries;
+	exports.digimonBounds = digimonBounds;
 	exports.digimonResist = digimonResist;
 	exports.dirtKey = dirtKey;
 	exports.discardFloorFood = discardFloorFood;
@@ -13989,6 +14100,7 @@ var ChampCore = (function(exports) {
 	exports.heal = heal;
 	exports.hints = hints;
 	exports.hpOf = hpOf;
+	exports.hungerTick = hungerTick;
 	exports.huntFields = huntFields;
 	exports.huntItems = huntItems;
 	exports.huntNightAt = huntNightAt;
@@ -14023,6 +14135,7 @@ var ChampCore = (function(exports) {
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
 	exports.newDigimon = newDigimon;
+	exports.nextCeilingBonus = nextCeilingBonus;
 	exports.nextMorningClock = nextMorningClock;
 	exports.npcTeam = npcTeam;
 	exports.npcTeamFoes = npcTeamFoes;

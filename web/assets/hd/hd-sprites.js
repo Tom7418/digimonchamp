@@ -1,0 +1,5 @@
+'use strict';
+// HD 도트 목록 (docs/design.md 'HD 도트'). 키 = 원래 시트 이름(web/assets/<id>.png), 값 = 원래 칸의 몇 배인지(기본 4).
+// 그림은 web/assets/hd/<id>.png 에 원래 시트와 같은 칸 배치로 넣는다. 여기 없는 종은 원래 그림을 쓴다.
+// 예: window.HD_SPRITES.m540_imperialdramon_fm = 4;
+window.HD_SPRITES = window.HD_SPRITES || {};

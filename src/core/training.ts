@@ -1,6 +1,7 @@
 import table from '../data/training.json';
 import { baseResist, resistBounds, statBounds, type Cage } from './data';
 import type { Rng } from './rng';
+import { digimonBounds } from './stats';
 import { STAT_KEYS, STAT_LABEL, type Digimon, type ApKey, type Personality } from './types';
 
 // overlay18 0x02117274의 항목 순서. 표시명은 txt_list #19~40과 대응한다.
@@ -89,7 +90,7 @@ export function applyTraining(d: Digimon, cage: Cage, season: number, rng: Rng, 
       after = Math.max(Math.min(before, lo), Math.min(Math.max(before, hi), before + amount));
       d.resistance[k] = after; label = `${k} 내성`;
     } else {
-      const k = STAT_KEYS[key - 16], bounds = trainingBounds(d.speciesId, k);
+      const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
       before = d.stats[k];
       // 원작 최저/최대와 기존 웹의 다른 능력치 단위를 함께 다룬다. 범위 밖 수치는 보존한다.
       after = Math.max(Math.min(before, bounds.min), Math.min(Math.max(before, bounds.max), before + amount));
