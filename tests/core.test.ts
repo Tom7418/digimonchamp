@@ -2549,6 +2549,13 @@ describe('정식 명칭 표시', () => {
     expect(getSpecies('푸치몬').name).toBe('쁘띠몬');
     expect(getSpecies('쁘띠메라몬').id).toBe('쁘띠메라몬');
   });
+  it('공식 도감 한국어판 이름 (2026-12-01)', () => {
+    expect(getSpecies('즈루몬').name).toBe('얍실몬');
+    expect(getSpecies('이글몬').name).toBe('크로스몬');
+    expect(getSpecies('메탈그레이몬(청)').name).toBe('메탈그레이몬(바이러스종)');
+    expect(getSpecies('황제드라몬').name).toBe('황제드라몬: 파이터 모드');
+    expect(getSpecies('황제드라몬').id).toBe('황제드라몬');
+  });
 });
 
 describe('사장 배틀 메일 (원본 overlay9_19 0x21120AC, overlay9_18 0x21211B8)', () => {
