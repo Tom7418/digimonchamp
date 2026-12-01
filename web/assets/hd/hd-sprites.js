@@ -7,3 +7,5 @@ window.HD_SPRITES.x001_xvmon = 4;
 window.HD_SPRITES.x002_leafmon = 4;
 window.HD_SPRITES.x003_minomon = 4;
 window.HD_SPRITES.x004_wormmon = 4;
+window.HD_SPRITES.x005_stingmon = 4;
+window.HD_SPRITES.x006_jewelbeemon = 4;

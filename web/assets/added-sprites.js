@@ -41,9 +41,9 @@
     { meta: { id: 'x004_wormmon', width: 48, height: 42, frames: 18, baseline: 30, cx: 24, body: 12, name: '추추몬' },
       portrait: { x: 13, y: 12, width: 22, height: 18 }, clips: wormmonLineClips },
     { meta: { id: 'x005_stingmon', width: 64, height: 45, frames: 18, baseline: 31, cx: 32, body: 16, name: '스팅몬' },
-      portrait: { x: 34, y: 45, width: 28, height: 31, image: 'x005_stingmon-portrait.png' }, clips: wormmonLineClips },
+      portrait: { x: 21, y: 1, width: 24, height: 30 }, clips: wormmonLineClips },
     { meta: { id: 'x006_jewelbeemon', width: 72, height: 56, frames: 18, baseline: 42, cx: 36, body: 17, name: '주엘비몬' },
-      portrait: { x: 30, y: 45, width: 35, height: 31, image: 'x006_jewelbeemon-portrait.png' }, clips: wormmonLineClips },
+      portrait: { x: 23, y: 7, width: 23, height: 35 }, clips: wormmonLineClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {

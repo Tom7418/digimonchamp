@@ -298,21 +298,9 @@ def artwork_bounds(points):
 
 
 def main():
-    # HD species use build_xvmon_hd.py and build_wormmon_young_hd.py.
-    for name, species, w, h, baseline, portrait_file in (
-        ("x005_stingmon", "sting", 64, 45, 31, True),
-        ("x006_jewelbeemon", "jewel", 72, 56, 42, True),
-    ):
-        palette = bytes.fromhex("000000 " + PAL[species] + " d35a50 23272f ffffff")
-        poses = BASE_POSES
-        frames = [frame(species, pose, (w, h), baseline, i) for i, pose in enumerate(poses)]
-        save_png(ASSETS / f"{name}.png", w * len(frames), h, frames, palette, w)
-        x, y, bw, bh = artwork_bounds(frames[0])
-        if portrait_file:
-            points = {(xx-x+(96-bw)//2, yy-y+76-bh): c for (xx, yy), c in frames[0].items()}
-            save_png(ASSETS / f"{name}-portrait.png", 96, 80, [points], palette, 96)
-            x, y, _, _ = artwork_bounds(points)
-        print(f"{name}: {len(frames)} frames, portrait ({x}, {y}, {bw}, {bh})")
+    # Keep the old entry point for the last two species moved to HD.
+    from build_wormmon_adult_hd import main as build_adults
+    build_adults()
 
 
 if __name__ == "__main__":

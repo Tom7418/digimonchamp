@@ -16,8 +16,8 @@ def variation(source, tilt=0, width=1, height=1, shift=0, lift=0):
         art = art.crop(art.getbbox())
     art = art.resize((round(width * art.width), round(height * art.height)), Image.Resampling.LANCZOS)
     x, y = (left + right - art.width) // 2 + shift, bottom - lift - art.height
-    assert x >= 0 and y >= 0 and x + art.width < CELL[0] and y + art.height < CELL[1]
-    frame = Image.new("RGBA", CELL)
+    assert x >= 0 and y >= 0 and x + art.width < source.width and y + art.height < source.height
+    frame = Image.new("RGBA", source.size)
     frame.paste(art, (x, y))
     return frame
 
@@ -26,7 +26,7 @@ def bound(source):
     left, top, right, bottom = source.getbbox()
     # Draw the capture cord within the opaque body, below the face.
     y = bottom - max(5, (bottom - top) // 5)
-    cord = Image.new("RGBA", CELL)
+    cord = Image.new("RGBA", source.size)
     draw = ImageDraw.Draw(cord)
     for offset, color, width in [(0, "#56415a", 4), (-1, "#dfb87b", 2)]:
         draw.line((left, y + offset, right, y + 4 + offset), fill=color, width=width)
@@ -58,17 +58,22 @@ def build(name, species, fall_angle, scale=1):
         tint(idle, "#deded0", "#fffff1"),
     ]
     cells.extend(bound(cells[i]) for i in (0, 1, 3, 6, 5))
-    hd = Image.new("RGBA", (192 * len(cells), 168))
-    base = Image.new("RGBA", (48 * len(cells), 42))
+    save_sheets(name, cells, portrait_file=species == "leafmon")
+
+
+def save_sheets(name, cells, portrait_file):
+    w, h = cells[0].size
+    bw, bh = w // 4, h // 4
+    hd = Image.new("RGBA", (w * len(cells), h))
+    base = Image.new("RGBA", (bw * len(cells), bh))
     for i, cell in enumerate(cells):
-        hd.paste(cell, (192 * i, 0))
-        base.paste(cell.resize((48, 42), Image.Resampling.BOX), (48 * i, 0))
+        assert cell.size == (w, h) and cell.getbbox()
+        hd.paste(cell, (w * i, 0))
+        base.paste(cell.resize((bw, bh), Image.Resampling.BOX), (bw * i, 0))
     hd.save(ASSETS / "hd" / f"{name}.png", optimize=True)
     base.save(ASSETS / f"{name}.png", optimize=True)
-    first = base.crop((0, 0, 48, 42))
-    if species == "wormmon":
-        print(name, "portrait", first.getbbox())
-    if species == "leafmon":
+    first = base.crop((0, 0, bw, bh))
+    if portrait_file:
         art = first.crop(first.getbbox())
         portrait = Image.new("RGBA", (96, 80))
         portrait.paste(art, ((96 - art.width) // 2, 76 - art.height))
