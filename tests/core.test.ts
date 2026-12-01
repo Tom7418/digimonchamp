@@ -2552,7 +2552,8 @@ describe('정식 명칭 표시', () => {
   it('공식 도감 한국어판 이름 (2026-12-01)', () => {
     expect(getSpecies('즈루몬').name).toBe('얍실몬');
     expect(getSpecies('이글몬').name).toBe('크로스몬');
-    expect(getSpecies('메탈그레이몬(청)').name).toBe('메탈그레이몬(바이러스종)');
+    expect(getSpecies('메탈그레이몬(청)').name).toBe('메탈그레이몬(청)');
+    expect(getSpecies('가르고몬').name).toBe('가르고몬');
     expect(getSpecies('황제드라몬').name).toBe('황제드라몬: 파이터 모드');
     expect(getSpecies('황제드라몬').id).toBe('황제드라몬');
   });
