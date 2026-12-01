@@ -765,8 +765,11 @@
         if(box.alpha[yy*a.width+xx]&&Math.hypot(xx+0.5-x,yy+0.5-y)<=r)return true;
     return false;
   }
+  // 사육장 디지몬 배율: 케이지 그림이 원래 96px 폭에서 약 2.53배(육각 R=140)로 그려지므로 디지몬도 2.5배로 맞춰
+  // 원작과 같은 케이지 대비 크기가 되게 한다(형규 지정 2026-12-01, 예전 2배·알 1.6배). 알은 같은 비율로 2배.
+  const FARM_SCALE=2.5,FARM_EGG_SCALE=2;
   function petSpritePose(p,d){
-    const scale=d.isEgg?1.6:2,drawn=spriteFrames.get(p);
+    const scale=d.isEgg?FARM_EGG_SCALE:FARM_SCALE,drawn=spriteFrames.get(p);
     const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
     return {x:p.x,y:p.y-(visible?.lift??0),scale,flip:p.direction>0,frame:visible?.frame??0,
       radius:(6+C.getSpecies(d.speciesId).stage*3)*scale*0.8};
@@ -1959,7 +1962,7 @@
         }
       }
       const selected = p.uid === view.pickedUid; // 고른 디지몬만 발밑 테두리를 표시
-      const scale = d.isEgg ? 1.6 : 2;
+      const scale = d.isEgg ? FARM_EGG_SCALE : FARM_SCALE;
       const rx = footprint(d.speciesId, d.isEgg, scale) + (selected ? 4 : 0);
       ctx.fillStyle = selected ? '#ffffff33' : '#00000022';
       ctx.beginPath();
