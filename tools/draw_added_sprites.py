@@ -298,11 +298,8 @@ def artwork_bounds(points):
 
 
 def main():
-    # ExVeemon's HD and collision sheets are generated together by build_xvmon_hd.py.
+    # HD species use build_xvmon_hd.py and build_wormmon_young_hd.py.
     for name, species, w, h, baseline, portrait_file in (
-        ("x002_leafmon", "leaf", 48, 42, 29, True),
-        ("x003_minomon", "mino", 48, 42, 29, False),
-        ("x004_wormmon", "worm", 48, 42, 30, False),
         ("x005_stingmon", "sting", 64, 45, 31, True),
         ("x006_jewelbeemon", "jewel", 72, 56, 42, True),
     ):

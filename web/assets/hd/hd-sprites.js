@@ -4,3 +4,6 @@
 // 예: window.HD_SPRITES.m540_imperialdramon_fm = 4;
 window.HD_SPRITES = window.HD_SPRITES || {};
 window.HD_SPRITES.x001_xvmon = 4;
+window.HD_SPRITES.x002_leafmon = 4;
+window.HD_SPRITES.x003_minomon = 4;
+window.HD_SPRITES.x004_wormmon = 4;
