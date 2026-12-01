@@ -2747,6 +2747,11 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.ap.바이러스 = 40; d.battles = 20; d.wins = 11; })).toBe('그랜쿠가몬');
     // 원작 줄에 넣은 갈래: 텐타몬 → 스팅몬(바이러스20+배틀6, 맨 앞). 원작 새싹몬은 그대로(벌레풀20 → 어니몬)
     expect(grow('새싹몬', (d) => { d.ap.벌레풀 = 30; })).toBe('어니몬');
+    for (const baby of ['즈루몬', '뽈뽈몬', '포요몬']) {
+      expect(grow(baby, (d) => { d.ap.벌레풀 = 20; })).toBe('데롱몬');
+      expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('데롱몬'); // 시간 진화는 원작 그대로
+    }
+    expect(grow('즈루몬', (d) => { d.ap.벌레풀 = 20; d.ap.기계 = 20; })).toBe('카프리몬'); // 원작 갈래가 먼저
     expect(grow('텐타몬', (d) => { d.ap.바이러스 = 20; d.battles = 6; })).toBe('스팅몬');
     expect(grow('텐타몬', (d) => { d.battles = 6; })).toBe('캅테리몬');
   });
