@@ -2708,13 +2708,41 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
 
   it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
     expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['스팅몬', '쿠가몬']);
-    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '쥬레이몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '오쿠와몬', '쥬레이몬']);
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
       save.digimon[0].stageAge = LIFESPAN[getSpecies(from).stage];
       expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
     }
+  });
+
+  it('추추몬 계열 갈래: 데롱몬→텐타몬(기계20)·쿠네몬(페널티3), 스팅몬→오쿠와몬(승률 부족), 주엘비몬→헤라크레스캅테리몬(기계40)', () => {
+    const grow = (from: string, set: (d: Digimon) => void) => {
+      const rng = seeded(11);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
+      const d = save.digimon[0];
+      d.stageAge = LIFESPAN[getSpecies(from).stage];
+      set(d);
+      const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
+      return e && 'to' in e ? e.to : undefined;
+    };
+    expect(grow('데롱몬', (d) => { d.ap.기계 = 20; })).toBe('텐타몬');
+    expect(grow('데롱몬', (d) => { d.penalties = 3; })).toBe('쿠네몬');
+    expect(grow('데롱몬', () => {})).toBe('추추몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('오쿠와몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 5; })).toBe('주엘비몬');
+    const ultimate = (d: Digimon) => { d.ap.벌레풀 = 50; d.battles = 16; d.wins = 8; d.eggs = 1; };
+    expect(grow('주엘비몬', (d) => { ultimate(d); d.ap.기계 = 40; })).toBe('헤라크레스캅테리몬');
+    expect(grow('주엘비몬', ultimate)).toBe('그랜쿠가몬');
+  });
+
+  it('추추몬 계열 기술: 추추몬·스팅몬은 둘(원작 성장기·성숙기 범위), 주엘비몬은 완전체처럼 둘', () => {
+    expect(battleSkills('추추몬').map((s) => [s.name, s.rangeType])).toEqual([['스티키 넷', 'ranged'], ['실크 스레드', 'ranged']]);
+    expect(battleSkills('스팅몬').map((s) => [s.name, s.rangeType])).toEqual([['스파이킹 피니시', 'melee'], ['문 슈터', 'ranged']]);
+    expect(battleSkills('주엘비몬').map((s) => [s.name, s.rangeType, s.tpCost])).toEqual([['스파이크 버스터', 'melee', 20], ['샷 클로', 'melee', 30]]);
+    // 새 기술도 원작 기록을 빌려 위력이 정해진다
+    for (const s of [...battleSkills('추추몬'), ...battleSkills('스팅몬'), ...battleSkills('주엘비몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
   });
 
   it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
