@@ -41,11 +41,14 @@ def tint(source, dark, light):
     return result
 
 
-def build(name, species, fall_angle):
+def build(name, species, fall_angle, scale=1):
     poses = Image.open(TOOLS / f"{species}-hd-poses.png").convert("RGBA")
     idle, walk, attack, hurt, sleep = [
         poses.crop((i * 192, 0, (i + 1) * 192, 168)) for i in range(5)
     ]
+    if scale != 1:
+        # 발끝 줄과 몸 가로 중심은 그대로 두고 크기만 줄인다 (같은 세대 원작 크기 비율에 맞추기)
+        idle, walk, attack, hurt, sleep = [variation(p, width=scale, height=scale) for p in (idle, walk, attack, hurt, sleep)]
     cells = [
         idle, walk, attack, hurt, variation(sleep, tilt=fall_angle, height=.86),
         variation(idle, tilt=8, height=.92, shift=-2), sleep,
@@ -63,6 +66,8 @@ def build(name, species, fall_angle):
     hd.save(ASSETS / "hd" / f"{name}.png", optimize=True)
     base.save(ASSETS / f"{name}.png", optimize=True)
     first = base.crop((0, 0, 48, 42))
+    if species == "wormmon":
+        print(name, "portrait", first.getbbox())
     if species == "leafmon":
         art = first.crop(first.getbbox())
         portrait = Image.new("RGBA", (96, 80))
@@ -74,4 +79,5 @@ def build(name, species, fall_angle):
 if __name__ == "__main__":
     build("x002_leafmon", "leafmon", 58)
     build("x003_minomon", "minomon", 66)
-    build("x004_wormmon", "wormmon", 18)
+    # 추추몬: 처음 그림(1배 27×21.5)은 원작 성장기 38종(중간값 18×20, 최대 폭 27)보다 면적이 1.6배라 0.8배로 줄임 (형규 지정 2026-12-01)
+    build("x004_wormmon", "wormmon", 18, scale=.8)
