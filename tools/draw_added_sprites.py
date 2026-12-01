@@ -297,27 +297,9 @@ def artwork_bounds(points):
     return min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
 
 
-def apply_xv_walk_study(frames):
-    # Native 29 × 29 crops at (21, 2), indexed in the species palette.
-    source = Path(__file__).with_name("xvmon-b-walk.pixels").read_text(encoding="ascii")
-    idle, step = [
-        {(21 + x, 2 + y): int(dot, 16)
-         for y, row in enumerate(pose.splitlines())
-         for x, dot in enumerate(row) if dot != "."}
-        for pose in source.strip().split("\n\n")
-    ]
-    frames[0] = idle
-    # Lower the upper body on the second idle beat while keeping the feet planted.
-    frames[1] = {(x, y + int(y < 19)): color for (x, y), color in idle.items()}
-    for cell in (4, 59):
-        frames[cell] = idle
-    for cell in (5, 60):
-        frames[cell] = step
-
-
 def main():
+    # ExVeemon's HD and collision sheets are generated together by build_xvmon_hd.py.
     for name, species, w, h, baseline, portrait_file in (
-        ("x001_xvmon", "xv", 64, 45, 31, False),
         ("x002_leafmon", "leaf", 48, 42, 29, True),
         ("x003_minomon", "mino", 48, 42, 29, False),
         ("x004_wormmon", "worm", 48, 42, 30, False),
@@ -325,10 +307,8 @@ def main():
         ("x006_jewelbeemon", "jewel", 72, 56, 42, True),
     ):
         palette = bytes.fromhex("000000 " + PAL[species] + " d35a50 23272f ffffff")
-        poses = XV_POSES if species == "xv" else BASE_POSES
+        poses = BASE_POSES
         frames = [frame(species, pose, (w, h), baseline, i) for i, pose in enumerate(poses)]
-        if species == "xv":
-            apply_xv_walk_study(frames)
         save_png(ASSETS / f"{name}.png", w * len(frames), h, frames, palette, w)
         x, y, bw, bh = artwork_bounds(frames[0])
         if portrait_file:

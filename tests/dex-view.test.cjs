@@ -22,11 +22,11 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
  assert.match(html,/X 레이저/);assert.match(html,/assets\/x001_xvmon\.png/);
- assert.match(html,/padding:47px 34px 4px 33px/);
+ assert.match(html,/padding:49px 35px 4px 35px/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
- assert.match(fitted,/^width:29px;height:29px;/);
- assert.match(fitted,/background-position:-21px -2px$/);
+ assert.match(fitted,/^width:26px;height:27px;/);
+ assert.match(fitted,/background-position:-22px -4px$/);
  assert.equal(c.window.SPRITES[0].name,'엑스브이몬');assert.equal(c.window.DIGIMON_ANIMATIONS.banks[0].length,40);
  const names=['잎새몬','데롱몬','추추몬','스팅몬','주엘비몬'];
  for(const [i,name] of names.entries()){
