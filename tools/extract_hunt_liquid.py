@@ -66,10 +66,12 @@ def convert(stem, meta):
     hole = bytearray(w*h)  # 바탕이 투명(팔레트 0)인 픽셀
     for ty in range(th):
         for tx in range(tw):
-            t = struct.unpack_from('<H', screen, 20+(ty*tw+tx)*2)[0]*64
+            e = struct.unpack_from('<H', screen, 20+(ty*tw+tx)*2)[0]
+            t = (e & 0x3fff)*64  # NBSR 칸: 아래 14비트 타일, bit14 좌우·bit15 상하 반전
             for y in range(8):
                 for x in range(8):
-                    if t + 64 > len(base) or not base[t + y*8 + x]:
+                    sx, sy = (7-x if e & 0x4000 else x), (7-y if e & 0x8000 else y)
+                    if t + 64 > len(base) or not base[t + sy*8 + sx]:
                         hole[(ty*8+y)*w + tx*8+x] = 1
     n, ticks, aw, ah, cells, count, table = read_bsar(anim)
     data = tiles(SRC/(stem+'_anim.ncgr'))

@@ -101,7 +101,9 @@ def convert(stem):
     for ty in range(th):
         for tx in range(tw):
             e = struct.unpack_from('<H', screen, 20+(ty*tw+tx)*2)[0]
-            draw(out, w, tx*8, ty*8, data, e, False, False, colors)
+            # NBSR 칸: 아래 14비트 타일 번호, bit14 좌우 반전, bit15 상하 반전 (NSCR의 10비트 형식과 다름, extract_battle_maps.py와 같음).
+            # 예전에는 16비트 전체를 타일 번호로 읽어 반전된 칸이 범위를 넘어 검은 칸으로 빠졌다(지도 02·09·10·11·15 등)
+            draw(out, w, tx*8, ty*8, data, e & 0x3fff, e & 0x4000, e & 0x8000, colors)
     name = stem.replace('field_hm', '')  # 00_01
     png(OUT/(name+'.png'), w, h, out)
     print(stem, w, h, 'anim' if anim.exists() else '')
