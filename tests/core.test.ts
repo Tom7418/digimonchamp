@@ -2696,7 +2696,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
-      d.ap.벌레풀 = 50;
+      d.ap.벌레풀 = speciesId === '데롱몬' ? 0 : 50; // 데롱몬은 벌레풀 20이면 텐타몬으로 간다
       d.battles = 16;
       d.wins = 8;
       d.eggs = 1;
@@ -2717,7 +2717,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     }
   });
 
-  it('추추몬 계열 갈래: 데롱몬→텐타몬(기계20)·쿠네몬(페널티3), 스팅몬→오쿠와몬(승률 부족), 주엘비몬→헤라크레스캅테리몬(기계40)', () => {
+  it('추추몬 계열 갈래: 데롱몬→텐타몬(벌레풀20)·추추몬(배틀3)·쿠네몬(시간), 스팅몬→오쿠와몬(승률 부족), 주엘비몬→헤라크레스캅테리몬(기계40)', () => {
     const grow = (from: string, set: (d: Digimon) => void) => {
       const rng = seeded(11);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
@@ -2727,9 +2727,9 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
-    expect(grow('데롱몬', (d) => { d.ap.기계 = 20; })).toBe('텐타몬');
-    expect(grow('데롱몬', (d) => { d.penalties = 3; })).toBe('쿠네몬');
-    expect(grow('데롱몬', () => {})).toBe('추추몬');
+    expect(grow('데롱몬', (d) => { d.ap.벌레풀 = 20; })).toBe('텐타몬');
+    expect(grow('데롱몬', (d) => { d.battles = 3; })).toBe('추추몬');
+    expect(grow('데롱몬', () => {})).toBe('쿠네몬');
     expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('오쿠와몬');
     expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 5; })).toBe('주엘비몬');
     const ultimate = (d: Digimon) => { d.ap.벌레풀 = 50; d.battles = 16; d.wins = 8; d.eggs = 1; };
