@@ -2696,8 +2696,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
-      // 데롱몬은 벌레풀 20이면 텐타몬, 주엘비몬은 벌레풀 60이면 헤라크레스캅테리몬으로 가므로 그 단계만 벌레풀을 비운다
-      d.ap.벌레풀 = speciesId === '데롱몬' || speciesId === '주엘비몬' ? 0 : 60;
+      // 데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
+      d.ap.벌레풀 = ['데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
       d.ap.바이러스 = 40;
       d.battles = 20;
       d.wins = 10;
@@ -2709,8 +2709,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   });
 
   it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
-    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['스팅몬', '캅테리몬', '쿠가몬']);
-    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '아트라캅테리몬', '오쿠와몬', '쥬레이몬']);
+    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '쿠가몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '오쿠와몬', '아트라캅테리몬', '쥬레이몬']);
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
@@ -2733,17 +2733,23 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(grow('데롱몬', (d) => { d.ap.벌레풀 = 20; d.battles = 3; })).toBe('텐타몬');
     expect(grow('데롱몬', (d) => { d.battles = 3; })).toBe('추추몬');
     expect(grow('데롱몬', (d) => { d.ap.벌레풀 = 20; })).toBe('쿠네몬');
-    // 추추몬: 스팅몬(벌레풀20+배틀6) → 캅테리몬(배틀6) → 쿠가몬(시간)
-    expect(grow('추추몬', (d) => { d.ap.벌레풀 = 20; d.battles = 6; })).toBe('스팅몬');
-    expect(grow('추추몬', (d) => { d.battles = 6; })).toBe('캅테리몬');
+    // 추추몬: 캅테리몬(벌레풀20+배틀6) → 스팅몬(배틀6, 기본 갈래) → 쿠가몬(시간)
+    expect(grow('추추몬', (d) => { d.ap.벌레풀 = 20; d.battles = 6; })).toBe('캅테리몬');
+    expect(grow('추추몬', (d) => { d.battles = 6; })).toBe('스팅몬');
     expect(grow('추추몬', () => {})).toBe('쿠가몬');
-    // 스팅몬: 주엘비몬(배틀10+승률50) → 아트라캅테리몬(벌레풀40+기계30+배틀8) → 오쿠와몬(벌레풀40+배틀8) → 쥬레이몬
+    // 스팅몬: 주엘비몬(배틀10+승률50) → 오쿠와몬(벌레풀60+배틀8) → 아트라캅테리몬(벌레풀40+배틀10) → 쥬레이몬
     expect(grow('스팅몬', (d) => { d.battles = 10; d.wins = 5; })).toBe('주엘비몬');
-    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.ap.기계 = 30; d.battles = 10; d.wins = 2; })).toBe('아트라캅테리몬');
-    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('오쿠와몬');
-    // 주엘비몬: 헤라크레스캅테리몬(벌레풀60+배틀18) → 그랜쿠가몬(바이러스40+배틀20)
-    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.battles = 18; })).toBe('헤라크레스캅테리몬');
-    expect(grow('주엘비몬', (d) => { d.ap.바이러스 = 40; d.battles = 20; })).toBe('그랜쿠가몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 60; d.battles = 8; d.wins = 2; })).toBe('오쿠와몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('아트라캅테리몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 8; d.wins = 2; })).toBe('쥬레이몬');
+    // 주엘비몬: 헤라크레스캅테리몬(벌레풀60+배틀18+승률60) → 그랜쿠가몬(바이러스40+배틀18)
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.battles = 20; d.wins = 12; })).toBe('헤라크레스캅테리몬');
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.ap.바이러스 = 40; d.battles = 20; d.wins = 11; })).toBe('그랜쿠가몬');
+    // 원작 줄에 넣은 갈래: 새싹몬 → 데롱몬(벌레풀30, 어니몬 벌레풀20보다 앞), 텐타몬 → 스팅몬(바이러스20+배틀6, 맨 앞)
+    expect(grow('새싹몬', (d) => { d.ap.벌레풀 = 30; })).toBe('데롱몬');
+    expect(grow('새싹몬', (d) => { d.ap.벌레풀 = 29; })).toBe('어니몬');
+    expect(grow('텐타몬', (d) => { d.ap.바이러스 = 20; d.battles = 6; })).toBe('스팅몬');
+    expect(grow('텐타몬', (d) => { d.battles = 6; })).toBe('캅테리몬');
   });
 
   it('추추몬 계열 기술: 추추몬·스팅몬은 둘(원작 성장기·성숙기 범위), 주엘비몬은 완전체처럼 둘', () => {
