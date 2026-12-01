@@ -2764,12 +2764,19 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const s of [...battleSkills('추추몬'), ...battleSkills('스팅몬'), ...battleSkills('주엘비몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
   });
 
-  it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
+  it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
     expect(isAddedDigimon('엑스브이몬')).toBe(true);
     expect(isAddedDigimon('브이드라몬')).toBe(false);
-    expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '브이드라몬', '레어몬', '엑스브이몬', '에어드라몬']);
+    expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '엑스브이몬', '브이드라몬', '레어몬', '에어드라몬']);
+    for (const [ap, battles, to] of [[20, 6, '엑스브이몬'], [0, 6, '브이드라몬'], [20, 0, '에어드라몬']] as const) {
+      const rng = seeded(5);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, '브이몬', rng)], champion: true };
+      Object.assign(save.digimon[0], { stageAge: LIFESPAN[getSpecies('브이몬').stage], battles });
+      save.digimon[0].ap.용 = ap;
+      expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
+    }
     expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '맘모스몬']);
     expect(battleSkills('엑스브이몬').map((s) => [s.name, s.rangeType, s.animation])).toEqual([['X 레이저', 'ranged', 'attack1'], ['스트롱 크런치', 'melee', 'attack3']]);
     expect(supportSkills('엑스브이몬', '열혈').map((s) => s.name)).toEqual(['전원 공격업']);
@@ -2778,11 +2785,12 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     const d = newDigimon(1, '엑스브이몬', seeded(3));
     expect(d.stats.atk).toBeGreaterThanOrEqual(statBounds('엑스브이몬', 'atk').min);
     expect(baseResist('엑스브이몬').빛).toBe(baseResist('브이드라몬').빛);
-    // 브이몬: 용 수치 20이면 엑스브이몬(배틀 6회가 먼저면 브이드라몬, 페널티 4면 레어몬)
-    const v = { ...newDigimon(1, '브이몬'), battles: 0, stageAge: 0 };
+    // 브이몬: 용 20 + 배틀 6이면 엑스브이몬, 용 20만으로는 아직 아님(형규 지정 2026-12-01)
+    const v = { ...newDigimon(1, '브이몬'), battles: 6, stageAge: 0 };
     v.ap.용 = 20;
     expect(findEvolution(v, 3, 100)).toEqual({ kind: 'evolve', to: '엑스브이몬' });
-    expect(findEvolution({ ...v, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
+    expect(findEvolution({ ...v, battles: 5 }, 3, 100)).toBeNull();
+    expect(findEvolution({ ...v, ap: { ...v.ap, 용: 0 }, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
     // 배틀에서 쓰일 수 있다
     const st = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '그레이몬', seeded(4)))], 0);
     expect(st.units[0].speciesId).toBe('엑스브이몬');
