@@ -2195,7 +2195,7 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(chosen.filter(s=>s.slot===1)).toHaveLength(300);
     for(let i=0;i<100;i++)expect(pickBattleSkill('아구몬',()=>i/100,5,'솔직')).toBeNull();
   });
-  it('배고픔은 원본대로 먹은 뒤 4시간은 그대로, 그 뒤 2시간마다 배 한 칸(포만감 100/용량). 잠든 동안은 세지 않는다',()=>{
+  it('배고픔은 원본대로 먹은 뒤 4시간은 그대로, 그 뒤 2시간마다 배 한 칸(포만감 100/용량). 낮잠 중에도 세고 밤에는 세지 않는다',()=>{
     const unit=100/getSpecies('아구몬').size;
     let s=saveOf(mon(1,'쿨'));
     for(let i=0;i<240;i++)s=tickFarm(s,()=>.5).save;
@@ -2204,8 +2204,14 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(s.digimon[0].hunger).toBe(80);
     s=tickFarm(s,()=>.5).save;
     expect(s.digimon[0].hunger).toBeCloseTo(80-unit,5);expect(s.digimon[0].hungerStep).toBe(0);
-    const a=mon(1,'열혈');a.restCycle!.sleepLeft=10;a.hungerGrace=240;a.hungerStep=119;
-    expect(tickFarm(saveOf(a),()=>.5).save.digimon[0]).toMatchObject({hunger:80,hungerStep:119});
+    const a=mon(1,'쿨');a.restCycle!.sleepLeft=10;a.hungerGrace=240;a.hungerStep=119;
+    const napped=tickFarm(saveOf(a),()=>.5).save.digimon[0];
+    expect(isSleeping(napped)).toBe(true);
+    expect(napped).toMatchObject({hungerStep:0});expect(napped.hunger).toBeCloseTo(80-unit,5);
+    const night={...saveOf({...a,restCycle:{species:'아구몬',awakeLeft:10000,sleepLeft:0}}),clock:24*60+2*60};
+    expect(isNight(night)).toBe(true);
+    // 밤은 하루 마감(endDay)이 잠든 채로 진행한다 → 배고픔 카운터도 멈춘다
+    expect(endDay(night,()=>.5).save.digimon[0]).toMatchObject({hunger:80,hungerStep:119});
   });
   it('성급한 달리기는 깨어 있고 실제 훈련 중일 때만 판정한다',()=>{
     const d={...mon(1,'성급한'),cage:'체육관'};expect(isTraining(d)).toBe(true);

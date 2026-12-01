@@ -49,7 +49,7 @@ report = {
     'sha256': {'arm9': hashlib.sha256(arm9).hexdigest(), 'overlay18': hashlib.sha256(overlay).hexdigest()},
     'verified': {'sleepSequence': 13, 'recordOffsetAwake': [36, 38], 'recordOffsetSleep': [40, 42],
                  'sleepEntry': '0x0211b888', 'wakeExit': '0x0211b8fc', 'actorSpeciesPointerOffset': 4},
-    'webPolicy': '게임 분 단위 진행. 야간 일괄 수면 유지, 다음 아침 새 각성 주기. 배고픔·훈련·이동 정지와 피로 회복량은 웹판 정책.',
+    'webPolicy': '게임 분 단위 진행. 야간 일괄 수면 유지, 다음 아침 새 각성 주기. 낮잠 중 배고픔은 원본대로 진행(0x02118058, 2026-12-01). 훈련·이동 정지와 피로 회복량은 웹판 정책.',
     'unconfirmed': ['training aptitude14 values', 'original timer cadence and interruption penalties'],
 }
 (REPO / 'docs/life-cycle-audit.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

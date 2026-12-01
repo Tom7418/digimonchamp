@@ -19,7 +19,7 @@
     "wakeExit": "0x0211b8fc",
     "actorSpeciesPointerOffset": 4
   },
-  "webPolicy": "게임 분 단위 진행. 야간 일괄 수면 유지, 다음 아침 새 각성 주기. 배고픔·훈련·이동 정지와 피로 회복량은 웹판 정책.",
+  "webPolicy": "게임 분 단위 진행. 야간 일괄 수면 유지, 다음 아침 새 각성 주기. 낮잠 중 배고픔은 원본대로 진행(0x02118058, 2026-12-01). 훈련·이동 정지와 피로 회복량은 웹판 정책.",
   "unconfirmed": [
     "training aptitude14 values",
     "original timer cadence and interruption penalties"

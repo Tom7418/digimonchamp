@@ -80,7 +80,9 @@ function bowelAt(d: Digimon, clock: number): NonNullable<Digimon['bowel']> {
  *  - 그 뒤 +0x170이 2시간(60 × 2)에 닿을 때마다 배(+0x08) −1, 카운터 0. 배가 0이면 더 줄지 않는다.
  *  - 가을(계절 2)·열혈(성격 4)·계절 안 1·3·5·7일(0부터 센 날이 짝수)·시계가 도는 동안이면 흐르는 시간을 10배로 센다
  *    (0x021180D0~0x02118110, 시간 단위 표 arm9 0x020C7F6C = 계절 4·날 8·시 24·분 60).
- * 웹판 포만감 100 = 배가 종 용량만큼 → 배 한 칸 = 100/용량. 잠든 동안(밤·낮잠)은 세지 않는다(웹판 기존 규칙, 형규 지정).
+ * 웹판 포만감 100 = 배가 종 용량만큼 → 배 한 칸 = 100/용량.
+ * 낮잠 중에도 센다: 육성 배우 상태 표(overlay9_18 0x0212BA30, 상태마다 함수 4개)에서 상태 4 = 잠(진입 0x0211B888·깸 0x0211B8FC),
+ * 상태 5 = 먹기(0x0211B9C4~, 한 입 0x0211BC18)이고 이 함수는 상태 5만 건너뛴다. 밤(21시~7시)은 원본도 시계가 멈춰(경과 분 0, 0x021217DC) 세지 않는다.
  */
 export const HUNGER_TIMER = { graceMinutes: 4 * 60, stepMinutes: 2 * 60, autumnHotBlood: 10 } as const;
 export function ateMeal(d: Digimon): Digimon {
@@ -791,10 +793,11 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     // 밤과 종별 낮잠: 배고픔·똥·훈련 없이 피로만 풀린다. 병·부상은 계속 진행된다
     d.fatigue = Math.max(0, d.fatigue - 0.3);
   } else {
-    hungerTick(d, ctx.clock);
     d.fatigue = Math.max(0, d.fatigue - (cage.rest ? 0.5 : cage.autoCare ? AUTO_CARE_REST : 0.04));
     if (d.bowel.count < POOP_LIMIT_PER_DAY) d.poopTimer += 1;
   }
+  // 배고픔은 낮잠 중에도 센다(원본 0x02118058은 먹는 중(배우 상태 5)만 건너뛰고 잠(상태 4)은 건너뛰지 않음). 밤은 원본도 시계가 멈춰 세지 않는다
+  if (!ctx.sleep) hungerTick(d, ctx.clock);
   // 동물원·목장: 먹이와 배설물을 알아서 처리한다 (원작 설명). 고기는 쓰지 않는다 (임시)
   if (cage.autoCare) {
     d.poopTimer = 0;
