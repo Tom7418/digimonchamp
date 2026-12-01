@@ -1,6 +1,6 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
-import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
+import { evolvedResistance, evolvedStats, nextCeilingBonus, upgradeStats } from './stats';
 import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK } from './data';
 import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
@@ -590,6 +590,8 @@ function toEgg(d: Digimon, rng: Rng): Digimon {
     stageAge: 0,
     // 원본은 횟수를 먼저 올리고 알 종 번호로 공통 이월 함수를 호출한다.
     eggTraining: { kind, stats: evolvedStats(d, kind, eggs, rng), resistance: evolvedResistance(d, kind, eggs, rng) },
+    // 웹판: 이번 생의 훈련 진행도 × 10%를 최대치 보너스로 쌓는다(최대 50%). 알 내부 능력치는 위에서 원작대로 먼저 계산
+    ceilingBonus: nextCeilingBonus(d),
     stats: Object.fromEntries(STAT_KEYS.map(k => [k, 0])) as Stats,
     hpNow: undefined,
     hpRegenMinutes: undefined,

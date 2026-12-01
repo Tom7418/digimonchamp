@@ -6,7 +6,7 @@ import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
@@ -2938,5 +2938,48 @@ describe('부화 (원본 overlay18 0x211FE44)', () => {
     expect(r.events.some((e) => e.type === 'hatched')).toBe(true);
     expect(r.save.digimon[0]).toMatchObject({ isEgg: false, eggTaps: 0 });
     expect(tickFarm(eggSave({ eggTaps: 2 }), seeded(1)).save.digimon[0].isEgg).toBe(true);
+  });
+});
+
+describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
+  const rng = () => 0.5;
+  it('디지에그화마다 훈련 진행도 × 10%가 쌓이고 50%에서 멈춘다', () => {
+    expect(CEILING_BONUS).toEqual({ perEgg: 10, max: 50 });
+    const d = newDigimon(1, '워그레이몬', rng);
+    d.stats.atk = statBounds('워그레이몬', 'atk').max; // 다 키움 → +10%
+    const half = statBounds('워그레이몬', 'def');
+    d.stats.def = half.min + Math.round((half.max - half.min) / 2); // 절반 → 약 +5%
+    const once = nextCeilingBonus(d);
+    expect(once.atk).toBe(10);
+    expect(once.def).toBeCloseTo(5, 0);
+    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
+    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
+  });
+  it('보너스는 비율이라 어느 종이든 그 종 범위 폭에 비례해 최고값을 올린다', () => {
+    const b = statBounds('워그레이몬', 'atk'), w = b.max - b.min;
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toEqual({ min: b.min, max: b.max + Math.floor(w / 10) });
+    const baby = statBounds('깜몬', 'atk');
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '깜몬', 'atk').max).toBe(baby.max + Math.floor((baby.max - baby.min) / 10));
+    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toEqual(statBounds(6, 'atk')); // 알 프로필에는 없음
+    expect(digimonBounds(null, '워그레이몬', 'atk')).toEqual(b);
+  });
+  it('훈련은 보너스만큼 원작 최고값을 넘어 오른다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 10 } };
+    const cap = digimonBounds(d, '워그레이몬', 'atk').max;
+    expect(cap).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
+    d.stats.atk = cap - 1;
+    expect(d.stats.atk).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
+    expect(evolvedStats(d, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(cap);
+  });
+  it('수명이 다해 디지에그가 되면 보너스가 쌓이고 알 내부 능력치는 원작대로 계산된다', () => {
+    const saved = freshEggSave(0, rng);
+    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
+    grown.stats.atk = statBounds(grown.speciesId, 'atk').max;
+    const egg = tickFarm({ ...saved, digimon: [grown] }, rng).save.digimon[0];
+    expect(egg.isEgg).toBe(true);
+    expect(egg.ceilingBonus?.atk).toBe(10);
+    expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
+    expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
   });
 });

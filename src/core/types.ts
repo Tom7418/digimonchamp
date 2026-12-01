@@ -141,6 +141,8 @@ export interface Digimon {
   lonelyMinutes?: number;
   /** 완전체·궁극체가 정원 2 이하 케이지에 있던 시간 (원본 +0x1B4): 180을 넘으면 스트레스 +1. 옛 저장은 없음 = 0 */
   crampedMinutes?: number;
+  /** 최대치 보너스 % (웹판 규칙, src/core/stats.ts CEILING_BONUS). 디지에그화마다 훈련 진행도 × 10%씩 쌓여 최대 50%. 옛 저장은 없음 = 0 */
+  ceilingBonus?: Partial<Record<StatKey, number>>;
   /** 쓰다듬은 분 (원본 +0x198). 5를 넘으면 유대 +1·스트레스 -1 후 0. 옛 저장은 없음 = 0 */
   petMinutes?: number;
 }

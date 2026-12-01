@@ -1,6 +1,6 @@
 import table from '../data/training.json';
 import { baseResist, initialResistance, initialStats, ORIGINAL_INITIAL_STAT_SPREAD, resistBounds, RESIST_ORDER, statBounds, type ResistKey } from './data';
-import { STAT_KEYS, type Digimon, type Stats } from './types';
+import { STAT_KEYS, type Digimon, type StatKey, type Stats } from './types';
 import type { Rng } from './rng';
 
 /** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
@@ -12,6 +12,34 @@ export function rebirthPercent(eggs: number): number {
   return count === 99 ? 99 : 50;
 }
 
+/**
+ * 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
+ * 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
+ * 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
+ * 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+ */
+export const CEILING_BONUS = { perEgg: 10, max: 50 } as const;
+
+/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
+export function digimonBounds(d: Pick<Digimon, 'ceilingBonus'> | null | undefined, id: string | number, key: StatKey): { min: number; max: number } {
+  const b = statBounds(id, key), pct = typeof id === 'number' ? 0 : d?.ceilingBonus?.[key] ?? 0;
+  if (!(pct > 0)) return b;
+  const raw = Math.floor(((b.max - b.min) * Math.min(CEILING_BONUS.max, pct)) / 100);
+  return { min: b.min, max: b.max + (key === 'hp' ? Math.floor(raw / 10) * 10 : raw) };
+}
+
+/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
+export function nextCeilingBonus(d: Digimon): NonNullable<Digimon['ceilingBonus']> {
+  const out: NonNullable<Digimon['ceilingBonus']> = { ...d.ceilingBonus };
+  for (const key of STAT_KEYS) {
+    const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
+    const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
+    const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
+    out[key] = Math.round(next * 100) / 100;
+  }
+  return out;
+}
+
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
  * ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
  * 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
@@ -21,7 +49,8 @@ export function evolvedStats(from: Digimon | null, to: string | number, eggs: nu
   const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
   const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
   for (const key of STAT_KEYS) {
-    const bounds = statBounds(to, key), span = bounds.max - bounds.min;
+    // 재탄생 보정·이월 계산은 원작 범위로 하고, 마지막 자르기만 개체의 최대치 보너스를 포함한 범위로 한다
+    const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
     const rebirth = key === 'hp' ? Math.trunc(span / 100) * percent
       : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
     let carried = 0;
@@ -32,7 +61,7 @@ export function evolvedStats(from: Digimon | null, to: string | number, eggs: nu
     }
     // 부화도 공통 이월 경로를 지나고 HP 이월량은 최소 10이다(0x020629C0).
     if (key === 'hp' && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
-    stats[key] = Math.max(bounds.min, Math.min(bounds.max, stats[key] + rebirth + carried));
+    stats[key] = Math.max(bounds.min, Math.min(cap, stats[key] + rebirth + carried));
   }
   return stats;
 }

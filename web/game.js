@@ -378,7 +378,8 @@
         )
         .join(''),
     );
-    setHtml('#stats', C.STAT_KEYS.map((k) => `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong></div>`).join(''));
+    // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const b = d.ceilingBonus?.[k] ?? 0; return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong>${b > 0 ? `<small title="디지에그화로 늘어난 최대치"> 한계 +${Math.round(b)}%</small>` : ''}</div>`; }).join(''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     setHtml(
       '#ap',

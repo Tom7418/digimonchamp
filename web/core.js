@@ -1977,6 +1977,109 @@ var ChampCore = (function(exports) {
 			1
 		]
 	];
+	// src/core/stats.ts
+	/** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
+	function rebirthPercent(eggs) {
+		const count = Math.max(0, Math.min(100, Math.trunc(eggs)));
+		if (!count) return 0;
+		if (count < 20) return training_default.rebirthBonus[count];
+		if (count < 99) return 25;
+		return count === 99 ? 99 : 50;
+	}
+	/**
+	* 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
+	* 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
+	* 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
+	* 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+	*/
+	var CEILING_BONUS = {
+		perEgg: 10,
+		max: 50
+	};
+	/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
+	function digimonBounds(d, id, key) {
+		const b = statBounds(id, key), pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
+		if (!(pct > 0)) return b;
+		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
+		return {
+			min: b.min,
+			max: b.max + (key === "hp" ? Math.floor(raw / 10) * 10 : raw)
+		};
+	}
+	/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
+	function nextCeilingBonus(d) {
+		const out = { ...d.ceilingBonus };
+		for (const key of STAT_KEYS) {
+			const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
+			const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
+			const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
+			out[key] = Math.round(next * 100) / 100;
+		}
+		return out;
+	}
+	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
+	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
+	* 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
+	*/
+	function evolvedStats(from, to, eggs, rng) {
+		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
+		for (const key of STAT_KEYS) {
+			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
+			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
+			let carried = 0;
+			if (oldSpecies !== void 0 && oldStats) {
+				const old = statBounds(oldSpecies, key), width = old.max - old.min;
+				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
+				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
+			}
+			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
+			stats[key] = Math.max(bounds.min, Math.min(cap, stats[key] + rebirth + carried));
+		}
+		return stats;
+	}
+	/**
+	* 내성도 능력치와 같은 계산을 거친다: 원본 이월 함수(arm9 0x02062258)는 능력치 5개와 내성 5개(+0x70~+0x80)를
+	* 같은 줄로 처리한다 — 새 종 첫 값 + 재탄생 보정(범위의 10% × 보정%/10) + 이전 종 훈련 몫(범위 × 진행%의 1/4) → 새 범위로 자름.
+	* 웹판 저장은 종 기본값에서의 차이(resistance)이다.
+	*/
+	function evolvedResistance(from, to, eggs, rng) {
+		const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
+		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
+		const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
+		const fromBase = oldSpecies === void 0 ? null : baseResist(oldSpecies);
+		return Object.fromEntries(RESIST_ORDER.map((k) => {
+			const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
+			let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
+			if (oldSpecies !== void 0 && fromBase) {
+				const old = resistBounds(oldSpecies, k), width = old.max - old.min;
+				const now = fromBase[k] + (oldResistance?.[k] ?? 0);
+				const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
+				value += Math.trunc(width * Math.trunc(trained / 4) / 100);
+			}
+			return [k, Math.max(bounds.min, Math.min(bounds.max, value)) - base[k]];
+		}));
+	}
+	/** 구버전의 단위·진화 경로를 복원할 수 없으므로 결정적으로 이전한다(웹판 정책).
+	* 원래 수치는 별도 보존하고, 새 초기 중앙값보다 낮으면 올리며 새 상한을 넘으면 제한한다.
+	* 시각·재고·훈련/진화 조건·배치·저장 버전2는 그대로 유지한다.
+	*/
+	function upgradeStats(d) {
+		if (d.statVersion === 1) return d;
+		const baseline = initialStats(d.speciesId, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
+		const stats = Object.fromEntries(STAT_KEYS.map((key) => {
+			const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
+			const bounds = statBounds(d.speciesId, key);
+			return [key, d.isEgg ? 0 : Math.max(bounds.min, Math.min(bounds.max, Math.round(Math.max(old, baseline[key]))))];
+		}));
+		return {
+			...d,
+			stats,
+			statVersion: 1,
+			legacyStats: d.legacyStats ?? { ...d.stats }
+		};
+	}
 	// src/core/training.ts
 	var AP_ORDER = [
 		"바이러스",
@@ -2085,7 +2188,7 @@ var ChampCore = (function(exports) {
 				d.resistance[k] = after;
 				label = `${k} 내성`;
 			} else {
-				const k = STAT_KEYS[key - 16], bounds = trainingBounds(d.speciesId, k);
+				const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
 				before = d.stats[k];
 				after = Math.max(Math.min(before, bounds.min), Math.min(Math.max(before, bounds.max), before + amount));
 				d.stats[k] = after;
@@ -2496,78 +2599,6 @@ var ChampCore = (function(exports) {
 		"28": [],
 		"29": []
 	};
-	// src/core/stats.ts
-	/** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
-	function rebirthPercent(eggs) {
-		const count = Math.max(0, Math.min(100, Math.trunc(eggs)));
-		if (!count) return 0;
-		if (count < 20) return training_default.rebirthBonus[count];
-		if (count < 99) return 25;
-		return count === 99 ? 99 : 50;
-	}
-	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
-	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
-	* 내부 데이터가 없는 옛 알은 HP의 원본 최소 이월량을 받는다.
-	*/
-	function evolvedStats(from, to, eggs, rng) {
-		const stats = initialStats(to, rng), percent = rebirthPercent(eggs);
-		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
-		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
-		for (const key of STAT_KEYS) {
-			const bounds = statBounds(to, key), span = bounds.max - bounds.min;
-			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-			let carried = 0;
-			if (oldSpecies !== void 0 && oldStats) {
-				const old = statBounds(oldSpecies, key), width = old.max - old.min;
-				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
-				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
-			}
-			if (key === "hp" && from) carried = Math.max(10, Math.trunc(carried / 10) * 10);
-			stats[key] = Math.max(bounds.min, Math.min(bounds.max, stats[key] + rebirth + carried));
-		}
-		return stats;
-	}
-	/**
-	* 내성도 능력치와 같은 계산을 거친다: 원본 이월 함수(arm9 0x02062258)는 능력치 5개와 내성 5개(+0x70~+0x80)를
-	* 같은 줄로 처리한다 — 새 종 첫 값 + 재탄생 보정(범위의 10% × 보정%/10) + 이전 종 훈련 몫(범위 × 진행%의 1/4) → 새 범위로 자름.
-	* 웹판 저장은 종 기본값에서의 차이(resistance)이다.
-	*/
-	function evolvedResistance(from, to, eggs, rng) {
-		const start = initialResistance(to, rng), base = baseResist(to), percent = rebirthPercent(eggs);
-		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
-		const oldResistance = from?.isEgg ? from.eggTraining?.resistance : from?.resistance;
-		const fromBase = oldSpecies === void 0 ? null : baseResist(oldSpecies);
-		return Object.fromEntries(RESIST_ORDER.map((k) => {
-			const bounds = resistBounds(to, k), span = bounds.max - bounds.min;
-			let value = base[k] + start[k] + Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
-			if (oldSpecies !== void 0 && fromBase) {
-				const old = resistBounds(oldSpecies, k), width = old.max - old.min;
-				const now = fromBase[k] + (oldResistance?.[k] ?? 0);
-				const trained = width > 0 ? Math.trunc(100 * (now - old.min) / width) : 0;
-				value += Math.trunc(width * Math.trunc(trained / 4) / 100);
-			}
-			return [k, Math.max(bounds.min, Math.min(bounds.max, value)) - base[k]];
-		}));
-	}
-	/** 구버전의 단위·진화 경로를 복원할 수 없으므로 결정적으로 이전한다(웹판 정책).
-	* 원래 수치는 별도 보존하고, 새 초기 중앙값보다 낮으면 올리며 새 상한을 넘으면 제한한다.
-	* 시각·재고·훈련/진화 조건·배치·저장 버전2는 그대로 유지한다.
-	*/
-	function upgradeStats(d) {
-		if (d.statVersion === 1) return d;
-		const baseline = initialStats(d.speciesId, () => .5, ORIGINAL_INITIAL_STAT_SPREAD);
-		const stats = Object.fromEntries(STAT_KEYS.map((key) => {
-			const old = Number.isFinite(d.stats[key]) ? d.stats[key] : baseline[key];
-			const bounds = statBounds(d.speciesId, key);
-			return [key, d.isEgg ? 0 : Math.max(bounds.min, Math.min(bounds.max, Math.round(Math.max(old, baseline[key]))))];
-		}));
-		return {
-			...d,
-			stats,
-			statVersion: 1,
-			legacyStats: d.legacyStats ?? { ...d.stats }
-		};
-	}
 	// src/core/evolution.ts
 	/**
 	* 요구 수치 배율. 예전에는 위키 설명대로 디지에그화마다 5%씩 줄였지만, 원본 진화 판정(overlay18 0x2115E70~)은
@@ -5017,6 +5048,7 @@ var ChampCore = (function(exports) {
 				stats: evolvedStats(d, kind, eggs, rng),
 				resistance: evolvedResistance(d, kind, eggs, rng)
 			},
+			ceilingBonus: nextCeilingBonus(d),
 			stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
 			hpNow: void 0,
 			hpRegenMinutes: void 0,
@@ -13418,6 +13450,7 @@ var ChampCore = (function(exports) {
 	exports.CAGE_SPACE_BY_RANK = CAGE_SPACE_BY_RANK;
 	exports.CAPACITY = CAPACITY;
 	exports.CAPACITY_BY_RANK = CAPACITY_BY_RANK;
+	exports.CEILING_BONUS = CEILING_BONUS;
 	exports.CHAMP_DAY = CHAMP_DAY;
 	exports.CHAMP_PRIZE = CHAMP_PRIZE;
 	exports.CHAMP_SEASON = CHAMP_SEASON;
@@ -13611,6 +13644,7 @@ var ChampCore = (function(exports) {
 	exports.defaultRng = defaultRng;
 	exports.dexCount = dexCount;
 	exports.dexEntries = dexEntries;
+	exports.digimonBounds = digimonBounds;
 	exports.digimonResist = digimonResist;
 	exports.dirtKey = dirtKey;
 	exports.discardFloorFood = discardFloorFood;
@@ -13690,6 +13724,7 @@ var ChampCore = (function(exports) {
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
 	exports.newDigimon = newDigimon;
+	exports.nextCeilingBonus = nextCeilingBonus;
 	exports.nextMorningClock = nextMorningClock;
 	exports.npcTeam = npcTeam;
 	exports.npcTeamFoes = npcTeamFoes;
