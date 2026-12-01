@@ -702,11 +702,10 @@ export function runBattle(mine: Entrant[], foes: Entrant[], rng: Rng): BattleSta
 
 /** 배틀 결과를 디지몬에게 반영: 횟수·승수, 피로, 쓰러진 디지몬의 부상 */
 /** endHp: 배틀이 끝났을 때 남은 HP. 원본처럼 그대로 현재 HP로 남는다 */
-export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, rng: Rng, winter = false, endHp?: number): Digimon {
-  // 원작 문장: 알약(프로틴)을 과식하면 부상 위험이 늘어난다. 3개 넘게 먹으면 1개당 +15% (임시)
-  const overeat = Math.max(0, (d.protein ?? 0) - PROTEIN_SAFE) * 0.15;
-  // 겨울에는 부상 확률이 오른다 (원작 도움말 help #136, 배수 2는 임시)
-  const injuryChance = Math.min(1, ((ko ? (d.personality === '대담' ? 0.35 : 0.25) : 0) + overeat) * (winter ? 2 : 1));
+export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: Rng, _winter = false, endHp?: number): Digimon {
+  // 원본 배틀 결과(overlay9_19 0x02111C24~0x02111DF4): 쓰러졌으면 부상 위험도 +10, 졌으면 +10(100까지). 배틀 자체로는 다치지 않고
+  // 다음 훈련을 마칠 때 위험도가 30을 넘으면 그 % 확률로 다친다(care.ts INJURY). 예전 웹판 임시(쓰러지면 25%·대담 35%, 프로틴 과식, 겨울 2배)는 없앰
+  const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
   return {
     ...d,
     protein: 0,
@@ -714,7 +713,7 @@ export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, rng: Rn
     wins: d.wins + (won ? 1 : 0),
     fatigue: Math.min(100, d.fatigue + 20),
     hunger: Math.max(0, d.hunger - 10),
-    injured: d.injured || rng() < injuryChance,
+    injuryRisk,
     ...(endHp === undefined ? {} : { hpNow: Math.max(0, Math.min(d.stats.hp, Math.round(endHp))) }),
   };
 }

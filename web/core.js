@@ -4914,8 +4914,21 @@ var ChampCore = (function(exports) {
 	*/
 	var SUMMER = 1;
 	var WINTER = 3;
-	/** 프로틴을 먹은 채 훈련하면 1개당 부상 확률 +2% (help #138, 수치 임시) */
-	var PROTEIN_TRAIN_INJURY = .02;
+	/**
+	* 부상 위험도(개체 +0x40, 0~100)를 쌓는 원본 경로: 훈련 시작 때 배 0이면 +3·스트레스 90 이상이면 +3(0x0211D8B8),
+	* 프로틴 하나를 다 먹으면 +1(0x0211BC84), 배틀에서 쓰러지면 +10·지면 +10(overlay9_19 0x02111C38·0x02111DE0).
+	* 부상은 훈련을 마칠 때만 굴린다: 위험도가 30을 넘으면 그 % 확률(0x0211D5F8). 배틀 자체로는 다치지 않는다.
+	*/
+	var INJURY = {
+		battleKo: 10,
+		battleLoss: 10,
+		protein: 1,
+		rollAbove: 30,
+		bond: -5
+	};
+	function addInjuryRisk(d, n) {
+		d.injuryRisk = Math.max(0, Math.min(100, (d.injuryRisk ?? 0) + n));
+	}
 	/**
 	* 쓰다듬기 (help #143). 효과는 원본: 쓰다듬는 상태(배우 +0x430=1, overlay18 0x2110100)인 동안 +0x198이 게임 분마다 늘고,
 	* 5를 넘으면(6분째) 0으로 돌리며 유대 +1·스트레스 -1 (0x21185C0~0x2118620). 세던 분은 손을 떼도 남는다.
@@ -5058,13 +5071,18 @@ var ChampCore = (function(exports) {
 		period: 240,
 		chancePerSick: 20
 	};
-	function makeSick(d, events, stress = STRESS.sick, bond = 0) {
+	/** 원본 페널티(개체 +0x3D)는 7까지 (0x021187DC·0x0211D6A4·0x02127050) */
+	var PENALTY_MAX = 7;
+	function addPenalty(d, n) {
+		d.penalties = Math.min(7, Math.max(d.penalties ?? 0, (d.penalties ?? 0) + n));
+	}
+	function makeSick(d, events, stress = STRESS.sick, bond = 0, penalty = 1) {
 		if (d.sick) return;
 		addStress(d, stress);
 		if (bond) addBond(d, bond);
 		d.sick = true;
 		d.sickMinutes = 0;
-		d.penalties += 1;
+		addPenalty(d, penalty);
 		events.push({
 			type: "sick",
 			uid: d.uid,
@@ -5133,11 +5151,11 @@ var ChampCore = (function(exports) {
 			changes: changes.join(", ")
 		});
 		const risk = d.injuryRisk ?? 0;
-		const chance = (risk > 30 ? risk / 100 : 0) + (d.protein ?? 0) * PROTEIN_TRAIN_INJURY;
-		if (!d.injured && chance > 0 && rng() < chance) {
+		if (!d.injured && risk > INJURY.rollAbove && Math.floor(rng() * 100) < Math.min(100, risk)) {
 			d.injured = true;
 			d.sickMinutes = 0;
-			d.penalties += 1;
+			addBond(d, INJURY.bond);
+			addPenalty(d, 1);
 			events.push({
 				type: "injured",
 				uid: d.uid,
@@ -5332,11 +5350,8 @@ var ChampCore = (function(exports) {
 				d.hungerStress = due;
 			}
 		} else d.hungerStress = 0;
-		if ((d.stress ?? 0) < 100) d.stressSick = false;
-		else if (!d.stressSick) {
-			d.stressSick = true;
-			makeSick(d, events, 0, BOND.stressSick);
-		}
+		if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
+		d.stressSick = false;
 		d.starvingMinutes = d.hunger <= 0 ? d.starvingMinutes + (sleeping ? 0 : 1) : 0;
 		if (d.starvingMinutes === 240 && !sleeping || d.fatigue >= 95 && ctx.rng() < .01) makeSick(d, events);
 		if (d.sick || d.injured) {
@@ -12503,9 +12518,8 @@ var ChampCore = (function(exports) {
 	}
 	/** 배틀 결과를 디지몬에게 반영: 횟수·승수, 피로, 쓰러진 디지몬의 부상 */
 	/** endHp: 배틀이 끝났을 때 남은 HP. 원본처럼 그대로 현재 HP로 남는다 */
-	function applyBattleResult(d, won, ko, rng, winter = false, endHp) {
-		const overeat = Math.max(0, (d.protein ?? 0) - 3) * .15;
-		const injuryChance = Math.min(1, ((ko ? d.personality === "대담" ? .35 : .25 : 0) + overeat) * (winter ? 2 : 1));
+	function applyBattleResult(d, won, ko, _rng, _winter = false, endHp) {
+		const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
 		return {
 			...d,
 			protein: 0,
@@ -12513,7 +12527,7 @@ var ChampCore = (function(exports) {
 			wins: d.wins + (won ? 1 : 0),
 			fatigue: Math.min(100, d.fatigue + 20),
 			hunger: Math.max(0, d.hunger - 10),
-			injured: d.injured || rng() < injuryChance,
+			injuryRisk,
 			...endHp === void 0 ? {} : { hpNow: Math.max(0, Math.min(d.stats.hp, Math.round(endHp))) }
 		};
 	}
@@ -13215,6 +13229,12 @@ var ChampCore = (function(exports) {
 	* 먹은 양을 개체 +0x194에 모아 4가 될 때마다 배(+0x08) +1(종 용량까지)·HP +최대의 1%.
 	* 고기 양은 일반 16·큰 고기 32(0x0210EDF0). 웹판 잔량은 100 = 원본 16으로 보여 준다.
 	*/
+	/** 프로틴 하나를 다 먹으면 부상 위험도 +1 (원본 0x0211BC84) */
+	var withRisk = (d, n) => {
+		const x = { ...d };
+		addInjuryRisk(x, n);
+		return x;
+	};
 	var FARM_BITE = [
 		0,
 		1,
@@ -13250,10 +13270,10 @@ var ChampCore = (function(exports) {
 				save: {
 					...save,
 					pills: save.pills - 1,
-					digimon: save.digimon.map((p) => p.uid === uid ? ateMeal({
+					digimon: save.digimon.map((p) => p.uid === uid ? withRisk(ateMeal({
 						...p,
 						protein: (p.protein ?? 0) + 1
-					}) : p)
+					}), INJURY.protein) : p)
 				},
 				foods: foods.filter((_, i) => i !== index),
 				message: "알약을 다 먹고 힘이 솟는다!",
@@ -13535,6 +13555,7 @@ var ChampCore = (function(exports) {
 	exports.HUNT_OPEN_HOUR = HUNT_OPEN_HOUR;
 	exports.HUNT_WILD_COUNT = HUNT_WILD_COUNT;
 	exports.HUNT_WIRE_MAX = HUNT_WIRE_MAX;
+	exports.INJURY = INJURY;
 	exports.ITEM_EFFECT = ITEM_EFFECT;
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIGHT_REACH = LIGHT_REACH;
@@ -13559,6 +13580,7 @@ var ChampCore = (function(exports) {
 	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
 	exports.PARALYSIS_MEAT_DELAY = PARALYSIS_MEAT_DELAY;
+	exports.PENALTY_MAX = PENALTY_MAX;
 	exports.PERSONALITIES = PERSONALITIES;
 	exports.PET = PET;
 	exports.PLUGINS = PLUGINS;
@@ -13576,7 +13598,6 @@ var ChampCore = (function(exports) {
 	exports.PRIZE_SCALE = PRIZE_SCALE;
 	exports.PROTEIN_ATK = PROTEIN_ATK;
 	exports.PROTEIN_SAFE = PROTEIN_SAFE;
-	exports.PROTEIN_TRAIN_INJURY = PROTEIN_TRAIN_INJURY;
 	exports.RANDOM_BATTLE_MAPS = RANDOM_BATTLE_MAPS;
 	exports.RANK_NAMES = RANK_NAMES;
 	exports.RANK_UP = RANK_UP;
@@ -13639,6 +13660,8 @@ var ChampCore = (function(exports) {
 	exports.actionSeconds = actionSeconds;
 	exports.addBits = addBits;
 	exports.addBond = addBond;
+	exports.addInjuryRisk = addInjuryRisk;
+	exports.addPenalty = addPenalty;
 	exports.addStress = addStress;
 	exports.advance = advance;
 	exports.advanceOffline = advanceOffline;

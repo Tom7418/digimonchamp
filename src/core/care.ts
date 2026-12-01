@@ -500,8 +500,15 @@ export const eggSpriteIndex = (eggs: number) => Math.max(0, Math.min(7, Math.flo
  */
 export const SUMMER = 1;
 export const WINTER = 3;
-/** 프로틴을 먹은 채 훈련하면 1개당 부상 확률 +2% (help #138, 수치 임시) */
-export const PROTEIN_TRAIN_INJURY = 0.02;
+/**
+ * 부상 위험도(개체 +0x40, 0~100)를 쌓는 원본 경로: 훈련 시작 때 배 0이면 +3·스트레스 90 이상이면 +3(0x0211D8B8),
+ * 프로틴 하나를 다 먹으면 +1(0x0211BC84), 배틀에서 쓰러지면 +10·지면 +10(overlay9_19 0x02111C38·0x02111DE0).
+ * 부상은 훈련을 마칠 때만 굴린다: 위험도가 30을 넘으면 그 % 확률(0x0211D5F8). 배틀 자체로는 다치지 않는다.
+ */
+export const INJURY = { battleKo: 10, battleLoss: 10, protein: 1, rollAbove: 30, bond: -5 } as const;
+export function addInjuryRisk(d: Digimon, n: number) {
+  d.injuryRisk = Math.max(0, Math.min(100, (d.injuryRisk ?? 0) + n));
+}
 /**
  * 쓰다듬기 (help #143). 효과는 원본: 쓰다듬는 상태(배우 +0x430=1, overlay18 0x2110100)인 동안 +0x198이 게임 분마다 늘고,
  * 5를 넘으면(6분째) 0으로 돌리며 유대 +1·스트레스 -1 (0x21185C0~0x2118620). 세던 분은 손을 떼도 남는다.
@@ -599,13 +606,18 @@ export function dirtKey(d: Digimon): string {
 /** 병 전염 (0x2118514~0x2118598): 4시간(240분)이 넘을 때마다 '병든 동거 디지몬 수 × 20'% 확률로 스트레스 100 */
 export const CONTAGION = { period: 240, chancePerSick: 20 };
 
-function makeSick(d: Digimon, events: FarmEvent[], stress = STRESS.sick, bond = 0) {
+/** 원본 페널티(개체 +0x3D)는 7까지 (0x021187DC·0x0211D6A4·0x02127050) */
+export const PENALTY_MAX = 7;
+export function addPenalty(d: Digimon, n: number) {
+  d.penalties = Math.min(PENALTY_MAX, Math.max(d.penalties ?? 0, (d.penalties ?? 0) + n));
+}
+function makeSick(d: Digimon, events: FarmEvent[], stress = STRESS.sick, bond = 0, penalty = 1) {
   if (d.sick) return;
   addStress(d, stress);
   if (bond) addBond(d, bond);
   d.sick = true;
   d.sickMinutes = 0;
-  d.penalties += 1;
+  addPenalty(d, penalty);
   events.push({ type: 'sick', uid: d.uid, name: getSpecies(d.speciesId).name });
 }
 
@@ -667,12 +679,13 @@ function finishTraining(d: Digimon, season: number, rng: Rng, cageLevels: Record
   addBond(d, BOND.training);
   const name = getSpecies(d.speciesId).name;
   events.push({ type: 'trained', uid: d.uid, name, changes: changes.join(', ') });
+  // 0x0211D5F8~0x0211D6AC: rand%100 < 위험도(30 초과일 때) → 부상, 유대 −5, 페널티 +1(7까지)
   const risk = d.injuryRisk ?? 0;
-  const chance = (risk > 30 ? risk / 100 : 0) + (d.protein ?? 0) * PROTEIN_TRAIN_INJURY;
-  if (!d.injured && chance > 0 && rng() < chance) {
+  if (!d.injured && risk > INJURY.rollAbove && Math.floor(rng() * 100) < Math.min(100, risk)) {
     d.injured = true;
     d.sickMinutes = 0;
-    d.penalties += 1;
+    addBond(d, INJURY.bond);
+    addPenalty(d, 1);
     events.push({ type: 'injured', uid: d.uid, name });
   }
 }
@@ -822,11 +835,10 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       d.hungerStress = due;
     }
   } else d.hungerStress = 0;
-  if ((d.stress ?? 0) < 100) d.stressSick = false;
-  else if (!d.stressSick) {
-    d.stressSick = true;
-    makeSick(d, events, 0, BOND.stressSick);
-  }
+  // 원본 0x0211874C~0x021187E4: 병이 아니고 스트레스 100이면 병(유대 −5, 페널티 +2, 7까지). 한 번만이 아니라 병이 아닐 때마다 다시 본다
+  // (약으로 고치면 스트레스도 0이 되어 바로 다시 걸리지는 않는다, 0x02119A68)
+  if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
+  d.stressSick = false;
   // 굶주림 시간은 잠든 동안 멈추기만 하고 지우지 않는다 (밤을 넘겨도 이어진다)
   d.starvingMinutes = d.hunger <= 0 ? d.starvingMinutes + (sleeping ? 0 : 1) : 0;
   // 배설물이나 상한 먹이가 있는 케이지에 오래 두면 병(help #139·#141)은 원본에서 위의 더러움 스트레스가 100에 닿아 나는 병이다.

@@ -1,6 +1,6 @@
-import { ateMeal, eatHp, feed, feedRotten, isSleeping, scheduleMealPoop, type ActionResult } from './care';
+import { addInjuryRisk, ateMeal, eatHp, feed, feedRotten, INJURY, isSleeping, scheduleMealPoop, type ActionResult } from './care';
 import { getSpecies } from './data';
-import type { SaveData } from './types';
+import type { Digimon, SaveData } from './types';
 
 export type FoodKind = 'meat' | 'rotten' | 'pill';
 /** 바닥 먹이 종류 → 저장의 재고 칸 */
@@ -68,6 +68,8 @@ export function eatFloorFood(save: SaveData, foods: readonly FloorFood[], uid: n
  * 먹은 양을 개체 +0x194에 모아 4가 될 때마다 배(+0x08) +1(종 용량까지)·HP +최대의 1%.
  * 고기 양은 일반 16·큰 고기 32(0x0210EDF0). 웹판 잔량은 100 = 원본 16으로 보여 준다.
  */
+/** 프로틴 하나를 다 먹으면 부상 위험도 +1 (원본 0x0211BC84) */
+const withRisk = (d: Digimon, n: number) => { const x = {...d}; addInjuryRisk(x, n); return x; };
 export const FARM_BITE = [0, 1, 1, 1, 2, 3, 4];
 export const MEAT_UNIT = 100 / 16;
 /** 한 입 단위 섭취. 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다. */
@@ -79,7 +81,7 @@ export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: 
   if (food.kind === 'pill') {
     const rest = (food.remaining ?? 100) - 25;
     if (rest > 0) return {ok: true, save, foods: foods.map((f, i) => i === index ? {...f, remaining: rest} : f), message: '알약을 깨물었다.'};
-    const next = {...save, pills: save.pills - 1, digimon: save.digimon.map(p => p.uid === uid ? ateMeal({...p, protein: (p.protein ?? 0) + 1}) : p)};
+    const next = {...save, pills: save.pills - 1, digimon: save.digimon.map(p => p.uid === uid ? withRisk(ateMeal({...p, protein: (p.protein ?? 0) + 1}), INJURY.protein) : p)};
     return {ok: true, save: next, foods: foods.filter((_, i) => i !== index), message: '알약을 다 먹고 힘이 솟는다!', boosted: true};
   }
   if (food.kind === 'rotten') return eatFloorFood(save, foods, uid, index);
