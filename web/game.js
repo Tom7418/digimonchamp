@@ -1667,7 +1667,7 @@
     const el = $('#arena');
     if (!el || !battle) return;
     if(battle.done && $('#modal').classList?.contains('title-result-modal'))return;
-    const ctx = window.PixelScale?.install(el.getContext('2d')) ?? el.getContext('2d');
+    const ctx = el.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     window.HDText?.begin(ctx);
     const s = battle.state;
@@ -1860,8 +1860,9 @@
   const canvas = $('#world');
   const ctx = canvas.getContext('2d');
   const portrait = $('#portrait').getContext('2d');
-  // 소수 배율에서도 도트가 고르게 보이도록 drawImage를 감싼다 (web/pixel-scale.js)
-  for (const c of [ctx, portrait, $('#evolution-canvas')?.getContext('2d')]) window.PixelScale?.install(c); // 배틀 #arena는 drawArena에서
+  // 소수 배율에서도 도트가 고르게 보이도록 drawImage를 감싼다 (web/pixel-scale.js, 실제 배율 2 이상에서만)
+  // 사육장·사냥 캔버스만 적용한다. 초상·진화·배틀 캔버스는 크기가 고정이라 CSS로 늘어나므로 원작 그리기 그대로(후속: 캔버스 해상도 정리)
+  window.PixelScale?.install(ctx);
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 

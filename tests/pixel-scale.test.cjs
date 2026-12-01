@@ -17,17 +17,19 @@ test('정수 배율·4배 이상은 그대로(가장 가까운 점), 부드럽�
   assert.equal(P.plan(4.7, small), 'native');
   assert.equal(P.plan(1.5, { ...small, smoothing: true }), 'native');
 });
+test('절충안: 실제 배율 2 미만은 원작처럼 가장 가까운 점으로 (형규 2026-12-01)', () => {
+  assert.equal(P.MIN_SHARP, 2);
+  assert.equal(P.plan(1.37, small), 'native');
+  assert.equal(P.plan(1.6, small), 'native');
+  assert.equal(P.plan(0.7, small), 'native');
+});
 test('2~4배 사이는 내림 정수배로 키운 뒤 부드럽게 늘린다 (sharp-bilinear)', () => {
   assert.equal(P.plan(2.4, small), 2);
   assert.equal(P.plan(3.6, small), 3);
 });
-test('1~2배 사이는 작은 그림이면 4배 중간 그림을 줄이고, 큰 그림이면 그냥 부드럽게', () => {
-  assert.equal(P.plan(1.37, small), 4);
-  assert.equal(P.plan(1.37, { ...small, pixels: 960 * 560 }), 'smooth');
-});
-test('줄여 그릴 때와 HD 그림은 부드럽게', () => {
-  assert.equal(P.plan(0.7, small), 'smooth');
+test('HD 그림은 부드럽게 줄인다', () => {
   assert.equal(P.plan(2.5, { ...small, isHD: true }), 'smooth');
+  assert.equal(P.plan(0.7, { ...small, isHD: true }), 'smooth');
 });
 test('디지몬 배율 맞춤: 실제 배율이 정수에서 12% 안이면 정수로, 아니면 그대로', () => {
   const at = (k) => ({ getTransform: () => ({ a: k, b: 0, c: 0, d: k }) });

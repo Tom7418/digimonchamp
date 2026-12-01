@@ -5,12 +5,12 @@
 //  2) install: 그 컨텍스트의 drawImage를 감싸, 부드럽게 끄기(imageSmoothingEnabled=false)로 그릴 때
 //     실제 배율이 정수가 아니면 'sharp-bilinear'로 그린다 — 원본을 배율보다 작은 가장 큰 정수배(내림)로 또렷하게 키운
 //     중간 그림을 만들어 두고, 남은 1~2배만 부드럽게 늘린다. 점 크기가 고르고 점 경계만 1px 안쪽으로 섞인다.
-//     배율이 정수에 가깝거나 4 이상이면(점 하나가 4px 이상이라 차이가 안 보임) 원래대로, 1보다 작으면 부드럽게 줄인다.
-//     배율 1~2 사이는 4배로 키운 중간 그림을 고품질로 줄인다(면적 평균에 가까워 점 모양이 유지되고 경계만 섞임).
+//     절충안(형규 결정 2026-12-01): 실제 배율이 2 미만이면 원작처럼 가장 가까운 점으로 그린다(작은 창에서 흐려지지 않게).
+//     2 이상이면서 정수가 아닐 때만 sharp-bilinear, 정수에 가깝거나 4 이상이면(점 하나가 4px 이상) 원래대로 그린다.
 //     디지몬은 game.js sprite()가 정수 배율에 가까우면 정수로 맞춰(snap) 아예 또렷하게 그린다.
 //  3) markHD: 고해상도(HD) 그림은 늘 부드럽게 줄여 그린다.
 (function(root){
- const MAX_PRESCALE=4,CACHE_LIMIT=160,EPS=0.05,AREA_N=4,AREA_MAX_PIXELS=128*128;
+ const MIN_SHARP=2,MAX_PRESCALE=4,CACHE_LIMIT=160,EPS=0.05;
  const cache=new Map(),ids=new WeakMap(),hd=new WeakSet();let nextId=1;
  const idOf=img=>{let id=ids.get(img);if(!id){id=nextId++;ids.set(img,id);}return id;};
  const sizeOf=img=>({w:img.naturalWidth||img.videoWidth||img.width||0,h:img.naturalHeight||img.videoHeight||img.height||0});
@@ -42,14 +42,11 @@
  /** 프레임 시작: 논리 좌표로 그리도록 배율을 걸고 도트용 설정으로 되돌린다 */
  function begin(ctx,k){ctx.setTransform(k,0,0,k,0,0);ctx.imageSmoothingEnabled=false;}
  /** 그리기 방식 결정 (시험용으로 따로 뺌): 'native' | 'smooth' | n(정수배 중간 그림) */
- function plan(scale,{smoothing,isHD,pixels=0}){
+ function plan(scale,{smoothing,isHD}){
   if(isHD)return 'smooth';
-  if(smoothing||!(scale>0))return 'native';
-  if(scale<1-EPS)return 'smooth';
+  if(smoothing||!(scale>=MIN_SHARP))return 'native';
   if(Math.abs(scale-Math.round(scale))<EPS||scale>=MAX_PRESCALE)return 'native';
-  const n=Math.floor(scale);
-  if(n>=2)return n;
-  return pixels>0&&pixels<=AREA_MAX_PIXELS?AREA_N:'smooth';
+  return Math.floor(scale);
  }
  function install(ctx){
   if(!ctx||ctx.__pixelScale)return ctx;
@@ -64,7 +61,7 @@
    else{[dx,dy]=a;dw=iw;dh=ih;}
    if(!(sw>0&&sh>0&&dw!==0&&dh!==0))return native(img,...a);
    const m=ctx.getTransform(),scale=Math.max(Math.hypot(m.a,m.b)*Math.abs(dw/sw),Math.hypot(m.c,m.d)*Math.abs(dh/sh));
-   const how=plan(scale,{smoothing:ctx.imageSmoothingEnabled,isHD:hd.has(img),pixels:sw*sh});
+   const how=plan(scale,{smoothing:ctx.imageSmoothingEnabled,isHD:hd.has(img)});
    if(how==='native')return native(img,...a);
    const before=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -86,5 +83,5 @@
   const n=Math.max(1,Math.round(s));
   return Math.abs(s-n)/s<=tolerance?n/k:scale;
  }
- root.PixelScale={fit,begin,install,snapScale,markHD:img=>{if(img)hd.add(img);return img;},plan,MAX_PRESCALE};
+ root.PixelScale={fit,begin,install,snapScale,markHD:img=>{if(img)hd.add(img);return img;},plan,MIN_SHARP,MAX_PRESCALE};
 })(typeof window!=='undefined'?window:globalThis);
