@@ -2181,11 +2181,13 @@
   function huntUsesNightMap(field) {
     return huntIsNight() && !HUNT_NO_NIGHT.includes(HUNT_MAP[field.id]);
   }
-  function huntMapImage(field) {
+  function huntMapKey(field) {
     const no = HUNT_MAP[field.id];
-    if (!no) return null;
-    const night = huntUsesNightMap(field);
-    const key = `${no}_${night ? '02' : '01'}`;
+    return no ? `${no}_${huntUsesNightMap(field) ? '02' : '01'}` : null;
+  }
+  function huntMapImage(field) {
+    const key = huntMapKey(field);
+    if (!key) return null;
     if (!huntMaps[key]) {
       const img = new Image();
       img.src = `assets/fields/${key}.png`;
@@ -2452,6 +2454,7 @@
     huntCenter(first.x,first.y);
     window.resetHuntItemHud($('#hunt-item-hud'));
     hunt.map = huntMapImage(field);
+    hunt.mapKey = huntMapKey(field);
     for (let i = 0; i < C.HUNT_WILD_COUNT; i++) {
       const w = spawnWild(field);
       if (w) hunt.wilds.push(w);
@@ -3341,6 +3344,8 @@
       // 원본 지도는 도트 그대로 그린다
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(map, hunt.view.x, hunt.view.y, hunt.size?.w ?? 960, hunt.size?.h ?? 560, 0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);
+      // 물·용암 움직임(원본 움직이는 칸 + 웹판 물결·반짝임·불티, web/hunt-liquid.js)
+      window.HuntLiquid?.draw(ctx, { key: hunt.mapKey, t, dt, view: hunt.view, size: hunt.size, cam: hunt.cam, zoom: hunt.zoom, night: huntUsesNightMap(hunt.field) });
     } else {
       ctx.fillStyle = c2;
       ctx.fillRect(0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);

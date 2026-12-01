@@ -83,17 +83,19 @@ def convert(stem):
         b = anim.read_bytes()
         assert b[:4] == b'BSAR'
         frames = struct.unpack_from('<I', b, 12)[0]
-        aw, ah = struct.unpack_from('<II', b, 28)
-        cells = struct.unpack_from('<%dH' % (aw*ah), b, 36)
-        count = struct.unpack_from('<I', b, 36+aw*ah*2)[0]
-        table = struct.unpack_from('<%dH' % (count*frames), b, 40+aw*ah*2)
+        # +20부터 프레임마다 유지 시간 4바이트, 그 뒤 칸 가로·세로 (3프레임 지도 10·11은 위치가 4바이트 밀린다)
+        p = 20 + 4*frames
+        aw, ah = struct.unpack_from('<II', b, p)
+        cells = struct.unpack_from('<%dH' % (aw*ah), b, p+8)
+        count = struct.unpack_from('<I', b, p+8+aw*ah*2)[0]
+        table = struct.unpack_from('<%dH' % (count*frames), b, p+12+aw*ah*2)
         adata = tiles(SRC/(stem+'_anim.ncgr'))
         acol = palette(SRC/(stem+'_anim.nclr'))
         for ty in range(min(ah, th)):
             for tx in range(min(aw, tw)):
                 e = cells[ty*aw+tx]
                 if e < count:
-                    draw(out, w, tx*8, ty*8, adata, table[e*frames], False, False, acol, False)
+                    draw(out, w, tx*8, ty*8, adata, table[e*frames], False, False, acol)  # 팔레트 0(빨강·자홍·초록 키 색)은 투명
     data = tiles(SRC/(stem+'.ncgr'))
     colors = palette(SRC/(stem+'.nclr'))
     for ty in range(th):

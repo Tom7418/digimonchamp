@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function setup(){
  const nodes={'#modal':{close(){}},'#gear-select':{value:'bait1'}},messages=[],noop=()=>{};
  const ctx=vm.createContext({window:{resetHuntItemHud:noop},hunt:null,AREA:{x0:40,y0:70,x1:920,y1:530},HUNT_ZOOM:{start:1.5,min:1,max:3},HUNT_SPRITE_SCALE:1,performance:{now:()=>0},document:{body:{classList:{add:noop,remove:noop}}},$:k=>nodes[k],
-  huntMapImage:()=>null,setTool:noop,log:noop,render:noop,persist:noop,toast:x=>messages.push(x),huntNote:x=>messages.push(x),refreshGear:noop,
+  huntMapImage:()=>null,huntMapKey:()=>null,setTool:noop,log:noop,render:noop,persist:noop,toast:x=>messages.push(x),huntNote:x=>messages.push(x),refreshGear:noop,
   huntIsNight:()=>false,wireMode:()=>ctx.hunt.tool==='wire',wireGear:()=>null,canvasPoint:e=>({x:e.clientX,y:e.clientY}),canvas:{setPointerCapture:noop},BIND_SECONDS:4,PULL_DISTANCE:70,
   applyEffect:noop,wildSleepMax:()=>1e9,wakeFromSleep:noop,blast:noop,wrapRope:noop,endHunt:noop,pullRope:noop,wildSpriteHit:()=>true});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=480;save.bits=90000;save.wires=2;save.gear.bait1=2;Math.random=C.seeded(38);',ctx);
