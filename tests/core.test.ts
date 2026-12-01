@@ -2706,6 +2706,17 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     }
   });
 
+  it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
+    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['스팅몬', '쿠가몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '쥬레이몬']);
+    for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
+      const rng = seeded(7);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
+      save.digimon[0].stageAge = LIFESPAN[getSpecies(from).stage];
+      expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
+    }
+  });
+
   it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
