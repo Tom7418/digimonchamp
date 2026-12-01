@@ -3655,6 +3655,8 @@
       closeTitle();
     };
     $('#title-help').onclick = () => $('#help').click();
+    // 접속자 수(웹판 기능): 설정이 있을 때만 30분마다 접속 기록, 타이틀에 '최근 1시간 접속 n명'. 실패하면 표시만 숨긴다
+    window.OnlineCount?.start({el: $('#title-online'), config: window.ONLINE_CONFIG, titleVisible: () => titleOpen});
     // 기록 백업(웹판 편의): 파일로 저장하거나, 백업 파일을 확인한 뒤 이 브라우저 기록을 바꾸고 다시 연다
     const B = window.SaveBackup, panel = $('#title-backup-panel'), text = $('#title-backup-text'), file = $('#title-backup-file');
     const backupDefault = text.innerHTML;

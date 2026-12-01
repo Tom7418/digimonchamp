@@ -1,0 +1,165 @@
+'use strict';
+// 타이틀 접속자 수(web/online-count.js): Firebase REST를 흉내 낸 가짜 서버로 흐름을 확인한다
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+// 웹 파일은 브라우저 스크립트라 vm으로 읽는다 (package.json type: module이라 require로는 못 읽음)
+const ctx = vm.createContext({window: {fetch: () => { throw new Error('실제 네트워크 금지'); }}, setInterval, clearInterval, setTimeout, Date, URLSearchParams, JSON, Promise});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/online-count.js'), 'utf8'), ctx);
+const OnlineCount = ctx.window.OnlineCount;
+
+const CFG = {apiKey: 'test-key', projectId: 'demo'};
+const MIN = 60 * 1000;
+
+/** 익명 가입·토큰 갱신·commit·집계를 흉내 내고 규칙(본인 문서, 서버 시각, 1분 간격)도 같이 검사한다 */
+function fakeFirebase(clock) {
+  const presence = new Map(); // uid -> at(ms)
+  const tokens = new Map();   // idToken -> uid
+  const calls = [];
+  let n = 0, limitHit = false, signUpAllowed = true;
+  const reply = (status, body) => ({ok: status < 400, status, json: async () => body});
+  async function fetch(url, init = {}) {
+    calls.push(url.replace(/\?.*/, ''));
+    if (limitHit) return reply(429, {error: {status: 'RESOURCE_EXHAUSTED'}});
+    if (url.includes('accounts:signUp')) {
+      if (!signUpAllowed) return reply(400, {error: {message: 'ADMIN_ONLY_OPERATION'}});
+      const uid = `u${++n}`, id = `id-${uid}-${n}`;
+      tokens.set(id, uid);
+      return reply(200, {localId: uid, idToken: id, refreshToken: `rt-${uid}`, expiresIn: '3600'});
+    }
+    if (url.includes('securetoken')) {
+      const rt = new URLSearchParams(init.body).get('refresh_token');
+      const uid = rt.replace(/^rt-/, ''), id = `id-${uid}-r${++n}`;
+      tokens.set(id, uid);
+      return reply(200, {user_id: uid, id_token: id, refresh_token: rt, expires_in: '3600'});
+    }
+    const uid = tokens.get(String(init.headers?.Authorization || '').replace('Bearer ', ''));
+    if (!uid) return reply(401, {error: {status: 'UNAUTHENTICATED'}});
+    const body = JSON.parse(init.body);
+    if (url.endsWith(':commit')) {
+      const w = body.writes[0];
+      const target = w.update.name.split('/').pop();
+      const okShape = Object.keys(w.update.fields).length === 0 && w.updateTransforms[0].fieldPath === 'at' && w.updateTransforms[0].setToServerValue === 'REQUEST_TIME';
+      const prev = presence.get(target);
+      if (target !== uid || !okShape || (prev != null && prev >= clock.t - MIN)) return reply(403, {error: {status: 'PERMISSION_DENIED'}});
+      presence.set(target, clock.t);
+      return reply(200, {writeResults: [{}]});
+    }
+    if (url.endsWith(':runAggregationQuery')) {
+      const since = Date.parse(body.structuredAggregationQuery.structuredQuery.where.fieldFilter.value.timestampValue);
+      const c = [...presence.values()].filter((at) => at > since).length;
+      return reply(200, [{result: {aggregateFields: {n: {integerValue: String(c)}}}, readTime: new Date(clock.t).toISOString()}]);
+    }
+    return reply(404, {});
+  }
+  return {fetch, presence, calls, exhaust: () => { limitHit = true; }, closeSignUp: () => { signUpAllowed = false; }};
+}
+
+function memoryStorage() {
+  const m = new Map();
+  return {getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), map: m};
+}
+
+test('설정이 없으면 아무 요청도 하지 않는다', () => {
+  assert.equal(OnlineCount.create({config: null}), null);
+  assert.equal(OnlineCount.create({config: {apiKey: '', projectId: 'x'}}), null);
+  assert.equal(OnlineCount.start({config: null, el: {}, titleVisible: () => true}), null);
+});
+
+test('익명 가입 후 presence에 서버 시각을 남기고, 최근 61분 안의 사람만 센다', async () => {
+  const clock = {t: Date.parse('2026-12-01T12:00:00Z')};
+  const fb = fakeFirebase(clock);
+  const a = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  const b = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  assert.equal(await a.touch(), true);
+  assert.equal(await b.touch(), true);
+  assert.equal(await a.count(), 2);
+  clock.t += 45 * MIN;
+  assert.equal(await a.touch(), true, '30분이 지나면 다시 기록');
+  clock.t += 20 * MIN; // b는 65분 전 기록
+  assert.equal(await a.count(), 1);
+  assert.equal(OnlineCount.label(1234), '최근 1시간 접속 1,234명');
+});
+
+test('30분 안에는 다시 기록하지 않아 무료 쓰기 한도를 아낀다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  assert.equal(await c.touch(), true);
+  for (const m of [1, 10, 29]) { clock.t = m * MIN; assert.equal(await c.touch(), false); }
+  assert.equal(fb.calls.filter((u) => u.endsWith(':commit')).length, 1);
+  clock.t = 30 * MIN;
+  assert.equal(await c.touch(), true);
+});
+
+test('브라우저를 다시 열면 같은 번호로 이어서 세고, 만료된 토큰은 갱신한다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const storage = memoryStorage();
+  const first = OnlineCount.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t});
+  await first.touch();
+  const uid = first.uid;
+  clock.t += 2 * 60 * MIN; // 토큰 만료(1시간) 뒤 다시 접속
+  const again = OnlineCount.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t});
+  assert.equal(await again.touch(), true);
+  assert.equal(again.uid, uid);
+  assert.equal(fb.calls.filter((u) => u.includes('accounts:signUp')).length, 1);
+  assert.equal(fb.calls.filter((u) => u.includes('securetoken')).length, 1);
+  assert.equal(fb.presence.size, 1);
+  assert.ok(storage.map.has(OnlineCount.STORE));
+  assert.ok(!storage.map.has('champion-web-v2'), '세이브 키는 건드리지 않는다');
+});
+
+test('무료 한도 초과나 익명 로그인 꺼짐이면 멈추고 숫자를 숨긴다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  fb.exhaust();
+  assert.equal(await c.count(), null);
+  assert.equal(c.stopped, true);
+  const before = fb.calls.length;
+  assert.equal(await c.touch(true), false);
+  assert.equal(fb.calls.length, before, '멈춘 뒤에는 요청하지 않는다');
+
+  const fb2 = fakeFirebase(clock);
+  fb2.closeSignUp();
+  const d = OnlineCount.create({config: CFG, fetch: fb2.fetch, storage: memoryStorage(), now: () => clock.t});
+  assert.equal(await d.touch(), false);
+  assert.equal(d.stopped, true);
+});
+
+test('start: 타이틀에 숫자를 보이고, 실패하면 숨긴 채로 둔다', async () => {
+  const clock = {t: Date.now()};
+  const fb = fakeFirebase(clock);
+  const el = {hidden: true, textContent: ''};
+  const s = OnlineCount.start({config: CFG, fetch: fb.fetch, storage: memoryStorage(), el, titleVisible: () => true});
+  await new Promise((r) => setTimeout(r, 20));
+  s.stop();
+  assert.equal(el.hidden, false);
+  assert.equal(el.textContent, '최근 1시간 접속 1명');
+
+  const fb2 = fakeFirebase(clock); fb2.exhaust();
+  const el2 = {hidden: true, textContent: ''};
+  const s2 = OnlineCount.start({config: CFG, fetch: fb2.fetch, storage: memoryStorage(), el: el2, titleVisible: () => true});
+  await new Promise((r) => setTimeout(r, 20));
+  s2.stop();
+  assert.equal(el2.hidden, true);
+});
+
+test('보안 규칙과 화면 연결: presence 본인·서버 시각·1분 간격, 나머지는 막힘, 타이틀 자리와 스크립트', () => {
+  const root = path.join(__dirname, '..');
+  const rules = fs.readFileSync(path.join(root, 'firebase/firestore.rules'), 'utf8');
+  assert.match(rules, /match \/presence\/\{uid\}/);
+  assert.match(rules, /request\.auth\.uid == uid/);
+  assert.match(rules, /hasOnly\(\['at'\]\)/);
+  assert.match(rules, /request\.resource\.data\.at == request\.time/);
+  assert.match(rules, /duration\.value\(60, 's'\)/);
+  assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/);
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  assert.match(html, /id="title-online"[^>]*hidden/);
+  assert.ok(html.indexOf('online-config.js') < html.indexOf('online-count.js') && html.indexOf('online-count.js') < html.indexOf('game.js'));
+  const game = fs.readFileSync(path.join(root, 'web/game.js'), 'utf8');
+  assert.match(game, /OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen\}\)/);
+});

@@ -1,0 +1,165 @@
+// 타이틀 화면 접속자 수 (웹판 기능, 형규 결정 2026-12-01)
+// 포켓몬 미궁탐험대(pmd-fan-web)와 같은 방식: 접속한 사람이 30분마다 Firestore presence/{uid}에 서버 시각을 남기고,
+// 최근 61분 안에 남긴 사람 수를 집계(count) 요청 한 번으로 센다. 실시간 연결을 쓰지 않아 동시 접속 100명 같은 한도가 없다.
+// 로그인 화면은 없다. Firebase 익명 로그인으로 브라우저마다 보이지 않는 번호(uid)만 받는다. 개인정보·세이브는 보내지 않는다.
+// SDK 없이 REST만 쓴다(Identity Toolkit 익명 가입·토큰 갱신, Firestore commit·runAggregationQuery).
+// 무료(Spark) 요금제는 결제 수단이 없어 한도를 넘으면 요청만 거절된다. 그때는 숫자를 숨기고 게임은 그대로 둔다.
+// 설정은 web/online-config.js(ONLINE_CONFIG), 보안 규칙은 firebase/firestore.rules, 순서는 docs/online-count.md.
+(function (root) {
+  'use strict';
+  const STORE = 'champion-online-v1'; // 세이브(champion-web-v2)와 따로 둔다. 기록 백업에는 넣지 않는다
+  const TOUCH_MIN = 30;   // 접속 기록 간격(분)
+  const WINDOW_MIN = 61;  // 이 시간 안에 기록한 사람을 센다(기록 간격 두 배 + 1분)
+  const REFRESH_MIN = 10; // 타이틀을 띄워 둔 동안 숫자를 다시 세는 간격(분)
+  const TICK_MS = 60 * 1000;
+  const MIN = 60 * 1000;
+
+  function label(n) { return `최근 1시간 접속 ${n.toLocaleString('ko-KR')}명`; }
+
+  /**
+   * @param {object} o
+   * @param {{apiKey:string, projectId:string}|null} o.config
+   * @param {Function} [o.fetch] @param {Storage} [o.storage] @param {Function} [o.now]
+   */
+  function create(o) {
+    const cfg = o.config;
+    if (!cfg || !cfg.apiKey || !cfg.projectId) return null;
+    const fetchFn = o.fetch || root.fetch.bind(root);
+    const storage = o.storage || (() => { try { return root.localStorage; } catch { return null; } })();
+    const now = o.now || Date.now;
+    const docs = `projects/${cfg.projectId}/databases/(default)/documents`;
+    const fsUrl = `https://firestore.googleapis.com/v1/${docs}`;
+    let auth = load();
+    let stopped = false; // 한도 초과·설정 오류면 이번 접속 동안은 더 요청하지 않는다
+    let lastCount = 0;
+
+    function load() {
+      try { return JSON.parse(storage?.getItem(STORE) || 'null') || {}; } catch { return {}; }
+    }
+    function keep() {
+      try { storage?.setItem(STORE, JSON.stringify(auth)); } catch { /* 저장 공간이 막혀도 숫자만 못 볼 뿐 */ }
+    }
+    async function json(url, init) {
+      const r = await fetchFn(url, init);
+      const body = await r.json().catch(() => null);
+      if (!r.ok) {
+        const err = new Error(`online ${r.status}`);
+        err.status = r.status;
+        err.code = body?.error?.status || body?.error?.message || '';
+        throw err;
+      }
+      return body;
+    }
+    function fatal(e) {
+      // 429·RESOURCE_EXHAUSTED: 무료 한도 초과, 400·403 설정/규칙 문제(익명 로그인 꺼짐, 규칙 미게시)
+      return e && (e.status === 429 || e.status === 403 || e.status === 400 || /EXHAUSTED|PERMISSION|OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(e.code));
+    }
+
+    async function token() {
+      if (auth.idToken && auth.exp > now() + MIN) return auth.idToken;
+      if (auth.refreshToken) {
+        try {
+          const r = await json(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(cfg.apiKey)}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(auth.refreshToken)}`,
+          });
+          auth = {...auth, uid: r.user_id, idToken: r.id_token, refreshToken: r.refresh_token, exp: now() + Number(r.expires_in) * 1000};
+          keep();
+          return auth.idToken;
+        } catch (e) {
+          if (e.status !== 400) throw e; // 토큰이 지워진 계정이면 새로 받는다
+        }
+      }
+      const r = await json(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(cfg.apiKey)}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({returnSecureToken: true}),
+      });
+      auth = {uid: r.localId, idToken: r.idToken, refreshToken: r.refreshToken, exp: now() + Number(r.expiresIn) * 1000};
+      keep();
+      return auth.idToken;
+    }
+
+    /** 30분이 지났으면 presence/{uid}.at = 서버 시각. 규칙이 다른 값·1분 안 재기록을 막는다 */
+    async function touch(force = false) {
+      if (stopped) return false;
+      if (!force && auth.touchedAt != null && now() - auth.touchedAt < TOUCH_MIN * MIN) return false;
+      try {
+        const t = await token();
+        await json(`${fsUrl}:commit`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', Authorization: `Bearer ${t}`},
+          body: JSON.stringify({writes: [{
+            update: {name: `${docs}/presence/${auth.uid}`, fields: {}},
+            updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}],
+          }]}),
+        });
+        auth.touchedAt = now();
+        keep();
+        return true;
+      } catch (e) {
+        if (fatal(e) && e.status !== 403) stopped = true; // 403은 1분 안 재기록 거절일 수 있어 멈추지 않는다
+        return false;
+      }
+    }
+
+    /** 최근 WINDOW_MIN분 안에 기록한 사람 수. 집계 요청은 1,000명마다 읽기 1번으로 계산된다 */
+    async function count() {
+      if (stopped) return null;
+      try {
+        const t = await token();
+        const since = new Date(now() - WINDOW_MIN * MIN).toISOString();
+        const res = await json(`${fsUrl}:runAggregationQuery`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', Authorization: `Bearer ${t}`},
+          body: JSON.stringify({structuredAggregationQuery: {
+            structuredQuery: {from: [{collectionId: 'presence'}], where: {fieldFilter: {field: {fieldPath: 'at'}, op: 'GREATER_THAN', value: {timestampValue: since}}}},
+            aggregations: [{alias: 'n', count: {}}],
+          }}),
+        });
+        const row = (Array.isArray(res) ? res : [res]).find((x) => x?.result);
+        const n = Number(row?.result?.aggregateFields?.n?.integerValue);
+        if (!Number.isFinite(n)) return null;
+        lastCount = n;
+        return n;
+      } catch (e) {
+        if (fatal(e)) stopped = true;
+        return null;
+      }
+    }
+
+    return {touch, count, token, get stopped() { return stopped; }, get uid() { return auth.uid; }, get lastCount() { return lastCount; }};
+  }
+
+  /**
+   * 화면 연결: 접속 기록은 게임 내내(창이 보일 때만) 30분마다, 숫자는 타이틀이 보이는 동안만 센다.
+   * @param {{el:HTMLElement, config:object, titleVisible:()=>boolean}} o
+   */
+  function start(o) {
+    const el = o.el;
+    const client = create(o);
+    if (!client || !el) return null;
+    const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    let countedAt = 0;
+    async function refresh() {
+      if (!o.titleVisible()) return;
+      const n = await client.count();
+      countedAt = Date.now();
+      if (n == null || n < 1) { el.hidden = true; return; }
+      el.textContent = label(n);
+      el.hidden = false;
+    }
+    async function tick() {
+      if (client.stopped) { el.hidden = true; return; }
+      if (visible()) await client.touch();
+      if (visible() && o.titleVisible() && Date.now() - countedAt >= REFRESH_MIN * MIN) await refresh();
+    }
+    (async () => { await client.touch(); await refresh(); })();
+    const timer = setInterval(tick, TICK_MS);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (visible()) tick(); });
+    return {client, refresh, tick, stop: () => clearInterval(timer)};
+  }
+
+  root.OnlineCount = {create, start, label, STORE, TOUCH_MIN, WINDOW_MIN, REFRESH_MIN};
+})(typeof window !== 'undefined' ? window : globalThis);
