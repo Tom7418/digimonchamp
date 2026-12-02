@@ -19,7 +19,14 @@ def main():
         tint(idle, "#dcded2", "#fffde9"),
     ]
     cells.extend(bound(cells[i]) for i in (0, 1, 3, 6, 5))
-    cells.extend([variation(idle, height=.98), variation(cannons, tilt=-4, shift=4)])
+    # Recoil above the belt. The hip mounts, gripping claws and planted feet stay aligned.
+    recoil = cannons.copy()
+    belt_y = 104
+    for y in range(belt_y):
+        displacement = min(6, round((belt_y - y) / 10))
+        row = cannons.crop((0, y, w, y + 1))
+        recoil.paste(row, (displacement, y))
+    cells.extend([variation(idle, height=.98), recoil])
     save_sheets("x007_paildramon", cells, portrait_file=True)
 
 
