@@ -767,8 +767,9 @@
     return false;
   }
   // 사육장 디지몬 배율: 케이지 그림은 원래 96px 폭에서 약 2.53배(육각 R=140)로 그려진다. 2.5배면 원작과 같은 케이지 대비 크기지만
-  // 화면에서 작아 보여 3배로 키웠다(형규 지정 2026-12-02, 예전 2.5배·그 전 2배). 알은 같은 비율로 2.4배.
-  const FARM_SCALE=3,FARM_EGG_SCALE=2.4;
+  // 화면에서 작아 보여 3.5배로 키웠다(형규 지정 2026-12-02, 예전 3배·2.5배·2배). 작은 케이지는 원래 수용 수가 적어 겹침은 괜찮다(형규).
+  // 알은 같은 비율로 2.8배.
+  const FARM_SCALE=3.5,FARM_EGG_SCALE=2.8;
   function petSpritePose(p,d){
     const scale=d.isEgg?FARM_EGG_SCALE:FARM_SCALE,drawn=spriteFrames.get(p);
     const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
