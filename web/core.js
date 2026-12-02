@@ -6330,11 +6330,11 @@ var ChampCore = (function(exports) {
 			},
 			{
 				id: "bigmeat",
-				name: "큰 고기 ×3 (하나에 고기 2개분)",
-				price: 90,
+				name: "큰 고기 ×1 (고기 2개분)",
+				price: 30,
 				apply: (s) => ({
 					...s,
-					bigMeat: (s.bigMeat ?? 0) + 3
+					bigMeat: (s.bigMeat ?? 0) + 1
 				}),
 				available: () => true
 			},
