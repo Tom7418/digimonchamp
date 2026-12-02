@@ -2090,12 +2090,16 @@
         training.elapsed += animDt;
         if(training.elapsed>=3)trainingFloats.delete(p.uid);
         else{
-          ctx.save();ctx.textAlign='center';ctx.font='bold 15px sans-serif';
+          // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
+          // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
+          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=petVisualBounds(p,d).top;
+          ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=`900 ${size}px sans-serif`;
+          ctx.lineJoin='round';ctx.miterLimit=2;
           ctx.globalAlpha=Math.min(1,(3-training.elapsed)*2);
           training.lines.forEach((line,i)=>{
-            const y=petVisualBounds(p,d).top-22-(training.lines.length-1-i)*19-training.elapsed*12;
-            ctx.lineWidth=3;ctx.strokeStyle='#153b35';ctx.strokeText(line,p.x,y);
-            ctx.fillStyle=line.includes('-')?'#ffbe9d':'#a5ffae';ctx.fillText(line,p.x,y);
+            const y=top-10*z-(training.lines.length-1-i)*gap-training.elapsed*12*z;
+            ctx.lineWidth=5*z;ctx.strokeStyle='#071512';ctx.strokeText(line,p.x,y);
+            ctx.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';ctx.fillText(line,p.x,y);
           });ctx.restore();
         }
       }
