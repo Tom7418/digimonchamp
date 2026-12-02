@@ -15,7 +15,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, proteinRageSeconds, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -36,7 +36,7 @@ import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
-import type { Digimon, SaveData, Stage } from '../src/core/types';
+import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
@@ -1393,7 +1393,7 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(r.save.digimon[0]).toMatchObject({ injured: false, sick: true });
     expect(r.save.salve).toBe(s.salve - 1);
   });
-  it('알약은 바닥에서 네 입에 먹고 공격을 올리며, 배틀 뒤에 사라진다', () => {
+  it('알약은 바닥에서 네 입에 먹고 다음 배틀을 분노로 시작하게 하며, 배틀 뒤에 사라진다', () => {
     const s = { ...freshEggSave(0), pills: 1, digimon: [{ ...newDigimon(1, '아구몬'), hunger: 100 }] } as SaveData;
     let foods: readonly FloorFood[] = [{ kind: 'pill', x: 0, y: 0 }];
     let cur = s;
@@ -1407,8 +1407,29 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(cur.pills).toBe(0);
     const d = cur.digimon[0];
     expect(d.protein).toBe(1);
-    expect(entrantOf(d, '일반').stats.atk).toBeGreaterThan(d.stats.atk);
+    // 원본: 능력치는 그대로, 배틀을 분노(상태 1)로 10초 시작 (0x0205EB74·0x02117BE8)
+    expect(entrantOf(d, '일반').stats.atk).toBe(d.stats.atk);
+    expect(entrantOf(d, '일반').rageSeconds).toBe(10);
     expect(applyBattleResult(d, true, false, () => 0.99).protein).toBe(0);
+  });
+
+  it('프로틴 분노 시간은 1개 10초·2개 20초·3개 이상 30초이고, 배틀을 분노 상태로 시작한다 (원본)', () => {
+    expect([0, 1, 2, 3, 5].map((n) => proteinRageSeconds(n))).toEqual([0, 10, 20, 30, 30]);
+    const d = { ...newDigimon(1, '아구몬'), protein: 2 };
+    const s = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '팔몬'))]);
+    expect(s.units[0].status).toMatchObject({ id: 1, until: 20 });
+    expect(s.units[1].status).toBeUndefined();
+  });
+
+  it('배틀 결과 (원본 0x02111BC8): 피로·포만감은 그대로, 쓰러지면 HP 1, 이기면 종류별 유대, 본선 중간 승리는 HP 30% 회복', () => {
+    const d = { ...newDigimon(1, '아구몬'), fatigue: 10, hunger: 50, bond: 20 };
+    const won = (kind: 'prelim' | 'final' | 'title' | 'rival' | 'free') => applyBattleResult(d, true, false, () => 0, false, 100, { kind }).bond;
+    expect([won('prelim'), won('final'), won('title'), won('rival'), won('free')]).toEqual([23, 30, 23, 21, 20]);
+    expect(applyBattleResult(d, false, false, () => 0, false, 100, { kind: 'final' }).bond).toBe(20); // 지면 유대 없음
+    const r = applyBattleResult(d, false, true, () => 0, false, 0);
+    expect(r).toMatchObject({ hpNow: 1, fatigue: 10, hunger: 50 });
+    const healed = applyBattleResult(d, true, false, () => 0, false, 100, { kind: 'final', nextRound: true });
+    expect(healed.hpNow).toBe(Math.min(d.stats.hp, 100 + Math.trunc(d.stats.hp / 10) * 3));
   });
   it('배틀로는 다치지 않고, 쓰러지면 +10·지면 +10 부상 위험도가 쌓인다 (원본 overlay9_19 0x02111C38·0x02111DE0)', () => {
     const d = { ...newDigimon(1, '아구몬'), protein: 6, injuryRisk: 25 };
@@ -2427,6 +2448,15 @@ describe('타이틀 홀더 (원본 팀 표 0x020EC0B4)', () => {
     const [e] = titleHolderFoes('m0', seeded(1))!;
     expect(e.personality).toBe('대담');
     expect(e.stats).toEqual(freeFoeStats(h.members[0]));
+    // 작전은 NPC 표 +0x42 그대로 (원본 0x2113FE0): 미니아구 1 = 일반, 「무적 불꽃」 그린 F·레드 F 0 = 특수
+    expect(e.mode).toBe('일반');
+    expect(titleHolderFoes('m1', () => 0.99)!.map((f) => f.mode)).toEqual(['특수', '특수']);
+  });
+  it('작전 번호 3(성격에 맡김)은 성격 표 0x0213386C로, 프리 배틀 상대는 난수 % 4 (원본)', () => {
+    expect(['솔직', '제멋대로', '성급한', '게으름', '열혈', '쿨', '대담', '겁쟁이'].map((p) => originalTactic(3, p as Personality)))
+      .toEqual(['일반', '특수', '특수', '지원', '일반', '지원', '특수', '일반']);
+    expect([0, 1, 2].map((n) => originalTactic(n, '쿨'))).toEqual(['특수', '일반', '지원']);
+    expect([0, 0.3, 0.6, 0.9].map((r) => randomFoeTactic('쿨', () => r))).toEqual(['특수', '일반', '지원', '지원']);
   });
   it('타이틀 id 번호가 홀더 팀 번호다: 100 대 1 전쟁(m51)은 마하 아키라 3마리', () => {
     const m = TITLES.find((t) => t.id === 'm51')!;

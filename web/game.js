@@ -715,7 +715,7 @@
         ITEMS.map((it) => `<button class="tray-item tool" data-item="${it.kind}" aria-pressed="${selectedItem === it.kind}"${it.count() > 0 ? '' : ' disabled'} title="${it.label}"><img src="${TOOL_ICON[it.kind]}" alt=""><b>${it.label}</b><small>×${Math.max(0, it.count())}</small></button>`).join('') +
         '<button class="tray-item tool" data-item="broom" aria-pressed="' + (selectedItem === 'broom') + '" title="빗자루: 똥·남은 먹이를 클릭하거나 드래그해 치우기"><img src="assets/ui/broom_1.png" alt=""><b>빗자루</b>' + (view.poops.length ? `<small>${view.poops.length}</small>` : '') + '</button>' +
         '<button class="tray-item tool" data-tool="cage" title="케이지 편집"><img src="assets/facilities/cm01.png" alt=""><b>케이지</b></button>' +
-        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀에서 힘이 세집니다 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
+        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀을 분노 상태(공격↑)로 시작합니다 · 1개 10초·2개 20초·3개 30초 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
     );
     $('#tray').querySelectorAll('button').forEach((button,i)=>{
       if(i>=9)return;
@@ -1609,8 +1609,11 @@
     const before = C.tamerRank(save);
     // 원본: 배틀에서 남은 HP가 그대로 현재 HP가 된다
     const endHp = new Map(b.state.units.filter((u) => u.team === 0).map((u) => [u.uid, u.alive ? u.hp : 0]));
-    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid)) : d)) };
     const m = b.setup.match;
+    // 원본: 이기면 배틀 종류별로 유대가 오르고(예선·타이틀 +3, 본선 +10, 도전장 +1), 본선 중간 라운드를 이기면 다음 경기 전에 HP 30% 회복
+    const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
+    const nextRound = m?.id === 'final' && won && (save.finalRound ?? 0) + 1 < C.FINAL_ROUNDS.length;
+    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];

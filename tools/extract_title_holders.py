@@ -22,7 +22,7 @@ species = [l.split('|')[0] for l in (REPO / 'src/data/species.txt').read_text(en
 lines = ['# 원본 타이틀 홀더 팀 (tools/extract_title_holders.py). 손으로 고치지 말 것',
          '# 팀 번호 = 타이틀 표 +8 = src/data/titles.txt 첫 칸 (웹판 타이틀 id m번호). 101~151은 배틀 신청 메일 상대',
          '# team|팀 번호|팀 이름|NPC 번호들',
-         '# npc|번호|별명|종|레벨|상금|TP·공격·방어·지능·속도 곡선 번호|내성 곡선 번호(열,추위,빛,어둠,천둥)|성격 번호(0 솔직~7 겁쟁이)']
+         '# npc|번호|별명|종|레벨|상금|TP·공격·방어·지능·속도 곡선 번호|내성 곡선 번호(열,추위,빛,어둠,천둥)|성격 번호(0 솔직~7 겁쟁이)|작전 번호(+0x42: 0 특수·1 일반·2 지원·3 성격에 맡김, overlay9_10 0x2113FE0)']
 teams, npcs = set(), set()
 # 라이벌·사장 배틀 신청 메일의 상대 팀 101~151 (선물 표 종류 1의 값, src/data/events.txt)
 teams.update(range(101, 152))
@@ -41,7 +41,7 @@ for i in sorted(npcs):
     prize = struct.unpack_from('<H', rec, 0xC)[0]
     curves = struct.unpack_from('<5I', rec, 0x14)
     resist = struct.unpack_from('<5I', rec, 0x28)
-    lines.append(f'npc|{i}|{text[name_id]}|{species[code - 8]}|{rec[0x43]}|{prize}|{",".join(map(str, curves))}|{",".join(map(str, resist))}|{rec[0x3C]}')
+    lines.append(f'npc|{i}|{text[name_id]}|{species[code - 8]}|{rec[0x43]}|{prize}|{",".join(map(str, curves))}|{",".join(map(str, resist))}|{rec[0x3C]}|{rec[0x42]}')
 out = REPO / 'src/data/title-holders.txt'
 out.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
 print(len(teams), 'teams', len(npcs), 'npcs →', out)

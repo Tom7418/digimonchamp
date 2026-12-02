@@ -4,7 +4,7 @@
 // 코드는 사람이 손으로 고치지 못하게 하려는 것이 아니라 복사 실수를 잡으려고 검사 값을 붙인다. 값은 종의 범위로 자른다.
 import { baseResist, getSpecies, RESIST_ORDER, resistBounds, statBounds, type ResistKey } from './data';
 import { PERSONALITIES, STAT_KEYS, type AttackMode, type Digimon, type Personality, type Stats } from './types';
-import { entrantOf, PROTEIN_ATK, PROTEIN_SAFE, type Entrant } from './battle';
+import { entrantOf, type Entrant } from './battle';
 
 export const LINK_CODE_PREFIX = 'DCT1-';
 export const LINK_MODES: readonly AttackMode[] = ['일반', '지원', '특수'];
@@ -32,7 +32,7 @@ function fromBase64Url(code: string) {
 }
 const cleanName = (name: string) => String(name ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, LINK_NAME_MAX);
 
-/** 출전 디지몬 → 코드에 담을 값 (일반 배틀과 같은 entrantOf: 프로틴 공격 보정·훈련 내성 포함, HP는 가득으로 시작) */
+/** 출전 디지몬 → 코드에 담을 값 (일반 배틀과 같은 entrantOf의 능력치·훈련 내성, HP는 가득으로 시작. 프로틴 분노는 담지 않는다) */
 export function linkMemberOf(d: Digimon): LinkMember {
   const e = entrantOf(d);
   return { speciesId: e.speciesId, personality: e.personality, mode: e.mode, stats: { ...e.stats }, resist: { ...(e.resist ?? baseResist(e.speciesId)) } };
@@ -46,13 +46,12 @@ export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
   return `${LINK_CODE_PREFIX}${toBase64Url(body)}.${checksum(body)}`;
 }
 
-/** 값을 종의 범위로 자른다. 공격은 프로틴 최대 보정까지 허용 */
+/** 값을 종의 범위로 자른다 */
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
     const { min, max } = statBounds(speciesId, k);
-    const top = k === 'atk' ? Math.round(max * (1 + PROTEIN_ATK * PROTEIN_SAFE)) : max;
-    out[k] = Math.max(min, Math.min(top, Math.round(Number(stats[i]) || 0)));
+    out[k] = Math.max(min, Math.min(max, Math.round(Number(stats[i]) || 0)));
   });
   const r = {} as Record<ResistKey, number>;
   RESIST_ORDER.forEach((k, i) => {
