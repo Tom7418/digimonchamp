@@ -696,9 +696,10 @@
   }
   // 선택형 도구: 고기·알약(프로틴)은 바닥에 놓아 먹이고, 약(주사기)·상처약은 디지몬을 터치해 쓴다.
   let selectedItem = null;
-  const TOOL_ICON = { meat: 'assets/items/meat.png', pill: 'assets/items/pill.png', shot: 'assets/ui/tool_shot.png', heal: 'assets/ui/tool_heal.png' };
+  const TOOL_ICON = { meat: 'assets/items/meat.png', big: 'assets/items/big_0.png', pill: 'assets/items/pill.png', shot: 'assets/ui/tool_shot.png', heal: 'assets/ui/tool_heal.png' };
   const ITEMS = [
     { kind: 'meat', label: '고기', count: () => C.availableFood(save, view.foods, 'meat') },
+    { kind: 'big', label: '큰 고기', count: () => save.bigMeat ?? 0 }, // 웹판 상점 큰 고기: 놓으면 고기 2개분 선물 큰 고기와 같다
     { kind: 'pill', label: '알약', count: () => C.availableFood(save, view.foods, 'pill') },
     { kind: 'shot', label: '약', count: () => save.medicine, target: true },
     { kind: 'heal', label: '상처약', count: () => save.salve, target: true },
@@ -713,7 +714,7 @@
         ITEMS.map((it) => `<button class="tray-item tool" data-item="${it.kind}" aria-pressed="${selectedItem === it.kind}"${it.count() > 0 ? '' : ' disabled'} title="${it.label}"><img src="${TOOL_ICON[it.kind]}" alt=""><b>${it.label}</b><small>×${Math.max(0, it.count())}</small></button>`).join('') +
         '<button class="tray-item tool" data-item="broom" aria-pressed="' + (selectedItem === 'broom') + '" title="빗자루: 똥·남은 먹이를 클릭하거나 드래그해 치우기"><img src="assets/ui/broom_1.png" alt=""><b>빗자루</b>' + (view.poops.length ? `<small>${view.poops.length}</small>` : '') + '</button>' +
         '<button class="tray-item tool" data-tool="cage" title="케이지 편집"><img src="assets/facilities/cm01.png" alt=""><b>케이지</b></button>' +
-        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀에서 힘이 세집니다 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
+        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀에서 힘이 세집니다 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
     );
     $('#tray').querySelectorAll('button').forEach((button,i)=>{
       if(i>=9)return;
@@ -954,6 +955,12 @@
     if (!it || it.count() <= 0) return toast('사용 가능한 아이템이 없어요. 상점에서 사세요.');
     const r = board.roam;
     const item={ kind, x: Math.min(r.x1, Math.max(r.x0, pt.x)), y: Math.min(r.y1, Math.max(r.y0, pt.y)) };
+    if (kind === 'big') { // 큰 고기 재고 → 고기 2개분을 예약한 바닥 큰 고기
+      const res = C.placeBigMeat(save);
+      if (!res.ok) return toast(res.message);
+      save = res.save;
+      Object.assign(item, { kind: 'meat', gift: 'big' });
+    }
     board.attachFloorItem(item);view.foods.push(item);
     globalThis.ChampSound?.play('foodDrop'); // 원작: 먹이 물체가 바닥에 생기면 UI_SE_026_2 (overlay9_18 0x0210EFDC)
     renderTray();

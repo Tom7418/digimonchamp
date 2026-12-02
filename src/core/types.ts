@@ -157,6 +157,9 @@ export interface SaveData {
   clock: number;
   bits: number;
   meat: number;
+  /** 큰 고기 재고(웹판 상점, 형규 지정 2026-12-02). 원작은 메일 선물로만 받는다. 없으면 0 — 옛 저장은 그대로 읽힌다.
+   *  바닥에 놓으면 고기 2개분(원본 양 32)으로 바뀌어 고기 재고에서 예약된다(placeBigMeat). */
+  bigMeat?: number;
   /** 알약 = 원작 '프로틴'(txt_list #271·#275): 바닥에 놓으면 먹고, 다음 배틀에서 공격이 오른다 */
   pills: number;
   /** 약(txt_list #272·#276): 병을 고친다. 주사기로 사용 */

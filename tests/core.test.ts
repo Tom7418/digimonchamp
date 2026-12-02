@@ -37,7 +37,7 @@ import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNp
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, SaveData, Stage } from '../src/core/types';
-import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, type FloorFood } from '../src/core/food';
+import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
@@ -3201,5 +3201,34 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     if (!read.ok) throw new Error(read.error);
     const s = runBattle([linkOwnEntrant(mine)], linkEntrants(read.team), seeded(9));
     expect(s.over).toBe(true);
+  });
+});
+
+describe('상점 큰 고기 (웹판, 2026-12-02)', () => {
+  it('상점에서 3개 60비트에 사고, 바닥에 놓으면 고기 2개분 큰 고기가 되어 다 먹으면 재고가 맞게 줄어든다', () => {
+    let save: SaveData = { ...freshEggSave(0), bits: 1000, meat: 1 };
+    const item = shopItems(save).find((i) => i.id === 'bigmeat')!;
+    expect(item.price).toBe(60);
+    save = item.apply(save);
+    expect(save.bigMeat).toBe(3);
+    const placed = placeBigMeat(save);
+    expect(placed.ok).toBe(true);
+    save = placed.save;
+    expect([save.bigMeat, save.meat]).toEqual([2, 3]);
+    let foods: readonly FloorFood[] = [{ kind: 'meat', gift: 'big', x: 100, y: 100 }];
+    // 큰 고기가 예약한 고기 2개는 손에 든 고기 수에 안 잡힌다
+    expect(availableFood(save, foods, 'meat')).toBe(1);
+    const d = { ...newDigimon(1, '그레이몬', seeded(1)), hunger: 0 };
+    save = { ...save, digimon: [d] };
+    for (let i = 0; i < 40 && foods.length; i++) {
+      save = { ...save, digimon: save.digimon.map((x) => ({ ...x, hunger: 0 })) };
+      const r = biteFloorFood(save, foods, 1, 0);
+      expect(r.ok).toBe(true);
+      save = r.save; foods = r.foods;
+    }
+    expect(foods).toHaveLength(0);
+    expect(save.meat).toBe(1); // 처음 고기 1개는 그대로, 큰 고기 2개분만 썼다
+    expect(placeBigMeat({ ...save, bigMeat: 0 }).ok).toBe(false);
+    expect(placeBigMeat({ ...save, bigMeat: undefined }).ok).toBe(false); // 옛 저장
   });
 });
