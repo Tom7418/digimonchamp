@@ -3205,10 +3205,10 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
 });
 
 describe('상점 큰 고기 (웹판, 2026-12-02)', () => {
-  it('상점에서 3개 60비트에 사고, 바닥에 놓으면 고기 2개분 큰 고기가 되어 다 먹으면 재고가 맞게 줄어든다', () => {
+  it('상점에서 3개 90비트(고기 1개분 15비트)에 사고, 바닥에 놓으면 고기 2개분 큰 고기가 되어 다 먹으면 재고가 맞게 줄어든다', () => {
     let save: SaveData = { ...freshEggSave(0), bits: 1000, meat: 1 };
     const item = shopItems(save).find((i) => i.id === 'bigmeat')!;
-    expect(item.price).toBe(60);
+    expect(item.price).toBe(90);
     save = item.apply(save);
     expect(save.bigMeat).toBe(3);
     const placed = placeBigMeat(save);

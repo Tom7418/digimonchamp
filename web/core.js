@@ -6331,7 +6331,7 @@ var ChampCore = (function(exports) {
 			{
 				id: "bigmeat",
 				name: "큰 고기 ×3 (하나에 고기 2개분)",
-				price: 60,
+				price: 90,
 				apply: (s) => ({
 					...s,
 					bigMeat: (s.bigMeat ?? 0) + 3
