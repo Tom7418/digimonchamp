@@ -682,3 +682,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .title-backup .tbtn-row{justify-content:center}
 .title-backup p{font-size:15px}
 .backup-hint{margin-top:10px}
+/* 조그레스 확인 창 (웹판) */
+.jogress-ask{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 10px}
+.jogress-ask b{font-size:22px;color:#9fd8ff}
+.jogress-ask .dex-portrait,.jogress-ask .dex-unknown{flex-shrink:0}
+.evo-row.jogress small{color:#b9a2ff}

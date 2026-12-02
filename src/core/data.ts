@@ -49,7 +49,7 @@ function hash(s: string) {
 }
 
 /** 원본 표의 속성·종족 (이름 → 값) */
-const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[] }> = {};
+const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number }> = {};
 for (const line of speciesRaw.split(/\r?\n/)) {
   if (!line.trim() || line.startsWith('#')) continue;
   const [name, attr, family, stage, , size, life, stats, speed, awake, sleep, kind, ropeSize, ropePower, resist, era, price, itemResist] = line.split('|');
@@ -61,7 +61,7 @@ for (const line of speciesRaw.split(/\r?\n/)) {
  */
 export interface AddedDigimon {
   sources: string[];
-  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[] };
+  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number };
   skills: { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] };
   support: { personalities: string[]; pairs: number[][] };
   habitat: number;
@@ -72,7 +72,7 @@ export const ADDED_DIGIMON: Readonly<Record<string, AddedDigimon>> = Object.from
 ) as Record<string, AddedDigimon>;
 for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
-  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist };
+  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}) };
 }
 /** 웹판 추가 디지몬인지 (원작 값이 아님) */
 export const isAddedDigimon = (id: string) => id in ADDED_DIGIMON;
@@ -207,7 +207,9 @@ export function initialResistance(id: string | number, rng: Rng = Math.random): 
 /** 원본 종별 곡선 인덱스가 가리키는 기본 훈련 범위. */
 export function statBounds(id: string | number, key: StatKey): { min: number; max: number } {
   const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-  return { min: statTable.curves[index][column], max: statTable.curves[Math.min(24, index + 3)][column] - (key === 'hp' ? 10 : 1) };
+  // 훈련 범위는 곡선 index ~ index+3 바로 아래. 조그레스 종(웹판)은 span으로 최고 칸을 더 위로 둔다(docs/jogress.md)
+  const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3;
+  return { min: statTable.curves[index][column], max: statTable.curves[Math.min(24, index + span)][column] - (key === 'hp' ? 10 : 1) };
 }
 
 export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;
@@ -292,6 +294,8 @@ export interface Cage {
   resist?: string;
   /** 위키에 표가 없어 이 프로젝트에서 채워 넣은 케이지 */
   supplemental?: boolean;
+  /** 조그레스 케이지 (웹판, docs/jogress.md): 훈련 없음, 좁은 케이지 스트레스 판정 제외 */
+  jogress?: boolean;
 }
 type StatKey2 = keyof Stats;
 
@@ -338,6 +342,8 @@ export const CAGES: Cage[] = [
   { id: '미니 고산', no: 37, price: 400, minRank: 1, capacity: 2, apUp: ['새'], apDown: ['물'] },
   { id: '미니 해변', no: 39, price: 400, minRank: 1, capacity: 2, apUp: ['물'], apDown: ['새'] },
   { id: '동굴', no: 40, price: 0, minRank: 99, capacity: 2, resist: '어둠' },
+  // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md): 정원 2·훈련 없음·브론즈 테이머 해금. 값 5,000 ฿는 임시
+  { id: '조그레스 케이지', no: 100, price: 5000, minRank: 5, capacity: 2, jogress: true },
 ];
 // 원본 실행 코드의 popcount(시설 마스크)×2 정원을 적용한다. 도움말과 다른 동물원/양호실은 코드 우선.
 // 원본 표에 없는33/36/38은 도움말2를 유지한다. 기본 케이지(no0)는 이번 수정 제외.

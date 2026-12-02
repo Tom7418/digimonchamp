@@ -590,5 +590,110 @@
     },
     "habitat": 0,
     "critLevel": 0
+  },
+  "파일드라몬": {
+    "sources": [
+      "Wikimon Paildramon: 엑스브이몬과 스팅몬이 조그레스한 완전체. 기술 데스페라도 블래스터(허리 두 포에서 에너지파 연사)·에스그리마(손목 창으로 찌르기)",
+      "docs/jogress.md: 조그레스 종 능력치 범위는 최저값을 그 세대 상위 종과 비슷하게(곡선 14칸 ≈ 132), 최고값만 세대 최고보다 3칸 위(span 7 → 곡선 21칸 ≈ 251)",
+      "속성 프리·종족 용은 같은 계열의 원작 황제드라몬(프리·용)에 맞춤. 기술 그림·위력은 원작 기록을 빌림: 데스페라도 블래스터 = 413(메가드라몬 제노사이드 어택, 위력 420·원거리), 에스그리마 = 344(사이버드라몬 사이버 네일, 위력 300·근접)",
+      "웹판 임시 수치 (원작에 없는 조그레스 종)"
+    ],
+    "species": {
+      "attr": "프리",
+      "family": "용",
+      "stage": 5,
+      "english": "PAILDRAMON",
+      "size": 18,
+      "life": 24480,
+      "stats": [
+        14,
+        13,
+        14,
+        14,
+        13,
+        14
+      ],
+      "span": 7,
+      "speed": 1.0,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 0,
+      "ropeSize": 3,
+      "ropePower": 2,
+      "resist": [
+        13,
+        10,
+        13,
+        10,
+        12
+      ],
+      "era": 0,
+      "price": 60000,
+      "itemResist": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1,
+        3,
+        3
+      ]
+    },
+    "skills": {
+      "basicRecord": 311,
+      "skills": [
+        {
+          "record": 344,
+          "name": "에스그리마",
+          "englishName": "Esgrima",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 20,
+          "rangeClass": 1
+        },
+        {
+          "record": 413,
+          "name": "데스페라도 블래스터",
+          "englishName": "Desperado Blaster",
+          "dbTextIndex": -1,
+          "sequence": 8,
+          "tpCost": 30,
+          "rangeClass": 2
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          11,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          24,
+          0
+        ]
+      ]
+    },
+    "habitat": 4,
+    "critLevel": 1
   }
 }

@@ -7,6 +7,7 @@ import { defaultRng, pick, type Rng } from './rng';
 import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
 import { bestRope, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { pluginPrice, shopPlugins, togglePlugin } from './plugins';
+import { isJogressSpecies } from './jogress';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
  * 형규 지시(2026-11-22)로 2분마다로 줄였다 — 원작보다 5.5배 빠름.
@@ -281,6 +282,8 @@ export type FarmEvent =
 export function remember(d: Digimon): Digimon['memory'] {
   const stage = getSpecies(d.speciesId).stage;
   const m = d.memory ?? { first: {}, second: {} };
+  // 조그레스 종은 기억에 적지 않는다 (짝 없이 기억 진화로 되는 것을 막음, docs/jogress.md)
+  if (isJogressSpecies(d.speciesId)) return m;
   return { first: { ...m.first, [stage]: d.speciesId }, second: { ...m.second, ...(m.first[stage] ? { [stage]: m.first[stage] } : {}) } };
 }
 
@@ -626,6 +629,14 @@ function makeSick(d: Digimon, events: FarmEvent[], stress = STRESS.sick, bond = 
  * 아니면 로스트. 수명이든 빈사 방치든 같은 함수를 지나며 디지에그화 횟수(+0x3c)를 1 올린다(최대 100).
  */
 function toEgg(d: Digimon, rng: Rng): Digimon {
+  // 조그레스 몸 (웹판, docs/jogress.md): 몸과 짝이 각자 원래 알로. 알 내부 능력치는 함께 산 몸에서,
+  // 기억·성격·디지에그 횟수·유대·최대치 보너스는 각자 것. 짝 알은 tickFarm이 새 uid로 넣는다
+  if (d.jogress) {
+    const { partner, bonus } = d.jogress;
+    const own = toEgg({ ...d, jogress: undefined, ceilingBonus: bonus }, rng);
+    const mate = toEgg({ ...partner, jogress: undefined, pendingEgg: undefined, speciesId: d.speciesId, stats: d.stats, resistance: d.resistance, cageInstance: null }, rng);
+    return { ...own, jogress: undefined, pendingEgg: mate };
+  }
   const eggs = Math.min(100, d.eggs + 1), kind = eggSpriteIndex(eggs);
   return {
     ...d,
@@ -768,7 +779,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   } else d.contagionMinutes = Math.max(0, (d.contagionMinutes ?? 0) - 1);
   // 혼자인 겁쟁이 · 좁은 케이지의 완전체·궁극체 (0x21182DC·0x2118490·0x21184C0, 판정 0x211AF30~0x211AFD0)
   if (d.personality === '겁쟁이') d.lonelyMinutes = ctx.caged && !mates.length ? (d.lonelyMinutes ?? 0) + 1 : Math.max(0, (d.lonelyMinutes ?? 0) - 1);
-  if (sp.stage >= 5) d.crampedMinutes = ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity ? (d.crampedMinutes ?? 0) + 1 : Math.max(0, (d.crampedMinutes ?? 0) - 1);
+  if (sp.stage >= 5) d.crampedMinutes = ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity && !getCage(d.cage).jogress ? (d.crampedMinutes ?? 0) + 1 : Math.max(0, (d.crampedMinutes ?? 0) - 1);
   // 더러움 (+0x1A0, 0x2118254): 케이지에 똥·상한 먹이가 있는 동안(그것들이 1초마다 0x8C를 보내 +0x408이 켜짐) 매분 +1, 없으면 -1
   const dirt = ctx.dirt ?? 0, over = ctx.over ?? 0;
   d.dirtMinutes = dirt > 0 ? (d.dirtMinutes ?? 0) + 1 : Math.max(0, (d.dirtMinutes ?? 0) - 1);
@@ -788,7 +799,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       addStress(d, over - 1);
       grumbleReaction(d);
       events.push({ type: 'grumble', uid: d.uid, name: sp.name, reason: 'crowded' });
-    } else if (sp.stage >= 5 && ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity && (d.crampedMinutes ?? 0) > GRUMBLE.after) {
+    } else if (sp.stage >= 5 && ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity && !getCage(d.cage).jogress && (d.crampedMinutes ?? 0) > GRUMBLE.after) {
       d.crampedMinutes = 0;
       grumbleReaction(d);
       events.push({ type: 'grumble', uid: d.uid, name: sp.name, reason: 'cramped' });
@@ -950,6 +961,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
   const group = (d: Digimon) => d.cageInstance === null ? null : d.cageInstance ?? d.cage;
   const socialDay = Math.floor((save.clock + 1) / MIN_PER_DAY);
   const next: Digimon[] = [];
+  let nextUid = save.nextUid;
   const seen = new Set(save.seen);
   // 케이지별 인원(정원 초과, 0x211A1C0)과 더러운 것(똥 + 상한 먹이, 0x211AE20~0x211AE88)
   const headcount = new Map<string, number>();
@@ -982,9 +994,17 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     }
     free -= (r.isEgg ? 0 : getSpecies(r.speciesId).size) - before;
     seen.add(r.speciesId);
+    if (r.pendingEgg) {
+      // 조그레스 몸이 알로 돌아가면 짝의 알도 함께 나온다(웹판). 알은 용량을 차지하지 않는다
+      const { pendingEgg, ...own } = r;
+      next.push(own as Digimon, { ...pendingEgg, uid: nextUid });
+      events.push({ type: 'egg', uid: nextUid, from: r.speciesId });
+      nextUid++;
+      return;
+    }
     next.push(r);
   });
-  const current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen] };
+  const current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
   // 같은 틱에서 로스트/디지에그화/작은 종으로 진화해 비워진 용량도 반영한다. 이미 변한 개체는 제외한다.
   const changedIds = new Set(events.flatMap(e => e.type === 'evolved' || e.type === 'hatched' || e.type === 'egg' ? [e.uid] : []));
   const pending = new Set(next.filter(d => !changedIds.has(d.uid)).map(d => d.uid));
@@ -1282,7 +1302,8 @@ export function shopItems(save: SaveData): ShopItem[] {
  */
 export function cagePrice(cageId: string): number {
   const shop = CAGE_SHOP[cageId];
-  return shop ? shop.buy : 0;
+  // 원작 표에 없는 웹판 조그레스 케이지는 케이지 값(임시)
+  return shop ? shop.buy : getCage(cageId).jogress ? getCage(cageId).price : 0;
 }
 /** 원작 시설 표에 없어 뺀 케이지와 그때 웹판에서 받던 값(2026-11-29) */
 export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미니 공장': 400, '미니 얼음': 0 };

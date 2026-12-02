@@ -15,6 +15,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
+import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
@@ -37,6 +38,7 @@ import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNp
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
+import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
@@ -425,7 +427,7 @@ describe('evolution', () => {
     const r = advance(s, 8 * 60, seeded(1));
     expect(only(r.save).hunger).toBeGreaterThan(50);
     expect(only(r.save).poop).toBe(0);
-    expect(CAGES.filter((c) => c.no > 0).length).toBe(35); // 원본 시설 표 37종에서 대기실·덮개를 뺀 수
+    expect(CAGES.filter((c) => c.no > 0 && !c.jogress).length).toBe(35); // 원본 시설 표 37종에서 대기실·덮개를 뺀 수 (웹판 조그레스 케이지 제외)
     // 동물원·목장은 온천·양호실보다 약한 쉬는 시설: 스트레스 시간당 -3 (쉬는 시설 -5, 그 밖 -1)
     const relief = (cage: string) => {
       let z = withMon(freshSave(0), { hunger: 100, stress: 50 });
@@ -3301,5 +3303,62 @@ describe('배틀 원본 마무리 (2026-12-02)', () => {
   it('상태 글은 원작 배틀 글 (#1830~#1842)', () => {
     expect(STATUS_TEXT.분노).toBe('(은)는 분노에 불타고 있다!');
     expect(Object.keys(STATUS_TEXT)).toHaveLength(13);
+  });
+});
+
+describe('조그레스 (웹판, docs/jogress.md)', () => {
+  const pairSave = (rank = 5): SaveData => {
+    const base = freshEggSave(0);
+    const xv = { ...newDigimon(10, '엑스브이몬', () => 0.5), personality: '열혈' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 40, memory: { first: { 4: '엑스브이몬' }, second: {} } };
+    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, ceilingBonus: { atk: 30 } };
+    return { ...base, titles: rankUp(rank), cages: [...base.cages, '조그레스 케이지'], digimon: [xv, st], nextUid: 20 };
+  };
+  it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·브론즈부터 5,000 ฿(임시)', () => {
+    expect(jogressResult('스팅몬', '엑스브이몬')).toBe('파일드라몬');
+    expect(jogressResult('엑스브이몬', '브이드라몬')).toBeNull();
+    expect(getCage('조그레스 케이지')).toMatchObject({ capacity: 2, jogress: true });
+    expect(shopItems({ ...freshEggSave(0), titles: rankUp(5) }).some((i) => i.id === 'cage:조그레스 케이지' && i.price === 5000)).toBe(true);
+    expect(shopItems({ ...freshEggSave(0), titles: rankUp(4) }).some((i) => i.id === 'cage:조그레스 케이지')).toBe(false);
+    expect(getSpecies('파일드라몬').stage).toBe(5);
+    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
+  });
+  it('짝이 같은 조그레스 케이지에 있어야 하고, 랭크 한도를 넘으면 막힌다', () => {
+    expect(jogressPairs(pairSave())).toEqual([{ cage: 'j1', uids: [10, 11], result: '파일드라몬' }]);
+    const apart = pairSave(); apart.digimon[1] = { ...apart.digimon[1], cageInstance: 'j2' };
+    expect(jogressPairs(apart)).toEqual([]);
+    expect(jogressPairs(pairSave(1))[0].blocked).toBe('rank');
+  });
+  it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 높은 쪽, 짝은 몸 안에 보관', () => {
+    const s = pairSave();
+    const r = jogress(s, 10, 11, () => 0.5);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.save.digimon).toHaveLength(1);
+    const p = r.save.digimon[0];
+    expect(p).toMatchObject({ uid: 10, speciesId: '파일드라몬', personality: '열혈', bond: 40 });
+    expect(p.jogress?.partner).toMatchObject({ uid: 11, speciesId: '스팅몬', personality: '쿨' });
+    expect(p.ceilingBonus?.atk).toBe(30);
+    for (const k of STAT_KEYS) {
+      expect(p.stats[k]).toBeGreaterThanOrEqual(statBounds('파일드라몬', k).min);
+      expect(p.stats[k]).toBeGreaterThanOrEqual(Math.max(s.digimon[0].stats[k], s.digimon[1].stats[k]));
+    }
+    expect(p.memory?.first[4]).toBe('엑스브이몬'); // 기억은 재료 세대까지, 조그레스 종은 적지 않음
+    expect(remember(p)).toEqual(p.memory);
+    expect(r.save.seen).toContain('파일드라몬');
+  });
+  it('수명이 다하면 몸과 짝이 각자 알로 돌아가 알 2개가 된다 (짝 알은 새 uid)', () => {
+    const r = jogress(pairSave(), 10, 11, () => 0.5);
+    if (!r.ok) throw new Error(r.reason);
+    const p = r.save.digimon[0];
+    const old = { ...r.save, digimon: [{ ...p, stageAge: 10 ** 7, bond: 0 }] };
+    const after = tickFarm(old, () => 0.5).save;
+    expect(after.digimon.map((d) => [d.uid, d.isEgg, d.personality])).toEqual([[10, true, '열혈'], [20, true, '쿨']]);
+    expect(after.nextUid).toBe(21);
+    expect(after.digimon.every((d) => !d.jogress && !d.pendingEgg)).toBe(true);
+    expect(after.digimon[1].ceilingBonus?.atk ?? 0).toBeGreaterThanOrEqual(30); // 짝 자신의 보너스에서 쌓임
+  });
+  it('파일드라몬 → 황제드라몬: 파이터 모드 일반 진화 길 (용50+배틀16+승률50)', () => {
+    expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
+    expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
   });
 });
