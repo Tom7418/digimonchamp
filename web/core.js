@@ -12435,7 +12435,7 @@ var ChampCore = (function(exports) {
 			};
 		});
 	}
-	function createBattle(mine, foes, field = 0) {
+	function createBattle(mine, foes, field = 0, rng) {
 		const units = [];
 		const place = (list, team) => list.forEach((e, i) => {
 			const sp = getSpecies(e.speciesId);
@@ -12462,6 +12462,7 @@ var ChampCore = (function(exports) {
 				wasHit: false,
 				alive: true,
 				resist: e.resist ?? baseResist(sp.id),
+				moveK: rng ? (Math.floor(rng() * 216) + 300) / 403 : 408 / 403,
 				...e.rageSeconds ? { status: {
 					id: 1,
 					until: e.rageSeconds,
@@ -12526,6 +12527,22 @@ var ChampCore = (function(exports) {
 		12: "석화",
 		13: "저주",
 		14: "다운"
+	};
+	/** 상태에 걸렸을 때 배틀 글 (원작 txt_list #1830~#1842, 앞에 디지몬 이름) */
+	var STATUS_TEXT = {
+		혼란: "(은)는 혼란에 빠졌다!",
+		독: "(은)는 독에 걸렸다!",
+		마비: "(은)는 마비되었다!",
+		수면: "(은)는 잠이 들어 버렸다!",
+		눈가림: "(은)는 눈가림 상태가 되었다!",
+		얼음: "(은)는 얼어버렸다!",
+		슬로우: "(은)는 슬로우 상태가 되었다!",
+		석화: "(은)는 돌이 되어 버렸다!",
+		저주: "(은)는 저주에 걸렸다!",
+		공포: "(은)는 겁에 질렸다!",
+		분노: "(은)는 분노에 불타고 있다!",
+		소극적: "(은)는 소극적이 되었다!",
+		다운: "(은)는 다운되었다!"
 	};
 	/** 공격 기록 +0x5C 효과 1~13 → 상태 번호 (0x2118B94) */
 	var EFFECT_STATUS = {
@@ -12695,6 +12712,36 @@ var ChampCore = (function(exports) {
 		if (roll < e) return "support";
 		return "move";
 	}
+	/**
+	* 필살기 고르기 (원본 overlay19 0x02119224·분류 0x02117624): 기술은 공격 표 +0x0C로 근접(1)·원거리(2) 목록에 나뉜다.
+	* 216 난수 < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
+	* 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
+	* 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
+	*/
+	function pickSpecial(speciesId, roll, meleeBelow, budget, rng, personality) {
+		const all = battleSkills(speciesId);
+		const last = all.at(-1)?.record;
+		const from = (list) => {
+			if (personality !== "솔직" || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
+			const w = list.map((k) => k.record === last ? 3 : 1);
+			let r = rng() * w.reduce((a, b) => a + b, 0);
+			for (let i = 0; i < list.length; i++) {
+				r -= w[i];
+				if (r < 0) return list[i];
+			}
+			return list.at(-1);
+		};
+		const melee = all.filter((k) => k.rangeType === "melee"), ranged = all.filter((k) => k.rangeType === "ranged");
+		if (roll < meleeBelow && melee.length) {
+			const k = from(melee);
+			if (k.tpCost < budget) return k;
+		}
+		if (ranged.length) {
+			const k = from(ranged);
+			if (k.tpCost < budget) return k;
+		}
+		return null;
+	}
 	function originalDamage(attack, guard, power, rng, opts = {}) {
 		let dmg = Math.trunc((Math.trunc(attack * 5 / 2) - guard) * power / 100);
 		if (dmg <= 0) return {
@@ -12758,7 +12805,7 @@ var ChampCore = (function(exports) {
 			const chosen = foes.find((f) => f.id === u.target);
 			let near = (u.taunt?.until ?? 0) > s.t && foes.find((f) => f.id === u.taunt?.from) || chosen || foes.reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
 			let d = dist(u, near);
-			const speed = (40 + Math.min(80, u.stats.spd * .4)) * (u.personality === "게으름" ? .85 : u.personality === "대담" ? 1.1 : 1) * (buffMultiplier(u, "spd", s.t) > 1 ? 1.25 : 1) * (hasStatus(u, s.t, 6, 13) ? .5 : 1);
+			const speed = (originalSpecies(u.speciesId)?.speed || 1) * (u.moveK ?? 1) * 60 * ARENA_SCALE * (hasStatus(u, s.t, 6, 13) ? .5 : 2) * (u.personality === "게으름" ? .85 : u.personality === "대담" ? 1.1 : 1) * (buffMultiplier(u, "spd", s.t) > 1 ? 1.25 : 1);
 			if (hasStatus(u, s.t, 5)) {
 				near = s.units.filter((o) => o.alive && o.id !== u.id).reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
 				d = dist(u, near);
@@ -12783,7 +12830,9 @@ var ChampCore = (function(exports) {
 			}
 			if (u.cd <= 0 && !u.intent) {
 				const roll = Math.floor(rng() * 216);
-				const action = hasStatus(u, s.t, 2) ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1);
+				const scale = u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1;
+				const feared = hasStatus(u, s.t, 2);
+				const action = feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
 				if (!((u.taunt?.until ?? 0) > s.t)) {
 					near = chooseTarget(u, foes, s.t, rng);
 					u.target = near.id;
@@ -12792,7 +12841,8 @@ var ChampCore = (function(exports) {
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 				if (action === "special") {
 					const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
-					const skill = budget > 0 ? pickBattleSkill(u.speciesId, rng, budget - 1, u.personality) : null;
+					const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
+					const skill = budget > 0 ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality) : null;
 					u.intent = skill ? {
 						kind: "special",
 						skill
@@ -12893,17 +12943,28 @@ var ChampCore = (function(exports) {
 		const alive = [0, 1].map((t) => s.units.some((u) => u.alive && u.team === t));
 		if (!alive[0] || !alive[1]) {
 			s.over = true;
-			s.winner = alive[0] ? 0 : 1;
+			s.winner = judgeWinner(s);
 			s.reason = "ko";
 		} else if (s.t >= 120) {
-			const ratio = (t) => s.units.filter((u) => u.team === t).reduce((a, u) => a + u.hp / u.maxHp, 0);
 			s.over = true;
-			s.winner = ratio(0) >= ratio(1) ? 0 : 1;
+			s.winner = judgeWinner(s);
 			s.reason = "timeout";
 		}
 	}
+	/**
+	* 승패 판정 (원본 overlay19 0x021115FC, 쓰러짐·시간 종료 공통): HP가 남은 디지몬 수가 많은 편이 이기고(0x02115F7C),
+	* 같으면 편마다 (HP ÷ 최대 HP)를 더한 값이 큰 편이 이긴다. 그것도 같으면 무승부(결과 5, 이긴 것으로 치지 않음).
+	*/
+	function judgeWinner(s) {
+		const standing = (t) => s.units.filter((u) => u.team === t && u.hp > 0).length;
+		const ratio = (t) => s.units.filter((u) => u.team === t).reduce((a, u) => a + Math.max(0, u.hp) / u.maxHp, 0);
+		const [n0, n1] = [standing(0), standing(1)];
+		if (n0 !== n1) return n0 > n1 ? 0 : 1;
+		const [r0, r1] = [ratio(0), ratio(1)];
+		return r0 === r1 ? null : r0 > r1 ? 0 : 1;
+	}
 	function runBattle(mine, foes, rng) {
-		const s = createBattle(mine, foes);
+		const s = createBattle(mine, foes, 0, rng);
 		while (!s.over) stepBattle(s, rng);
 		return s;
 	}
@@ -14249,6 +14310,7 @@ var ChampCore = (function(exports) {
 	exports.START_ROPE = START_ROPE;
 	exports.STATUS_CHANCE = STATUS_CHANCE;
 	exports.STATUS_NAMES = STATUS_NAMES;
+	exports.STATUS_TEXT = STATUS_TEXT;
 	exports.STAT_CURVES = STAT_CURVES;
 	exports.STAT_KEYS = STAT_KEYS;
 	exports.STAT_LABEL = STAT_LABEL;
@@ -14402,6 +14464,7 @@ var ChampCore = (function(exports) {
 	exports.itemDamage = itemDamage;
 	exports.itemResist = itemResist;
 	exports.itemUnlocked = itemUnlocked;
+	exports.judgeWinner = judgeWinner;
 	exports.keepDistance = keepDistance;
 	exports.lifespanOf = lifespanOf;
 	exports.lightPulse = lightPulse;
@@ -14442,6 +14505,7 @@ var ChampCore = (function(exports) {
 	exports.pickBattleSkill = pickBattleSkill;
 	exports.pickHuntSpawn = pickHuntSpawn;
 	exports.pickOfferCandidate = pickOfferCandidate;
+	exports.pickSpecial = pickSpecial;
 	exports.pickWild = pickWild;
 	exports.placeBigMeat = placeBigMeat;
 	exports.pluginOf = pluginOf;

@@ -1351,6 +1351,7 @@
       team.map((d) => (setup.link ? C.linkOwnEntrant(d) : C.entrantOf(d))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
+      Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
     );
     save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
     battleBackdrop.preload(map);
@@ -1430,7 +1431,7 @@
       if (e.type === 'status') {
         const notify = () => {
           b.flashes.push({ id: e.id, text: e.status, until: b.visualTime + 900, color: '#c79bff' });
-          battleLog(`${b.state.units[e.id].name}: ${e.status} 상태`);
+          battleLog(`${b.state.units[e.id].name}${C.STATUS_TEXT?.[e.status] ?? `: ${e.status} 상태`}`); // 원작 배틀 글 #1830~#1842
         };
         const pending = hitFeedbackByTarget?.get(e.id);
         if (pending) pending.push(notify);
@@ -1595,15 +1596,17 @@
     const b = battle;
     b.done = true;
     const won = b.state.winner === 0;
+    // 원본 판정 0x021115FC: 남은 수·HP 비율까지 같으면 무승부(이긴 것으로 치지 않음)
+    const draw = b.state.winner === null;
     // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
     if (b.setup.link) {
       const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
       if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
       globalThis.ChampSound?.setMusic?.(resultSong);
       const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
-      battleLog(won ? `승리!${why} (친선 경기)` : `패배…${why} (친선 경기)`);
-      log(`${b.setup.title} ${won ? '승리' : '패배'}`);
-      $('#modal-title').textContent = won ? 'WIN!' : 'LOSE';
+      battleLog(won ? `승리!${why} (친선 경기)` : draw ? `무승부${why} (친선 경기)` : `패배…${why} (친선 경기)`);
+      log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}`);
+      $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
       $('#modal-ok').disabled = false;
       $('#close-modal').disabled = false;
       render();
@@ -1641,8 +1644,8 @@
     save = C.queueMails(save, C.rankUpMails(before, after));
     const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
     const gained = save.bits - bitsBefore;
-    battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : `패배…${why}`);
-    log(`${b.setup.title} ${won ? '승리' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
+    battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : draw ? `무승부${why}` : `패배…${why}`);
+    log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
     const champLine = (t) => {
       battleLog(t);
       log(t);
@@ -1686,7 +1689,7 @@
       $('#modal-kicker').textContent='TITLE MATCH RESULT';
       $('#modal').scrollTop=0;
     }
-    $('#modal-title').textContent = won ? 'WIN!' : 'LOSE';
+    $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
     $('#modal-ok').disabled = false;
     $('#close-modal').disabled = false;
     // 결과/타이틀에 따른 횟수·랭크를 먼저 반영하고 즉시 진화한다. 연출은 결과창을 닫은 뒤 재생한다.

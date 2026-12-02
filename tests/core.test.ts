@@ -15,7 +15,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -2381,8 +2381,9 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
   const special=(personality:Digimon['personality'],roll:number)=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality};d.stats.int=60;
     const s=createBattle([entrantOf(d,'일반')],[entrantOf({...d,uid:2},'일반')]);s.t=60;s.units[0].x=380;s.units[0].cd=0;
-    const event=stepBattle(s,firstThen(roll,.5)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
+    const event=stepBattle(s,firstThen(roll,.01)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
   };
+  // 둘째 난수 .01은 싼 기술(헤비 플레임)을 고른다: 원본은 고른 뒤 TP를 검사하고 다시 고르지 않는다(0x02119270)
   // 일반 작전의 필살기 구간은 216 중 31. 솔직 1.2배(37.2), 쿨 1.6배(49.6)
   expect(special('게으름',.16)).toBe(false);expect(special('솔직',.16)).toBe(true);
   expect(special('솔직',.2)).toBe(false);expect(special('쿨',.2)).toBe(true);
@@ -3267,5 +3268,38 @@ describe('상점 큰 고기 (웹판, 2026-12-02)', () => {
     expect(save.meat).toBe(1); // 처음 고기 1개는 그대로, 큰 고기 2개분만 썼다
     expect(placeBigMeat({ ...save, bigMeat: 0 }).ok).toBe(false);
     expect(placeBigMeat({ ...save, bigMeat: undefined }).ok).toBe(false); // 옛 저장
+  });
+});
+
+describe('배틀 원본 마무리 (2026-12-02)', () => {
+  const unit = (team: 0 | 1, hp: number, maxHp = 100) => ({ team, hp, maxHp });
+  it('승패: HP가 남은 수가 많은 편 → 같으면 HP 비율 합 → 같으면 무승부 (0x021115FC)', () => {
+    expect(judgeWinner({ units: [unit(0, 5), unit(0, 0), unit(1, 90), unit(1, 0)] as never })).toBe(1); // 1:1이면 HP 비율
+    expect(judgeWinner({ units: [unit(0, 5), unit(0, 1), unit(1, 100), unit(1, 0)] as never })).toBe(0); // 남은 수 2:1
+    expect(judgeWinner({ units: [unit(0, 50), unit(1, 60)] as never })).toBe(1);
+    expect(judgeWinner({ units: [unit(0, 50), unit(1, 100, 200)] as never })).toBeNull();
+  });
+  it('필살기는 근접 목록(첫 값 아래) → 원거리 목록 순서로 하나를 고른 뒤 TP를 검사한다 (0x02119224)', () => {
+    // 아구몬은 원거리 기술만 있다: 첫 값 아래여도 원거리에서 고른다
+    expect(pickSpecial('아구몬', 0, 32, 99, () => 0)?.name).toBe('헤비 플레임');
+    expect(pickSpecial('아구몬', 0, 32, 99, () => 1 / 216)?.name).toBe('헤비 버너');
+    // 고른 기술이 예산을 넘으면 다시 고르지 않고 null (일반 공격으로)
+    expect(pickSpecial('아구몬', 0, 32, 10, () => 1 / 216)).toBeNull();
+    expect(pickSpecial('아구몬', 0, 32, 7, () => 0)?.name).toBe('헤비 플레임');
+  });
+  it('이동 속도는 종 속도 배율 × 난수 배율 × 달리기 2배 (민첩과 무관, 0x02117B34)', () => {
+    const run = (speciesId: string, spd: number) => {
+      const st = createBattle([{ speciesId, stats: { hp: 999, tp: 0, atk: 1, def: 1, int: 1, spd }, personality: '솔직', mode: '일반' }],
+        [{ speciesId: '아구몬', stats: { hp: 999, tp: 0, atk: 1, def: 1, int: 1, spd: 1 }, personality: '솔직', mode: '일반' }]);
+      st.units[0].x = 40; st.units[1].x = 440; st.units[0].y = st.units[1].y = 120; st.units[0].cd = 99; st.units[1].cd = 99;
+      st.units[0].keep = { dist: 10, tol: 1 };
+      const x0 = st.units[0].x; stepBattle(st, () => 0.5); return Math.hypot(st.units[0].x - x0, st.units[0].y - 120);
+    };
+    expect(run('아구몬', 1)).toBeCloseTo(run('아구몬', 300), 6);
+    expect(originalSpecies('워그레이몬')!.speed).not.toBe(originalSpecies('코로몬')!.speed);
+  });
+  it('상태 글은 원작 배틀 글 (#1830~#1842)', () => {
+    expect(STATUS_TEXT.분노).toBe('(은)는 분노에 불타고 있다!');
+    expect(Object.keys(STATUS_TEXT)).toHaveLength(13);
   });
 });
