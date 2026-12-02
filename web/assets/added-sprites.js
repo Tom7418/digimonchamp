@@ -27,6 +27,11 @@
     clip([[8, 37]]), clip([[7, 37]]), clip([[8, 37]]),
     down, down, clip([[8, 5], [3, 7]]), clip([[12, 2]]),
   ];
+  const paildramonClips = wormmonLineClips.slice();
+  paildramonClips[0] = clip([[0, 28], [18, 21]], true);
+  // 스팅 스트라이크(팔 찌르기)와 데스퍼라도 블래스터(허리 쌍포).
+  paildramonClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
+  paildramonClips[8] = { ...clip([[7, 15], [9, 8], [19, 6], [0, 11]]), hitCell: 9, hitTick: 15 };
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -44,6 +49,8 @@
       portrait: { x: 21, y: 1, width: 24, height: 30 }, clips: wormmonLineClips },
     { meta: { id: 'x006_jewelbeemon', width: 72, height: 56, frames: 18, baseline: 42, cx: 36, body: 17, name: '주엘비몬' },
       portrait: { x: 23, y: 7, width: 23, height: 35 }, clips: wormmonLineClips },
+    { meta: { id: 'x007_paildramon', width: 72, height: 56, frames: 20, baseline: 42, cx: 36, body: 17, name: '파일드라몬' },
+      portrait: { x: 21, y: 9, width: 34, height: 33 }, clips: paildramonClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
