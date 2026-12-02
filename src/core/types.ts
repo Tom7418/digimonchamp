@@ -198,12 +198,14 @@ export interface SaveData {
   cageLevels?: Record<string, number>;
   digimon: Digimon[];
   titles: string[];
-  /** 챔피언십 예선 통과 연도 (본선은 다음 해) */
+  /** 챔피언십 예선에서 마지막으로 우승한 해. null이 아니면 본선 참가권(원본 +0x4CC 2)이 있다 */
   qualifiedYear: number | null;
-  /** 올해 챔피언십 예선 진행: 치른 날짜와 승수 */
+  /** 예전 웹판 예선(5일 중 3승) 기록. 지금은 쓰지 않는다 */
   prelim?: { year: number; days: number[]; wins: number } | null;
-  /** 본선에서 이긴 라운드 수 (같은 날 8강 → 4강 → 결승) */
+  /** 챔피언십 연속전(예선 ×3·본선 ×5)에서 이긴 라운드 수. champYear 해의 것만 유효 */
   finalRound?: number;
+  /** finalRound를 기록한 해. 없으면 finalRound를 0으로 본다 */
+  champYear?: number;
   champion: boolean;
   /** 사장 배틀 신청(0xAD)을 받았는가. 원본 +0x11C. 없으면 false (이전 불필요) */
   bossIntro?: boolean;

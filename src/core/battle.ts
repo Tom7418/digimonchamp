@@ -5,6 +5,7 @@ import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, 
 import { pick, range, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
 import holderRaw from '../data/title-holders.txt?raw';
+import { CHAMP_TEAMS } from './titles';
 import { PERSONALITIES, type AttackMode, type SpeciesAttr, type Digimon, type Personality, type Stage, type Stats } from './types';
 
 export const ARENA = { w: 480, h: 250 };
@@ -175,6 +176,15 @@ export function titleHolder(matchId: string): { name: string; members: HolderFoe
 export function titleHolderFoes(matchId: string, rng: Rng): Entrant[] | null {
   const no = /^m(\d+)$/.exec(matchId)?.[1];
   return no === undefined ? null : npcTeamFoes(+no, rng);
+}
+/** 챔피언십 라운드의 상대: 그 라운드 팀 중 난수 % 팀 수로 하나 (원본 overlay9_10 0x2114054). 팀 번호도 돌려준다 */
+export function championshipTeam(id: string, round: number, rng: Rng): number | null {
+  const pool = id === 'prelim' || id === 'final' ? CHAMP_TEAMS[id][round] : undefined;
+  return pool?.length ? pool[Math.floor(rng() * pool.length)] : null;
+}
+export function championshipFoes(id: string, round: number, rng: Rng): Entrant[] | null {
+  const team = championshipTeam(id, round, rng);
+  return team === null ? null : npcTeamFoes(team, rng);
 }
 /** 팀 표의 팀을 배틀 참가자로 (타이틀 홀더·배틀 신청 공용) */
 export function npcTeamFoes(teamNo: number, rng: Rng): Entrant[] | null {

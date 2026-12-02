@@ -69,8 +69,8 @@
       if (titleRoute) return C.todaysMatches(save).map(match => {
         const holder = C.titleHolder(match.id);
         return { group: '타이틀 매치', name: match.name, members: holder?.members, day,
-          key: `title:${day}:${match.id}:${match.name}`, opponent: holder?.name, limits: C.entryLimits(match),
-          reward: match.id === 'prelim' ? `예선 통과 상금 ${bits(C.PRELIM_PRIZE)}` : match.id === 'final' ? `챔피언십 우승 상금 ${bits(C.CHAMP_PRIZE)}` : '',
+          key: `title:${day}:${match.id}:${match.name}`, opponent: holder?.name ?? (C.CHAMP_TEAMS?.[match.id]?.[match.round ?? 0] ? `후보 ${C.CHAMP_TEAMS[match.id][match.round ?? 0].length}팀 중 하나` : undefined), limits: C.entryLimits(match),
+          reward: match.id === 'prelim' ? `${C.PRELIM_ROUNDS.length}연승하면 예선 우승 상금 ${bits(C.PRELIM_PRIZE)}·본선 참가권` : match.id === 'final' ? `${C.FINAL_ROUNDS.length}연승하면 챔피언십 우승 상금 ${bits(C.CHAMP_PRIZE)}` : '',
           setup: { title: match.name, match, format: match.format, foes: match.foes, stage: match.stage, scale: match.scale, prize: match.prize } };
       });
       const choices = [];
@@ -270,11 +270,11 @@
         <div class="entry-tactics" role="group" aria-label="${esc(nameOf(d))} 작전">${tactics.map(t =>
           `<button type="button" data-tactic="${d.uid}" data-mode="${t}" aria-pressed="${(d.tactic ?? '일반') === t}">${t}</button>`).join('')}</div></li>`).join('');
       const enemies = foes.map((f, i) => {
-        const species = C.getSpecies(f.speciesId).name, nick = offer.members?.[i]?.nick;
+        const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}</li>`;
       }).join('');
       step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '일반 경기장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
-        <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
+        <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);
         if (unavailable) return opponentStep(unavailable);

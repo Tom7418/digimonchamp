@@ -15,8 +15,8 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, proteinRageSeconds, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
-import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 
@@ -1200,53 +1200,62 @@ describe('illness', () => {
   });
 });
 
-describe('championship', () => {
+describe('championship (원본: 가을 5일, 예선 ×3·4년마다 본선 ×5)', () => {
   // y년차 가을 d일 09:00
   const at = (y: number, d: number) => (((y - 1) * 32 + 16 + (d - 1)) * 1440) + 9 * 60;
-  const red = (clock: number): SaveData => ({ ...freshSave(0), clock, titles: rankUp(3) });
+  const bronze = (clock: number): SaveData => ({ ...freshSave(0), clock, titles: rankUp(5) });
+  const champ = (s: SaveData) => todaysMatches(s).find((x) => x.id === 'prelim' || x.id === 'final');
 
-  it('prelims need 레드 테이머 and run one match a day on autumn days 1-5', () => {
-    expect(todaysMatches({ ...red(at(1, 1)), titles: rankUp(2) }).map((m) => m.id)).not.toContain('prelim');
-    let s = red(at(1, 1));
-    const m = todaysMatches(s).find((x) => x.id === 'prelim')!;
-    expect(m.name).toBe('챔피언십 예선 1전');
+  it('원본 라운드 팀: 예선 6·6·4팀, 본선 4·3·2·2·1팀 (championship.txt)', () => {
+    expect(CHAMP_TEAMS.prelim.map((r) => r.length)).toEqual([6, 6, 4]);
+    expect(CHAMP_TEAMS.final.map((r) => r.length)).toEqual([4, 3, 2, 2, 1]);
+    expect(npcTeam(98)!.members.map((m) => m.speciesId)).toEqual(['아폴로몬', '스컬그레이몬', '기가시드라몬']);
+    expect(championshipFoes('final', 4, () => 0.5)!.map((f) => f.speciesId)).toEqual(['아폴로몬', '스컬그레이몬', '기가시드라몬']);
+    expect(championshipTeam('prelim', 0, () => 0.99)).toBe(76);
+  });
+
+  it('예선은 가을 5일에만, 브론즈 테이머부터 (참가권 1)', () => {
+    expect(champ({ ...bronze(at(1, 5)), titles: rankUp(4) })).toBeUndefined();
+    expect(champ(bronze(at(1, 4)))).toBeUndefined();
+    expect(champ(bronze(at(1, 5)))?.name).toBe('챔피언십 예선 1회전');
+  });
+
+  it('예선 3연승이면 50,000과 본선 참가권, 지면 같은 날 1회전부터 다시', () => {
+    let s = bronze(at(1, 5));
     const bits0 = s.bits;
-    s = applyMatch(s, m, true);
-    expect(todaysMatches(s).some((x) => x.id === 'prelim')).toBe(false); // 하루 한 경기
-    s = applyMatch({ ...s, clock: at(1, 2) }, m, true);
-    expect(s.bits).toBe(bits0); // 상금은 통과했을 때 한 번 (원본 50,000)
-    s = applyMatch({ ...s, clock: at(1, 3) }, m, true);
+    s = applyMatch(s, champ(s)!, true);
+    expect(champ(s)?.name).toBe('챔피언십 예선 2회전');
+    s = applyMatch(s, champ(s)!, false);
+    expect(champ(s)?.name).toBe('챔피언십 예선 1회전');
+    for (let i = 0; i < 3; i++) s = applyMatch(s, champ(s)!, true);
     expect(s.qualifiedYear).toBe(1);
     expect(s.bits).toBe(bits0 + 50000);
-    expect(todaysMatches({ ...s, clock: at(1, 4) }).some((x) => x.id === 'prelim')).toBe(false);
+    expect(champ(s)?.name).toBe('챔피언십 예선 1회전'); // 다시 출전 가능
+    expect(champ({ ...s, clock: at(2, 5), finalRound: 2 })?.name).toBe('챔피언십 예선 1회전'); // 다른 해의 라운드 기록은 무시
   });
 
-  it('three prelim losses end this year', () => {
-    let s = red(at(1, 1));
-    for (const d of [1, 2, 3]) s = applyMatch({ ...s, clock: at(1, d) }, todaysMatches({ ...s, clock: at(1, d) }).find((x) => x.id === 'prelim')!, false);
-    expect(todaysMatches({ ...s, clock: at(1, 4) }).some((x) => x.id === 'prelim')).toBe(false);
-    expect(todaysMatches({ ...s, clock: at(2, 1) }).some((x) => x.id === 'prelim')).toBe(true); // 다음 해 다시
-  });
-
-  it('finals next year: 8강 → 4강 → 결승, win all to become champion', () => {
-    let s: SaveData = { ...red(at(2, 5)), qualifiedYear: 1 };
-    expect(todaysMatches({ ...s, clock: at(1, 5) }).some((x) => x.id === 'final')).toBe(false);
-    for (const name of ['챔피언십 본선 8강', '챔피언십 본선 4강', '챔피언십 결승']) {
-      const m = todaysMatches(s).find((x) => x.id === 'final')!;
-      expect(m.name).toBe(name);
+  it('4년차는 본선 해: 참가권이 없으면 열리지 않고, 5연승하면 우승·300,000', () => {
+    expect(isFinalYear(4) && !isFinalYear(1) && isFinalYear(8)).toBe(true);
+    expect(champ(bronze(at(4, 5)))).toBeUndefined();
+    let s: SaveData = { ...bronze(at(4, 5)), qualifiedYear: 2 };
+    const names: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const m = champ(s)!;
+      names.push(m.name);
       s = applyMatch(s, m, true);
     }
+    expect(names).toEqual(['챔피언십 본선 1회전', '챔피언십 본선 2회전', '챔피언십 본선 3회전', '챔피언십 본선 준결승', '챔피언십 결승']);
     expect(s.champion).toBe(true);
-    expect(s.bits).toBe(red(0).bits + 300000); // 원본 본선 우승 상금
+    expect(s.bits).toBe(bronze(0).bits + 300000);
     expect(tamerRank(s)).toBe(9);
-    expect(upcoming(s).some((l) => l.includes('챔피언십'))).toBe(false);
   });
 
-  it('losing in the finals means qualifying again', () => {
-    let s: SaveData = { ...red(at(2, 5)), qualifiedYear: 1 };
-    s = applyMatch(s, todaysMatches(s).find((x) => x.id === 'final')!, false);
-    expect(s.qualifiedYear).toBeNull();
-    expect(todaysMatches(s).some((x) => x.id === 'final')).toBe(false);
+  it('본선에서 져도 참가권은 남는다 (원본은 줄이지 않음)', () => {
+    let s: SaveData = { ...bronze(at(4, 5)), qualifiedYear: 2 };
+    s = applyMatch(s, champ(s)!, true);
+    s = applyMatch(s, champ(s)!, false);
+    expect(s.qualifiedYear).toBe(2);
+    expect(champ(s)?.name).toBe('챔피언십 본선 1회전');
   });
 });
 
@@ -1276,14 +1285,12 @@ describe('day flow', () => {
     expect(matchEntryNotice({ ...s, clock: s.clock + 32 * 1440 }, notice.key)?.key).toBe('2:0:3');
     expect(matchEntryNotice(freshSave(0))).toBeNull();
   });
-  it('championship notices respect rank, played prelims and the final round', () => {
-    const s = { ...freshSave(0), clock: 16 * 1440 + 10 * 60, titles: rankUp(3) };
-    expect(matchEntryNotice({ ...s, titles: [] })).toBeNull();
-    expect(matchEntryNotice(s)?.names).toContain('챔피언십 예선 1전');
-    // 같은 날 타이틀 매치(원작 61개)도 열리므로 예선만 골라 치른다
-    expect(matchEntryNotice(applyMatch(s, todaysMatches(s).find((m) => m.id === 'prelim')!, true))?.names).not.toContain('챔피언십 예선 1전');
-    const finals = { ...s, clock: 52 * 1440 + 10 * 60, qualifiedYear: 1, finalRound: 1 };
-    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 4강');
+  it('championship notices respect rank and the series round', () => {
+    const s = { ...freshSave(0), clock: 20 * 1440 + 10 * 60, titles: rankUp(5) };
+    expect(matchEntryNotice({ ...s, titles: [] })?.names ?? []).not.toContain('챔피언십 예선 1회전');
+    expect(matchEntryNotice(s)?.names).toContain('챔피언십 예선 1회전');
+    const finals = { ...s, clock: (3 * 32 + 20) * 1440 + 10 * 60, qualifiedYear: 1, finalRound: 1, champYear: 4 };
+    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 2회전');
   });
   it('offline progress stops at the calendar instead of silently skipping the night', () => {
     const s = { ...freshSave(0), clock: 23 * 60 + 57 };

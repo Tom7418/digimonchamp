@@ -1,0 +1,13 @@
+# 원본 챔피언십 라운드 (tools/extract_championship.py). 손으로 고치지 말 것
+# series|예선 prelim·본선 final|라운드 수|상금
+# round|series|라운드 번호(0부터)|팀 번호들(src/data/title-holders.txt, 이 중 하나를 무작위)
+series|prelim|3|50000
+round|prelim|0|71,72,73,74,75,76
+round|prelim|1|77,78,79,80,81,82
+round|prelim|2|83,84,85,86
+series|final|5|300000
+round|final|0|87,88,89,90
+round|final|1|91,92,93
+round|final|2|94,95
+round|final|3|96,97
+round|final|4|98

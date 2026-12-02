@@ -599,9 +599,11 @@
     const rank = C.tamerRank(save);
     const marks = {};
     for (const t of C.TITLES) if (t.season === season && rank >= t.minRank) (marks[t.day] ??= []).push({name:t.name,won:save.titles.includes(t.id)});
-    if (season === C.CHAMP_SEASON && !save.champion) {
-      if (save.qualifiedYear !== null && year > save.qualifiedYear) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 본선',won:false});
-      else if (save.qualifiedYear === null && rank >= C.PRELIM_MIN_RANK) for (const d of C.PRELIM_DAYS) (marks[d] ??= []).push({name:'예선',won:false});
+    // 원본: 챔피언십은 가을 5일. 4년마다 본선(본선 참가권 필요), 그 밖의 해는 예선(브론즈 테이머부터)
+    if (season === C.CHAMP_SEASON) {
+      const ticket = C.hasFinalTicket(save);
+      if (C.isFinalYear(year)) { if (ticket) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 본선',won:false}); }
+      else if (ticket || rank >= C.PRELIM_MIN_RANK) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 예선',won:false});
     }
     return marks;
   }
@@ -1380,6 +1382,9 @@
     // 대진의 원본 홀더·도전장·프리 배틀 조회 방식을 공유한다.
     // 통신 대전: 친구 팀 코드의 디지몬, 경기장은 무작위
     if(setup.link)return {foes:C.linkEntrants(setup.link),map:C.battleMapFor(undefined,Math.random)};
+    // 챔피언십: 라운드마다 원본 팀 중 하나를 무작위로 (overlay9_10 0x2114054). 로비에 팀 이름과 별명을 보인다
+    const champTeam=setup.match?C.championshipTeam(setup.match.id,setup.match.round??0,Math.random):null;
+    if(champTeam!==null){const t=C.npcTeam(champTeam);return {foes:C.npcTeamFoes(champTeam,Math.random),map:C.battleMapFor(setup.match.id,Math.random),opponent:t?.name,members:t?.members};}
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
     const foes=(rival||holder)||(setup.free?C.freeBattleFoes(setup.free,Math.random):
@@ -1610,9 +1615,10 @@
     // 원본: 배틀에서 남은 HP가 그대로 현재 HP가 된다
     const endHp = new Map(b.state.units.filter((u) => u.team === 0).map((u) => [u.uid, u.alive ? u.hp : 0]));
     const m = b.setup.match;
-    // 원본: 이기면 배틀 종류별로 유대가 오르고(예선·타이틀 +3, 본선 +10, 도전장 +1), 본선 중간 라운드를 이기면 다음 경기 전에 HP 30% 회복
+    // 원본: 이기면 배틀 종류별로 유대가 오르고(예선·타이틀 +3, 본선 +10, 도전장 +1), 챔피언십 연속전(예선·본선) 중간 경기를 이기면 다음 경기 전에 HP 30% 회복
     const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
-    const nextRound = m?.id === 'final' && won && (save.finalRound ?? 0) + 1 < C.FINAL_ROUNDS.length;
+    const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
+    const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
     save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
@@ -1621,7 +1627,6 @@
     if (firstTitleWin) globalThis.ChampSound?.play('medal');
     else if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
     globalThis.ChampSound?.setMusic?.(resultSong);
-    const wasQualified = save.qualifiedYear;
     // 타이틀은 이겼을 때만, 챔피언십 예선·본선은 진 것도 기록한다
     const bitsBefore = save.bits;
     if (m) save = C.applyMatch(save, m, won);
@@ -1642,21 +1647,17 @@
       battleLog(t);
       log(t);
     };
-    if (m?.id === 'prelim') {
-      const p = save.prelim;
-      champLine(`예선 성적 ${p.wins}승 ${p.days.length - p.wins}패 (${C.PRELIM_WINS}승 통과)`);
-      if (wasQualified === null && save.qualifiedYear !== null) {
-        champLine(`예선 통과! 본선은 다음 해 가을 ${C.CHAMP_DAY}일입니다.`);
-        toast('챔피언십 예선 통과!');
-      } else if (save.qualifiedYear === null && p.wins + C.PRELIM_DAYS.filter((x) => x > C.dateOf(save.clock).day).length < C.PRELIM_WINS)
-        champLine('올해 예선 탈락… 내년 가을에 다시 도전하세요.');
-    } else if (m?.id === 'final') {
-      if (save.champion) {
+    if (champRounds) {
+      const last = (m.round ?? 0) + 1 >= champRounds.length;
+      if (won && !last) champLine(`다음 경기가 열렸습니다: ${champRounds[(m.round ?? 0) + 1].name} (배틀에서 이어서 출전 · HP 30% 회복)`);
+      else if (won && m.id === 'prelim') {
+        champLine(`챔피언십 예선 우승! 본선 참가권을 얻었습니다. 본선은 4년마다(${Math.ceil((C.dateOf(save.clock).year + 1) / 4) * 4}년차) 가을 ${C.CHAMP_DAY}일입니다.`);
+        toast('챔피언십 예선 우승!');
+      } else if (won) {
         champLine('🏆 디지몬 챔피언십 우승! 진정한 디지몬 테이머가 되었습니다.');
         globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.sceneBgm?.champion); // 원작 우승 장면(overlay2) SEQ_N_16
         toast('챔피언십 우승!');
-      } else if (won) champLine(`다음 라운드가 열렸습니다: ${C.FINAL_ROUNDS[save.finalRound].name} (배틀에서 이어서 출전)`);
-      else champLine('본선 탈락… 다시 예선부터 도전해야 합니다.');
+      } else champLine(`${m.id === 'prelim' ? '예선' : '본선'} 탈락… 오늘 다시 1회전부터 출전할 수 있습니다.`);
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
       const msg = `${C.rankName(after)}(으)로 랭크 업! 최대 용량 ${C.capacityOf(save)}G, 케이지 공간 ${C.cageSpaceOf(save)}칸, ${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`;
