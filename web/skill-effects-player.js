@@ -27,7 +27,7 @@
    const activeEnd=beam?Math.max(lead,(beam.growDelayFrames+Math.ceil(1/beam.widthStep)-1)/data.tickRate):0;
    const tail=beam?Math.max(activeEnd-lead+Math.ceil(1/beam.widthStep)/data.tickRate,duration(d.impact)):Math.max(duration(d.finish,d.finishFrameTicks),duration(d.impact));
    jobs.push({d,event,from,actorScale,start,end,flip,age:-windup,lead,tail,activeEnd,arrived:windup+lead===0,before:before?.get(t.id)});
-   return {lead:windup+lead,hold:windup+lead+tail,lockActor:d.kind==='beam'};
+   return {lead:windup+lead,hold:windup+lead+tail,lockActor:d.kind==='beam',kind:d.kind,windup};
   }
   function tick(dt,units,allows){
    for(const j of jobs){

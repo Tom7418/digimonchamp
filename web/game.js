@@ -1559,7 +1559,7 @@
             const duration=leadIn+frames*playback;
             const action={kind:'attack',left:duration,duration,state:attackState,holdUntil:clipHold,playback,leadIn,flip:target.x>attacker.x,event:e};
             b.actions.set(e.from,action);
-            b.presentation?.add(e,b.state.units,Math.max(duration,effect?.hold||0),action);
+            b.presentation?.add(e,b.state.units,Math.max(duration,effect?.hold||0),action,{windup:effect?.windup??windup,lead:effect?.lead??windup,kind:effect?.kind});
           }
           hitFeedbackByTarget.delete(e.to);
           if (effect?.lead) {
@@ -1727,13 +1727,17 @@
     ctx.save();
     if(focus){
       const v=battleBackdrop.viewport;
-      const px=v.x+focus.x*v.scale,py=v.y+(focus.y-15)*v.scale;
+      // 투사체를 따라가거나 시전자·대상을 함께 비춘다 (battle-presentation.js focusPoint)
+      const live=id=>s.units.find(u=>u.id===id);
+      const fit=(dx,dy)=>Math.min(el.width/(Math.abs(dx)*v.scale+120),el.height/(Math.abs(dy)*v.scale+110));
+      const f=battle.presentation.focusPoint?battle.presentation.focusPoint(focus,live,fit):focus;
+      const px=v.x+f.x*v.scale,py=v.y+(f.y-15)*v.scale;
       // 원작 줌 값을 현재 경기장에 투영. 가장자리 시전자도 확대 중 화면 안에 유지한다.
-      const pan=focus.progress;
-      const tx=Math.max(el.width*(1-focus.zoom),Math.min(0,(el.width/2-px)*pan+px*(1-focus.zoom)));
-      const ty=Math.max(el.height*(1-focus.zoom),Math.min(0,(el.height/2-py)*pan+py*(1-focus.zoom)));
-      camera={tx,ty,zoom:focus.zoom};
-      ctx.translate(tx,ty);ctx.scale(focus.zoom,focus.zoom);
+      const pan=f.progress,zoom=f.zoom;
+      const tx=Math.max(el.width*(1-zoom),Math.min(0,(el.width/2-px)*pan+px*(1-zoom)));
+      const ty=Math.max(el.height*(1-zoom),Math.min(0,(el.height/2-py)*pan+py*(1-zoom)));
+      camera={tx,ty,zoom};
+      ctx.translate(tx,ty);ctx.scale(zoom,zoom);
     }
     const backgroundReady=battleBackdrop.draw(ctx,battle.map,el.width,el.height);
     if(focus){ctx.fillStyle=`rgba(0,0,0,${focus.dim})`;ctx.fillRect(0,0,el.width,el.height);}
@@ -1747,7 +1751,7 @@
     ctx.translate(viewport.x,viewport.y);ctx.scale(viewport.scale,viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
-      ctx.globalAlpha = !u.alive?0.3:focus&&u.id!==focus.from?1-focus.dim:1;
+      ctx.globalAlpha = !u.alive?0.3:focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
       const m=battle.done?{dx:0,dy:0}:battle.motion.get(u.id)||{dx:u.team===0?0.001:-0.001,dy:0};
       const spriteId=SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
       // 원본 반응12의 착지 후 자세(0x2116e38..0x2116e78).

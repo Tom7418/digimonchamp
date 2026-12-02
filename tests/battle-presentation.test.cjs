@@ -47,3 +47,23 @@ test('배틀 이동·효과·피격과 확대는 모두 실시간 1배속으로 
   if(mode==='focus'){assert.equal(focusTime,.1);assert.equal(c.battle.acc,0);}
  }
 });
+
+test('투사체 필살기는 카메라가 발사 전 시전자 → 비행 중 투사체 → 명중 뒤 대상을 따라간다 (형규 요청)',()=>{
+ const {c,p}=setup(),units=[{id:0,x:0,y:50},{id:1,x:200,y:90}],pos=id=>units.find(u=>u.id===id),fit=()=>9;
+ p.add({type:'hit',from:0,to:1,special:true,skill:{record:61,name:'투사체'}},units,2,null,{windup:.2,lead:1.2,kind:'projectile'});
+ const at=t=>{const f=p.snapshot();return p.focusPoint(f,pos,fit);};
+ const tr=p.snapshot().transition;
+ p.tick(tr+.1);assert.deepEqual([at().x,at().y],[0,50]); // 발사 전
+ p.tick(.6);const mid=at();assert.ok(mid.x>60&&mid.x<140,'비행 중에는 가운데쯤'); // 0.7초: 비행의 절반
+ p.tick(.6);assert.deepEqual([at().x,at().y],[200,90]); // 명중 뒤 대상
+ units[1].x=220;assert.equal(at().x,220); // 대상이 움직이면 따라간다
+ assert.equal(at().zoom,2);
+});
+test('빔·근접 필살기는 시전자와 대상의 가운데를 비추고 둘 다 들어오게 배율을 줄인다',()=>{
+ const {p}=setup(),units=[{id:0,x:0,y:50},{id:1,x:300,y:50}],pos=id=>units.find(u=>u.id===id);
+ p.add({type:'hit',from:0,to:1,special:true,skill:{record:61,name:'빔'}},units,1,null,{windup:.1,lead:.4,kind:'beam'});
+ p.tick(p.snapshot().transition+.1);
+ const f=p.focusPoint(p.snapshot(),pos,()=>1.4);
+ assert.deepEqual([f.x,f.y],[150,50]);assert.ok(Math.abs(f.zoom-1.4)<1e-9);
+ assert.equal(p.focusPoint(p.snapshot(),pos,()=>5).zoom,2); // 가까우면 원래 2배
+});
