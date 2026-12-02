@@ -317,7 +317,7 @@
         if (!read.ok) return linkStep(read.error);
         saveLinkPrefs({ lastCode: code.trim() });
         const { team: rival } = read, size = rival.members.length;
-        if (format !== size) roster.length = 0;
+        if (format !== size || offer?.setup?.exportCode) roster.length = 0; // 코드 만들 때 고른 팀이 배틀 출전으로 넘어가지 않게
         format = size;
         prepared = undefined;
         offer = { group: '통신 대전', name: `${rival.tamer}의 팀`, opponent: rival.tamer, members: rival.members, reward: linkReward,

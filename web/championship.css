@@ -491,6 +491,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .entry-teams li{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 0;overflow-wrap:anywhere;text-align:center}
 .entry-teams li+li{border-top:1px solid #64809a50}
 .entry-teams li small{color:#bad0e3}
+/* 배틀 로비: 디지몬 그림은 모두 왼쪽을 보므로 왼쪽의 내 팀만 뒤집어 상대 팀과 마주 보게 한다 (형규 지정 2026-12-02) */
+.entry-teams section:first-child .dex-portrait{transform:scaleX(-1)}
 .entry-tactics{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:3px}
 .entry-tactics button{padding:3px 7px;border:1px solid #5f80a0;border-radius:4px;background:#172e45;color:#eef6ff;cursor:pointer}
 .entry-tactics [aria-pressed=true]{background:#ffd36a;border-color:#ffd36a;color:#112339}
