@@ -26,3 +26,8 @@ test('막힌 공격(피해 0)은 타격광이 없고, 필살기는 시전자 발
  s=setup(5);s.fx.add({type:'hit',from:0,to:1,special:true,damage:80,skill:{}},units,new Map(),1,0,80);s.fx.tick(1/60,units);s.fx.draw(s.ctx,1);
  const ys=s.draws.map(d=>d.sy);assert.ok(ys.includes(s.meta.earth_hit.y));assert.ok(ys.includes(s.meta.s_impact_b.y));
 });
+test('일반 공격 타격광은 원작 크기의 65%로 그린다 (형규 지정)',()=>{
+ const {fx,ctx,draws,meta}=setup(5);
+ fx.add({type:'hit',from:0,to:1,special:false,damage:30},units,new Map(),1,0,30);fx.tick(1/60,units);fx.draw(ctx,2);
+ assert.ok(Math.abs(draws[0].dw-meta.hitspark_big.w/meta.hitspark_big.px*2*.65)<1e-9);
+});

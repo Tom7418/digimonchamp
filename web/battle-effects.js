@@ -10,6 +10,8 @@
   // 원작 3D 타격 효과(구운 프레임, tools/extract_battle_3d_effects.py). 종 번호 0x48(성숙기 첫 종) 이상이면 큰 쪽(overlay19 0x0211E700·0x0211E740)
   const fx=root.BATTLE_FX3D,fxImage=fx?Object.assign(new Image(),{src:'assets/battle/fx3d.png'}):null;let fx3d=[];
   const grown=u=>(root.ChampCore?.getSpecies?.(u.speciesId)?.stage??0)>=4;
+  // 형규 지정(2026-12-02): 일반 공격 타격광은 원작 크기보다 작게(65%)
+  const FX_SIZE={hitspark_small:.65,hitspark_big:.65};
   function add3d(name,x,y,delay,event){if(fx?.effects[name])fx3d.push({name,x,y,age:-Math.max(0,delay),event});}
   function add(event,units,before,actorScale,windup,shownLoss){
    const timing=addEffect(event,units,before,actorScale,windup);
@@ -75,7 +77,7 @@
    if(fxImage?.complete&&fxImage.naturalWidth)for(const e of [...fx3d].sort((a,b)=>(a.name==='earth_hit'?0:1)-(b.name==='earth_hit'?0:1))){
     if(e.age<0)continue;
     const m=fx.effects[e.name],i=Math.floor(e.age*fx.tickRate);if(i>=m.frames)continue;
-    const k=scale/m.px;
+    const k=scale/m.px*(FX_SIZE[e.name]??1);
     ctx.drawImage(fxImage,(i%m.cols)*m.w,m.y+Math.floor(i/m.cols)*m.h,m.w,m.h,e.x-m.ox*k,e.y-m.oy*k,m.w*k,m.h*k);
    }
    skills?.draw(ctx,scale);
