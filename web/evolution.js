@@ -10,7 +10,7 @@
       return image;
     }
     function enqueue(event){
-      const copy={uid:event.uid,from:event.from,to:event.to};
+      const copy={uid:event.uid,from:event.from,to:event.to,jogress:!!event.jogress};
       queue.push(copy);loadSpecies(copy.from);loadSpecies(copy.to);artwork();
     }
     function finish(skipped=false){

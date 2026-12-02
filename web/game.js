@@ -79,7 +79,7 @@
     },
     onComplete:(event,skipped)=>{
       if(!skipped)globalThis.ChampSound?.play('evolution');
-      toast(`${C.getSpecies(event.from).name} → ${C.getSpecies(event.to).name} 진화!`);
+      toast(`${C.getSpecies(event.from).name} → ${C.getSpecies(event.to).name} ${event.jogress ? '조그레스' : '진화'}!`);
     },
     onDrain:event=>{
       if(!event)return;
@@ -271,6 +271,10 @@
     // 다른 케이지로 옮겨 놓으면 새 훈련을 시작한다. 훈련 케이지인데 못 하면 이유를 알려 준다.
     save = { ...save, digimon: save.digimon.map((d) => {
       const next = C.relocate(d, coreCage.get(d.uid), cageInstances.get(d.uid));
+      if (next !== d && next.cageInstance !== d.cageInstance) {
+        const pet = view.team.find((p) => p.uid === d.uid);
+        if (pet) pet.enteredAt = Date.now(); // 조그레스 케이지에 먼저 넣은 쪽이 몸 (docs/jogress.md)
+      }
       if (next !== d && d.cageInstance !== undefined && next.cageInstance !== d.cageInstance) {
         delete old.get(d.uid)?.training;
         const why = C.trainingBlocker(next);
@@ -305,10 +309,50 @@
     save=result.save;
     result.events.forEach(logEvent);
   }
+  // ---------- 조그레스 (웹판, docs/jogress.md) ----------
+  // 조그레스 케이지에 짝이 맞는 두 마리가 함께 있으면 묻는다. '나중에'면 둘 중 하나를 뺄 때까지 다시 묻지 않는다
+  const jogressKey = (p) => `${p.cage}:${[...p.uids].sort((a, b) => a - b).join(',')}`;
+  function checkJogress() {
+    if (!C.jogressPairs || farmInputBlocked()) return;
+    const pairs = C.jogressPairs(save), keys = new Set(pairs.map(jogressKey));
+    view.jogressDeclined = (view.jogressDeclined ?? []).filter((k) => keys.has(k));
+    view.jogressNotified = (view.jogressNotified ?? []).filter((k) => keys.has(k));
+    for (const p of pairs.filter((x) => x.blocked && !view.jogressNotified.includes(jogressKey(x)))) {
+      view.jogressNotified.push(jogressKey(p));
+      toast(p.blocked === 'rank' ? `조그레스하려면 테이머 랭크가 더 높아야 합니다 (${C.STAGE_LABEL[C.getSpecies(p.result).stage]} 진화 한도)` : '용량이 부족해 조그레스할 수 없습니다');
+    }
+    const pair = pairs.find((x) => !x.blocked && !view.jogressDeclined.includes(jogressKey(x)));
+    if (!pair) return;
+    // 먼저 넣은 쪽이 몸(이름·성격·유대)
+    const [bodyUid, partnerUid] = [...pair.uids].sort((a, b) => (view.team.find((t) => t.uid === a)?.enteredAt ?? 0) - (view.team.find((t) => t.uid === b)?.enteredAt ?? 0));
+    const body = digi(bodyUid), partner = digi(partnerUid), result = C.getSpecies(pair.result);
+    let answered = false;
+    showModal('조그레스할까요?', `<div class="jogress-ask">${window.dexPortraitHtml?.(body.speciesId) ?? ''}<b>+</b>${window.dexPortraitHtml?.(partner.speciesId) ?? ''}<b>→</b>${window.dexPortraitHtml?.(result.id) ?? ''}</div>
+      <p><b>${esc(nameOf(body))}</b>와(과) <b>${esc(nameOf(partner))}</b>가 조그레스해 <b>${esc(result.name)}</b>(${esc(C.STAGE_LABEL[result.stage])})이(가) 될 수 있습니다.</p>
+      <p class="hint">먼저 케이지에 들어온 ${esc(nameOf(body))}이(가) 몸이 되고(이름·성격·유대), ${esc(nameOf(partner))}은(는) 몸 안에서 함께 지냅니다. 되돌릴 수 없으며, 수명이 다하면 둘 다 각자 디지에그로 돌아갑니다.</p>
+      <p><button class="primary" data-jogress="yes">조그레스</button></p>`, 'JOGRESS', '나중에');
+    const decline = () => { if (!answered) { answered = true; view.jogressDeclined.push(jogressKey(pair)); persist(); } };
+    $('#modal').addEventListener('close', decline, { once: true });
+    $('#modal-body').querySelectorAll('[data-jogress]').forEach((btn) => (btn.onclick = () => {
+      if (btn.dataset.jogress === 'no') { decline(); $('#modal').close(); return; }
+      answered = true;
+      const from = body.speciesId, r = C.jogress(save, bodyUid, partnerUid, Math.random);
+      $('#modal').close();
+      if (!r.ok) { toast(r.reason); return; }
+      save = r.save;
+      view.team = view.team.filter((t) => t.uid !== partnerUid);
+      feeding.delete(partnerUid);
+      log(`✦ 조그레스! ${nameOf(body)}와(과) ${nameOf(partner)}이(가) 합쳐져 ${result.name}이(가) 되었습니다!`);
+      evolutionScene.enqueue({ uid: bodyUid, from, to: result.id, jogress: true });
+      render();
+      persist();
+    }));
+  }
   function render() {
     syncTeam();
     // 돌보기/놓아주기/상점/타이틀로 조건이나 제한이 바뀐 직후, 시간 진행 없이 전체를 재평가한다.
     checkReadyEvolutions();
+    globalThis.setTimeout?.(checkJogress, 0); // 렌더가 끝난 뒤 조그레스 확인 (웹판)
     syncPoops();
     renderTray();
     const d = current();
@@ -418,7 +462,13 @@
                     `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                 )
                 .join('')
-            : '<p class="hint">더 이상 진화하지 않습니다.</p>'),
+            : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
+          // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
+          (C.jogressPartnersOf?.(sp.id) ?? []).map(({ partner, result }) => {
+            const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
+            const together = save.digimon.some((o) => o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance && o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress);
+            return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result) }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
+          }).join(''),
       );
     }
 
@@ -1308,7 +1358,7 @@
     const d = current();
     showModal(
       '디지몬을 놓아줄까요?',
-      `<p>${esc(nameOf(d))}을(를) 놓아주면 되돌릴 수 없습니다. 사육 용량이 그만큼 비워집니다.</p><button class="primary" id="confirm-release" style="background:#ad654d">놓아주기</button>`,
+      `<p>${esc(nameOf(d))}을(를) 놓아주면 되돌릴 수 없습니다. 사육 용량이 그만큼 비워집니다.</p>${d.jogress ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<button class="primary" id="confirm-release" style="background:#ad654d">놓아주기</button>`,
       'RELEASE',
     );
     $('#confirm-release').onclick = () => {

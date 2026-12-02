@@ -147,6 +147,10 @@ export interface Digimon {
   crampedMinutes?: number;
   /** 최대치 보너스 % (웹판 규칙, src/core/stats.ts CEILING_BONUS). 디지에그화마다 훈련 진행도 × 10%씩 쌓여 최대 50%. 옛 저장은 없음 = 0 */
   ceilingBonus?: Partial<Record<StatKey, number>>;
+  /** 조그레스한 몸이면 짝 기록과 몸 자신의 원래 최대치 보너스 (웹판, src/core/jogress.ts). 수명 끝에 알 2개로 나뉜다 */
+  jogress?: { partner: Digimon; bonus?: Partial<Record<StatKey, number>> };
+  /** 알로 돌아갈 때 함께 나온 짝의 알 (tickFarm이 새 uid를 붙여 목록에 넣는다, 저장하지 않음) */
+  pendingEgg?: Digimon;
   /** 쓰다듬은 분 (원본 +0x198). 5를 넘으면 유대 +1·스트레스 -1 후 0. 옛 저장은 없음 = 0 */
   petMinutes?: number;
 }
