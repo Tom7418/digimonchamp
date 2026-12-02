@@ -7,8 +7,11 @@ test('원본216종 전용도감그림이실제도감의각종ID와맞고범위�
 });
 test('등록한종만원본도트·이름·기술을표시하고미등록정보를숨긴다',()=>{
  const s=setup();s.save.seen=['아구몬'];const html=s.render(null);assert.match(html,/아구몬/);assert.match(html,/헤비 플레임/);assert.doesNotMatch(html,/토이아구몬/);
- const total=s.C.DEX_ORDER.length;assert.equal((html.match(/data-dex=/g)||[]).length,total);assert.equal((html.match(/ disabled/g)||[]).length,total-1);assert.equal((html.match(/class="dex-unknown"/g)||[]).length,total-1);
- assert.doesNotMatch(html,/dex-unknown[^>]*>\?/);
+ const total=s.C.DEX_ORDER.length;assert.equal((html.match(/data-dex=/g)||[]).length,total);assert.equal((html.match(/ disabled/g)||[]).length,total-1);// (이 시험은 웹판 추가 그림 목록을 읽지 않아 추가 6종은 대체 모양으로 나온다)
+ const added=s.C.dexEntries(s.save).filter(e=>s.C.isAddedDigimon(e.id)).length;
+ assert.equal((html.match(/class="dex-portrait silhouette"/g)||[]).length,total-1-added);
+ // 미등록은 원작처럼 그 디지몬 모양의 실루엣과 '???' (이름은 숨김, 형규 지정 2026-12-02)
+ assert.equal((html.match(/<span>\?\?\?<\/span>/g)||[]).length,total-1);
 });
 test('등록종선택으로상세정보를바꾸며열람은등록상태를변경하지않는다',()=>{
  const s=setup();s.save.seen=['아구몬','가루다몬'];const row=s.C.dexEntries(s.save).find(e=>e.id==='가루다몬'),before=JSON.stringify(s.save),html=s.render(row.no);
@@ -55,3 +58,11 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
    assert.equal(bank[10].hitTick,bank[10].frames[0][1]);
  }
 });
+
+test('미등록 웹판 추가 디지몬도 도트 대기 칸으로 실루엣을 만든다',()=>{
+ const c=vm.createContext({window:{SPRITES:[],DIGIMON_ANIMATIONS:{sprites:{},banks:[]}}});
+ for(const f of ['core.js','assets/dex/portraits.js','assets/added-sprites.js','dex-view.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
+ const html=c.window.dexPortraitHtml('추추몬',{silhouette:true});
+ assert.match(html,/class="dex-portrait silhouette"/);assert.match(html,/x004_wormmon/);
+});
+

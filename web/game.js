@@ -414,7 +414,8 @@
             ? hs
                 .map(
                   (h) =>
-                    `<div class="evo-row${h.ready ? ' ready' : ''}"><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div>`,
+                    // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
+                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                 )
                 .join('')
             : '<p class="hint">더 이상 진화하지 않습니다.</p>'),

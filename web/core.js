@@ -3077,6 +3077,8 @@ var ChampCore = (function(exports) {
 			const to = getSpecies(evo.to);
 			const checks = explain(d, evo.cond);
 			return {
+				id: to.id,
+				seen: seen.has(to.id),
 				name: seen.has(to.id) ? to.name : "???",
 				stage: STAGE_LABEL[to.stage],
 				checks,

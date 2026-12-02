@@ -78,6 +78,9 @@ export function endOfLife(d: Digimon): 'egg' | 'lost' {
 }
 
 export interface Hint {
+  /** 진화할 종. 아직 못 본 종이면 화면은 이름 대신 '???'와 실루엣을 보여 준다(원작 진화 조건표) */
+  id: string;
+  seen: boolean;
   name: string;
   stage: string;
   checks: Check[];
@@ -88,6 +91,6 @@ export function hints(d: Digimon, seen: Set<string>): Hint[] {
   return getSpecies(d.speciesId).evos.map((evo) => {
     const to = getSpecies(evo.to);
     const checks = explain(d, evo.cond);
-    return { name: seen.has(to.id) ? to.name : '???', stage: STAGE_LABEL[to.stage], checks, ready: checks.every((c) => c.met) };
+    return { id: to.id, seen: seen.has(to.id), name: seen.has(to.id) ? to.name : '???', stage: STAGE_LABEL[to.stage], checks, ready: checks.every((c) => c.met) };
   });
 }

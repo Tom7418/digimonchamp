@@ -23,6 +23,12 @@
 .evo-row b{color:#f2f6f8}.evo-row small{margin-left:6px;color:#8fa6b0}
 .evo-row ul{margin:4px 0 0;padding-left:16px;font-size:11px;color:#a9bdc6}
 .evo-row li.met{color:#8ef0a0}.evo-row li.met:before{content:'✓ '}
+/* 진화 조건표: 왼쪽에 진화할 디지몬 그림(못 본 종은 실루엣) */
+.evo-row{display:flex;align-items:center;gap:8px}.evo-row>div{min-width:0;flex:1}
+.evo-row>.dex-portrait,.evo-row>.dex-unknown{zoom:.8;flex-shrink:0;margin:-8px -6px}
+/* 아직 등록하지 않은 디지몬: 원작처럼 그 디지몬 모양의 검은 실루엣 (도감·진화 조건표) */
+.dex-portrait.silhouette{filter:brightness(0) drop-shadow(0 0 1px #9fc3d855)!important}
+.dex-browser .dex-grid button:disabled:has(.silhouette){opacity:.9}
 .warn{color:#ffb37a;font-size:12px;margin:4px 0 8px}
 .schedule{margin:6px 0 0;padding-left:18px;font-size:12px;color:#a9bdc6}
 .objective h2{font-size:15px}
