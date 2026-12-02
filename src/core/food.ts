@@ -39,6 +39,14 @@ export function restoreFloorFood(save: SaveData, raw: unknown, bounds: FoodBound
   return foods;
 }
 
+/** 큰 고기를 바닥에 놓는다(웹판 상점 큰 고기). 큰 고기 재고 1개를 고기 2개분으로 바꾸고, 바닥의 큰 고기(gift 'big')가
+ *  메일 선물 큰 고기와 똑같이 고기 재고 2개를 예약한다. 그래서 먹기·치우기·상하기는 기존 규칙을 그대로 쓴다 */
+export function placeBigMeat(save: SaveData): { ok: boolean; save: SaveData; message?: string } {
+  const n = save.bigMeat ?? 0;
+  if (n <= 0) return { ok: false, save, message: '큰 고기가 없어요. 상점에서 사세요.' };
+  return { ok: true, save: { ...save, bigMeat: n - 1, meat: save.meat + foodUnits({ gift: 'big' }) } };
+}
+
 /** 남은 먹이는 돌려받지 않고 폐기한다. 바닥 예약 한 개에 해당하는 재고만 차감한다. */
 export function discardFloorFood(save: SaveData, foods: readonly FloorFood[], index: number) {
   const food = foods[index];

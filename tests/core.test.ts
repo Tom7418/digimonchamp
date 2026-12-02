@@ -3,6 +3,7 @@ import terrainAudit from '../docs/hunt-terrain-audit.json';
 import skillTable from '../src/data/battle-skills.json';
 import skillAudit from '../docs/battle-skills-audit.json';
 import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from '../src/core/battle-maps';
+import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE_PREFIX } from '../src/core/link-battle';
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
@@ -14,8 +15,8 @@ import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
-import { RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
+import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 
@@ -35,8 +36,8 @@ import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
-import type { Digimon, SaveData, Stage } from '../src/core/types';
-import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, type FloorFood } from '../src/core/food';
+import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
+import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
@@ -1199,53 +1200,62 @@ describe('illness', () => {
   });
 });
 
-describe('championship', () => {
+describe('championship (원본: 가을 5일, 예선 ×3·4년마다 본선 ×5)', () => {
   // y년차 가을 d일 09:00
   const at = (y: number, d: number) => (((y - 1) * 32 + 16 + (d - 1)) * 1440) + 9 * 60;
-  const red = (clock: number): SaveData => ({ ...freshSave(0), clock, titles: rankUp(3) });
+  const bronze = (clock: number): SaveData => ({ ...freshSave(0), clock, titles: rankUp(5) });
+  const champ = (s: SaveData) => todaysMatches(s).find((x) => x.id === 'prelim' || x.id === 'final');
 
-  it('prelims need 레드 테이머 and run one match a day on autumn days 1-5', () => {
-    expect(todaysMatches({ ...red(at(1, 1)), titles: rankUp(2) }).map((m) => m.id)).not.toContain('prelim');
-    let s = red(at(1, 1));
-    const m = todaysMatches(s).find((x) => x.id === 'prelim')!;
-    expect(m.name).toBe('챔피언십 예선 1전');
+  it('원본 라운드 팀: 예선 6·6·4팀, 본선 4·3·2·2·1팀 (championship.txt)', () => {
+    expect(CHAMP_TEAMS.prelim.map((r) => r.length)).toEqual([6, 6, 4]);
+    expect(CHAMP_TEAMS.final.map((r) => r.length)).toEqual([4, 3, 2, 2, 1]);
+    expect(npcTeam(98)!.members.map((m) => m.speciesId)).toEqual(['아폴로몬', '스컬그레이몬', '기가시드라몬']);
+    expect(championshipFoes('final', 4, () => 0.5)!.map((f) => f.speciesId)).toEqual(['아폴로몬', '스컬그레이몬', '기가시드라몬']);
+    expect(championshipTeam('prelim', 0, () => 0.99)).toBe(76);
+  });
+
+  it('예선은 가을 5일에만, 브론즈 테이머부터 (참가권 1)', () => {
+    expect(champ({ ...bronze(at(1, 5)), titles: rankUp(4) })).toBeUndefined();
+    expect(champ(bronze(at(1, 4)))).toBeUndefined();
+    expect(champ(bronze(at(1, 5)))?.name).toBe('챔피언십 예선 1회전');
+  });
+
+  it('예선 3연승이면 50,000과 본선 참가권, 지면 같은 날 1회전부터 다시', () => {
+    let s = bronze(at(1, 5));
     const bits0 = s.bits;
-    s = applyMatch(s, m, true);
-    expect(todaysMatches(s).some((x) => x.id === 'prelim')).toBe(false); // 하루 한 경기
-    s = applyMatch({ ...s, clock: at(1, 2) }, m, true);
-    expect(s.bits).toBe(bits0); // 상금은 통과했을 때 한 번 (원본 50,000)
-    s = applyMatch({ ...s, clock: at(1, 3) }, m, true);
+    s = applyMatch(s, champ(s)!, true);
+    expect(champ(s)?.name).toBe('챔피언십 예선 2회전');
+    s = applyMatch(s, champ(s)!, false);
+    expect(champ(s)?.name).toBe('챔피언십 예선 1회전');
+    for (let i = 0; i < 3; i++) s = applyMatch(s, champ(s)!, true);
     expect(s.qualifiedYear).toBe(1);
     expect(s.bits).toBe(bits0 + 50000);
-    expect(todaysMatches({ ...s, clock: at(1, 4) }).some((x) => x.id === 'prelim')).toBe(false);
+    expect(champ(s)?.name).toBe('챔피언십 예선 1회전'); // 다시 출전 가능
+    expect(champ({ ...s, clock: at(2, 5), finalRound: 2 })?.name).toBe('챔피언십 예선 1회전'); // 다른 해의 라운드 기록은 무시
   });
 
-  it('three prelim losses end this year', () => {
-    let s = red(at(1, 1));
-    for (const d of [1, 2, 3]) s = applyMatch({ ...s, clock: at(1, d) }, todaysMatches({ ...s, clock: at(1, d) }).find((x) => x.id === 'prelim')!, false);
-    expect(todaysMatches({ ...s, clock: at(1, 4) }).some((x) => x.id === 'prelim')).toBe(false);
-    expect(todaysMatches({ ...s, clock: at(2, 1) }).some((x) => x.id === 'prelim')).toBe(true); // 다음 해 다시
-  });
-
-  it('finals next year: 8강 → 4강 → 결승, win all to become champion', () => {
-    let s: SaveData = { ...red(at(2, 5)), qualifiedYear: 1 };
-    expect(todaysMatches({ ...s, clock: at(1, 5) }).some((x) => x.id === 'final')).toBe(false);
-    for (const name of ['챔피언십 본선 8강', '챔피언십 본선 4강', '챔피언십 결승']) {
-      const m = todaysMatches(s).find((x) => x.id === 'final')!;
-      expect(m.name).toBe(name);
+  it('4년차는 본선 해: 참가권이 없으면 열리지 않고, 5연승하면 우승·300,000', () => {
+    expect(isFinalYear(4) && !isFinalYear(1) && isFinalYear(8)).toBe(true);
+    expect(champ(bronze(at(4, 5)))).toBeUndefined();
+    let s: SaveData = { ...bronze(at(4, 5)), qualifiedYear: 2 };
+    const names: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const m = champ(s)!;
+      names.push(m.name);
       s = applyMatch(s, m, true);
     }
+    expect(names).toEqual(['챔피언십 본선 1회전', '챔피언십 본선 2회전', '챔피언십 본선 3회전', '챔피언십 본선 준결승', '챔피언십 결승']);
     expect(s.champion).toBe(true);
-    expect(s.bits).toBe(red(0).bits + 300000); // 원본 본선 우승 상금
+    expect(s.bits).toBe(bronze(0).bits + 300000);
     expect(tamerRank(s)).toBe(9);
-    expect(upcoming(s).some((l) => l.includes('챔피언십'))).toBe(false);
   });
 
-  it('losing in the finals means qualifying again', () => {
-    let s: SaveData = { ...red(at(2, 5)), qualifiedYear: 1 };
-    s = applyMatch(s, todaysMatches(s).find((x) => x.id === 'final')!, false);
-    expect(s.qualifiedYear).toBeNull();
-    expect(todaysMatches(s).some((x) => x.id === 'final')).toBe(false);
+  it('본선에서 져도 참가권은 남는다 (원본은 줄이지 않음)', () => {
+    let s: SaveData = { ...bronze(at(4, 5)), qualifiedYear: 2 };
+    s = applyMatch(s, champ(s)!, true);
+    s = applyMatch(s, champ(s)!, false);
+    expect(s.qualifiedYear).toBe(2);
+    expect(champ(s)?.name).toBe('챔피언십 본선 1회전');
   });
 });
 
@@ -1275,14 +1285,12 @@ describe('day flow', () => {
     expect(matchEntryNotice({ ...s, clock: s.clock + 32 * 1440 }, notice.key)?.key).toBe('2:0:3');
     expect(matchEntryNotice(freshSave(0))).toBeNull();
   });
-  it('championship notices respect rank, played prelims and the final round', () => {
-    const s = { ...freshSave(0), clock: 16 * 1440 + 10 * 60, titles: rankUp(3) };
-    expect(matchEntryNotice({ ...s, titles: [] })).toBeNull();
-    expect(matchEntryNotice(s)?.names).toContain('챔피언십 예선 1전');
-    // 같은 날 타이틀 매치(원작 61개)도 열리므로 예선만 골라 치른다
-    expect(matchEntryNotice(applyMatch(s, todaysMatches(s).find((m) => m.id === 'prelim')!, true))?.names).not.toContain('챔피언십 예선 1전');
-    const finals = { ...s, clock: 52 * 1440 + 10 * 60, qualifiedYear: 1, finalRound: 1 };
-    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 4강');
+  it('championship notices respect rank and the series round', () => {
+    const s = { ...freshSave(0), clock: 20 * 1440 + 10 * 60, titles: rankUp(5) };
+    expect(matchEntryNotice({ ...s, titles: [] })?.names ?? []).not.toContain('챔피언십 예선 1회전');
+    expect(matchEntryNotice(s)?.names).toContain('챔피언십 예선 1회전');
+    const finals = { ...s, clock: (3 * 32 + 20) * 1440 + 10 * 60, qualifiedYear: 1, finalRound: 1, champYear: 4 };
+    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 2회전');
   });
   it('offline progress stops at the calendar instead of silently skipping the night', () => {
     const s = { ...freshSave(0), clock: 23 * 60 + 57 };
@@ -1392,7 +1400,7 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(r.save.digimon[0]).toMatchObject({ injured: false, sick: true });
     expect(r.save.salve).toBe(s.salve - 1);
   });
-  it('알약은 바닥에서 네 입에 먹고 공격을 올리며, 배틀 뒤에 사라진다', () => {
+  it('알약은 바닥에서 네 입에 먹고 다음 배틀을 분노로 시작하게 하며, 배틀 뒤에 사라진다', () => {
     const s = { ...freshEggSave(0), pills: 1, digimon: [{ ...newDigimon(1, '아구몬'), hunger: 100 }] } as SaveData;
     let foods: readonly FloorFood[] = [{ kind: 'pill', x: 0, y: 0 }];
     let cur = s;
@@ -1406,8 +1414,29 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(cur.pills).toBe(0);
     const d = cur.digimon[0];
     expect(d.protein).toBe(1);
-    expect(entrantOf(d, '일반').stats.atk).toBeGreaterThan(d.stats.atk);
+    // 원본: 능력치는 그대로, 배틀을 분노(상태 1)로 10초 시작 (0x0205EB74·0x02117BE8)
+    expect(entrantOf(d, '일반').stats.atk).toBe(d.stats.atk);
+    expect(entrantOf(d, '일반').rageSeconds).toBe(10);
     expect(applyBattleResult(d, true, false, () => 0.99).protein).toBe(0);
+  });
+
+  it('프로틴 분노 시간은 1개 10초·2개 20초·3개 이상 30초이고, 배틀을 분노 상태로 시작한다 (원본)', () => {
+    expect([0, 1, 2, 3, 5].map((n) => proteinRageSeconds(n))).toEqual([0, 10, 20, 30, 30]);
+    const d = { ...newDigimon(1, '아구몬'), protein: 2 };
+    const s = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '팔몬'))]);
+    expect(s.units[0].status).toMatchObject({ id: 1, until: 20 });
+    expect(s.units[1].status).toBeUndefined();
+  });
+
+  it('배틀 결과 (원본 0x02111BC8): 피로·포만감은 그대로, 쓰러지면 HP 1, 이기면 종류별 유대, 본선 중간 승리는 HP 30% 회복', () => {
+    const d = { ...newDigimon(1, '아구몬'), fatigue: 10, hunger: 50, bond: 20 };
+    const won = (kind: 'prelim' | 'final' | 'title' | 'rival' | 'free') => applyBattleResult(d, true, false, () => 0, false, 100, { kind }).bond;
+    expect([won('prelim'), won('final'), won('title'), won('rival'), won('free')]).toEqual([23, 30, 23, 21, 20]);
+    expect(applyBattleResult(d, false, false, () => 0, false, 100, { kind: 'final' }).bond).toBe(20); // 지면 유대 없음
+    const r = applyBattleResult(d, false, true, () => 0, false, 0);
+    expect(r).toMatchObject({ hpNow: 1, fatigue: 10, hunger: 50 });
+    const healed = applyBattleResult(d, true, false, () => 0, false, 100, { kind: 'final', nextRound: true });
+    expect(healed.hpNow).toBe(Math.min(d.stats.hp, 100 + Math.trunc(d.stats.hp / 10) * 3));
   });
   it('배틀로는 다치지 않고, 쓰러지면 +10·지면 +10 부상 위험도가 쌓인다 (원본 overlay9_19 0x02111C38·0x02111DE0)', () => {
     const d = { ...newDigimon(1, '아구몬'), protein: 6, injuryRisk: 25 };
@@ -2352,8 +2381,9 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
   const special=(personality:Digimon['personality'],roll:number)=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality};d.stats.int=60;
     const s=createBattle([entrantOf(d,'일반')],[entrantOf({...d,uid:2},'일반')]);s.t=60;s.units[0].x=380;s.units[0].cd=0;
-    const event=stepBattle(s,firstThen(roll,.5)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
+    const event=stepBattle(s,firstThen(roll,.01)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
   };
+  // 둘째 난수 .01은 싼 기술(헤비 플레임)을 고른다: 원본은 고른 뒤 TP를 검사하고 다시 고르지 않는다(0x02119270)
   // 일반 작전의 필살기 구간은 216 중 31. 솔직 1.2배(37.2), 쿨 1.6배(49.6)
   expect(special('게으름',.16)).toBe(false);expect(special('솔직',.16)).toBe(true);
   expect(special('솔직',.2)).toBe(false);expect(special('쿨',.2)).toBe(true);
@@ -2426,6 +2456,15 @@ describe('타이틀 홀더 (원본 팀 표 0x020EC0B4)', () => {
     const [e] = titleHolderFoes('m0', seeded(1))!;
     expect(e.personality).toBe('대담');
     expect(e.stats).toEqual(freeFoeStats(h.members[0]));
+    // 작전은 NPC 표 +0x42 그대로 (원본 0x2113FE0): 미니아구 1 = 일반, 「무적 불꽃」 그린 F·레드 F 0 = 특수
+    expect(e.mode).toBe('일반');
+    expect(titleHolderFoes('m1', () => 0.99)!.map((f) => f.mode)).toEqual(['특수', '특수']);
+  });
+  it('작전 번호 3(성격에 맡김)은 성격 표 0x0213386C로, 프리 배틀 상대는 난수 % 4 (원본)', () => {
+    expect(['솔직', '제멋대로', '성급한', '게으름', '열혈', '쿨', '대담', '겁쟁이'].map((p) => originalTactic(3, p as Personality)))
+      .toEqual(['일반', '특수', '특수', '지원', '일반', '지원', '특수', '일반']);
+    expect([0, 1, 2].map((n) => originalTactic(n, '쿨'))).toEqual(['특수', '일반', '지원']);
+    expect([0, 0.3, 0.6, 0.9].map((r) => randomFoeTactic('쿨', () => r))).toEqual(['특수', '일반', '지원', '지원']);
   });
   it('타이틀 id 번호가 홀더 팀 번호다: 100 대 1 전쟁(m51)은 마하 아키라 3마리', () => {
     const m = TITLES.find((t) => t.id === 'm51')!;
@@ -2696,9 +2735,11 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
-      d.ap.벌레풀 = 50;
-      d.battles = 16;
-      d.wins = 8;
+      // 데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
+      d.ap.벌레풀 = ['데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
+      d.ap.바이러스 = 40;
+      d.battles = 20;
+      d.wins = 10;
       d.eggs = 1;
       const next = evaluateEvolutions(save, rng);
       expect(next.events).toContainEqual(expect.objectContaining({ type: 'evolved', to: line[index + 1] }));
@@ -2707,8 +2748,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   });
 
   it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
-    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['스팅몬', '쿠가몬']);
-    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '쥬레이몬']);
+    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '쿠가몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '오쿠와몬', '아트라캅테리몬', '쥬레이몬']);
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
@@ -2717,12 +2758,64 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     }
   });
 
-  it('웹판 추가 엑스브이몬: 브이몬 용20으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
+  it('추추몬 계열 갈래 (형규 지정 2026-12-01)', () => {
+    const grow = (from: string, set: (d: Digimon) => void) => {
+      const rng = seeded(11);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
+      const d = save.digimon[0];
+      d.stageAge = LIFESPAN[getSpecies(from).stage];
+      set(d);
+      const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
+      return e && 'to' in e ? e.to : undefined;
+    };
+    // 데롱몬: 텐타몬(벌레풀20+배틀3) → 추추몬(배틀3) → 쿠네몬(시간)
+    expect(grow('데롱몬', (d) => { d.ap.벌레풀 = 20; d.battles = 3; })).toBe('텐타몬');
+    expect(grow('데롱몬', (d) => { d.battles = 3; })).toBe('추추몬');
+    expect(grow('데롱몬', (d) => { d.ap.벌레풀 = 20; })).toBe('쿠네몬');
+    // 추추몬: 캅테리몬(벌레풀20+배틀6) → 스팅몬(배틀6, 기본 갈래) → 쿠가몬(시간)
+    expect(grow('추추몬', (d) => { d.ap.벌레풀 = 20; d.battles = 6; })).toBe('캅테리몬');
+    expect(grow('추추몬', (d) => { d.battles = 6; })).toBe('스팅몬');
+    expect(grow('추추몬', () => {})).toBe('쿠가몬');
+    // 스팅몬: 주엘비몬(배틀10+승률50) → 오쿠와몬(벌레풀60+배틀8) → 아트라캅테리몬(벌레풀40+배틀10) → 쥬레이몬
+    expect(grow('스팅몬', (d) => { d.battles = 10; d.wins = 5; })).toBe('주엘비몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 60; d.battles = 8; d.wins = 2; })).toBe('오쿠와몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('아트라캅테리몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 8; d.wins = 2; })).toBe('쥬레이몬');
+    // 주엘비몬: 헤라크레스캅테리몬(벌레풀60+배틀18+승률60) → 그랜쿠가몬(바이러스40+배틀18)
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.battles = 20; d.wins = 12; })).toBe('헤라크레스캅테리몬');
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.ap.바이러스 = 40; d.battles = 20; d.wins = 11; })).toBe('그랜쿠가몬');
+    // 원작 줄에 넣은 갈래: 텐타몬 → 스팅몬(바이러스20+배틀6, 맨 앞). 원작 새싹몬은 그대로(벌레풀20 → 어니몬)
+    expect(grow('새싹몬', (d) => { d.ap.벌레풀 = 30; })).toBe('어니몬');
+    for (const baby of ['즈루몬', '뽈뽈몬', '포요몬']) {
+      expect(grow(baby, (d) => { d.ap.벌레풀 = 20; })).toBe('데롱몬');
+      expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('데롱몬'); // 시간 진화는 원작 그대로
+    }
+    expect(grow('즈루몬', (d) => { d.ap.벌레풀 = 20; d.ap.기계 = 20; })).toBe('카프리몬'); // 원작 갈래가 먼저
+    expect(grow('텐타몬', (d) => { d.ap.바이러스 = 20; d.battles = 6; })).toBe('스팅몬');
+    expect(grow('텐타몬', (d) => { d.battles = 6; })).toBe('캅테리몬');
+  });
+
+  it('추추몬 계열 기술: 추추몬·스팅몬은 둘(원작 성장기·성숙기 범위), 주엘비몬은 완전체처럼 둘', () => {
+    expect(battleSkills('추추몬').map((s) => [s.name, s.rangeType])).toEqual([['스티키 넷', 'ranged'], ['실크 스레드', 'ranged']]);
+    expect(battleSkills('스팅몬').map((s) => [s.name, s.rangeType])).toEqual([['스파이킹 피니시', 'melee'], ['문 슈터', 'ranged']]);
+    expect(battleSkills('주엘비몬').map((s) => [s.name, s.rangeType, s.tpCost])).toEqual([['스파이크 버스터', 'melee', 20], ['샷 클로', 'melee', 30]]);
+    // 새 기술도 원작 기록을 빌려 위력이 정해진다
+    for (const s of [...battleSkills('추추몬'), ...battleSkills('스팅몬'), ...battleSkills('주엘비몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
+  });
+
+  it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
     expect(isAddedDigimon('엑스브이몬')).toBe(true);
     expect(isAddedDigimon('브이드라몬')).toBe(false);
-    expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '브이드라몬', '레어몬', '엑스브이몬', '에어드라몬']);
+    expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '엑스브이몬', '브이드라몬', '레어몬', '에어드라몬']);
+    for (const [ap, battles, to] of [[20, 6, '엑스브이몬'], [0, 6, '브이드라몬'], [20, 0, '에어드라몬']] as const) {
+      const rng = seeded(5);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, '브이몬', rng)], champion: true };
+      Object.assign(save.digimon[0], { stageAge: LIFESPAN[getSpecies('브이몬').stage], battles });
+      save.digimon[0].ap.용 = ap;
+      expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
+    }
     expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '맘모스몬']);
     expect(battleSkills('엑스브이몬').map((s) => [s.name, s.rangeType, s.animation])).toEqual([['X 레이저', 'ranged', 'attack1'], ['스트롱 크런치', 'melee', 'attack3']]);
     expect(supportSkills('엑스브이몬', '열혈').map((s) => s.name)).toEqual(['전원 공격업']);
@@ -2731,11 +2824,12 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     const d = newDigimon(1, '엑스브이몬', seeded(3));
     expect(d.stats.atk).toBeGreaterThanOrEqual(statBounds('엑스브이몬', 'atk').min);
     expect(baseResist('엑스브이몬').빛).toBe(baseResist('브이드라몬').빛);
-    // 브이몬: 용 수치 20이면 엑스브이몬(배틀 6회가 먼저면 브이드라몬, 페널티 4면 레어몬)
-    const v = { ...newDigimon(1, '브이몬'), battles: 0, stageAge: 0 };
+    // 브이몬: 용 20 + 배틀 6이면 엑스브이몬, 용 20만으로는 아직 아님(형규 지정 2026-12-01)
+    const v = { ...newDigimon(1, '브이몬'), battles: 6, stageAge: 0 };
     v.ap.용 = 20;
     expect(findEvolution(v, 3, 100)).toEqual({ kind: 'evolve', to: '엑스브이몬' });
-    expect(findEvolution({ ...v, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
+    expect(findEvolution({ ...v, battles: 5 }, 3, 100)).toBeNull();
+    expect(findEvolution({ ...v, ap: { ...v.ap, 용: 0 }, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
     // 배틀에서 쓰일 수 있다
     const st = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '그레이몬', seeded(4)))], 0);
     expect(st.units[0].speciesId).toBe('엑스브이몬');
@@ -3099,5 +3193,113 @@ describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
     expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
     const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
     expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
+  });
+});
+
+describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
+  const mon = (uid: number, id: string, tactic: '일반' | '지원' | '특수' = '일반') => ({ ...newDigimon(uid, id, seeded(uid)), tactic });
+  it('내 팀을 코드로 만들고 다시 읽으면 종·성격·작전·능력치·내성이 그대로다', () => {
+    const team = [mon(1, '엑스브이몬', '특수'), mon(2, '스팅몬'), mon(3, '그레이몬', '지원')];
+    team[0].protein = 2;
+    const code = encodeLinkTeam(team, '형규');
+    expect(code.startsWith(LINK_CODE_PREFIX)).toBe(true);
+    expect(code.length).toBeLessThan(600);
+    const read = decodeLinkTeam(`  보내 준 코드: ${code}\n`);
+    if (!read.ok) throw new Error(read.error);
+    expect(read.team.tamer).toBe('형규');
+    expect(read.team.members.map((m) => [m.speciesId, m.personality, m.mode])).toEqual(team.map((d) => [d.speciesId, d.personality, d.tactic]));
+    const entrants = linkEntrants(read.team);
+    // 프로틴 공격 보정과 훈련 내성도 일반 배틀(entrantOf)과 같다
+    expect(entrants[0].stats).toEqual(entrantOf(team[0]).stats);
+    expect(entrants[2].resist).toEqual(entrantOf(team[2]).resist);
+    expect(entrants.every((e) => e.hp === undefined)).toBe(true);
+  });
+  it('복사하다 글자가 바뀌거나 잘리면 알려 준다', () => {
+    const code = encodeLinkTeam([mon(1, '아구몬')], '친구');
+    expect(decodeLinkTeam(code.slice(0, -8))).toMatchObject({ ok: false });
+    const flipped = code.replace(/.(?=\.[0-9a-z]{5}$)/, (c) => (c === 'A' ? 'B' : 'A'));
+    expect(decodeLinkTeam(flipped)).toMatchObject({ ok: false, error: expect.stringContaining('바뀌었') });
+    expect(decodeLinkTeam('안녕')).toMatchObject({ ok: false });
+  });
+  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위로 잘린다', () => {
+    expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
+    const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
+    const fnv = (t: string) => { let h = 0x811c9dc5; for (const ch of new TextEncoder().encode(t)) h = Math.imul(h ^ ch, 0x01000193) >>> 0; return h.toString(36).padStart(7, '0').slice(-5); };
+    const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
+    const read = decodeLinkTeam(forged);
+    if (!read.ok) throw new Error(read.error);
+    expect(read.team.members[0].stats.hp).toBe(statBounds('아구몬', 'hp').max);
+    expect(read.team.members[0].stats.def).toBe(statBounds('아구몬', 'def').max);
+  });
+  it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
+    const mine = mon(1, '엑스브이몬');
+    mine.hpNow = 1;
+    expect(linkOwnEntrant(mine).hp).toBeUndefined();
+    const read = decodeLinkTeam(encodeLinkTeam([mon(5, '스팅몬')], 'B'));
+    if (!read.ok) throw new Error(read.error);
+    const s = runBattle([linkOwnEntrant(mine)], linkEntrants(read.team), seeded(9));
+    expect(s.over).toBe(true);
+  });
+});
+
+describe('상점 큰 고기 (웹판, 2026-12-02)', () => {
+  it('상점에서 한 개 30비트(고기 2개분)에 사고, 바닥에 놓으면 고기 2개분 큰 고기가 되어 다 먹으면 재고가 맞게 줄어든다', () => {
+    let save: SaveData = { ...freshEggSave(0), bits: 1000, meat: 1 };
+    const item = shopItems(save).find((i) => i.id === 'bigmeat')!;
+    expect(item.price).toBe(30);
+    save = item.apply(item.apply(item.apply(save)));
+    expect(save.bigMeat).toBe(3);
+    const placed = placeBigMeat(save);
+    expect(placed.ok).toBe(true);
+    save = placed.save;
+    expect([save.bigMeat, save.meat]).toEqual([2, 3]);
+    let foods: readonly FloorFood[] = [{ kind: 'meat', gift: 'big', x: 100, y: 100 }];
+    // 큰 고기가 예약한 고기 2개는 손에 든 고기 수에 안 잡힌다
+    expect(availableFood(save, foods, 'meat')).toBe(1);
+    const d = { ...newDigimon(1, '그레이몬', seeded(1)), hunger: 0 };
+    save = { ...save, digimon: [d] };
+    for (let i = 0; i < 40 && foods.length; i++) {
+      save = { ...save, digimon: save.digimon.map((x) => ({ ...x, hunger: 0 })) };
+      const r = biteFloorFood(save, foods, 1, 0);
+      expect(r.ok).toBe(true);
+      save = r.save; foods = r.foods;
+    }
+    expect(foods).toHaveLength(0);
+    expect(save.meat).toBe(1); // 처음 고기 1개는 그대로, 큰 고기 2개분만 썼다
+    expect(placeBigMeat({ ...save, bigMeat: 0 }).ok).toBe(false);
+    expect(placeBigMeat({ ...save, bigMeat: undefined }).ok).toBe(false); // 옛 저장
+  });
+});
+
+describe('배틀 원본 마무리 (2026-12-02)', () => {
+  const unit = (team: 0 | 1, hp: number, maxHp = 100) => ({ team, hp, maxHp });
+  it('승패: HP가 남은 수가 많은 편 → 같으면 HP 비율 합 → 같으면 무승부 (0x021115FC)', () => {
+    expect(judgeWinner({ units: [unit(0, 5), unit(0, 0), unit(1, 90), unit(1, 0)] as never })).toBe(1); // 1:1이면 HP 비율
+    expect(judgeWinner({ units: [unit(0, 5), unit(0, 1), unit(1, 100), unit(1, 0)] as never })).toBe(0); // 남은 수 2:1
+    expect(judgeWinner({ units: [unit(0, 50), unit(1, 60)] as never })).toBe(1);
+    expect(judgeWinner({ units: [unit(0, 50), unit(1, 100, 200)] as never })).toBeNull();
+  });
+  it('필살기는 근접 목록(첫 값 아래) → 원거리 목록 순서로 하나를 고른 뒤 TP를 검사한다 (0x02119224)', () => {
+    // 아구몬은 원거리 기술만 있다: 첫 값 아래여도 원거리에서 고른다
+    expect(pickSpecial('아구몬', 0, 32, 99, () => 0)?.name).toBe('헤비 플레임');
+    expect(pickSpecial('아구몬', 0, 32, 99, () => 1 / 216)?.name).toBe('헤비 버너');
+    // 고른 기술이 예산을 넘으면 다시 고르지 않고 null (일반 공격으로)
+    expect(pickSpecial('아구몬', 0, 32, 10, () => 1 / 216)).toBeNull();
+    expect(pickSpecial('아구몬', 0, 32, 7, () => 0)?.name).toBe('헤비 플레임');
+  });
+  it('이동 속도는 종 속도 배율 × 난수 배율 × 달리기 2배 (민첩과 무관, 0x02117B34)', () => {
+    const run = (speciesId: string, spd: number) => {
+      const st = createBattle([{ speciesId, stats: { hp: 999, tp: 0, atk: 1, def: 1, int: 1, spd }, personality: '솔직', mode: '일반' }],
+        [{ speciesId: '아구몬', stats: { hp: 999, tp: 0, atk: 1, def: 1, int: 1, spd: 1 }, personality: '솔직', mode: '일반' }]);
+      st.units[0].x = 40; st.units[1].x = 440; st.units[0].y = st.units[1].y = 120; st.units[0].cd = 99; st.units[1].cd = 99;
+      st.units[0].keep = { dist: 10, tol: 1 };
+      const x0 = st.units[0].x; stepBattle(st, () => 0.5); return Math.hypot(st.units[0].x - x0, st.units[0].y - 120);
+    };
+    expect(run('아구몬', 1)).toBeCloseTo(run('아구몬', 300), 6);
+    expect(originalSpecies('워그레이몬')!.speed).not.toBe(originalSpecies('코로몬')!.speed);
+  });
+  it('상태 글은 원작 배틀 글 (#1830~#1842)', () => {
+    expect(STATUS_TEXT.분노).toBe('(은)는 분노에 불타고 있다!');
+    expect(Object.keys(STATUS_TEXT)).toHaveLength(13);
   });
 });

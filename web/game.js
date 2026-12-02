@@ -402,7 +402,7 @@
     // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화
     if (d.isEgg) setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
     else {
-      const seen = new Set(save.seen);
+      const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
       const maxStage = C.maxStageForRank(rank);
       const hs = C.hints(d, seen);
       setHtml(
@@ -414,7 +414,8 @@
             ? hs
                 .map(
                   (h) =>
-                    `<div class="evo-row${h.ready ? ' ready' : ''}"><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div>`,
+                    // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
+                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                 )
                 .join('')
             : '<p class="hint">더 이상 진화하지 않습니다.</p>'),
@@ -598,9 +599,11 @@
     const rank = C.tamerRank(save);
     const marks = {};
     for (const t of C.TITLES) if (t.season === season && rank >= t.minRank) (marks[t.day] ??= []).push({name:t.name,won:save.titles.includes(t.id)});
-    if (season === C.CHAMP_SEASON && !save.champion) {
-      if (save.qualifiedYear !== null && year > save.qualifiedYear) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 본선',won:false});
-      else if (save.qualifiedYear === null && rank >= C.PRELIM_MIN_RANK) for (const d of C.PRELIM_DAYS) (marks[d] ??= []).push({name:'예선',won:false});
+    // 원본: 챔피언십은 가을 5일. 4년마다 본선(본선 참가권 필요), 그 밖의 해는 예선(브론즈 테이머부터)
+    if (season === C.CHAMP_SEASON) {
+      const ticket = C.hasFinalTicket(save);
+      if (C.isFinalYear(year)) { if (ticket) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 본선',won:false}); }
+      else if (ticket || rank >= C.PRELIM_MIN_RANK) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 예선',won:false});
     }
     return marks;
   }
@@ -696,9 +699,10 @@
   }
   // 선택형 도구: 고기·알약(프로틴)은 바닥에 놓아 먹이고, 약(주사기)·상처약은 디지몬을 터치해 쓴다.
   let selectedItem = null;
-  const TOOL_ICON = { meat: 'assets/items/meat.png', pill: 'assets/items/pill.png', shot: 'assets/ui/tool_shot.png', heal: 'assets/ui/tool_heal.png' };
+  const TOOL_ICON = { meat: 'assets/items/meat.png', big: 'assets/items/big_0.png', pill: 'assets/items/pill.png', shot: 'assets/ui/tool_shot.png', heal: 'assets/ui/tool_heal.png' };
   const ITEMS = [
     { kind: 'meat', label: '고기', count: () => C.availableFood(save, view.foods, 'meat') },
+    { kind: 'big', label: '큰 고기', count: () => save.bigMeat ?? 0 }, // 웹판 상점 큰 고기: 놓으면 고기 2개분 선물 큰 고기와 같다
     { kind: 'pill', label: '알약', count: () => C.availableFood(save, view.foods, 'pill') },
     { kind: 'shot', label: '약', count: () => save.medicine, target: true },
     { kind: 'heal', label: '상처약', count: () => save.salve, target: true },
@@ -713,7 +717,7 @@
         ITEMS.map((it) => `<button class="tray-item tool" data-item="${it.kind}" aria-pressed="${selectedItem === it.kind}"${it.count() > 0 ? '' : ' disabled'} title="${it.label}"><img src="${TOOL_ICON[it.kind]}" alt=""><b>${it.label}</b><small>×${Math.max(0, it.count())}</small></button>`).join('') +
         '<button class="tray-item tool" data-item="broom" aria-pressed="' + (selectedItem === 'broom') + '" title="빗자루: 똥·남은 먹이를 클릭하거나 드래그해 치우기"><img src="assets/ui/broom_1.png" alt=""><b>빗자루</b>' + (view.poops.length ? `<small>${view.poops.length}</small>` : '') + '</button>' +
         '<button class="tray-item tool" data-tool="cage" title="케이지 편집"><img src="assets/facilities/cm01.png" alt=""><b>케이지</b></button>' +
-        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀에서 힘이 세집니다 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
+        '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀을 분노 상태(공격↑)로 시작합니다 · 1개 10초·2개 20초·3개 30초 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
     );
     $('#tray').querySelectorAll('button').forEach((button,i)=>{
       if(i>=9)return;
@@ -765,9 +769,10 @@
         if(box.alpha[yy*a.width+xx]&&Math.hypot(xx+0.5-x,yy+0.5-y)<=r)return true;
     return false;
   }
-  // 사육장 디지몬 배율: 케이지 그림이 원래 96px 폭에서 약 2.53배(육각 R=140)로 그려지므로 디지몬도 2.5배로 맞춰
-  // 원작과 같은 케이지 대비 크기가 되게 한다(형규 지정 2026-12-01, 예전 2배·알 1.6배). 알은 같은 비율로 2배.
-  const FARM_SCALE=2.5,FARM_EGG_SCALE=2;
+  // 사육장 디지몬 배율: 케이지 그림은 원래 96px 폭에서 약 2.53배(육각 R=140)로 그려진다. 2.5배면 원작과 같은 케이지 대비 크기지만
+  // 화면에서 작아 보여 3.5배로 키웠다(형규 지정 2026-12-02, 예전 3배·2.5배·2배). 작은 케이지는 원래 수용 수가 적어 겹침은 괜찮다(형규).
+  // 알은 같은 비율로 2.8배.
+  const FARM_SCALE=3.5,FARM_EGG_SCALE=2.8;
   function petSpritePose(p,d){
     const scale=d.isEgg?FARM_EGG_SCALE:FARM_SCALE,drawn=spriteFrames.get(p);
     const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
@@ -954,6 +959,12 @@
     if (!it || it.count() <= 0) return toast('사용 가능한 아이템이 없어요. 상점에서 사세요.');
     const r = board.roam;
     const item={ kind, x: Math.min(r.x1, Math.max(r.x0, pt.x)), y: Math.min(r.y1, Math.max(r.y0, pt.y)) };
+    if (kind === 'big') { // 큰 고기 재고 → 고기 2개분을 예약한 바닥 큰 고기
+      const res = C.placeBigMeat(save);
+      if (!res.ok) return toast(res.message);
+      save = res.save;
+      Object.assign(item, { kind: 'meat', gift: 'big' });
+    }
     board.attachFloorItem(item);view.foods.push(item);
     globalThis.ChampSound?.play('foodDrop'); // 원작: 먹이 물체가 바닥에 생기면 UI_SE_026_2 (overlay9_18 0x0210EFDC)
     renderTray();
@@ -1337,10 +1348,12 @@
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => C.entrantOf(d)),
+      team.map((d) => (setup.link ? C.linkOwnEntrant(d) : C.entrantOf(d))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
+      Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
     );
+    save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
@@ -1368,6 +1381,11 @@
   }
   function prepareBattle(setup) {
     // 대진의 원본 홀더·도전장·프리 배틀 조회 방식을 공유한다.
+    // 통신 대전: 친구 팀 코드의 디지몬, 경기장은 무작위
+    if(setup.link)return {foes:C.linkEntrants(setup.link),map:C.battleMapFor(undefined,Math.random)};
+    // 챔피언십: 라운드마다 원본 팀 중 하나를 무작위로 (overlay9_10 0x2114054). 로비에 팀 이름과 별명을 보인다
+    const champTeam=setup.match?C.championshipTeam(setup.match.id,setup.match.round??0,Math.random):null;
+    if(champTeam!==null){const t=C.npcTeam(champTeam);return {foes:C.npcTeamFoes(champTeam,Math.random),map:C.battleMapFor(setup.match.id,Math.random),opponent:t?.name,members:t?.members};}
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
     const foes=(rival||holder)||(setup.free?C.freeBattleFoes(setup.free,Math.random):
@@ -1413,7 +1431,7 @@
       if (e.type === 'status') {
         const notify = () => {
           b.flashes.push({ id: e.id, text: e.status, until: b.visualTime + 900, color: '#c79bff' });
-          battleLog(`${b.state.units[e.id].name}: ${e.status} 상태`);
+          battleLog(`${b.state.units[e.id].name}${C.STATUS_TEXT?.[e.status] ?? `: ${e.status} 상태`}`); // 원작 배틀 글 #1830~#1842
         };
         const pending = hitFeedbackByTarget?.get(e.id);
         if (pending) pending.push(notify);
@@ -1542,7 +1560,7 @@
             const duration=leadIn+frames*playback;
             const action={kind:'attack',left:duration,duration,state:attackState,holdUntil:clipHold,playback,leadIn,flip:target.x>attacker.x,event:e};
             b.actions.set(e.from,action);
-            b.presentation?.add(e,b.state.units,Math.max(duration,effect?.hold||0),action);
+            b.presentation?.add(e,b.state.units,Math.max(duration,effect?.hold||0),action,{windup:effect?.windup??windup,lead:effect?.lead??windup,kind:effect?.kind});
           }
           hitFeedbackByTarget.delete(e.to);
           if (effect?.lead) {
@@ -1578,13 +1596,33 @@
     const b = battle;
     b.done = true;
     const won = b.state.winner === 0;
+    // 원본 판정 0x021115FC: 남은 수·HP 비율까지 같으면 무승부(이긴 것으로 치지 않음)
+    const draw = b.state.winner === null;
+    // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
+    if (b.setup.link) {
+      const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
+      if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
+      globalThis.ChampSound?.setMusic?.(resultSong);
+      const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
+      battleLog(won ? `승리!${why} (친선 경기)` : draw ? `무승부${why} (친선 경기)` : `패배…${why} (친선 경기)`);
+      log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}`);
+      $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
+      $('#modal-ok').disabled = false;
+      $('#close-modal').disabled = false;
+      render();
+      return;
+    }
     const ko = new Set(b.state.units.filter((u) => u.team === 0 && !u.alive).map((u) => u.uid));
     const uids = new Set(b.state.units.filter((u) => u.team === 0).map((u) => u.uid));
     const before = C.tamerRank(save);
     // 원본: 배틀에서 남은 HP가 그대로 현재 HP가 된다
     const endHp = new Map(b.state.units.filter((u) => u.team === 0).map((u) => [u.uid, u.alive ? u.hp : 0]));
-    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid)) : d)) };
     const m = b.setup.match;
+    // 원본: 이기면 배틀 종류별로 유대가 오르고(예선·타이틀 +3, 본선 +10, 도전장 +1), 챔피언십 연속전(예선·본선) 중간 경기를 이기면 다음 경기 전에 HP 30% 회복
+    const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
+    const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
+    const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
+    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
@@ -1592,7 +1630,6 @@
     if (firstTitleWin) globalThis.ChampSound?.play('medal');
     else if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
     globalThis.ChampSound?.setMusic?.(resultSong);
-    const wasQualified = save.qualifiedYear;
     // 타이틀은 이겼을 때만, 챔피언십 예선·본선은 진 것도 기록한다
     const bitsBefore = save.bits;
     if (m) save = C.applyMatch(save, m, won);
@@ -1607,27 +1644,23 @@
     save = C.queueMails(save, C.rankUpMails(before, after));
     const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
     const gained = save.bits - bitsBefore;
-    battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : `패배…${why}`);
-    log(`${b.setup.title} ${won ? '승리' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
+    battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : draw ? `무승부${why}` : `패배…${why}`);
+    log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
     const champLine = (t) => {
       battleLog(t);
       log(t);
     };
-    if (m?.id === 'prelim') {
-      const p = save.prelim;
-      champLine(`예선 성적 ${p.wins}승 ${p.days.length - p.wins}패 (${C.PRELIM_WINS}승 통과)`);
-      if (wasQualified === null && save.qualifiedYear !== null) {
-        champLine(`예선 통과! 본선은 다음 해 가을 ${C.CHAMP_DAY}일입니다.`);
-        toast('챔피언십 예선 통과!');
-      } else if (save.qualifiedYear === null && p.wins + C.PRELIM_DAYS.filter((x) => x > C.dateOf(save.clock).day).length < C.PRELIM_WINS)
-        champLine('올해 예선 탈락… 내년 가을에 다시 도전하세요.');
-    } else if (m?.id === 'final') {
-      if (save.champion) {
+    if (champRounds) {
+      const last = (m.round ?? 0) + 1 >= champRounds.length;
+      if (won && !last) champLine(`다음 경기가 열렸습니다: ${champRounds[(m.round ?? 0) + 1].name} (배틀에서 이어서 출전 · HP 30% 회복)`);
+      else if (won && m.id === 'prelim') {
+        champLine(`챔피언십 예선 우승! 본선 참가권을 얻었습니다. 본선은 4년마다(${Math.ceil((C.dateOf(save.clock).year + 1) / 4) * 4}년차) 가을 ${C.CHAMP_DAY}일입니다.`);
+        toast('챔피언십 예선 우승!');
+      } else if (won) {
         champLine('🏆 디지몬 챔피언십 우승! 진정한 디지몬 테이머가 되었습니다.');
         globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.sceneBgm?.champion); // 원작 우승 장면(overlay2) SEQ_N_16
         toast('챔피언십 우승!');
-      } else if (won) champLine(`다음 라운드가 열렸습니다: ${C.FINAL_ROUNDS[save.finalRound].name} (배틀에서 이어서 출전)`);
-      else champLine('본선 탈락… 다시 예선부터 도전해야 합니다.');
+      } else champLine(`${m.id === 'prelim' ? '예선' : '본선'} 탈락… 오늘 다시 1회전부터 출전할 수 있습니다.`);
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
       const msg = `${C.rankName(after)}(으)로 랭크 업! 최대 용량 ${C.capacityOf(save)}G, 케이지 공간 ${C.cageSpaceOf(save)}칸, ${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`;
@@ -1656,7 +1689,7 @@
       $('#modal-kicker').textContent='TITLE MATCH RESULT';
       $('#modal').scrollTop=0;
     }
-    $('#modal-title').textContent = won ? 'WIN!' : 'LOSE';
+    $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
     $('#modal-ok').disabled = false;
     $('#close-modal').disabled = false;
     // 결과/타이틀에 따른 횟수·랭크를 먼저 반영하고 즉시 진화한다. 연출은 결과창을 닫은 뒤 재생한다.
@@ -1697,13 +1730,17 @@
     ctx.save();
     if(focus){
       const v=battleBackdrop.viewport;
-      const px=v.x+focus.x*v.scale,py=v.y+(focus.y-15)*v.scale;
+      // 투사체를 따라가거나 시전자·대상을 함께 비춘다 (battle-presentation.js focusPoint)
+      const live=id=>s.units.find(u=>u.id===id);
+      const fit=(dx,dy)=>Math.min(el.width/(Math.abs(dx)*v.scale+120),el.height/(Math.abs(dy)*v.scale+110));
+      const f=battle.presentation.focusPoint?battle.presentation.focusPoint(focus,live,fit):focus;
+      const px=v.x+f.x*v.scale,py=v.y+(f.y-15)*v.scale;
       // 원작 줌 값을 현재 경기장에 투영. 가장자리 시전자도 확대 중 화면 안에 유지한다.
-      const pan=focus.progress;
-      const tx=Math.max(el.width*(1-focus.zoom),Math.min(0,(el.width/2-px)*pan+px*(1-focus.zoom)));
-      const ty=Math.max(el.height*(1-focus.zoom),Math.min(0,(el.height/2-py)*pan+py*(1-focus.zoom)));
-      camera={tx,ty,zoom:focus.zoom};
-      ctx.translate(tx,ty);ctx.scale(focus.zoom,focus.zoom);
+      const pan=f.progress,zoom=f.zoom;
+      const tx=Math.max(el.width*(1-zoom),Math.min(0,(el.width/2-px)*pan+px*(1-zoom)));
+      const ty=Math.max(el.height*(1-zoom),Math.min(0,(el.height/2-py)*pan+py*(1-zoom)));
+      camera={tx,ty,zoom};
+      ctx.translate(tx,ty);ctx.scale(zoom,zoom);
     }
     const backgroundReady=battleBackdrop.draw(ctx,battle.map,el.width,el.height);
     if(focus){ctx.fillStyle=`rgba(0,0,0,${focus.dim})`;ctx.fillRect(0,0,el.width,el.height);}
@@ -1717,7 +1754,7 @@
     ctx.translate(viewport.x,viewport.y);ctx.scale(viewport.scale,viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
-      ctx.globalAlpha = !u.alive?0.3:focus&&u.id!==focus.from?1-focus.dim:1;
+      ctx.globalAlpha = !u.alive?0.3:focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
       const m=battle.done?{dx:0,dy:0}:battle.motion.get(u.id)||{dx:u.team===0?0.001:-0.001,dy:0};
       const spriteId=SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
       // 원본 반응12의 착지 후 자세(0x2116e38..0x2116e78).
@@ -2066,12 +2103,16 @@
         training.elapsed += animDt;
         if(training.elapsed>=3)trainingFloats.delete(p.uid);
         else{
-          ctx.save();ctx.textAlign='center';ctx.font='bold 15px sans-serif';
+          // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
+          // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
+          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=petVisualBounds(p,d).top;
+          ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=`900 ${size}px sans-serif`;
+          ctx.lineJoin='round';ctx.miterLimit=2;
           ctx.globalAlpha=Math.min(1,(3-training.elapsed)*2);
           training.lines.forEach((line,i)=>{
-            const y=petVisualBounds(p,d).top-22-(training.lines.length-1-i)*19-training.elapsed*12;
-            ctx.lineWidth=3;ctx.strokeStyle='#153b35';ctx.strokeText(line,p.x,y);
-            ctx.fillStyle=line.includes('-')?'#ffbe9d':'#a5ffae';ctx.fillText(line,p.x,y);
+            const y=top-10*z-(training.lines.length-1-i)*gap-training.elapsed*12*z;
+            ctx.lineWidth=5*z;ctx.strokeStyle='#071512';ctx.strokeText(line,p.x,y);
+            ctx.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';ctx.fillText(line,p.x,y);
           });ctx.restore();
         }
       }
@@ -3404,6 +3445,8 @@
       // 앞쪽 고리는 해당 디지몬 위, 이름·HP 안내 아래에 그려 갇힌 모습을 유지한다.
       if(w.trapped&&hunt.traps.includes(w.trapped))huntEquipmentArt.drawTrap(ctx,w.trapped,0,'front');
       const sp = C.getSpecies(w.id);
+      // 화면(카메라)에 들어온 야생은 만난 종 — 다음 저장 때 함께 기록된다
+      if (hunt.cam && w.x >= hunt.cam.x && w.x <= hunt.cam.x + 960 / hunt.zoom && w.y >= hunt.cam.y && w.y <= hunt.cam.y + 560 / hunt.zoom) save = C.markMet(save, [w.id]);
       const weak = !C.ropeDamage(save, w.id);
       ctx.font = 'bold 8px "Noto Sans KR",sans-serif';
       ctx.textAlign = 'center';

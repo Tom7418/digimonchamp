@@ -15,6 +15,8 @@ export interface DexEntry {
   no: number;
   id: string;
   registered: boolean;
+  /** 만나기만 했는가(등록 전). 웹판: 도감에서 어둡게·이름 표시 */
+  met: boolean;
   name: string;
   stage: string;
   attr: string;
@@ -23,12 +25,12 @@ export interface DexEntry {
   skills: string[];
 }
 const ERA = ['', '초기', '펜듀럼', '초기·펜듀럼'];
-export function dexEntries(save: Pick<SaveData, 'seen'>): DexEntry[] {
-  const seen = new Set(save.seen);
+export function dexEntries(save: Pick<SaveData, 'seen' | 'met'>): DexEntry[] {
+  const seen = new Set(save.seen), met = new Set(save.met ?? []);
   return DEX_ORDER.map((id, i) => {
     const sp = getSpecies(id), o = originalSpecies(id);
     return {
-      no: i + 1, id, registered: seen.has(id), name: sp.name, stage: STAGE_LABEL[sp.stage as Stage],
+      no: i + 1, id, registered: seen.has(id), met: !seen.has(id) && met.has(id), name: sp.name, stage: STAGE_LABEL[sp.stage as Stage],
       attr: sp.attr, family: o?.family ?? sp.family, size: o?.size ?? sp.size, skills: battleSkills(id).map((s) => s.name),
     };
   });
@@ -36,3 +38,18 @@ export function dexEntries(save: Pick<SaveData, 'seen'>): DexEntry[] {
 /** 시대 표기 (원본 디지몬 표 +108) */
 export const eraLabel = (id: string) => ERA[originalSpecies(id)?.era ?? 0] ?? '';
 export const dexCount = (save: Pick<SaveData, 'seen'>) => DEX_ORDER.filter((id) => save.seen.includes(id)).length;
+
+/** 만난 종을 기록한다(웹판). 바뀐 게 없으면 같은 저장을 돌려준다 — 화면이 매 프레임 불러도 된다 */
+export function markMet<T extends Pick<SaveData, 'seen' | 'met'>>(save: T, ids: Iterable<string>): T {
+  const met = new Set(save.met ?? []), seen = new Set(save.seen);
+  let added = false;
+  for (const raw of ids) {
+    let id: string;
+    try { id = getSpecies(raw).id; } catch { continue; }
+    if (!seen.has(id) && !met.has(id)) { met.add(id); added = true; }
+  }
+  return added ? { ...save, met: [...met] } : save;
+}
+/** 이름을 보여 줘도 되는가: 등록했거나 만난 종 */
+export const dexKnown = (save: Pick<SaveData, 'seen' | 'met'>, id: string) => save.seen.includes(id) || (save.met ?? []).includes(id);
+

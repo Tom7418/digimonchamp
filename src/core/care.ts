@@ -1232,6 +1232,9 @@ export function shopItems(save: SaveData): ShopItem[] {
   const rank = tamerRank(save);
   const items: ShopItem[] = [
     { id: 'meat', name: '고기 ×5', price: 50, apply: (s) => ({ ...s, meat: s.meat + 5 }), available: () => true },
+    // 큰 고기: 원작은 팔지 않고 메일 선물로만 받는다. 웹판 편의로 판다(형규 지정 2026-12-02).
+    // 한 개씩 판다(형규 지정). 고기 2개분(20비트어치)이라 편의 값을 더해 30비트(고기 1개분에 15비트, 일반 고기 10비트)
+    { id: 'bigmeat', name: '큰 고기 ×1 (고기 2개분)', price: 30, apply: (s) => ({ ...s, bigMeat: (s.bigMeat ?? 0) + 1 }), available: () => true },
     { id: 'pill', name: '알약(프로틴) ×1', price: 120, apply: (s) => ({ ...s, pills: s.pills + 1 }), available: () => true },
     { id: 'medicine', name: '약(주사) ×1', price: 80, apply: (s) => ({ ...s, medicine: s.medicine + 1 }), available: () => true },
     { id: 'salve', name: '상처약 ×1', price: 80, apply: (s) => ({ ...s, salve: s.salve + 1 }), available: () => true },

@@ -1,10 +1,11 @@
 import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
-import { basicRecordOf, battleSkills, pickBattleSkill, type BattleSkill } from './battle-skills';
+import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
 import { pick, range, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
 import holderRaw from '../data/title-holders.txt?raw';
+import { CHAMP_TEAMS } from './titles';
 import { PERSONALITIES, type AttackMode, type SpeciesAttr, type Digimon, type Personality, type Stage, type Stats } from './types';
 
 export const ARENA = { w: 480, h: 250 };
@@ -149,13 +150,13 @@ export function freeFoeStats(f: FreeFoe): Stats {
 export const freeFoeResist = (f: FreeFoe): Record<ResistKey, number> =>
   f.resist.length === 5 ? Object.fromEntries(RESIST_ORDER.map((k, i) => [k, RESIST_CURVE[Math.min(24, f.resist[i])]])) as Record<ResistKey, number> : baseResist(f.speciesId);
 // ---------- 타이틀 홀더 팀 (원본 팀 표 0x020EC0B4, tools/extract_title_holders.py) ----------
-export interface HolderFoe extends FreeFoe { personality: Personality }
-const HOLDER_NPC = new Map<number, FreeFoe & { personalityNo: number }>();
+export interface HolderFoe extends FreeFoe { personality: Personality; tacticNo: number }
+const HOLDER_NPC = new Map<number, FreeFoe & { personalityNo: number; tacticNo: number }>();
 const HOLDER_TEAM = new Map<number, { name: string; members: number[] }>();
 for (const line of holderRaw.split(/\r?\n/)) {
   const f = line.split('|');
   if (f[0] === 'team') HOLDER_TEAM.set(+f[1], { name: f[2], members: f[3].split(',').filter(Boolean).map(Number) });
-  else if (f[0] === 'npc') HOLDER_NPC.set(+f[1], { no: +f[1], nick: f[2], speciesId: f[3], level: +f[4], prize: +f[5], curves: f[6].split(',').map(Number), resist: f[7].split(',').map(Number), personalityNo: +f[8] });
+  else if (f[0] === 'npc') HOLDER_NPC.set(+f[1], { no: +f[1], nick: f[2], speciesId: f[3], level: +f[4], prize: +f[5], curves: f[6].split(',').map(Number), resist: f[7].split(',').map(Number), personalityNo: +f[8], tacticNo: +(f[9] ?? 1) });
 }
 /** 원본 팀 표의 팀 하나 (타이틀 홀더 0~60, 배틀 신청 상대 101~151) */
 export function npcTeam(no: number): { name: string; members: HolderFoe[] } | null {
@@ -171,10 +172,19 @@ export function titleHolder(matchId: string): { name: string; members: HolderFoe
   // 타이틀 id의 번호가 곧 원본 타이틀 표 +8(홀더 팀 번호)이다 (tools/extract_titles.py)
   return no === undefined ? null : npcTeam(+no);
 }
-/** 홀더 팀을 배틀 참가자로: 능력치·내성은 NPC 표 곡선, 성격은 NPC 표 +0x3C 그대로(원본 0x2113BDC). 작전은 웹판 무작위 */
+/** 홀더 팀을 배틀 참가자로: 능력치·내성은 NPC 표 곡선, 성격은 NPC 표 +0x3C, 작전은 NPC 표 +0x42 그대로(원본 0x2113BDC·0x2113FE0) */
 export function titleHolderFoes(matchId: string, rng: Rng): Entrant[] | null {
   const no = /^m(\d+)$/.exec(matchId)?.[1];
   return no === undefined ? null : npcTeamFoes(+no, rng);
+}
+/** 챔피언십 라운드의 상대: 그 라운드 팀 중 난수 % 팀 수로 하나 (원본 overlay9_10 0x2114054). 팀 번호도 돌려준다 */
+export function championshipTeam(id: string, round: number, rng: Rng): number | null {
+  const pool = id === 'prelim' || id === 'final' ? CHAMP_TEAMS[id][round] : undefined;
+  return pool?.length ? pool[Math.floor(rng() * pool.length)] : null;
+}
+export function championshipFoes(id: string, round: number, rng: Rng): Entrant[] | null {
+  const team = championshipTeam(id, round, rng);
+  return team === null ? null : npcTeamFoes(team, rng);
 }
 /** 팀 표의 팀을 배틀 참가자로 (타이틀 홀더·배틀 신청 공용) */
 export function npcTeamFoes(teamNo: number, rng: Rng): Entrant[] | null {
@@ -185,22 +195,37 @@ export function npcTeamFoes(teamNo: number, rng: Rng): Entrant[] | null {
     stats: f.curves.length === 5 ? freeFoeStats(f) : typicalStats(f.speciesId),
     resist: freeFoeResist(f),
     personality: f.personality,
-    mode: pick(rng, ['일반', '일반', '특수', '지원'] as AttackMode[]),
+    mode: originalTactic(f.tacticNo, f.personality),
   }));
 }
 
-/** 프리 배틀 상대를 배틀 참가자로 만든다. 성격은 원본 규칙(foePersonality), 공격 방식은 웹판 임시 */
+/**
+ * 원본 작전 번호 → 작전. 0 특수·1 일반·2 지원, 3은 '성격에 맡김': 배틀을 시작할 때 성격 표 0x0213386C로 바꾼다
+ * (overlay19 0x02117BA8: 솔직·열혈·겁쟁이 일반, 제멋대로·성급한·대담 특수, 게으름·쿨 지원). 팀 상대의 NPC 표 +0x42는 0~2만 쓴다
+ */
+const ORIGINAL_TACTIC: AttackMode[] = ['특수', '일반', '지원'];
+export const PERSONALITY_TACTIC: Record<Personality, AttackMode> = { 솔직: '일반', 제멋대로: '특수', 성급한: '특수', 게으름: '지원', 열혈: '일반', 쿨: '지원', 대담: '특수', 겁쟁이: '일반' };
+export const originalTactic = (no: number, personality: Personality): AttackMode => ORIGINAL_TACTIC[no] ?? (no === 3 ? PERSONALITY_TACTIC[personality] : '일반');
+/** 프리 배틀 상대의 작전: 원본 0x02113A90은 디지몬마다 난수 % 4 (0~2 그대로, 3 성격에 맡김) */
+export const randomFoeTactic = (personality: Personality, rng: Rng) => originalTactic(Math.floor(rng() * 4), personality);
+
+/** 프리 배틀 상대를 배틀 참가자로 만든다. 성격은 원본 규칙(foePersonality), 작전은 원본 난수(randomFoeTactic) */
 export function freeBattleFoes(b: FreeBattle, rng: Rng): Entrant[] {
-  return b.foes.map((f) => ({
-    speciesId: f.speciesId,
-    resist: freeFoeResist(f),
-    stats: f.curves.length === 5 ? freeFoeStats(f) : typicalStats(f.speciesId),
-    personality: foePersonality(f.speciesId, rng),
-    mode: pick(rng, ['일반', '일반', '특수', '지원'] as AttackMode[]),
-  }));
+  return b.foes.map((f) => {
+    const personality = foePersonality(f.speciesId, rng);
+    return {
+      speciesId: f.speciesId,
+      resist: freeFoeResist(f),
+      stats: f.curves.length === 5 ? freeFoeStats(f) : typicalStats(f.speciesId),
+      personality,
+      mode: randomFoeTactic(personality, rng),
+    };
+  });
 }
 
 export interface Unit {
+  /** 이동 속도 난수 배율 (원본 배우 +0x3C = (216 난수 + 300) ÷ 403, 0x0211795C). 배틀을 만들 때 정한다 */
+  moveK?: number;
   id: number;
   team: 0 | 1;
   uid?: number;
@@ -273,19 +298,27 @@ export interface Entrant {
   hp?: number;
   /** 내성 값(열·추위·빛·어둠·천둥). 없으면 종 기본값 */
   resist?: Record<ResistKey, number>;
+  /** 배틀을 분노(상태 1)로 시작하는 초. 프로틴을 먹고 나가면 생긴다 */
+  rageSeconds?: number;
 }
 
-/** 알약(프로틴) 하나당 공격 +15%, 최대 3개분 (임시 값) */
-export const PROTEIN_ATK = 0.15;
-export const PROTEIN_SAFE = 3;
+/**
+ * 프로틴(알약)의 배틀 효과 (원본): 배틀에 나갈 때 먹은 양(+0x46 입 수 + +0x44 개수×16)을 4 미만 0, 4~23 → 10, 24~43 → 20,
+ * 44 이상 → 30으로 바꾸고(arm9 0x0205EB74), 배틀을 시작하면 그 값이 0이 아니면 분노(상태 1)를 걸고 남은 시간을 값×60프레임(초)으로
+ * 한다(overlay19 0x02117BE8 → 0x02117FB0 상태 1, +0x164). 분노는 공격 곡선 한 칸 위·일반 공격만으로 쫓아간다.
+ * 웹판은 다 먹은 알약 수(한 알 = 원본 16입)로 센다: 1개 10초, 2개 20초, 3개 이상 30초. 예전 웹판 임시 '한 개당 공격 +15%'는 없앰
+ */
+export const PROTEIN_RAGE_SECONDS = [0, 10, 20, 30] as const;
+export const proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
 export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): Entrant => ({
   uid: d.uid,
   speciesId: d.speciesId,
-  stats: d.protein ? { ...d.stats, atk: Math.round(d.stats.atk * (1 + PROTEIN_ATK * Math.min(PROTEIN_SAFE, d.protein))) } : d.stats,
+  stats: d.stats,
   personality: d.personality,
   mode,
   hp: d.hpNow,
   resist: digimonResist(d),
+  ...(d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}),
 });
 /** 내 디지몬의 내성 = 종 기본값 + 훈련으로 얻은 값 */
 export function digimonResist(d: Digimon): Record<ResistKey, number> {
@@ -314,16 +347,14 @@ export function makeEnemies(stage: Stage, count: number, scale: number, rng: Rng
   const pool = speciesByStage(stage);
   return Array.from({ length: count }, () => {
     const sp = pick(rng, pool);
-    return {
-      speciesId: sp.id,
-      stats: typicalStats(sp.id, scale * range(rng, 0.9, 1.1)),
-      personality: foePersonality(sp.id, rng),
-      mode: pick(rng, ['일반', '일반', '특수', '지원'] as AttackMode[]),
-    };
+    const stats = typicalStats(sp.id, scale * range(rng, 0.9, 1.1));
+    const personality = foePersonality(sp.id, rng);
+    // 웹판이 만든 상대라 원본 NPC 표 +0x42가 없다: 프리 배틀처럼 0~3 난수 (임시)
+    return { speciesId: sp.id, stats, personality, mode: randomFoeTactic(personality, rng) };
   });
 }
 
-export function createBattle(mine: Entrant[], foes: Entrant[], field = 0): BattleState {
+export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: Rng): BattleState {
   const units: Unit[] = [];
   const place = (list: Entrant[], team: 0 | 1) =>
     list.forEach((e, i) => {
@@ -352,6 +383,10 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0): Battl
         wasHit: false,
         alive: true,
         resist: e.resist ?? baseResist(sp.id),
+        // 이동 속도 난수 배율 (원본 0x0211795C). 난수를 주지 않으면(테스트) 가운데 값
+        moveK: rng ? (Math.floor(rng() * 216) + 300) / 403 : 408 / 403,
+        // 프로틴: 분노로 시작 (원본 0x02117BE8)
+        ...(e.rageSeconds ? { status: { id: 1 as StatusId, until: e.rageSeconds, nextTick: 0 } } : {}),
       });
     });
   place(mine, 0);
@@ -385,6 +420,8 @@ export const terrainOf = (speciesId: string, field: number) => FORMULA.terrain[F
 // ---------- 상태이상 (원본 overlay19, 2026-11-20 해석) ----------
 /** 원본 상태 번호 → 이름. 글(txt_list #1828~1840)은 공격 효과 번호 순서로 붙어 있다 */
 export const STATUS_NAMES = { 1: '분노', 2: '공포', 4: '소극적', 5: '혼란', 6: '슬로우', 7: '독', 8: '얼음', 9: '수면', 10: '마비', 11: '눈가림', 12: '석화', 13: '저주', 14: '다운' } as const;
+/** 상태에 걸렸을 때 배틀 글 (원작 txt_list #1830~#1842, 앞에 디지몬 이름) */
+export const STATUS_TEXT: Record<StatusName, string> = { 혼란: '(은)는 혼란에 빠졌다!', 독: '(은)는 독에 걸렸다!', 마비: '(은)는 마비되었다!', 수면: '(은)는 잠이 들어 버렸다!', 눈가림: '(은)는 눈가림 상태가 되었다!', 얼음: '(은)는 얼어버렸다!', 슬로우: '(은)는 슬로우 상태가 되었다!', 석화: '(은)는 돌이 되어 버렸다!', 저주: '(은)는 저주에 걸렸다!', 공포: '(은)는 겁에 질렸다!', 분노: '(은)는 분노에 불타고 있다!', 소극적: '(은)는 소극적이 되었다!', 다운: '(은)는 다운되었다!' };
 export type StatusId = keyof typeof STATUS_NAMES;
 export type StatusName = (typeof STATUS_NAMES)[StatusId];
 /** 공격 기록 +0x5C 효과 1~13 → 상태 번호 (0x2118B94) */
@@ -490,6 +527,27 @@ export function chooseAction(mode: AttackMode, roll: number, specialScale = 1): 
   if (roll < e) return 'support';
   return 'move';
 }
+/**
+ * 필살기 고르기 (원본 overlay19 0x02119224·분류 0x02117624): 기술은 공격 표 +0x0C로 근접(1)·원거리(2) 목록에 나뉜다.
+ * 216 난수 < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
+ * 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
+ * 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
+ */
+export function pickSpecial(speciesId: string, roll: number, meleeBelow: number, budget: number, rng: Rng, personality?: Personality): BattleSkill | null {
+  const all = battleSkills(speciesId);
+  const last = all.at(-1)?.record;
+  const from = (list: BattleSkill[]) => {
+    if (personality !== '솔직' || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
+    const w = list.map((k) => (k.record === last ? 3 : 1));
+    let r = rng() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
+    return list.at(-1)!;
+  };
+  const melee = all.filter((k) => k.rangeType === 'melee'), ranged = all.filter((k) => k.rangeType === 'ranged');
+  if (roll < meleeBelow && melee.length) { const k = from(melee); if (k.tpCost < budget) return k; }
+  if (ranged.length) { const k = from(ranged); if (k.tpCost < budget) return k; }
+  return null;
+}
 export function originalDamage(attack: number, guard: number, power: number, rng: Rng, opts: { attackerTerrain?: number; targetTerrain?: number; critUp?: boolean; critLevel?: number } = {}) {
   let dmg = Math.trunc(((Math.trunc((attack * 5) / 2) - guard) * power) / 100);
   if (dmg <= 0) return { damage: 0, critical: false };
@@ -558,10 +616,12 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     const chosen = foes.find((f) => f.id === u.target);
     let near = ((u.taunt?.until??0)>s.t && foes.find(f=>f.id===u.taunt?.from)) || chosen || foes.reduce((a, b) => (dist(u, a) <= dist(u, b) ? a : b));
     let d = dist(u, near);
-    // 사용자 지정: 게으름은 항상0.85배, 대담은 항상1.1배. 피격 여부로 행동을 막지 않는다.
-    // 원본: 슬로우·저주면 이동 속도 절반, 민첩업이면 ×1.25 (0x2116210). 기본 속도 식은 웹판
-    const speed = (40 + Math.min(80, u.stats.spd * 0.4)) * (u.personality === '게으름' ? 0.85 : u.personality === '대담' ? 1.1 : 1)
-      * (buffMultiplier(u,'spd',s.t) > 1 ? 1.25 : 1) * (hasStatus(u, s.t, 6, 13) ? 0.5 : 1);
+    // 원본 이동 속도 (overlay19 0x02117AE8·0x02117B34·0x02116248): 종 표의 속도 배율(0.8~1.1) 픽셀/프레임 × 배우 난수 배율 moveK,
+    // AI 이동은 거의 모두 달리기(상태 3·7 = 2배). 슬로우·저주는 걷기 속도의 절반(0x02116210), 민첩업 ×1.25. 민첩 능력치는 이동에 쓰지 않는다.
+    // 사용자 지정(웹판): 게으름은 항상 0.85배, 대담은 항상 1.1배
+    const walk = (originalSpecies(u.speciesId)?.speed || 1) * (u.moveK ?? 1) * 60 * ARENA_SCALE;
+    const speed = walk * (hasStatus(u, s.t, 6, 13) ? 0.5 : 2) * (u.personality === '게으름' ? 0.85 : u.personality === '대담' ? 1.1 : 1)
+      * (buffMultiplier(u,'spd',s.t) > 1 ? 1.25 : 1);
     // 혼란(상태 동작 10, 0x2119E18): 편을 가리지 않고 가장 가까운 디지몬을 일반 공격으로 노린다
     if (hasStatus(u, s.t, 5)) {
       const others = s.units.filter((o) => o.alive && o.id !== u.id);
@@ -588,14 +648,17 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     if (u.cd <= 0 && !u.intent) {
       const roll = Math.floor(rng() * 216);
       // 공포 중에는 공포용 행동 표(0x21337A0: 필살기 10·지원 ~30, 나머지 이동)
-      const action = hasStatus(u, s.t, 2) ? (roll < FORMULA.fearAction[1] ? 'special' : roll < FORMULA.fearAction[4] ? 'support' : 'move')
-        : chooseAction(u.mode, roll, u.personality === '쿨' ? 1.6 : u.personality === '솔직' ? 1.2 : 1);
+      const scale = u.personality === '쿨' ? 1.6 : u.personality === '솔직' ? 1.2 : 1;
+      const feared = hasStatus(u, s.t, 2);
+      const action = feared ? (roll < FORMULA.fearAction[1] ? 'special' : roll < FORMULA.fearAction[4] ? 'support' : 'move')
+        : chooseAction(u.mode, roll, scale);
       if (!((u.taunt?.until ?? 0) > s.t)) { near = chooseTarget(u, foes, s.t, rng); u.target = near.id; d = dist(u, near); }
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
         const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
-        const skill = budget > 0 ? pickBattleSkill(u.speciesId, rng, budget - 1, u.personality) : null;
+        const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
+        const skill = budget > 0 ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
       else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
@@ -684,36 +747,60 @@ function finishBattleStep(s: BattleState) {
   const alive = [0, 1].map((t) => s.units.some((u) => u.alive && u.team === t));
   if (!alive[0] || !alive[1]) {
     s.over = true;
-    s.winner = alive[0] ? 0 : 1;
+    s.winner = judgeWinner(s);
     s.reason = 'ko';
   } else if (s.t >= TIME_LIMIT) {
-    const ratio = (t: number) => s.units.filter((u) => u.team === t).reduce((a, u) => a + u.hp / u.maxHp, 0);
     s.over = true;
-    s.winner = ratio(0) >= ratio(1) ? 0 : 1;
+    s.winner = judgeWinner(s);
     s.reason = 'timeout';
   }
 }
 
+/**
+ * 승패 판정 (원본 overlay19 0x021115FC, 쓰러짐·시간 종료 공통): HP가 남은 디지몬 수가 많은 편이 이기고(0x02115F7C),
+ * 같으면 편마다 (HP ÷ 최대 HP)를 더한 값이 큰 편이 이긴다. 그것도 같으면 무승부(결과 5, 이긴 것으로 치지 않음).
+ */
+export function judgeWinner(s: Pick<BattleState, 'units'>): 0 | 1 | null {
+  const standing = (t: number) => s.units.filter((u) => u.team === t && u.hp > 0).length;
+  const ratio = (t: number) => s.units.filter((u) => u.team === t).reduce((a, u) => a + Math.max(0, u.hp) / u.maxHp, 0);
+  const [n0, n1] = [standing(0), standing(1)];
+  if (n0 !== n1) return n0 > n1 ? 0 : 1;
+  const [r0, r1] = [ratio(0), ratio(1)];
+  return r0 === r1 ? null : r0 > r1 ? 0 : 1;
+}
+
 export function runBattle(mine: Entrant[], foes: Entrant[], rng: Rng): BattleState {
-  const s = createBattle(mine, foes);
+  const s = createBattle(mine, foes, 0, rng);
   while (!s.over) stepBattle(s, rng);
   return s;
 }
 
-/** 배틀 결과를 디지몬에게 반영: 횟수·승수, 피로, 쓰러진 디지몬의 부상 */
-/** endHp: 배틀이 끝났을 때 남은 HP. 원본처럼 그대로 현재 HP로 남는다 */
-export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: Rng, _winter = false, endHp?: number): Digimon {
-  // 원본 배틀 결과(overlay9_19 0x02111C24~0x02111DF4): 쓰러졌으면 부상 위험도 +10, 졌으면 +10(100까지). 배틀 자체로는 다치지 않고
-  // 다음 훈련을 마칠 때 위험도가 30을 넘으면 그 % 확률로 다친다(care.ts INJURY). 예전 웹판 임시(쓰러지면 25%·대담 35%, 프로틴 과식, 겨울 2배)는 없앰
+/** 배틀 종류별로 이겼을 때 오르는 유대 (원본 overlay19 0x02111D4C: 모드 +0xC98 0 챔피언십 — +0xCA0 0 예선 +3·1 본선 +10, 1 타이틀 +3, 2 도전장 +1, 그 밖(프리·통신) 0) */
+export const BATTLE_BOND = { prelim: 3, final: 10, title: 3, rival: 1, free: 0 } as const;
+export type BattleKind = keyof typeof BATTLE_BOND;
+/** 본선처럼 경기가 이어질 때, 이긴 뒤 다음 경기 전에 최대 HP의 이만큼 회복 (원본 0x02111C50: +0xCA4 < +0xCA8이고 승리면 HP·TP += 최대÷10×3) */
+export const NEXT_ROUND_HEAL = 0.3;
+
+/**
+ * 배틀 결과를 디지몬에게 반영 (원본 overlay19 0x02111BC8~0x02111DF4, 내 편 디지몬마다):
+ * 배틀 수 +1, 이기면 승수 +1·유대 +종류별, 졌으면 부상 위험도 +10, HP가 0 이하(쓰러짐)면 1로 두고 부상 위험도 +10, 프로틴(+0x44·+0x46) 0.
+ * 부상 자체는 다음 훈련을 마칠 때 위험도로 굴린다(care.ts INJURY). 원본은 배틀로 피로·포만감을 바꾸지 않는다
+ * (예전 웹판 임시 '피로 +20·포만감 −10'과 '쓰러지면 25%·대담 35%·프로틴 과식·겨울 2배 부상'은 없앰).
+ * endHp: 배틀이 끝났을 때 남은 HP(그대로 현재 HP로 남는다). nextRound: 이기고 다음 경기가 이어지면 최대 HP 30% 회복
+ */
+export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: Rng, _winter = false, endHp?: number,
+  opts: { kind?: BattleKind; nextRound?: boolean } = {}): Digimon {
   const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
+  const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
+  let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp)));
+  if (hp !== undefined && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
   return {
     ...d,
     protein: 0,
     battles: d.battles + 1,
     wins: d.wins + (won ? 1 : 0),
-    fatigue: Math.min(100, d.fatigue + 20),
-    hunger: Math.max(0, d.hunger - 10),
     injuryRisk,
-    ...(endHp === undefined ? {} : { hpNow: Math.max(0, Math.min(d.stats.hp, Math.round(endHp))) }),
+    ...(bond === undefined ? {} : { bond }),
+    ...(hp === undefined ? {} : { hpNow: hp }),
   };
 }

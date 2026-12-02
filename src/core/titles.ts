@@ -1,5 +1,6 @@
 import { dateOf, getSpecies, originalSpecies } from './data';
 import titlesRaw from '../data/titles.txt?raw';
+import champRaw from '../data/championship.txt?raw';
 import type { Digimon, SaveData, Stage } from './types';
 
 export interface Match {
@@ -12,6 +13,8 @@ export interface Match {
   stage: Stage;
   scale: number;
   prize: number;
+  /** 챔피언십 연속전의 라운드 번호 (0부터) */
+  round?: number;
   needEggs?: number;
   /** 상대 인원 (없으면 format과 같다). 원작에는 3 VS 1, 1 VS 3 같은 경기가 있다 */
   foes?: number;
@@ -158,30 +161,46 @@ export const CAGE_SPACE_BY_RANK = [0, 14, 16, 18, 20, 22, 24, 26, 28, 28, 28];
 export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAPACITY_BY_RANK[tamerRank(save)] ?? 300;
 export const cageSpaceOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 
-// ---------- 챔피언십 ----------
-// 원작(기획 문서): 가을에 5일간 예선 → 다음 해 본선, 우승하면 랭크 9.
-// 임시 값: 예선 참가 랭크 4(레드 테이머), 예선 3승 통과, 본선 날짜(가을 5일)와 3라운드 구성, 상대 세대·상금.
+// ---------- 챔피언십 (원본, 2026-12-02) ----------
+// 원본: 가을 5일(overlay9_10 0x21154C4: 계절 2·날 4)에만 열린다. 4년 주기 칸(전역 +8, 해가 바뀔 때 +1 % 4, arm9 0x0205F7D0)이
+// 3인 해는 본선, 그 밖의 해는 예선(0x21157E0). 예선은 3 VS 3 ×3 연속, 본선은 3 VS 3 ×5 연속이고 다 이기면 상금(txt #795·#796).
+// 참가권(테이머 +0x4CC): 브론즈 테이머가 되면 1(예선, overlay9_8 0x21108EC), 예선 우승 2(본선, 0x2110998), 본선 우승 3(0x21109C4).
+// 예선은 참가권 1 이상, 본선은 2 이상(0x2115544). 진다고 참가권이 줄지 않는다. 같은 날 다시 출전을 막는 코드는 없다.
+// 웹판: 새 게임의 주기 칸을 0으로 보고 4·8·12년차를 본선 해로 둔다(추정). 연속전은 한 경기씩 '배틀에서 이어서 출전'으로 잇는다.
 export const CHAMP_SEASON = 2;
-export const PRELIM_DAYS = [1, 2, 3, 4, 5];
 export const CHAMP_DAY = 5;
-export const PRELIM_MIN_RANK = 3;
-export const PRELIM_WINS = 3;
-/** 챔피언십 상금 (원본 arm9 0x020A914C 예선 50,000 · 0x020A913C 본선 300,000, overlay9_10 0x2115838·0x211589C).
- *  원본은 연속 배틀을 모두 이겼을 때 한 번에 준다(overlay9_8 0x2110668). 웹판은 예선 통과·본선 우승 때 준다. */
+/** 예선 참가권을 주는 랭크: 브론즈 테이머 (원본 랭크 4 = 웹판 5) */
+export const PRELIM_MIN_RANK = 5;
+/** 챔피언십 상금 (원본 arm9 0x020A914C 예선 50,000 · 0x020A913C 본선 300,000). 연속전을 모두 이겼을 때 한 번에 준다(overlay9_8 0x2110668) */
 export const PRELIM_PRIZE = 50000;
 export const CHAMP_PRIZE = 300000;
-export const PRELIM: Match = { id: 'prelim', name: '챔피언십 예선', minRank: PRELIM_MIN_RANK, season: CHAMP_SEASON, day: 1, format: 3, stage: 4, scale: 1.15, prize: 0 };
-export const FINAL_ROUNDS: Match[] = [
-  { id: 'final', name: '챔피언십 본선 8강', minRank: 1, season: CHAMP_SEASON, day: CHAMP_DAY, format: 3, stage: 5, scale: 1.0, prize: 0 },
-  { id: 'final', name: '챔피언십 본선 4강', minRank: 1, season: CHAMP_SEASON, day: CHAMP_DAY, format: 3, stage: 5, scale: 1.2, prize: 0 },
-  { id: 'final', name: '챔피언십 결승', minRank: 1, season: CHAMP_SEASON, day: CHAMP_DAY, format: 3, stage: 6, scale: 1.1, prize: CHAMP_PRIZE },
-];
+/** 라운드마다 고를 수 있는 원본 팀 번호 (src/data/championship.txt) */
+export const CHAMP_TEAMS: Record<'prelim' | 'final', number[][]> = { prelim: [], final: [] };
+for (const line of champRaw.split(/\r?\n/)) {
+  const f = line.split('|');
+  if (f[0] === 'round') CHAMP_TEAMS[f[1] as 'prelim' | 'final'][+f[2]] = f[3].split(',').map(Number);
+}
+/** 본선이 열리는 해 (웹판 연차 1부터: 4·8·12…) */
+export const isFinalYear = (year: number) => year % 4 === 0;
+const champMatch = (id: 'prelim' | 'final', round: number, name: string, prize: number): Match =>
+  ({ id, name, round, minRank: 1, season: CHAMP_SEASON, day: CHAMP_DAY, format: 3, stage: id === 'final' ? 5 : 4, scale: 1, prize });
+export const PRELIM_ROUNDS: Match[] = CHAMP_TEAMS.prelim.map((_, r, all) =>
+  champMatch('prelim', r, r === all.length - 1 ? '챔피언십 예선 결승' : `챔피언십 예선 ${r + 1}회전`, r === all.length - 1 ? PRELIM_PRIZE : 0));
+export const FINAL_ROUNDS: Match[] = CHAMP_TEAMS.final.map((_, r, all) =>
+  champMatch('final', r, r === all.length - 1 ? '챔피언십 결승' : r === all.length - 2 ? '챔피언십 본선 준결승' : `챔피언십 본선 ${r + 1}회전`, r === all.length - 1 ? CHAMP_PRIZE : 0));
+export const PRELIM = PRELIM_ROUNDS[0];
 /** 이전 코드·테스트 호환용: 결승전 */
 export const FINAL = FINAL_ROUNDS[FINAL_ROUNDS.length - 1];
-
-/** 올해 예선 기록 (해가 바뀌면 새로 시작) */
-function prelimOf(save: SaveData, year: number) {
-  return save.prelim && save.prelim.year === year ? save.prelim : { year, days: [] as number[], wins: 0 };
+/** 본선 참가권(예선 우승 또는 우승 경험)이 있는가 */
+export const hasFinalTicket = (save: Pick<SaveData, 'qualifiedYear' | 'champion'>) => save.champion || save.qualifiedYear !== null;
+/** 오늘 이어서 치를 라운드 번호 (다른 해의 기록이면 0) */
+export const champRound = (save: Pick<SaveData, 'finalRound' | 'champYear' | 'clock'>) => (save.champYear === dateOf(save.clock).year ? save.finalRound ?? 0 : 0);
+/** 오늘 열리는 챔피언십 경기 (참가권이 없으면 null) */
+export function championshipToday(save: SaveData): Match | null {
+  const d = dateOf(save.clock);
+  if (d.season !== CHAMP_SEASON || d.day !== CHAMP_DAY) return null;
+  if (isFinalYear(d.year)) return hasFinalTicket(save) ? FINAL_ROUNDS[champRound(save)] ?? null : null;
+  return tamerRank(save) >= PRELIM_MIN_RANK || hasFinalTicket(save) ? PRELIM_ROUNDS[champRound(save)] ?? null : null;
 }
 
 export function tamerRank(save: Pick<SaveData, 'titles' | 'champion'>): number {
@@ -205,18 +224,8 @@ export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {})
   if (!ignoreEntryHours && (d.hour < ENTRY_OPEN_HOUR || d.hour >= ENTRY_CLOSE_HOUR)) return [];
   const rank = tamerRank(save);
   const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= t.minRank);
-  if (d.season === CHAMP_SEASON && !save.champion) {
-    const qualifiedBefore = save.qualifiedYear !== null && d.year > save.qualifiedYear;
-    if (qualifiedBefore && d.day === CHAMP_DAY) {
-      const round = save.finalRound ?? 0;
-      if (round < FINAL_ROUNDS.length) out.push(FINAL_ROUNDS[round]);
-    } else if (save.qualifiedYear === null && rank >= PRELIM_MIN_RANK && PRELIM_DAYS.includes(d.day)) {
-      const p = prelimOf(save, d.year);
-      const left = PRELIM_DAYS.filter((x) => x >= d.day).length;
-      // 오늘 아직 안 치렀고, 남은 경기로 통과가 가능할 때만
-      if (!p.days.includes(d.day) && p.wins + left >= PRELIM_WINS) out.push({ ...PRELIM, day: d.day, name: `챔피언십 예선 ${p.days.length + 1}전` });
-    }
-  }
+  const champ = championshipToday(save);
+  if (champ) out.push(champ);
   return out;
 }
 
@@ -229,14 +238,12 @@ export function upcoming(save: SaveData): string[] {
     .sort((a, b) => ahead(a) - ahead(b))
     .slice(0, 6)
     .map((t) => `${t.name}: ${['봄', '여름', '가을', '겨울'][t.season]} ${t.day}일 (${t.format} VS ${t.foes ?? t.format}${entryLimits(t) ? ` · ${entryLimits(t)}` : ''})`);
-  if (!save.champion) {
-    if (save.qualifiedYear !== null) lines.push(`챔피언십 본선: ${save.qualifiedYear + 1}년차 가을 ${CHAMP_DAY}일 (8강·4강·결승)`);
-    else if (rank < PRELIM_MIN_RANK) lines.push(`챔피언십 예선: 가을 1~5일 (${rankName(PRELIM_MIN_RANK)}부터 참가)`);
-    else {
-      const p = save.prelim;
-      lines.push(`챔피언십 예선: 가을 1~5일, ${PRELIM_WINS}승 통과${p ? ` (올해 ${p.wins}승 ${p.days.length - p.wins}패)` : ''}`);
-    }
-  }
+  const year = today.year + (today.season > CHAMP_SEASON || (today.season === CHAMP_SEASON && today.day > CHAMP_DAY) ? 1 : 0);
+  const final = isFinalYear(year);
+  if (final && hasFinalTicket(save)) lines.push(`챔피언십 본선: ${year}년차 가을 ${CHAMP_DAY}일 (3 VS 3 ×${FINAL_ROUNDS.length} 연속)`);
+  else if (final) lines.push(`챔피언십 본선: ${year}년차 가을 ${CHAMP_DAY}일 (예선 우승이 있어야 출전)`);
+  else if (rank < PRELIM_MIN_RANK && !hasFinalTicket(save)) lines.push(`챔피언십 예선: 가을 ${CHAMP_DAY}일 (${rankName(PRELIM_MIN_RANK)}부터 참가)`);
+  else lines.push(`챔피언십 예선: ${year}년차 가을 ${CHAMP_DAY}일 (3 VS 3 ×${PRELIM_ROUNDS.length} 연속${hasFinalTicket(save) ? ', 본선 참가권 있음' : ''})`);
   return lines;
 }
 
@@ -254,17 +261,15 @@ export function matchEntryNotice(save: SaveData, readKey: string | null = null) 
 /** 매치 결과 반영. 타이틀은 이겼을 때만 의미가 있고, 예선·본선은 진 것도 기록한다 */
 export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
   const d = dateOf(save.clock);
-  if (m.id === 'prelim') {
-    const p = prelimOf(save, d.year);
-    const next = { year: d.year, days: [...p.days, d.day], wins: p.wins + (won ? 1 : 0) };
-    const qualified = next.wins >= PRELIM_WINS;
-    return { ...save, prelim: next, qualifiedYear: qualified ? d.year : save.qualifiedYear, bits: Math.min(MONEY_MAX, save.bits + (next.wins === PRELIM_WINS && p.wins < PRELIM_WINS ? PRELIM_PRIZE : 0)) };
-  }
-  if (m.id === 'final') {
-    if (!won) return { ...save, qualifiedYear: null, finalRound: 0, prelim: null };
-    const round = (save.finalRound ?? 0) + 1;
-    const champion = round >= FINAL_ROUNDS.length;
-    return { ...save, finalRound: champion ? 0 : round, champion: save.champion || champion, bits: Math.min(MONEY_MAX, save.bits + (champion ? CHAMP_PRIZE : 0)) };
+  if (m.id === 'prelim' || m.id === 'final') {
+    // 연속전: 지면 처음부터(같은 날 다시 출전 가능), 다 이기면 상금과 참가권 (overlay9_8 0x2110998·0x21109C4)
+    const year = d.year;
+    if (!won) return { ...save, finalRound: 0, champYear: year };
+    const rounds = m.id === 'prelim' ? PRELIM_ROUNDS : FINAL_ROUNDS;
+    const next = champRound(save) + 1;
+    if (next < rounds.length) return { ...save, finalRound: next, champYear: year };
+    const done = { ...save, finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
+    return m.id === 'prelim' ? { ...done, qualifiedYear: year } : { ...done, champion: true };
   }
   if (!won) return save;
   return { ...save, titles: save.titles.includes(m.id) ? save.titles : [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };

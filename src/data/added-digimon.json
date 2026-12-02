@@ -1,21 +1,105 @@
 {
   "_note": "원작에 없는 웹판 추가 디지몬 (AGENTS.md '새 디지몬 추가 분담'). 값은 원작 값이 아니라 위키·도감·API를 참고해 정한 웹판 값이다. 종 표 칸은 species.txt와 같은 뜻. 진화는 evolutions.txt의 '웹판 추가' 줄, 그림은 web/assets/added-sprites.js",
   "엑스브이몬": {
-    "sources": ["Wikimon XV-mon (도감 설명·기술: X레이저, 스트롱 크런치, 브이몬에서 진화)", "Digital Masters World ExV-mon (성숙기·백신·빛 속성·용족)", "Digimon World 3 공략 (브이몬 → 엑스브이몬: 용 경험치 300)"],
+    "sources": [
+      "Wikimon XV-mon (도감 설명·기술: X레이저, 스트롱 크런치, 브이몬에서 진화)",
+      "Digital Masters World ExV-mon (성숙기·백신·빛 속성·용족)",
+      "Digimon World 3 공략 (브이몬 → 엑스브이몬: 용 경험치 300)"
+    ],
     "species": {
-      "attr": "백신", "family": "용", "stage": 4, "english": "XVMON", "size": 14, "life": 17280,
-      "stats": [9, 7, 10, 9, 7, 9], "speed": 1.0, "awake": [1200, 1320], "sleep": [60, 180],
-      "kind": 0, "ropeSize": 2, "ropePower": 2, "resist": [10, 5, 10, 5, 8], "era": 0, "price": 20800,
-      "itemResist": [2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2]
+      "attr": "백신",
+      "family": "용",
+      "stage": 4,
+      "english": "XVMON",
+      "size": 14,
+      "life": 17280,
+      "stats": [
+        9,
+        7,
+        10,
+        9,
+        7,
+        9
+      ],
+      "speed": 1.0,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 0,
+      "ropeSize": 2,
+      "ropePower": 2,
+      "resist": [
+        10,
+        5,
+        10,
+        5,
+        8
+      ],
+      "era": 0,
+      "price": 20800,
+      "itemResist": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        2
+      ]
     },
     "skills": {
       "basicRecord": 311,
       "skills": [
-        { "record": 206, "name": "X 레이저", "englishName": "X-Laser", "dbTextIndex": -1, "sequence": 7, "tpCost": 10, "rangeClass": 2 },
-        { "record": 298, "name": "스트롱 크런치", "englishName": "Strong Crunch", "dbTextIndex": -1, "sequence": 9, "tpCost": 18, "rangeClass": 1 }
+        {
+          "record": 206,
+          "name": "X 레이저",
+          "englishName": "X-Laser",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 10,
+          "rangeClass": 2
+        },
+        {
+          "record": 298,
+          "name": "스트롱 크런치",
+          "englishName": "Strong Crunch",
+          "dbTextIndex": -1,
+          "sequence": 9,
+          "tpCost": 18,
+          "rangeClass": 1
+        }
       ]
     },
-    "support": { "personalities": ["열혈", "대담"], "pairs": [[11, 0], [10, 0], [24, 0]] },
+    "support": {
+      "personalities": [
+        "열혈",
+        "대담"
+      ],
+      "pairs": [
+        [
+          11,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          24,
+          0
+        ]
+      ]
+    },
     "habitat": 4,
     "critLevel": 1
   },
@@ -105,7 +189,8 @@
   "데롱몬": {
     "sources": [
       "https://digimon.net/reference_ko/detail.php?directory_name=minomon",
-      "웹판 임시 수치 기준: 시드몬"
+      "웹판 임시 수치 기준: 시드몬",
+      "Wikimon Minomon 진화: 추추몬·쿠네몬·텐타몬(Digimon World Dawn/Dusk 등)"
     ],
     "species": {
       "attr": "없음",
@@ -198,7 +283,8 @@
   "추추몬": {
     "sources": [
       "https://digimon.net/reference_ko/detail.php?directory_name=wormmon",
-      "웹판 임시 수치 기준: 쿠네몬"
+      "웹판 임시 수치 기준: 쿠네몬",
+      "Wikimon Wormmon 기술 표: 네바네바 넷(스티키 넷)·실크 스레드(바늘처럼 날카로운 실을 쏨). 실크 스레드는 원작 기록 79(거북몬 포인터 애로우, 위력 300·원거리·무속성)를 빌려 씀"
     ],
     "species": {
       "attr": "프리",
@@ -262,6 +348,15 @@
           "sequence": 7,
           "tpCost": 6,
           "rangeClass": 2
+        },
+        {
+          "record": 79,
+          "name": "실크 스레드",
+          "englishName": "Silk Thread",
+          "dbTextIndex": -1,
+          "sequence": 8,
+          "tpCost": 6,
+          "rangeClass": 2
         }
       ]
     },
@@ -291,7 +386,9 @@
   "스팅몬": {
     "sources": [
       "https://digimon.net/reference_ko/detail.php?directory_name=stingmon",
-      "웹판 임시 수치 기준: 쿠가몬"
+      "웹판 임시 수치 기준: 쿠가몬",
+      "Wikimon Stingmon 기술 표: 스파이킹 피니시·문 슈터(큰 바늘 여러 개를 쏨). 문 슈터는 원작 기록 168(에어드라몬 스피닝 니들, 위력 400·원거리)을 빌려 씀",
+      "Wikimon Stingmon 진화 목록에 오쿠와몬 → 승률이 모자라면 쿠가몬 → 오쿠와몬과 같은 조건으로 오쿠와몬"
     ],
     "species": {
       "attr": "프리",
@@ -355,6 +452,15 @@
           "sequence": 7,
           "tpCost": 10,
           "rangeClass": 1
+        },
+        {
+          "record": 168,
+          "name": "문 슈터",
+          "englishName": "Moon Shooter",
+          "dbTextIndex": -1,
+          "sequence": 8,
+          "tpCost": 10,
+          "rangeClass": 2
         }
       ]
     },
@@ -384,7 +490,9 @@
   "주엘비몬": {
     "sources": [
       "https://digimon.net/reference_ko/detail.php?directory_name=jewelbeemon",
-      "웹판 임시 수치 기준: 오쿠와몬"
+      "웹판 임시 수치 기준: 오쿠와몬",
+      "Wikimon Jewelbeemon 기술 표: 스파이크 버스터·샷 클로(창으로 잇따라 찌름, 한국어 공식 이름 미확인이라 음역). 샷 클로는 원작 기록 353(쥬드몬 그레이셔 스피어, 위력 420·근접 창 공격)을 빌려 씀",
+      "Wikimon Jewelbeemon 진화: 그랜쿠가몬·헤라클레스 카부테리몬 등. Digimon Story Time Stranger에서 헤라클레스 카부테리몬 조건에 방어·지능 → 웹판은 기계 40으로 대신함"
     ],
     "species": {
       "attr": "백신",
@@ -447,6 +555,15 @@
           "dbTextIndex": -1,
           "sequence": 7,
           "tpCost": 20,
+          "rangeClass": 1
+        },
+        {
+          "record": 353,
+          "name": "샷 클로",
+          "englishName": "Shot Claw",
+          "dbTextIndex": -1,
+          "sequence": 9,
+          "tpCost": 30,
           "rangeClass": 1
         }
       ]

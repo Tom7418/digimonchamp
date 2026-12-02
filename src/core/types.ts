@@ -157,6 +157,9 @@ export interface SaveData {
   clock: number;
   bits: number;
   meat: number;
+  /** 큰 고기 재고(웹판 상점, 형규 지정 2026-12-02). 원작은 메일 선물로만 받는다. 없으면 0 — 옛 저장은 그대로 읽힌다.
+   *  바닥에 놓으면 고기 2개분(원본 양 32)으로 바뀌어 고기 재고에서 예약된다(placeBigMeat). */
+  bigMeat?: number;
   /** 알약 = 원작 '프로틴'(txt_list #271·#275): 바닥에 놓으면 먹고, 다음 배틀에서 공격이 오른다 */
   pills: number;
   /** 약(txt_list #272·#276): 병을 고친다. 주사기로 사용 */
@@ -195,12 +198,14 @@ export interface SaveData {
   cageLevels?: Record<string, number>;
   digimon: Digimon[];
   titles: string[];
-  /** 챔피언십 예선 통과 연도 (본선은 다음 해) */
+  /** 챔피언십 예선에서 마지막으로 우승한 해. null이 아니면 본선 참가권(원본 +0x4CC 2)이 있다 */
   qualifiedYear: number | null;
-  /** 올해 챔피언십 예선 진행: 치른 날짜와 승수 */
+  /** 예전 웹판 예선(5일 중 3승) 기록. 지금은 쓰지 않는다 */
   prelim?: { year: number; days: number[]; wins: number } | null;
-  /** 본선에서 이긴 라운드 수 (같은 날 8강 → 4강 → 결승) */
+  /** 챔피언십 연속전(예선 ×3·본선 ×5)에서 이긴 라운드 수. champYear 해의 것만 유효 */
   finalRound?: number;
+  /** finalRound를 기록한 해. 없으면 finalRound를 0으로 본다 */
+  champYear?: number;
   champion: boolean;
   /** 사장 배틀 신청(0xAD)을 받았는가. 원본 +0x11C. 없으면 false (이전 불필요) */
   bossIntro?: boolean;
@@ -208,6 +213,9 @@ export interface SaveData {
   bossBeaten?: boolean;
   nextUid: number;
   seen: string[];
+  /** 한 번이라도 만난 종(배틀 상대·사냥에서 화면에 들어온 야생). 웹판 기능(형규 지정 2026-12-02) — 원작 도감은 등록 1비트뿐.
+   *  도감에서 등록 전이면 어둡게(밝기 65%)·이름 표시. 없으면 빈 목록 — 옛 저장은 그대로 읽힌다 */
+  met?: string[];
   lastSavedAt: number;
 }
 
