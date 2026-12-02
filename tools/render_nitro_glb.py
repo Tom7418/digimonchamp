@@ -70,6 +70,8 @@ class Scene:
         self.parent = {}
         for i, n in enumerate(j['nodes']):
             for c in n.get('children', []): self.parent[c] = i
+        self.uv_shift = (0.0, 0.0)  # 재질 텍스처 이동(nsbta SRT의 trans s,t) — 구울 때 바꿔 넣는다
+        self.hidden = set()  # 보이지 않는 마디(nsbva) 번호 — 그 마디에 붙은 면은 그리지 않는다
         self.images = [np.asarray(Image.open(self.dir / im['uri']).convert('RGBA')).astype(np.float64) / 255 for im in j.get('images', [])]
     def world(self, t):
         j = self.j; local = []
@@ -102,7 +104,7 @@ class Scene:
             for p in mesh['primitives']:
                 at = p['attributes']
                 pos = self.acc(at['POSITION'])
-                uv = self.acc(at['TEXCOORD_0']) if 'TEXCOORD_0' in at else np.zeros((len(pos), 2))
+                uv = self.acc(at['TEXCOORD_0']) + np.array(self.uv_shift) if 'TEXCOORD_0' in at else np.zeros((len(pos), 2))
                 col = self.acc(at['COLOR_0']) if 'COLOR_0' in at else np.ones((len(pos), 4))
                 if col.shape[1] == 3: col = np.hstack([col, np.ones((len(col), 1))])
                 ph = np.hstack([pos, np.ones((len(pos), 1))])
@@ -114,6 +116,12 @@ class Scene:
                 else:
                     v = (W[ni] @ ph.T).T
                 idx = self.acc(p['indices'])[:, 0].astype(int) if 'indices' in p else np.arange(len(pos))
+                if skin and self.hidden:
+                    main = np.array(skin['joints'])[J[np.arange(len(pos)), Wt.argmax(axis=1)]]
+                    off = np.isin(main, list(self.hidden))
+                    tri = idx.reshape(-1, 3); idx = tri[~off[tri].any(axis=1)].reshape(-1)
+                elif self.hidden and ni in self.hidden:
+                    continue
                 mat = j['materials'][p['material']] if 'material' in p else {}
                 out.append((v[:, :3], uv, col, idx.reshape(-1, 3), mat))
         return out

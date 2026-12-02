@@ -1820,8 +1820,11 @@
       const actionFrame=action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
       const frame=!u.alive?animations.sample(spriteId,'ko',0):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
-      ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();
+      // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
+      if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
+      battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'back');
       body(ctx,u.speciesId,false,u.x,u.y+14,scale,frame,action?.flip??pose.flip);
+      battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'front');
       if(!u.alive) ctx.globalAlpha = 1;
       if(battle.statusEffects){
         const bounds=spriteVisualBounds(art,{x:u.x,y:u.y+14,scale,frame,flip:action?.flip??pose.flip});
