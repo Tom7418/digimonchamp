@@ -13327,13 +13327,14 @@ var ChampCore = (function(exports) {
 		"초기·펜듀럼"
 	];
 	function dexEntries(save) {
-		const seen = new Set(save.seen);
+		const seen = new Set(save.seen), met = new Set(save.met ?? []);
 		return DEX_ORDER.map((id, i) => {
 			const sp = getSpecies(id), o = originalSpecies(id);
 			return {
 				no: i + 1,
 				id,
 				registered: seen.has(id),
+				met: !seen.has(id) && met.has(id),
 				name: sp.name,
 				stage: STAGE_LABEL[sp.stage],
 				attr: sp.attr,
@@ -13346,6 +13347,29 @@ var ChampCore = (function(exports) {
 	/** 시대 표기 (원본 디지몬 표 +108) */
 	var eraLabel = (id) => ERA[originalSpecies(id)?.era ?? 0] ?? "";
 	var dexCount = (save) => DEX_ORDER.filter((id) => save.seen.includes(id)).length;
+	/** 만난 종을 기록한다(웹판). 바뀐 게 없으면 같은 저장을 돌려준다 — 화면이 매 프레임 불러도 된다 */
+	function markMet(save, ids) {
+		const met = new Set(save.met ?? []), seen = new Set(save.seen);
+		let added = false;
+		for (const raw of ids) {
+			let id;
+			try {
+				id = getSpecies(raw).id;
+			} catch {
+				continue;
+			}
+			if (!seen.has(id) && !met.has(id)) {
+				met.add(id);
+				added = true;
+			}
+		}
+		return added ? {
+			...save,
+			met: [...met]
+		} : save;
+	}
+	/** 이름을 보여 줘도 되는가: 등록했거나 만난 종 */
+	var dexKnown = (save, id) => save.seen.includes(id) || (save.met ?? []).includes(id);
 	var battle_maps_default = {
 		maps: [
 			{
@@ -14291,6 +14315,7 @@ var ChampCore = (function(exports) {
 	exports.defaultRng = defaultRng;
 	exports.dexCount = dexCount;
 	exports.dexEntries = dexEntries;
+	exports.dexKnown = dexKnown;
 	exports.digimonBounds = digimonBounds;
 	exports.digimonResist = digimonResist;
 	exports.dirtKey = dirtKey;
@@ -14367,6 +14392,7 @@ var ChampCore = (function(exports) {
 	exports.magnetSticks = magnetSticks;
 	exports.mailEvent = mailEvent;
 	exports.makeEnemies = makeEnemies;
+	exports.markMet = markMet;
 	exports.matchEntryNotice = matchEntryNotice;
 	exports.mateBond = mateBond;
 	exports.maxStageForRank = maxStageForRank;

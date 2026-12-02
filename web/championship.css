@@ -28,6 +28,9 @@
 .evo-row>.dex-portrait,.evo-row>.dex-unknown{zoom:.8;flex-shrink:0;margin:-8px -6px}
 /* 아직 등록하지 않은 디지몬: 원작처럼 그 디지몬 모양의 검은 실루엣 (도감·진화 조건표) */
 .dex-portrait.silhouette{filter:brightness(0) drop-shadow(0 0 1px #9fc3d855)!important}
+/* 만나기만 한 디지몬(웹판): 원래 그림을 65% 밝기로 */
+.dex-portrait.met{filter:brightness(.65)!important}
+.dex-browser .dex-grid button:disabled:has(.met){opacity:1}
 .dex-browser .dex-grid button:disabled:has(.silhouette){opacity:.9}
 .warn{color:#ffb37a;font-size:12px;margin:4px 0 8px}
 .schedule{margin:6px 0 0;padding-left:18px;font-size:12px;color:#a9bdc6}

@@ -402,7 +402,7 @@
     // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화
     if (d.isEgg) setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
     else {
-      const seen = new Set(save.seen);
+      const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
       const maxStage = C.maxStageForRank(rank);
       const hs = C.hints(d, seen);
       setHtml(
@@ -415,7 +415,7 @@
                 .map(
                   (h) =>
                     // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                 )
                 .join('')
             : '<p class="hint">더 이상 진화하지 않습니다.</p>'),
@@ -1350,6 +1350,7 @@
       foes,
       map?.id ?? 0,
     );
+    save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
@@ -3433,6 +3434,8 @@
       // 앞쪽 고리는 해당 디지몬 위, 이름·HP 안내 아래에 그려 갇힌 모습을 유지한다.
       if(w.trapped&&hunt.traps.includes(w.trapped))huntEquipmentArt.drawTrap(ctx,w.trapped,0,'front');
       const sp = C.getSpecies(w.id);
+      // 화면(카메라)에 들어온 야생은 만난 종 — 다음 저장 때 함께 기록된다
+      if (hunt.cam && w.x >= hunt.cam.x && w.x <= hunt.cam.x + 960 / hunt.zoom && w.y >= hunt.cam.y && w.y <= hunt.cam.y + 560 / hunt.zoom) save = C.markMet(save, [w.id]);
       const weak = !C.ropeDamage(save, w.id);
       ctx.font = 'bold 8px "Noto Sans KR",sans-serif';
       ctx.textAlign = 'center';

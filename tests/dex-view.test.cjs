@@ -66,3 +66,16 @@ test('미등록 웹판 추가 디지몬도 도트 대기 칸으로 실루엣을 
  assert.match(html,/class="dex-portrait silhouette"/);assert.match(html,/x004_wormmon/);
 });
 
+
+test('만나기만 한 디지몬은 어둡게 이름과 함께, 등록하면 원래 색, 못 만난 종은 실루엣 (웹판)',()=>{
+ const s=setup();s.save.seen=['아구몬'];
+ let next=s.C.markMet(s.save,['그레이몬','아구몬','없는몬']);
+ assert.deepEqual([...next.met],['그레이몬']);assert.equal(s.C.markMet(next,['그레이몬']),next); // 이미 있으면 같은 저장
+ const html=s.c.window.dexViewHtml(s.C,next,null,String);
+ assert.match(html,/class="dex-portrait met"[^>]*><\/span><span>그레이몬<\/span>/);
+ assert.equal((html.match(/class="dex-portrait met"/g)||[]).length,1);
+ const row=s.C.dexEntries(next).find(e=>e.id==='그레이몬');assert.equal(row.met,true);assert.equal(row.registered,false);
+ assert.equal(s.C.dexCount(next),1); // 등록 수에는 안 들어간다
+ next={...next,seen:[...next.seen,'그레이몬']};
+ assert.equal(s.C.dexEntries(next).find(e=>e.id==='그레이몬').met,false);
+});

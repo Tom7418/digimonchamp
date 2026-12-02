@@ -211,6 +211,9 @@ export interface SaveData {
   bossBeaten?: boolean;
   nextUid: number;
   seen: string[];
+  /** 한 번이라도 만난 종(배틀 상대·사냥에서 화면에 들어온 야생). 웹판 기능(형규 지정 2026-12-02) — 원작 도감은 등록 1비트뿐.
+   *  도감에서 등록 전이면 어둡게(밝기 65%)·이름 표시. 없으면 빈 목록 — 옛 저장은 그대로 읽힌다 */
+  met?: string[];
   lastSavedAt: number;
 }
 

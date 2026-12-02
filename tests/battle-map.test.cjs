@@ -20,7 +20,7 @@ test('실제 출전은 맵을 한 번 고르고 결과 화면까지 같은 맵�
  let hpWrites=0;elements['#battle-hp']={set innerHTML(value){hpWrites++;}};
  const c=vm.createContext({window:{},performance:{now:()=>0},Image:function(){this.complete=true;this.naturalWidth=416;images.push(this);}});
  for(const file of ['core.js','battle-map.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
- vm.runInContext(`let selections=0,battle;
+ vm.runInContext(`let selections=0,battle,save={seen:[],met:[]};
   const C={...ChampCore,battleMapFor:(...args)=>{selections++;return ChampCore.battleMapFor(...args);}};
   const battleBackdrop=window.createBattleMapRenderer();
   window.createBattleEffects=()=>({draw(){}});window.createBattlePresentation=()=>({snapshot:()=>null});
