@@ -13867,6 +13867,166 @@ var ChampCore = (function(exports) {
 		if (!points.length) return null;
 		return { ...points[Math.max(0, Math.min(points.length - 1, Math.floor(rng() * points.length)))] };
 	}
+	// src/core/link-battle.ts
+	var LINK_CODE_PREFIX = "DCT1-";
+	var LINK_MODES = [
+		"일반",
+		"지원",
+		"특수"
+	];
+	var LINK_TEAM_SIZES = [1, 3];
+	var LINK_NAME_MAX = 10;
+	/** FNV-1a 32비트 → 36진 5자리. 복사하다 글자가 빠지거나 바뀐 것을 잡는다 */
+	function checksum(text) {
+		let h = 2166136261;
+		for (const ch of new TextEncoder().encode(text)) h = Math.imul(h ^ ch, 16777619) >>> 0;
+		return h.toString(36).padStart(7, "0").slice(-5);
+	}
+	function toBase64Url(text) {
+		let bin = "";
+		for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+		return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	}
+	function fromBase64Url(code) {
+		const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+		return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+	}
+	var cleanName = (name) => String(name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10);
+	/** 출전 디지몬 → 코드에 담을 값 (일반 배틀과 같은 entrantOf: 프로틴 공격 보정·훈련 내성 포함, HP는 가득으로 시작) */
+	function linkMemberOf(d) {
+		const e = entrantOf(d);
+		return {
+			speciesId: e.speciesId,
+			personality: e.personality,
+			mode: e.mode,
+			stats: { ...e.stats },
+			resist: { ...e.resist ?? baseResist(e.speciesId) }
+		};
+	}
+	/** 내 팀 → 코드. 한 줄 글자: DCT1-<본문>.<검사 값> */
+	function encodeLinkTeam(team, tamer = "") {
+		if (!LINK_TEAM_SIZES.includes(team.length)) throw new Error("통신 대전 팀은 1마리 또는 3마리입니다");
+		const rows = team.map(linkMemberOf).map((m) => [
+			m.speciesId,
+			PERSONALITIES.indexOf(m.personality),
+			LINK_MODES.indexOf(m.mode),
+			...STAT_KEYS.map((k) => Math.round(m.stats[k])),
+			...RESIST_ORDER.map((k) => Math.round(m.resist[k]))
+		]);
+		const body = JSON.stringify([
+			1,
+			cleanName(tamer),
+			rows
+		]);
+		return `${LINK_CODE_PREFIX}${toBase64Url(body)}.${checksum(body)}`;
+	}
+	/** 값을 종의 범위로 자른다. 공격은 프로틴 최대 보정까지 허용 */
+	function clampMember(speciesId, stats, resist) {
+		const out = {};
+		STAT_KEYS.forEach((k, i) => {
+			const { min, max } = statBounds(speciesId, k);
+			const top = k === "atk" ? Math.round(max * (1 + PROTEIN_ATK * 3)) : max;
+			out[k] = Math.max(min, Math.min(top, Math.round(Number(stats[i]) || 0)));
+		});
+		const r = {};
+		RESIST_ORDER.forEach((k, i) => {
+			const { min, max } = resistBounds(speciesId, k);
+			r[k] = Math.max(min, Math.min(max, Math.round(Number(resist[i]) || 0)));
+		});
+		return {
+			stats: out,
+			resist: r
+		};
+	}
+	/** 코드 → 상대 팀. 앞뒤 공백·줄바꿈과 메신저가 붙이는 글자는 무시한다 */
+	function decodeLinkTeam(input) {
+		const code = String(input ?? "").replace(/\s+/g, "");
+		const start = code.indexOf(LINK_CODE_PREFIX);
+		if (start < 0) return {
+			ok: false,
+			error: "통신 대전 코드가 아닙니다. DCT1- 로 시작하는 코드를 붙여넣어 주세요."
+		};
+		const m = /^([A-Za-z0-9_-]+)\.([0-9a-z]{5})/.exec(code.slice(start + 5));
+		if (!m) return {
+			ok: false,
+			error: "코드가 잘렸습니다. 처음부터 끝까지 모두 복사했는지 확인해 주세요."
+		};
+		let body;
+		try {
+			body = fromBase64Url(m[1]);
+		} catch {
+			return {
+				ok: false,
+				error: "코드를 읽을 수 없습니다."
+			};
+		}
+		if (checksum(body) !== m[2]) return {
+			ok: false,
+			error: "코드 일부가 바뀌었거나 빠졌습니다. 다시 복사해 주세요."
+		};
+		let data;
+		try {
+			data = JSON.parse(body);
+		} catch {
+			return {
+				ok: false,
+				error: "코드를 읽을 수 없습니다."
+			};
+		}
+		if (!Array.isArray(data) || data[0] !== 1 || !Array.isArray(data[2])) return {
+			ok: false,
+			error: "지원하지 않는 코드 버전입니다. 게임을 새로고침해 주세요."
+		};
+		const rows = data[2];
+		if (!LINK_TEAM_SIZES.includes(rows.length)) return {
+			ok: false,
+			error: "팀은 1마리 또는 3마리여야 합니다."
+		};
+		const members = [];
+		for (const row of rows) {
+			if (!Array.isArray(row) || row.length !== 3 + STAT_KEYS.length + RESIST_ORDER.length) return {
+				ok: false,
+				error: "코드 안의 디지몬 정보가 잘못되었습니다."
+			};
+			const [speciesId, p, mode] = row;
+			try {
+				getSpecies(String(speciesId));
+			} catch {
+				return {
+					ok: false,
+					error: `이 게임에 없는 디지몬입니다: ${String(speciesId).slice(0, 20)}. 게임을 새로고침해 주세요.`
+				};
+			}
+			const personality = PERSONALITIES[p] ?? "솔직";
+			const tactic = LINK_MODES[mode] ?? "일반";
+			members.push({
+				speciesId: getSpecies(String(speciesId)).id,
+				personality,
+				mode: tactic,
+				...clampMember(String(speciesId), row.slice(3, 9), row.slice(9))
+			});
+		}
+		return {
+			ok: true,
+			team: {
+				tamer: cleanName(String(data[1] ?? "")) || "이름 없는 테이머",
+				members
+			}
+		};
+	}
+	/** 상대 팀 → 배틀 참가자 (HP 가득으로 시작) */
+	var linkEntrants = (team) => team.members.map((m) => ({
+		speciesId: m.speciesId,
+		stats: { ...m.stats },
+		personality: m.personality,
+		mode: m.mode,
+		resist: { ...m.resist }
+	}));
+	/** 내 쪽도 친선 경기라 HP 가득으로 시작한다 (일반 배틀은 현재 HP) */
+	var linkOwnEntrant = (d) => ({
+		...entrantOf(d),
+		hp: void 0
+	});
 	exports.ADDED_DIGIMON = ADDED_DIGIMON;
 	exports.ARENA = ARENA;
 	exports.ATTRS = ATTRS;
@@ -13944,6 +14104,10 @@ var ChampCore = (function(exports) {
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIGHT_REACH = LIGHT_REACH;
 	exports.LIGHT_SECONDS = LIGHT_SECONDS;
+	exports.LINK_CODE_PREFIX = LINK_CODE_PREFIX;
+	exports.LINK_MODES = LINK_MODES;
+	exports.LINK_NAME_MAX = LINK_NAME_MAX;
+	exports.LINK_TEAM_SIZES = LINK_TEAM_SIZES;
 	exports.LURE_REACH = LURE_REACH;
 	exports.MEAL_POOP_DELAY = MEAL_POOP_DELAY;
 	exports.MEAT_AMOUNT = MEAT_AMOUNT;
@@ -14092,6 +14256,7 @@ var ChampCore = (function(exports) {
 	exports.curveStep = curveStep;
 	exports.dailyFreeBattleLineup = dailyFreeBattleLineup;
 	exports.dateOf = dateOf;
+	exports.decodeLinkTeam = decodeLinkTeam;
 	exports.decoyPulse = decoyPulse;
 	exports.defaultRng = defaultRng;
 	exports.dexCount = dexCount;
@@ -14105,6 +14270,7 @@ var ChampCore = (function(exports) {
 	exports.eatHp = eatHp;
 	exports.effectLands = effectLands;
 	exports.eggSpriteIndex = eggSpriteIndex;
+	exports.encodeLinkTeam = encodeLinkTeam;
 	exports.endDay = endDay;
 	exports.endOfLife = endOfLife;
 	exports.entrantOf = entrantOf;
@@ -14165,6 +14331,9 @@ var ChampCore = (function(exports) {
 	exports.keepDistance = keepDistance;
 	exports.lifespanOf = lifespanOf;
 	exports.lightPulse = lightPulse;
+	exports.linkEntrants = linkEntrants;
+	exports.linkMemberOf = linkMemberOf;
+	exports.linkOwnEntrant = linkOwnEntrant;
 	exports.magnetSticks = magnetSticks;
 	exports.mailEvent = mailEvent;
 	exports.makeEnemies = makeEnemies;

@@ -41,7 +41,9 @@
       step('배틀 형식 선택', `${noticeHtml(notice)}<div class="battle-format-options">
         ${formatCard(1, ['아구몬'], ['파닥몬'])}
         ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
-        <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button></div>`);
+        <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button>
+        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 팀 코드를 주고받아 배틀</span></button></div>`);
+      body().querySelector('[data-link-route]').onclick = () => { resetSelection(); linkStep(); };
       body().querySelector('[data-title-route]').onclick = () => {
         resetSelection();
         titleRoute = true;
@@ -215,7 +217,7 @@
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
         <p id="entry-roster-status" class="hint" role="status"></p>`,
-      { back: opponentStep, next: lobbyStep, label: '로비로 이동' });
+      offer.setup.exportCode ? { back: linkStep, next: exportStep, label: '팀 코드 만들기' } : { back: offer.setup.link ? linkStep : opponentStep, next: lobbyStep, label: '로비로 이동' });
 
       const buttons = [...body().querySelectorAll('[data-entrant]')];
       function updateSelection() {
@@ -288,6 +290,66 @@
         persist();
         for (const other of buttons) if (other.dataset.tactic === button.dataset.tactic)
           other.setAttribute('aria-pressed', String(other.dataset.mode === d.tactic));
+      };
+    }
+
+    // ---------- 통신 대전 (팀 코드 교환, src/core/link-battle.ts) ----------
+    const LINK_STORE = 'champion-link-v1'; // 테이머 이름·마지막 코드 (저장 데이터와 따로 둔다)
+    const linkPrefs = () => { try { return JSON.parse(localStorage.getItem(LINK_STORE) || '{}') || {}; } catch { return {}; } };
+    const saveLinkPrefs = patch => { try { localStorage.setItem(LINK_STORE, JSON.stringify({ ...linkPrefs(), ...patch })); } catch { /* 이번 접속만 */ } };
+    const linkReward = '친선 경기 · 배틀 수·승수·HP·상금 변화 없음';
+
+    function linkStep(error = '') {
+      const last = linkPrefs().lastCode || '';
+      step('통신 대전', `${noticeHtml(error)}
+        <section class="battle-opponent-group"><h3>상대 팀 코드로 배틀</h3>
+          <p class="hint">친구가 보낸 코드(DCT1-로 시작)를 붙여넣어 주세요. 친구 팀은 작전대로 자동으로 싸웁니다.</p>
+          <textarea id="link-code" rows="3" spellcheck="false" autocomplete="off" placeholder="DCT1-…" style="width:100%;font-family:monospace">${esc(last)}</textarea>
+          <div class="menu-list"><button type="button" data-link-read><b>상대 팀 확인</b><small>팀 인원에 맞춰 내 디지몬을 고릅니다</small></button></div></section>
+        <section class="battle-opponent-group"><h3>내 팀 코드 만들기</h3>
+          <p class="hint">출전할 디지몬을 골라 코드를 만들고, 메신저로 친구에게 보내 주세요.</p>
+          <div class="menu-list"><button type="button" data-link-export="1"><b>1마리 팀</b><small>1 vs 1</small></button>
+          <button type="button" data-link-export="3"><b>3마리 팀</b><small>3 vs 3 · 고른 순서대로 출전</small></button></div></section>
+        <p class="hint">${linkReward}. 코드에는 디지몬의 종·성격·작전·능력치·내성만 담깁니다.</p>`, { back: formatStep });
+      body().querySelector('[data-link-read]').onclick = () => {
+        const code = body().querySelector('#link-code').value;
+        const read = C.decodeLinkTeam(code);
+        if (!read.ok) return linkStep(read.error);
+        saveLinkPrefs({ lastCode: code.trim() });
+        const { team: rival } = read, size = rival.members.length;
+        if (format !== size) roster.length = 0;
+        format = size;
+        prepared = undefined;
+        offer = { group: '통신 대전', name: `${rival.tamer}의 팀`, opponent: rival.tamer, members: rival.members, reward: linkReward,
+          key: `link:${code.trim()}`, setup: { title: `통신 대전 · ${rival.tamer}`, format: size, prize: 0, link: rival } };
+        rosterStep();
+      };
+      for (const button of body().querySelectorAll('[data-link-export]')) button.onclick = () => {
+        const size = Number(button.dataset.linkExport);
+        if (format !== size) roster.length = 0;
+        format = size;
+        offer = { name: `내 팀 코드 (${size}마리)`, key: `export:${size}`, reward: linkReward, setup: { title: '내 팀 코드', format: size, prize: 0, exportCode: true } };
+        rosterStep();
+      };
+    }
+
+    function exportStep() {
+      const issue = teamProblem();
+      if (issue) return rosterStep(issue);
+      const name = linkPrefs().tamer || '';
+      const codeOf = tamer => C.encodeLinkTeam(team(), tamer);
+      step('내 팀 코드', `<p class="entry-match">${esc(team().map(nameOf).join(' → '))}</p>
+        <label>테이머 이름 <input id="link-tamer" maxlength="${C.LINK_NAME_MAX}" value="${esc(name)}" placeholder="친구에게 보일 이름"></label>
+        <textarea id="link-out" rows="4" readonly spellcheck="false" style="width:100%;font-family:monospace">${esc(codeOf(name))}</textarea>
+        <div class="menu-list"><button type="button" data-link-copy><b>코드 복사</b><small>메신저에 붙여넣어 보내 주세요</small></button></div>
+        <p id="link-copy-status" class="hint" role="status"></p>
+        <p class="hint">지금 작전·능력치가 담깁니다. 훈련으로 강해지면 코드를 다시 만들어 보내 주세요.</p>`,
+      { back: () => rosterStep(), label: '닫기', next: () => linkStep() });
+      const input = body().querySelector('#link-tamer'), out = body().querySelector('#link-out'), status = body().querySelector('#link-copy-status');
+      input.oninput = () => { saveLinkPrefs({ tamer: input.value }); out.value = codeOf(input.value); };
+      body().querySelector('[data-link-copy]').onclick = async () => {
+        try { await navigator.clipboard.writeText(out.value); status.textContent = '복사했습니다.'; }
+        catch { out.select(); status.textContent = '코드를 선택해 두었습니다. Ctrl+C(길게 눌러 복사)로 복사해 주세요.'; }
       };
     }
 

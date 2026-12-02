@@ -3,6 +3,7 @@ import terrainAudit from '../docs/hunt-terrain-audit.json';
 import skillTable from '../src/data/battle-skills.json';
 import skillAudit from '../docs/battle-skills-audit.json';
 import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from '../src/core/battle-maps';
+import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE_PREFIX } from '../src/core/link-battle';
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
@@ -3154,5 +3155,51 @@ describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
     expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
     const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
     expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
+  });
+});
+
+describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
+  const mon = (uid: number, id: string, tactic: '일반' | '지원' | '특수' = '일반') => ({ ...newDigimon(uid, id, seeded(uid)), tactic });
+  it('내 팀을 코드로 만들고 다시 읽으면 종·성격·작전·능력치·내성이 그대로다', () => {
+    const team = [mon(1, '엑스브이몬', '특수'), mon(2, '스팅몬'), mon(3, '그레이몬', '지원')];
+    team[0].protein = 2;
+    const code = encodeLinkTeam(team, '형규');
+    expect(code.startsWith(LINK_CODE_PREFIX)).toBe(true);
+    expect(code.length).toBeLessThan(600);
+    const read = decodeLinkTeam(`  보내 준 코드: ${code}\n`);
+    if (!read.ok) throw new Error(read.error);
+    expect(read.team.tamer).toBe('형규');
+    expect(read.team.members.map((m) => [m.speciesId, m.personality, m.mode])).toEqual(team.map((d) => [d.speciesId, d.personality, d.tactic]));
+    const entrants = linkEntrants(read.team);
+    // 프로틴 공격 보정과 훈련 내성도 일반 배틀(entrantOf)과 같다
+    expect(entrants[0].stats).toEqual(entrantOf(team[0]).stats);
+    expect(entrants[2].resist).toEqual(entrantOf(team[2]).resist);
+    expect(entrants.every((e) => e.hp === undefined)).toBe(true);
+  });
+  it('복사하다 글자가 바뀌거나 잘리면 알려 준다', () => {
+    const code = encodeLinkTeam([mon(1, '아구몬')], '친구');
+    expect(decodeLinkTeam(code.slice(0, -8))).toMatchObject({ ok: false });
+    const flipped = code.replace(/.(?=\.[0-9a-z]{5}$)/, (c) => (c === 'A' ? 'B' : 'A'));
+    expect(decodeLinkTeam(flipped)).toMatchObject({ ok: false, error: expect.stringContaining('바뀌었') });
+    expect(decodeLinkTeam('안녕')).toMatchObject({ ok: false });
+  });
+  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위로 잘린다', () => {
+    expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
+    const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
+    const fnv = (t: string) => { let h = 0x811c9dc5; for (const ch of new TextEncoder().encode(t)) h = Math.imul(h ^ ch, 0x01000193) >>> 0; return h.toString(36).padStart(7, '0').slice(-5); };
+    const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
+    const read = decodeLinkTeam(forged);
+    if (!read.ok) throw new Error(read.error);
+    expect(read.team.members[0].stats.hp).toBe(statBounds('아구몬', 'hp').max);
+    expect(read.team.members[0].stats.def).toBe(statBounds('아구몬', 'def').max);
+  });
+  it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
+    const mine = mon(1, '엑스브이몬');
+    mine.hpNow = 1;
+    expect(linkOwnEntrant(mine).hp).toBeUndefined();
+    const read = decodeLinkTeam(encodeLinkTeam([mon(5, '스팅몬')], 'B'));
+    if (!read.ok) throw new Error(read.error);
+    const s = runBattle([linkOwnEntrant(mine)], linkEntrants(read.team), seeded(9));
+    expect(s.over).toBe(true);
   });
 });

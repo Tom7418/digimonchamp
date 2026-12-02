@@ -1337,7 +1337,7 @@
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => C.entrantOf(d)),
+      team.map((d) => (setup.link ? C.linkOwnEntrant(d) : C.entrantOf(d))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
     );
@@ -1368,6 +1368,8 @@
   }
   function prepareBattle(setup) {
     // 대진의 원본 홀더·도전장·프리 배틀 조회 방식을 공유한다.
+    // 통신 대전: 친구 팀 코드의 디지몬, 경기장은 무작위
+    if(setup.link)return {foes:C.linkEntrants(setup.link),map:C.battleMapFor(undefined,Math.random)};
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
     const foes=(rival||holder)||(setup.free?C.freeBattleFoes(setup.free,Math.random):
@@ -1578,6 +1580,20 @@
     const b = battle;
     b.done = true;
     const won = b.state.winner === 0;
+    // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
+    if (b.setup.link) {
+      const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
+      if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
+      globalThis.ChampSound?.setMusic?.(resultSong);
+      const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
+      battleLog(won ? `승리!${why} (친선 경기)` : `패배…${why} (친선 경기)`);
+      log(`${b.setup.title} ${won ? '승리' : '패배'}`);
+      $('#modal-title').textContent = won ? 'WIN!' : 'LOSE';
+      $('#modal-ok').disabled = false;
+      $('#close-modal').disabled = false;
+      render();
+      return;
+    }
     const ko = new Set(b.state.units.filter((u) => u.team === 0 && !u.alive).map((u) => u.uid));
     const uids = new Set(b.state.units.filter((u) => u.team === 0).map((u) => u.uid));
     const before = C.tamerRank(save);
