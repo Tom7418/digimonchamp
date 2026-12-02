@@ -1754,7 +1754,8 @@
     ctx.translate(viewport.x,viewport.y);ctx.scale(viewport.scale,viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
-      ctx.globalAlpha = !u.alive?0.3:focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
+      // 형규 지정: 쓰러진 디지몬도 반투명하게 하지 않는다(원래 그림 그대로)
+      ctx.globalAlpha = focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
       const m=battle.done?{dx:0,dy:0}:battle.motion.get(u.id)||{dx:u.team===0?0.001:-0.001,dy:0};
       const spriteId=SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
       // 원본 반응12의 착지 후 자세(0x2116e38..0x2116e78).
