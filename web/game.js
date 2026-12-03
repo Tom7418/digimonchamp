@@ -2292,7 +2292,7 @@
   // 규칙(출현표, HP, 로프 단계, 시간 제한)은 core의 hunt.ts. 여기서는 움직임·입력·그리기만 한다.
   // 로프 모드 (원작: 둘러싸고 → 당긴다)
   //  1) 드래그로 디지몬을 둘러싸 고리를 닫으면 로프가 감긴다. 로프 끝은 고리를 다 그린 곳에 남는다.
-  //  2) 감긴 디지몬은 로프 끝 반대쪽으로 도망친다. 디지몬을 누른 채 끌면 로프 끝이 따라온다.
+  //  2) 감긴 디지몬은 로프 끝 반대쪽으로 도망친다. 화면 어디든 누른 채 끌면 로프 끝이 따라온다(원본).
   //     거리(원본 overlay9_0 0x9C28): 40px 안은 로프 게이지 회복, 그 밖은 게이지가 줄고 체력이 깎인다.
   //     80px 넘으면 디지몬이 끌려오고 체력이 2배로 깎인다. 내구력으로 정한 거리를 넘거나 게이지가 다 닳으면 끊긴다.
   //  3) 체력이 0이면 그 자리에서 기절 → 눌러서 포획.
@@ -2368,7 +2368,7 @@
          .join('')}</div>
        ${huntItemsHtml()}
        ${loadoutHtml()}
-       <p class="hint">드래그로 디지몬을 둘러싸고 선을 닫은 뒤 손을 떼면 로프가 감깁니다. 감긴 디지몬을 누른 채 끌어 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
+       <p class="hint">드래그로 디지몬을 둘러싸고 선을 닫은 뒤 손을 떼면 로프가 감깁니다. 감긴 동안에는 화면 어디든 누른 채 끌면 그곳이 로프 끝이 되니 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
       'HUNT',
       '취소',
     );
@@ -3181,7 +3181,7 @@
       w.waking = false;
       w.runAway = 0;
       w.anchor = { x: end.x, y: end.y };
-      huntNote(`${name}에게 로프를 감았다! 디지몬을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
+      huntNote(`${name}에게 로프를 감았다! 화면을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
     }
     if (!enclosed.size) huntNote('둘러싼 디지몬이 없습니다.');
     return true;
@@ -3271,7 +3271,11 @@
     }
     if (hunt.tool === 'gear' && !wireGear()) return;
     if (type === 'down') {
-      const target = hunt.tool === 'rope' && [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.bound > 0 && wildSpriteHit(w,p));
+      // 원본(overlay0 0x02119128 등): 로프로 묶은 동안에는 화면 어디를 눌러도 그 터치 지점이 로프 끝이 된다
+      // (0x0210DCB0 터치 좌표 + 스크롤). 여럿 묶였으면 누른 디지몬, 아니면 누른 곳에서 가장 가까운 디지몬(웹판)
+      const roped = hunt.tool === 'rope' ? hunt.wilds.filter((w) => !w.gone && !w.ko && w.bound > 0) : [];
+      const target = roped.length ? ([...roped].sort((a,b)=>b.y-a.y).find((w) => wildSpriteHit(w,p))
+        || roped.reduce((b, w) => Math.hypot(w.x - p.x, w.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? w : b)) : null;
       hunt.pull = target ? { w: target, to: p, pointerId: e.pointerId } : null;
       if (target) target.anchor = { x: p.x, y: p.y };
       hunt.drawing = !target;

@@ -53,6 +53,18 @@ test('실제 로프 체력 감소→기절→클릭 포획은 한 번만 등록�
  c.huntPointer('down',e(rejected.x,rejected.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,c.save.memoryCard);assert.equal(rejected.ko,false);
 });
 
+test('원본처럼 로프로 묶은 동안에는 화면 어디를 눌러도 그 지점이 로프 끝이 되고 새 고리를 그리지 않는다',()=>{
+ const {ctx:c,event:e}=setup();
+ const w={id:'깜몬',x:350,y:400,hp:5,max:5,bound:6,boundMax:6,anchor:{x:300,y:380},vx:0,vy:0};c.hunt.wilds=[w];
+ c.huntPointer('down',e(100,100));
+ assert.equal(c.hunt.pull?.w,w);assert.equal(c.hunt.drawing,false);
+ const a0={...w.anchor};
+ c.huntPointer('move',e(120,110));assert.notDeepEqual({...w.anchor},a0);
+ c.huntPointer('up',e(120,110));assert.equal(c.hunt.pull,null);
+ // 묶인 디지몬이 없으면 보통처럼 고리를 그린다
+ w.bound=0;c.huntPointer('down',e(100,100));assert.equal(c.hunt.pull,null);assert.equal(c.hunt.drawing,true);
+});
+
 test('원·삼각형·교차 고리는 점 개수에 관계없이 닫힌 내부만 묶고 손을 뗀 곳에 로프 끝을 남긴다',()=>{
  for(const trail of [
   Array.from({length:13},(_,i)=>[300+80*Math.cos(i*Math.PI/6),240+70*Math.sin(i*Math.PI/6)]),
