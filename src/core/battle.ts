@@ -1,3 +1,4 @@
+import { effectiveStats } from './stats';
 import reactionFrames from '../data/reaction-frames.json';
 import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
@@ -313,13 +314,14 @@ export interface Entrant {
  */
 export const PROTEIN_RAGE_SECONDS = [0, 10, 20, 30] as const;
 export const proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
+/** 배틀에 나가는 값. 능력치는 디지에그화 보너스를 더한 값(웹판), 현재 HP는 같은 비율로 늘린다 */
 export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): Entrant => ({
   uid: d.uid,
   speciesId: d.speciesId,
-  stats: d.stats,
+  stats: effectiveStats(d),
   personality: d.personality,
   mode,
-  hp: d.hpNow,
+  hp: d.hpNow === undefined ? undefined : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
   resist: digimonResist(d),
   ...(d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}),
 });
@@ -881,7 +883,9 @@ export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: R
   opts: { kind?: BattleKind; nextRound?: boolean } = {}): Digimon {
   const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
   const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
-  let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp)));
+  // endHp는 보너스를 더한 배틀 HP라 훈련 HP 비율로 되돌린다
+  const battleMax = Math.max(1, effectiveStats(d).hp);
+  let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp * d.stats.hp / battleMax)));
   if (hp !== undefined && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
   return {
     ...d,

@@ -7,7 +7,7 @@ import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS, ceilingBonusAmount, effectiveStats } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
@@ -3170,21 +3170,38 @@ describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
     expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
     expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
   });
-  it('보너스는 비율이라 어느 종이든 그 종 범위 폭에 비례해 최고값을 올린다', () => {
+  it('보너스는 훈련 상한을 올리지 않고 그 종 범위 폭 × 보너스%를 늘 더한다 (형규 2026-12-03)', () => {
     const b = statBounds('워그레이몬', 'atk'), w = b.max - b.min;
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toEqual({ min: b.min, max: b.max + Math.floor(w / 10) });
-    const baby = statBounds('깜몬', 'atk');
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '깜몬', 'atk').max).toBe(baby.max + Math.floor((baby.max - baby.min) / 10));
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toEqual(statBounds(6, 'atk')); // 알 프로필에는 없음
-    expect(digimonBounds(null, '워그레이몬', 'atk')).toEqual(b);
+    expect(digimonBounds({ ceilingBonus: { atk: 50 } }, '워그레이몬', 'atk')).toEqual(b); // 훈련 범위는 원작 그대로
+    expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 10));
+    expect(ceilingBonusAmount({ ceilingBonus: { atk: 80 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 2)); // 50%에서 멈춤
+    expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toBe(0); // 알 프로필에는 없음
+    // 형규 예: HP 6190 종(헤라크레스캅테리몬 5040~6190), 보너스 50% → 훈련 없이도 +570. 슬레이어드라몬(5400~6190)은 +390
+    expect(statBounds('헤라크레스캅테리몬', 'hp').max).toBe(6190);
+    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '헤라크레스캅테리몬', 'hp')).toBe(570);
+    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '슬레이어드라몬', 'hp')).toBe(390);
+    const d = { ...newDigimon(1, '헤라크레스캅테리몬', rng), ceilingBonus: { hp: 50 } };
+    expect(effectiveStats(d).hp).toBe(d.stats.hp + 570);
+    expect(entrantOf(d).stats.hp).toBe(d.stats.hp + 570);
   });
-  it('훈련은 보너스만큼 원작 최고값을 넘어 오른다', () => {
-    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 10 } };
-    const cap = digimonBounds(d, '워그레이몬', 'atk').max;
-    expect(cap).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
-    d.stats.atk = cap - 1;
-    expect(d.stats.atk).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
-    expect(evolvedStats(d, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(cap);
+  it('훈련·진화는 원작 최고값에서 멈추고, 배틀 HP는 같은 비율로 늘었다 줄어든다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 50, hp: 50 } };
+    const max = statBounds('워그레이몬', 'atk').max;
+    expect(evolvedStats({ ...d, stats: { ...d.stats, atk: max } }, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(max);
+    const half = { ...d, hpNow: Math.round(d.stats.hp / 2) };
+    const e = entrantOf(half), big = effectiveStats(half).hp;
+    expect(e.hp).toBe(Math.round(half.hpNow * big / half.stats.hp));
+    expect(applyBattleResult(half, true, false, rng, false, big).hpNow).toBe(half.stats.hp);
+    expect(applyBattleResult(half, true, false, rng, false, Math.round(big / 2)).hpNow).toBe(Math.round(half.stats.hp / 2));
+  });
+  it('예전 규칙으로 원작 최고를 넘겨 훈련한 저장은 원작 최고로 자른다 (넘긴 몫은 보너스로 늘 붙음)', () => {
+    const saved = freshEggSave(0, rng);
+    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 20 } };
+    const max = statBounds('워그레이몬', 'atk').max;
+    d.stats.atk = max + 9;
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [d] })));
+    expect(loaded.digimon[0].stats.atk).toBe(max);
+    expect(effectiveStats(loaded.digimon[0]).atk).toBe(max + ceilingBonusAmount(d, '워그레이몬', 'atk'));
   });
   it('수명이 다해 디지에그가 되면 보너스가 쌓이고 알 내부 능력치는 원작대로 계산된다', () => {
     const saved = freshEggSave(0, rng);
@@ -3224,15 +3241,16 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     expect(decodeLinkTeam(flipped)).toMatchObject({ ok: false, error: expect.stringContaining('바뀌었') });
     expect(decodeLinkTeam('안녕')).toMatchObject({ ok: false });
   });
-  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위로 잘린다', () => {
+  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위(+디지에그화 보너스 최대치)로 잘린다', () => {
     expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
     const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
     const fnv = (t: string) => { let h = 0x811c9dc5; for (const ch of new TextEncoder().encode(t)) h = Math.imul(h ^ ch, 0x01000193) >>> 0; return h.toString(36).padStart(7, '0').slice(-5); };
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    expect(read.team.members[0].stats.hp).toBe(statBounds('아구몬', 'hp').max);
-    expect(read.team.members[0].stats.def).toBe(statBounds('아구몬', 'def').max);
+    const hp = statBounds('아구몬', 'hp'), def = statBounds('아구몬', 'def');
+    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor((hp.max - hp.min) / 2 / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor((def.max - def.min) / 2));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');

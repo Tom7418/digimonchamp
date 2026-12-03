@@ -418,7 +418,8 @@
       '#vitals',
       [
         // 현재 HP (원본 +0x50). 배틀·훈련으로 줄고 쉬면 찬다
-        ['HP', d.isEgg ? 0 : C.hpOf(d), d.isEgg ? 0 : d.stats.hp],
+        // 디지에그화 보너스(웹판)가 있으면 최대 HP에 늘 더해 보이고 현재 HP도 같은 비율
+        ['HP', d.isEgg ? 0 : Math.round(C.hpOf(d) * C.effectiveStats(d).hp / Math.max(1, d.stats.hp)), d.isEgg ? 0 : C.effectiveStats(d).hp],
         ['포만감', d.hunger, 100],
         ['피로', d.fatigue, 100],
         ['청결', 100 - d.poop * 20, 100],
@@ -432,7 +433,8 @@
         .join(''),
     );
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const b = d.ceilingBonus?.[k] ?? 0; return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong>${b > 0 ? `<small title="디지에그화로 늘어난 최대치"> 한계 +${Math.round(b)}%</small>` : ''}</div>`; }).join(''));
+    // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k); return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (범위 폭의 ${Math.round(d.ceilingBonus[k])}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     setHtml(
       '#ap',

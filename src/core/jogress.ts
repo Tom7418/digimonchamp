@@ -75,7 +75,7 @@ export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng
   for (const k of STAT_KEYS) {
     const v = parents.map(({ p, evolved }) => Math.max(evolved[k], p.stats[k]));
     const raw = Math.max(((v[0] + v[1]) / 2) * (1 + JOGRESS_BONUS), Math.max(...v));
-    const b = digimonBounds({ ceilingBonus: bonus }, to, k);
+    const b = digimonBounds(null, to, k); // 원작 범위로 자른다 (보너스는 effectiveStats가 따로 더함)
     const n = Math.max(b.min, Math.min(b.max, k === 'hp' ? Math.round(raw / 10) * 10 : Math.round(raw)));
     stats[k] = n;
   }

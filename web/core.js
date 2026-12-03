@@ -2465,30 +2465,39 @@ var ChampCore = (function(exports) {
 		return count === 99 ? 99 : 50;
 	}
 	/**
-	* 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
+	* 디지에그화 보너스 (웹판 규칙, 형규 결정 2026-12-01·2026-12-03 — 원작에 없음).
 	* 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
-	* 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
-	* 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+	* 2026-12-03 형규 지정으로 '훈련 상한을 올리는' 방식에서 '늘 더해지는' 방식으로 바꿨다:
+	* 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·화면에서는 그 종 범위 폭 × 보너스%를 항상 더한다
+	* (예: 슬레이어드라몬 HP 폭 1140 × 50% = +570, 훈련을 안 해도 붙는다). 진화 1/4 이월·재탄생 보정(원작)은 그대로.
+	* 디지에그(종 번호가 숫자인 알 프로필)에는 붙지 않는다.
 	*/
 	var CEILING_BONUS = {
 		perEgg: 10,
 		max: 50
 	};
-	/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
-	function digimonBounds(d, id, key) {
-		const b = statBounds(id, key), pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
-		if (!(pct > 0)) return b;
-		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
-		return {
-			min: b.min,
-			max: b.max + (key === "hp" ? Math.floor(raw / 10) * 10 : raw)
-		};
+	/** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
+	function digimonBounds(_d, id, key) {
+		return statBounds(id, key);
 	}
-	/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
+	/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 범위 폭 × 보너스% (HP는 10 단위로 내림) */
+	function ceilingBonusAmount(d, id, key) {
+		const pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
+		if (!(pct > 0)) return 0;
+		const b = statBounds(id, key);
+		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
+		return key === "hp" ? Math.floor(raw / 10) * 10 : raw;
+	}
+	/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
+	function effectiveStats(d) {
+		if (d.isEgg) return { ...d.stats };
+		return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k)]));
+	}
+	/** 디지에그화할 때 쌓이는 보너스. 진행도는 지금 종의 원작 범위에서 잰다 */
 	function nextCeilingBonus(d) {
 		const out = { ...d.ceilingBonus };
 		for (const key of STAT_KEYS) {
-			const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
+			const b = statBounds(d.speciesId, key), width = b.max - b.min;
 			const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
 			const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
 			out[key] = Math.round(next * 100) / 100;
@@ -2504,7 +2513,7 @@ var ChampCore = (function(exports) {
 		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
 		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
 		for (const key of STAT_KEYS) {
-			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
+			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = bounds.max;
 			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
 			let carried = 0;
 			if (oldSpecies !== void 0 && oldStats) {
@@ -4856,7 +4865,7 @@ var ChampCore = (function(exports) {
 		for (const k of STAT_KEYS) {
 			const v = parents.map(({ p, evolved }) => Math.max(evolved[k], p.stats[k]));
 			const raw = Math.max((v[0] + v[1]) / 2 * 1.15, Math.max(...v));
-			const b = digimonBounds({ ceilingBonus: bonus }, to, k);
+			const b = digimonBounds(null, to, k);
 			stats[k] = Math.max(b.min, Math.min(b.max, k === "hp" ? Math.round(raw / 10) * 10 : Math.round(raw)));
 		}
 		const base = baseResist(to);
@@ -5079,6 +5088,23 @@ var ChampCore = (function(exports) {
 		}
 		return isSleeping(d);
 	}
+	function clampToOriginal(d) {
+		let changed = false;
+		const stats = { ...d.stats };
+		for (const k of STAT_KEYS) {
+			const { max } = statBounds(d.speciesId, k);
+			if (stats[k] > max) {
+				stats[k] = max;
+				changed = true;
+			}
+		}
+		if (!changed) return d;
+		return {
+			...d,
+			stats,
+			...d.hpNow !== void 0 ? { hpNow: Math.min(d.hpNow, stats.hp) } : {}
+		};
+	}
 	function upgradeSave(save) {
 		const s = {
 			...save,
@@ -5122,6 +5148,7 @@ var ChampCore = (function(exports) {
 			...d,
 			cage: renamed(d.cage)
 		} : d);
+		s.digimon = s.digimon.map((d) => d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d);
 		s.digimon = s.digimon.map((d) => ({
 			...upgradeStats(d),
 			bowel: bowelAt(d, s.clock),
@@ -13532,13 +13559,14 @@ var ChampCore = (function(exports) {
 		30
 	];
 	var proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
+	/** 배틀에 나가는 값. 능력치는 디지에그화 보너스를 더한 값(웹판), 현재 HP는 같은 비율로 늘린다 */
 	var entrantOf = (d, mode = d.tactic ?? "일반") => ({
 		uid: d.uid,
 		speciesId: d.speciesId,
-		stats: d.stats,
+		stats: effectiveStats(d),
 		personality: d.personality,
 		mode,
-		hp: d.hpNow,
+		hp: d.hpNow === void 0 ? void 0 : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
 		resist: digimonResist(d),
 		...d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}
 	});
@@ -14321,7 +14349,8 @@ var ChampCore = (function(exports) {
 	function applyBattleResult(d, won, ko, _rng, _winter = false, endHp, opts = {}) {
 		const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
 		const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
-		let hp = endHp === void 0 ? void 0 : Math.max(1, Math.min(d.stats.hp, Math.round(endHp)));
+		const battleMax = Math.max(1, effectiveStats(d).hp);
+		let hp = endHp === void 0 ? void 0 : Math.max(1, Math.min(d.stats.hp, Math.round(endHp * d.stats.hp / battleMax)));
 		if (hp !== void 0 && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
 		return {
 			...d,
@@ -15413,8 +15442,8 @@ var ChampCore = (function(exports) {
 	function clampMember(speciesId, stats, resist) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
-			const { min, max } = statBounds(speciesId, k);
-			out[k] = Math.max(min, Math.min(max, Math.round(Number(stats[i]) || 0)));
+			const { min, max } = statBounds(speciesId, k), extra = Math.floor((max - min) * CEILING_BONUS.max / 100);
+			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};
 		RESIST_ORDER.forEach((k, i) => {
@@ -15738,6 +15767,7 @@ var ChampCore = (function(exports) {
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.capacityOf = capacityOf;
 	exports.capture = capture;
+	exports.ceilingBonusAmount = ceilingBonusAmount;
 	exports.champRound = champRound;
 	exports.championshipFoes = championshipFoes;
 	exports.championshipTeam = championshipTeam;
@@ -15769,6 +15799,7 @@ var ChampCore = (function(exports) {
 	exports.eatFloorFood = eatFloorFood;
 	exports.eatHp = eatHp;
 	exports.effectLands = effectLands;
+	exports.effectiveStats = effectiveStats;
 	exports.eggSpriteIndex = eggSpriteIndex;
 	exports.encodeLinkTeam = encodeLinkTeam;
 	exports.endDay = endDay;

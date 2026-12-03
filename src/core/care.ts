@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { evolvedResistance, evolvedStats, nextCeilingBonus, upgradeStats } from './stats';
-import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK } from './data';
+import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, statBounds } from './data';
 import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
@@ -167,6 +167,17 @@ function tickRestCycle(d: Digimon, rng: Rng, night: boolean): boolean {
   return isSleeping(d);
 }
 
+function clampToOriginal(d: Digimon): Digimon {
+  let changed = false;
+  const stats = { ...d.stats };
+  for (const k of STAT_KEYS) {
+    const { max } = statBounds(d.speciesId, k);
+    if (stats[k] > max) { stats[k] = max; changed = true; }
+  }
+  if (!changed) return d;
+  return { ...d, stats, ...(d.hpNow !== undefined ? { hpNow: Math.min(d.hpNow, stats.hp) } : {}) };
+}
+
 export function upgradeSave(save: SaveData): SaveData {
   const s = { ...save, wires: save.wires ?? 0 };
   if (!Array.isArray(s.ropes) || !s.ropes.length) {
@@ -203,6 +214,9 @@ export function upgradeSave(save: SaveData): SaveData {
   if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
   if (s.digimon.some((d) => CAGE_RENAMES[d.cage])) s.digimon = s.digimon.map((d) => (CAGE_RENAMES[d.cage] ? { ...d, cage: renamed(d.cage) } : d));
   // 기존 바닥 똥/배치/능력치는 보존한다. 새 예약/일일 횟수만 추가하며 재접속으로 초기화하지 않는다.
+  // 2026-12-03 디지에그화 보너스를 '상한 올리기'에서 '늘 더하기'로 바꿈: 예전 규칙으로 원작 최고를 넘겨 훈련한 몫은 원작 최고로 자른다
+  // (넘긴 만큼은 이제 보너스로 늘 붙는다). 보너스가 없는 개체는 그대로
+  s.digimon = s.digimon.map((d) => (d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d));
   s.digimon = s.digimon.map(d => ({...upgradeStats(d),bowel:bowelAt(d,s.clock),
     poopTimer:Number.isFinite(d.poopTimer)?Math.max(0,d.poopTimer):0, ...fixResistNames(d)}));
   return s;
