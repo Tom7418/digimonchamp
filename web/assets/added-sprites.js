@@ -40,6 +40,9 @@
   const aquilamonClips = hawkmonLineClips.slice();
   aquilamonClips[0] = clip([[0, 20], [1, 14], [0, 12], [18, 14]], true);
   aquilamonClips[7] = { ...clip([[1, 12], [2, 9], [0, 10]]), hitCell: 2, hitTick: 12 };
+  const silphymonClips = hawkmonLineClips.slice();
+  silphymonClips[2] = clip([[1, 8], [20, 6], [19, 8], [21, 6]], true);
+  silphymonClips[3] = clip([[1, 5], [20, 4], [19, 5], [21, 4]], true);
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -67,8 +70,8 @@
       portrait: { x: 14, y: 6, width: 21, height: 25 }, clips: hawkmonLineClips },
     { meta: { id: 'x011_aquilamon', width: 64, height: 52, frames: 20, baseline: 41, cx: 32, body: 21, name: '아큐라몬' },
       portrait: { x: 12, y: 16, width: 40, height: 25 }, clips: aquilamonClips },
-    { meta: { id: 'x012_silphymon', width: 72, height: 56, frames: 20, baseline: 42, cx: 36, body: 17, name: '실피드몬' },
-      portrait: { x: 21, y: 8, width: 30, height: 34 }, clips: hawkmonLineClips },
+    { meta: { id: 'x012_silphymon', width: 72, height: 56, frames: 22, baseline: 42, cx: 36, body: 17, name: '실피드몬' },
+      portrait: { x: 23, y: 8, width: 30, height: 34 }, clips: silphymonClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {

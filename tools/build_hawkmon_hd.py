@@ -36,6 +36,8 @@ def build(name):
 
 
 if __name__ == '__main__':
-    for species_id in ('x008_pururumon', 'x009_poromon', 'x010_hawkmon', 'x011_aquilamon',
-                       'x012_silphymon'):
+    from build_silphymon_hd import build as build_silphymon
+
+    for species_id in ('x008_pururumon', 'x009_poromon', 'x010_hawkmon', 'x011_aquilamon'):
         build(species_id)
+    build_silphymon()
