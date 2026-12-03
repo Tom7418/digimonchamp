@@ -266,14 +266,12 @@
       // 로비에 표시한 상대와 경기장을 출전 시에도 그대로 사용한다.
       prepared ??= prepare(offer.setup);
       const { map, foes } = prepared, fee = offer.setup.match?.fee ?? 0;
-      // 속성 상성(웹판, 백신 > 바이러스 > 데이터 > 백신)을 보고 출전을 고를 수 있게 속성을 함께 적는다
-      const attrOf = (id) => C.getSpecies(id)?.attr || '';
-      const allies = team().map((d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b><small class="entry-attr">${esc(attrOf(d.speciesId))}</small>
+      const allies = team().map((d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b>
         <div class="entry-tactics" role="group" aria-label="${esc(nameOf(d))} 작전">${tactics.map(t =>
           `<button type="button" data-tactic="${d.uid}" data-mode="${t}" aria-pressed="${(d.tactic ?? '일반') === t}">${t}</button>`).join('')}</div></li>`).join('');
       const enemies = foes.map((f, i) => {
         const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
-        return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}<small class="entry-attr">${esc(attrOf(f.speciesId))}</small></li>`;
+        return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}</li>`;
       }).join('');
       step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '훈련장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
