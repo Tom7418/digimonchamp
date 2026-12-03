@@ -2858,8 +2858,11 @@
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
         const r = C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt);
         w.bound = r.gauge; w.hp = r.hp; w.ropeZone = r.zone;
-        if (r.zone === 'pull' && dist > 1) {
-          // 원작: 80px 넘게 당기면 디지몬이 로프 끝 쪽으로 끌려온다
+        // 80px 넘게 당기면 디지몬이 로프 끝 쪽으로 끌려온다. 테이머가 그 디지몬의 로프를 누르고 있을 때만 끈다
+        // (버그 제보 2026-12-03: 감기만 하고 손을 뗐는데 디지몬이 저절로 끌려옴 — 감은 순간의 로프 끝이 고리 위라 디지몬과
+        //  멀고, 특히 모바일은 손가락 고리가 커서 바로 80px을 넘어 손대지 않아도 초당 210px로 끌려왔다. 웹판 결정: 손을 떼면 로프는
+        //  느슨해져 끌어오지 않고, 거리에 따른 게이지·체력 판정과 끊김은 그대로)
+        if (r.zone === 'pull' && dist > 1 && hunt.pull?.w === w) {
           const step = Math.min(dist - C.ROPE_PULL_DISTANCE + 1, C.ROPE_DRAG_SPEED * dt);
           const move = huntGroundMove(w, { x: w.x + ((a.x - w.x) / dist) * step, y: w.y + ((a.y + ROPE_BODY_Y - w.y) / dist) * step });
           w.x = move.x; w.y = move.y;
@@ -3268,7 +3271,7 @@
     if (hunt.tool === 'gear' && !wireGear()) return;
     if (type === 'down') {
       const target = hunt.tool === 'rope' && [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.bound > 0 && wildSpriteHit(w,p));
-      hunt.pull = target ? { w: target, to: p } : null;
+      hunt.pull = target ? { w: target, to: p, pointerId: e.pointerId } : null;
       if (target) target.anchor = { x: p.x, y: p.y };
       hunt.drawing = !target;
       hunt.trail = target ? [] : [p];
@@ -3932,6 +3935,12 @@
   canvas.addEventListener('pointermove', (e) => huntPointer('move', e));
   canvas.addEventListener('pointerup', (e) => huntPointer('up', e));
   canvas.addEventListener('pointercancel', (e) => huntPointer('cancel', e));
+  // 모바일에서 손가락이 캔버스 밖(장비 칸·안내창 등)에서 떨어져 캔버스가 'up'을 못 받아도 로프 잡기가 남지 않게 한다
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => {
+      if (hunt?.pull && (hunt.pull.pointerId === undefined || hunt.pull.pointerId === e.pointerId)) hunt.pull = null;
+    });
+  }
   canvas.addEventListener('lostpointercapture', (e) => {
     if(hunt?.rapidShot && hunt.rapidShot.pointerId===e.pointerId)hunt.rapidShot=null;
   });
