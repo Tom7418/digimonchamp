@@ -2856,13 +2856,14 @@
           w.x = move.x; w.y = move.y;
         }
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
-        const r = C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt);
+        // 원본(overlay0 로프 상태 0x02119128·0x02119310·0x0211949C): 터치펜을 누르고 있을 때만 거리 판정(0x021184C8 —
+        // 게이지·체력·끌어오기·끊김)을 돌린다. 펜을 떼면 판정 없이 상태 0x12로 넘어간다 → 로프는 느슨해져 게이지·체력이 그대로이고
+        // 끌려오지도 끊기지도 않는다. (2026-12-03 모바일 제보 '감기만 했는데 저절로 끌려옴'의 원인이 이것과 다르게 짠 웹판 판정이었다)
+        const holding = hunt.pull?.w === w;
+        const r = holding ? C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt) : { gauge: w.bound, hp: w.hp, zone: 'slack' };
         w.bound = r.gauge; w.hp = r.hp; w.ropeZone = r.zone;
-        // 80px 넘게 당기면 디지몬이 로프 끝 쪽으로 끌려온다. 테이머가 그 디지몬의 로프를 누르고 있을 때만 끈다
-        // (버그 제보 2026-12-03: 감기만 하고 손을 뗐는데 디지몬이 저절로 끌려옴 — 감은 순간의 로프 끝이 고리 위라 디지몬과
-        //  멀고, 특히 모바일은 손가락 고리가 커서 바로 80px을 넘어 손대지 않아도 초당 210px로 끌려왔다. 웹판 결정: 손을 떼면 로프는
-        //  느슨해져 끌어오지 않고, 거리에 따른 게이지·체력 판정과 끊김은 그대로)
-        if (r.zone === 'pull' && dist > 1 && hunt.pull?.w === w) {
+        if (r.zone === 'pull' && dist > 1) {
+          // 80px 넘게 당기면 디지몬이 로프 끝(펜 끝) 쪽으로 끌려온다
           const step = Math.min(dist - C.ROPE_PULL_DISTANCE + 1, C.ROPE_DRAG_SPEED * dt);
           const move = huntGroundMove(w, { x: w.x + ((a.x - w.x) / dist) * step, y: w.y + ((a.y + ROPE_BODY_Y - w.y) / dist) * step });
           w.x = move.x; w.y = move.y;
@@ -3576,11 +3577,14 @@
       const zone = w.ropeZone || 'safe';
       if (zone === 'pull' && w.bound < 2 && Math.floor(performance.now() / 120) % 2) continue;
       ctx.strokeStyle = ropeColor();
-      ctx.lineWidth = zone === 'safe' ? 1.5 : zone === 'tense' ? 2.5 : 4;
+      ctx.lineWidth = zone === 'safe' || zone === 'slack' ? 1.5 : zone === 'tense' ? 2.5 : 4;
+      // 손을 떼 느슨한 로프는 점선 (웹판 표시)
+      if (zone === 'slack') ctx.setLineDash?.([4, 4]);
       ctx.beginPath();
       ctx.moveTo(w.x, w.y - ROPE_BODY_Y);
       ctx.lineTo(w.anchor.x, w.anchor.y);
       ctx.stroke();
+      if (zone === 'slack') ctx.setLineDash?.([]);
     }
     if (hunt.trail.length > 1) {
       ctx.strokeStyle = wireMode() ? '#d8dde0' : ropeColor();

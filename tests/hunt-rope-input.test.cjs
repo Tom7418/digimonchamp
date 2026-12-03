@@ -42,7 +42,11 @@ test('도구 전환은 그리던 선·당기기·화면 끌기를 취소하며 �
 test('실제 로프 체력 감소→기절→클릭 포획은 한 번만 등록되고 카드 용량 실패도 소비하지 않는다',()=>{
  const {ctx:c,event:e}=setup();c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};
  const w={id:'깜몬',x:350,y:400,hp:.001,max:1,bound:6,boundMax:6,anchor:{x:290,y:385},vx:0,vy:0,stun:10,flash:0};c.hunt.wilds=[w];
- c.huntTick(.1);assert.equal(w.ko,true);assert.equal(w.hp,0);assert.equal(w.bound,0);
+ // 원본: 펜을 떼면 로프 판정이 멈춘다(느슨함) → 체력 그대로
+ c.huntTick(.1);assert.equal(w.ko,undefined);assert.equal(w.hp,.001);assert.equal(w.ropeZone,'slack');
+ // 로프를 누르고 있으면(당기기) 거리 판정으로 체력이 깎여 기절
+ c.hunt.pull={w,to:w.anchor};
+ c.huntTick(.1);assert.equal(w.ko,true);assert.equal(w.hp,0);assert.equal(w.bound,0);c.hunt.pull=null;
  const count=c.save.digimon.length;c.huntPointer('down',e(w.x,w.y-15));assert.equal(c.save.digimon.length,count+1);const carried=c.hunt.carried;assert.ok(carried>0);
  c.huntPointer('down',e(w.x,w.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,carried);
  const rejected={...w,gone:false,ko:true};c.hunt.wilds=[rejected];c.hunt.carried=c.save.memoryCard;
