@@ -46,8 +46,8 @@ window.CageLayout = {
     cm35: {name:'미니 화산',core:'미니 화산',img:'polished/C35-hex2',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
     cm37: {name:'미니 고산',core:'미니 고산',img:'polished/C37-hex2',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
     cm39: {name:'미니 해변',core:'미니 해변',img:'polished/C39-hex2',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
-    // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md). 가로 2칸. 그림은 정식 그림이 나올 때까지 쓰는 임시(tools/make_jogress_cage.py)
-    jogress: {name:'조그레스 케이지',core:'조그레스 케이지',img:'jogress-temp',fit:true,webp:true,cells:[[0,0],[1,0]],capacity:2},
+    // 웹판 조그레스 케이지. 두 발판을 잇는 연구소식 바닥 위에 공통 난간을 그린다.
+    jogress: {name:'조그레스 케이지',core:'조그레스 케이지',img:'polished/jogress',fit:true,polished:true,webp:true,cells:[[0,0],[1,0]],capacity:2},
   },
   // 예전 임시 시설 이름 → 원작 시설 (저장된 배치 이전용)
   aliases: {vacant:'cm01',volcano:'cm35',flower:'cm32',pool:'cm39',aviary:'cm37',grave:'cm14',labV:'cm17',labD:'cm06',labX:'cm23',stadium:'cm02'},

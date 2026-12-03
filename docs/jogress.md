@@ -2,7 +2,9 @@
 
 원작 디지몬 챔피언십에는 조그레스가 없다(원작 글 데이터에 '조그레스'가 없음). 아래는 모두 웹판 규칙이다. 디지에그화 최대치 보너스(웹판 규칙)도 조그레스와 맞물리므로 여기에 함께 요약한다(자세한 표는 docs/design.md '최대치 보너스').
 
-상태: 규칙 확정(형규 2026-12-01). 1차 구현(Claude 2026-12-02, 검토 브랜치 `codex/wormmon-line-review`): 엔진 `src/core/jogress.ts`, 조합 표 `src/data/jogress.txt`(파일드라몬 = 엑스브이몬 + 스팅몬), 임시 조그레스 케이지(가로 2칸, 그림 `web/assets/facilities/jogress-temp.png` — 정식 그림은 Codex), 확인 창·진화 조건창 줄·놓아주기 경고. 남은 것: 궁극체 조그레스용 곡선 25~27번 칸, 상대 팀 조그레스, 케이지 정식 그림.
+1차 구현에는 엔진 `src/core/jogress.ts`, 조합 표 `src/data/jogress.txt`(파일드라몬 = 엑스브이몬 + 스팅몬), 가로 2칸 케이지, 확인 창·진화 조건창 줄·놓아주기 경고가 포함된다. 궁극체 조그레스용 곡선 25~27번 칸과 상대 팀 조그레스가 남아 있다.
+
+웹판 케이지 그림은 두 디지몬이 한 종으로 조그레스하는 모습을 두 발판과 중앙에 모이는 회로로 표현했다. 기존 연구소의 금속 타일과 육성장의 공통 난간을 사용한다. `python tools/make_jogress_cage.py`가 `web/assets/facilities/polished/jogress.png`와 무손실 WebP를 만든다. [공식 도감의 파일드라몬 조합](https://digimon.net/reference_en/detail.php?directory_name=paildramon)
 
 ## 한눈에 보기
 
