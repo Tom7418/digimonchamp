@@ -13124,12 +13124,13 @@ var ChampCore = (function(exports) {
 		6,
 		5
 	];
-	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0) {
+	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0, only) {
 		if (u.cd > 0) return false;
 		const allies = s.units.filter((a) => a.team === u.team && a.alive), foes = s.units.filter((a) => a.team !== u.team && a.alive);
 		const owned = supportSkills(u.speciesId, u.personality);
 		const myBuff = Object.entries(u.buffs ?? {}).find(([, until]) => until > s.t)?.[0];
 		for (const cat of ORDER) {
+			if (only && !only.includes(cat)) continue;
 			const skill = owned.find((sk) => supportCategory(sk.id) === cat && sk.tpCost < Math.min(budget, u.tp + 1));
 			if (!skill) continue;
 			let targets = [], amounts = [];
@@ -14021,6 +14022,20 @@ var ChampCore = (function(exports) {
 		const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
 		return (quick ? frames * .8 : frames) / 60;
 	}
+	/**
+	* 지능 판단 (웹판 추가, 형규 지정 2026-12-03). 원본은 지능을 행동 대기에만 쓰고 기술·대상은 난수와 작전 표로 고른다.
+	* 웹판은 지능이 높을수록 행동을 정할 때 '똑똑한 판단'을 할 확률을 준다: 지능 곡선 번호(행동 대기와 같은 400 기준) ÷ 24 × 70%.
+	* 지능 10 → 0%(원본 그대로), 400 이상 → 70%. 판단을 하면 ① 상대 방어·내성에 가장 아픈 필살기 ② 붙어 있는 상대를 일반 공격으로
+	* 끝낼 수 있으면 TP 절약 ③ 쓰러지기 직전인 적 먼저 ④ HP 30% 아래면 치료 먼저. (3:3 물러나기는 시험에서 승률이 떨어져 뺌)
+	*/
+	var SMART_MAX = .7;
+	function smartChance(intValue) {
+		return SMART_MAX * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
+	}
+	/** HP가 이 비율 아래면 지능 판단 ④(회복 먼저·물러나기) */
+	var SMART_LOW_HP = .3;
+	/** 쓰러지기 직전으로 보는 HP 비율 (지능 판단 ③) */
+	var SMART_FINISH_HP = .2;
 	/** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
 	function actionSeconds(record, spdValue) {
 		const r = record == null ? void 0 : FORMULA.records[String(record)];
@@ -14088,10 +14103,14 @@ var ChampCore = (function(exports) {
 	* 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
 	* 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
 	*/
-	function pickSpecial(speciesId, roll, meleeBelow, budget, rng, personality) {
+	function pickSpecial(speciesId, roll, meleeBelow, budget, rng, personality, best) {
 		const all = battleSkills(speciesId);
 		const last = all.at(-1)?.record;
 		const from = (list) => {
+			if (best) {
+				const ok = all.filter((k) => k.tpCost < budget);
+				return ok.length ? best(ok) : list[0];
+			}
 			if (personality !== "솔직" || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
 			const w = list.map((k) => k.record === last ? 3 : 1);
 			let r = rng() * w.reduce((a, b) => a + b, 0);
@@ -14156,6 +14175,40 @@ var ChampCore = (function(exports) {
 		return events;
 	}
 	/** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
+	/** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
+	function strikeNumbers(s, u, near, skill) {
+		const element = skill ? battleElement(skill.record) : void 0;
+		const attackUp = buffMultiplier(u, "atk", s.t) > 1 || hasStatus(u, s.t, 1);
+		const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
+		const resistKey = element;
+		const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
+		return {
+			element,
+			resistKey,
+			attack,
+			guard: guardBase + ((resistKey ? (near.buffs?.[element] ?? 0) > s.t : buffMultiplier(near, "def", s.t) > 1) ? curveStep(guardBase, resistKey ? "resist" : 3) : 0)
+		};
+	}
+	/** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
+	function estimateDamage(s, u, near, skill) {
+		const { attack, guard } = strikeNumbers(s, u, near, skill);
+		let dmg = Math.trunc((Math.trunc(attack * 5 / 2) - guard) * attackPower(skill ? skill.record : basicRecordOf(u.speciesId)) / 100);
+		if (dmg <= 0) return 0;
+		if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
+		if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
+		return dmg * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+	}
+	/** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
+	function finishTarget(s, u, foes) {
+		const weak = foes.filter((f) => f.hp < f.maxHp * .2 || estimateDamage(s, u, f, null) >= f.hp);
+		return weak.length ? weak.reduce((a, b) => b.hp < a.hp ? b : a) : null;
+	}
+	/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다 */
+	function bestSkillFor(s, u, near, list) {
+		const statused = !!near.status && near.status.until > s.t;
+		const score = (k) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? .9 : 1);
+		return list.reduce((a, b) => score(b) > score(a) ? b : a);
+	}
 	function stepBattle(s, rng, { deferHits = false } = {}) {
 		const events = [];
 		if (s.over) return events;
@@ -14213,16 +14266,25 @@ var ChampCore = (function(exports) {
 				const scale = u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1;
 				const feared = hasStatus(u, s.t, 2);
 				const action = feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
+				const chance = smartChance(u.stats.int);
+				const wise = chance > 0 && rng() < chance;
 				if (!((u.taunt?.until ?? 0) > s.t)) {
 					near = chooseTarget(u, foes, s.t, rng);
+					if (wise) near = finishTarget(s, u, foes) ?? near;
 					u.target = near.id;
 					d = dist(u, near);
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
+				if (wise && !feared && u.hp < u.maxHp * .3 && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) {
+					u.cd = actionSeconds(null, u.stats.spd) + wait;
+					continue;
+				}
 				if (action === "special") {
 					const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
 					const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
-					const skill = budget > 0 ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality) : null;
+					const finish = wise && estimateDamage(s, u, near, null) >= near.hp && Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h) < 48;
+					const target = near;
+					const skill = budget > 0 && !finish ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality, wise ? (list) => bestSkillFor(s, u, target, list) : void 0) : null;
 					u.intent = skill ? {
 						kind: "special",
 						skill
@@ -14255,12 +14317,7 @@ var ChampCore = (function(exports) {
 			}
 			const special = !!skill;
 			u.intent = void 0;
-			const element = skill ? battleElement(skill.record) : void 0;
-			const attackUp = buffMultiplier(u, "atk", s.t) > 1 || hasStatus(u, s.t, 1);
-			const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
-			const resistKey = element;
-			const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
-			const guard = guardBase + ((resistKey ? (near.buffs?.[element] ?? 0) > s.t : buffMultiplier(near, "def", s.t) > 1) ? curveStep(guardBase, resistKey ? "resist" : 3) : 0);
+			const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
 			const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
 				attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
 				targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
@@ -15728,6 +15785,9 @@ var ChampCore = (function(exports) {
 	exports.SHOT_STOP_MAX = SHOT_STOP_MAX;
 	exports.SLEEP_DROWSY_RATIO = SLEEP_DROWSY_RATIO;
 	exports.SLEEP_HIT_RATIO = SLEEP_HIT_RATIO;
+	exports.SMART_FINISH_HP = SMART_FINISH_HP;
+	exports.SMART_LOW_HP = SMART_LOW_HP;
+	exports.SMART_MAX = SMART_MAX;
 	exports.SPARK_SHOCK = SPARK_SHOCK;
 	exports.SPECIES = SPECIES;
 	exports.SPOIL_MINUTES = SPOIL_MINUTES;
@@ -15789,6 +15849,7 @@ var ChampCore = (function(exports) {
 	exports.battleMapFor = battleMapFor;
 	exports.battleSkills = battleSkills;
 	exports.bestRope = bestRope;
+	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
 	exports.buffMultiplier = buffMultiplier;
 	exports.buy = buy;
@@ -15844,6 +15905,7 @@ var ChampCore = (function(exports) {
 	exports.entryProblems = entryProblems;
 	exports.equippedPlugins = equippedPlugins;
 	exports.eraLabel = eraLabel;
+	exports.estimateDamage = estimateDamage;
 	exports.evaluateEvolutions = evaluateEvolutions;
 	exports.evolvedResistance = evolvedResistance;
 	exports.evolvedStats = evolvedStats;
@@ -15857,6 +15919,7 @@ var ChampCore = (function(exports) {
 	exports.feedFromTray = feedFromTray;
 	exports.feedRotten = feedRotten;
 	exports.findEvolution = findEvolution;
+	exports.finishTarget = finishTarget;
 	exports.flashSeconds = flashSeconds;
 	exports.foePersonality = foePersonality;
 	exports.foodUnits = foodUnits;
@@ -15994,6 +16057,7 @@ var ChampCore = (function(exports) {
 	exports.shotCooldown = shotCooldown;
 	exports.shotOf = shotOf;
 	exports.shotStun = shotStun;
+	exports.smartChance = smartChance;
 	exports.speciesByStage = speciesByStage;
 	exports.statBounds = statBounds;
 	exports.statusChance = statusChance;

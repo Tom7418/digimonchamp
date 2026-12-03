@@ -16,7 +16,7 @@ import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorn
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -2200,7 +2200,7 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       expect(minY).toBeGreaterThanOrEqual(20);
       expect(maxY).toBeLessThanOrEqual(230);
       expect(maxY-minY).toBeGreaterThan(190);
-      expect(attacks).toBeGreaterThan(5);
+      expect(attacks).toBeGreaterThanOrEqual(5); // 지능 판단 난수가 더해져 경로가 바뀜(웹판 2026-12-03)
     }
   });
   it('배틀 KO 부상은 성격과 상관없이 원본대로 위험도 +10 (예전 25%·대담 35%는 형규 결정 2026-12-01로 없앰)',()=>{
@@ -3493,5 +3493,59 @@ describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)
     expect(thinkSeconds(310)).toBeGreaterThan(thinkSeconds(337));
     expect(thinkSeconds(369)).toBeGreaterThan(thinkSeconds(400));
     expect(thinkSeconds(999)).toBeCloseTo(0.64);
+  });
+});
+
+describe('지능 판단 (웹판 추가, 형규 지정 2026-12-03)', () => {
+  const duel = (int = 400) => {
+    const a = newDigimon(1, '워그레이몬', () => .5), b = newDigimon(2, '메탈그레이몬', () => .5);
+    a.stats.int = int;
+    return createBattle([entrantOf(a, '일반')], [entrantOf(b, '일반')]);
+  };
+  it('지능 10은 0%(원본 그대로), 400 이상은 70%, 그 사이는 행동 대기와 같은 곡선 번호로 오른다', () => {
+    expect(SMART_MAX).toBe(0.7);
+    expect(smartChance(10)).toBe(0);
+    expect(smartChance(400)).toBeCloseTo(0.7);
+    expect(smartChance(900)).toBeCloseTo(0.7);
+    expect(smartChance(100)).toBeGreaterThan(0.2);
+    expect(smartChance(240)).toBeGreaterThan(smartChance(200));
+  });
+  it('① 상대 내성이 약한 속성의 필살기를 고르고, 근접·원거리 나눔 없이 모든 기술에서 고른다', () => {
+    const s = duel(), [u, foe] = s.units;
+    const skills = battleSkills('워그레이몬'); // 가이아 포스(빛, 원거리) · 드라몬 킬러(추위, 근접)
+    foe.resist = { ...foe.resist, 빛: 300, 추위: 10 };
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('드라몬 킬러');
+    foe.resist = { ...foe.resist, 빛: 10, 추위: 300 };
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('가이아 포스');
+    // 근접 구간 난수(0)여도 판단을 하면 원거리 가이아 포스를 고른다
+    expect(pickSpecial('워그레이몬', 0, 216, 999, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('가이아 포스');
+    // 예산(TP) 밖의 기술은 고르지 않는다
+    expect(pickSpecial('워그레이몬', 0, 216, 40, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('드라몬 킬러');
+  });
+  it('③ 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적을 고른다', () => {
+    const s = duel(), [u, foe] = s.units;
+    const other = { ...foe, id: 9, hp: foe.maxHp };
+    expect(finishTarget(s, u, [foe, other])).toBeNull();
+    foe.hp = Math.max(1, estimateDamage(s, u, foe, null));
+    expect(finishTarget(s, u, [other, foe])).toBe(foe);
+    other.hp = 1;
+    expect(finishTarget(s, u, [other, foe])).toBe(other);
+  });
+  it('④ 치료만 쓰게 할 수 있다 (useSupport의 분류 제한)', () => {
+    const s = duel(), [u] = s.units;
+    u.hp = 1; u.tp = 999;
+    expect(useSupport(s, u, [], 999, () => 0, [])).toBe(false);
+  });
+  it('배틀 안에서: 판단을 하면(지능 400, 난수 0) 상성에 맞는 기술, 지능 10이면 원본처럼 근접 목록에서 고른다', () => {
+    for (const [int, name] of [[10, '드라몬 킬러'], [400, '가이아 포스']] as const) {
+      const s = duel(int), [u, foe] = s.units;
+      for (const x of s.units) { x.cd = 0; x.react = undefined; }
+      u.tp = u.maxTp = 5000; u.personality = '대담';
+      foe.cd = 99; foe.resist = { ...foe.resist, 빛: 10, 추위: 300 }; s.t = 100; // TP 예산이 생기는 때
+      const hit = stepBattle(s, () => 0).find((e) => e.type === 'hit' && e.from === u.id);
+      // 원거리는 바로 쏘고, 근접은 다가가는 동안 의도로 남는다
+      const chosen = hit?.type === 'hit' ? hit.skill?.name : u.intent?.kind === 'special' ? u.intent.skill.name : u.intent?.kind;
+      expect(chosen).toBe(name);
+    }
   });
 });
