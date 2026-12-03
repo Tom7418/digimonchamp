@@ -3604,6 +3604,14 @@ var ChampCore = (function(exports) {
 	var defaultRng = Math.random;
 	var range = (rng, min, max) => min + rng() * (max - min);
 	var pick = (rng, items) => items[Math.floor(rng() * items.length)];
+	/**
+	* 원작 배틀 난수 (arm9 0x02042668). 배틀 코드는 `mov r0, #0xd8; bl 0x2042668`로 부르는데, 0xd8(216)은 범위가 아니라
+	* 난수 줄 번호다. 이 함수는 줄마다 103칸 표(0x020BC8D8)를 차례로 돌며 (줄 오프셋 + 표 값) % 103을 돌려준다(곱셈 0x13E22CBD = ÷103).
+	* 그래서 값은 0~102. 작전 표·상태이상 표·크리티컬 표의 끝값이 103인 것(부활α 성공 103 = 항상)과도 맞는다.
+	* 예전 웹판은 0~215로 읽어 이동 행동이 절반 넘게 나오고 확률이 반쯤으로 줄어 있었다(2026-12-04 바로잡음).
+	*/
+	var ORIGINAL_ROLL = 103;
+	var roll103 = (rng) => Math.floor(rng() * 103);
 	// src/data/titles.txt?raw
 	var titles_default = "# 원본 실행 코드의 타이틀 매치 표 (tools/extract_titles.py). 손으로 고치지 말 것\n# 번호|이름|계절(0봄)|날짜|필요 랭크|등급|상금|참가비|내 인원|상대 인원|참가 세대 제한|디지에그화 조건|홀더 세대|한정 표시(설명 글)|종족 한정|속성 한정|성격 번호|타입 번호|시대 한정(1 초기, 2 펜듀럼)|체중 조건(G 이상)\n0|최고의 용사|2|4|1|0|7000|150|1|1|||성장기|||||||\n1|장군의 힘|2|7|3|1|18000|600|3|2|성숙기||성장기|||||||\n2|빛나는 혁명|1|1|8|4|320000|10000|3|3||||||||||\n3|벡터 파티션|2|8|1|0|4000|350|3|3||||||||||\n4|날카로운 자들|0|5|1|0|6000|300|3|3||||||||||\n5|불굴의 투지|2|1|2|0|10000|600|3|3|성장기|||||||||\n6|파괴자|3|3|7|3|85000|700|1|1|||궁극체|||||||\n7|은빛의 결정체|3|4|5|2|32000|1500|1|3|||성숙기|||||||\n8|봄의 시작|0|3|1|0|5300|100|1|1||||||||||\n9|여름의 신기루|1|2|4|1|25000|600|3|1|성숙기|||||||||\n10|가을의 전쟁|2|2|5|2|26000|850|1|1|||완전체|||||||\n11|겨울의 제왕|3|6|7|3|110000|1500|1|3||||||||||\n51|100 대 1 전쟁|0|2|8|4|250000|1300|1|3||||||||||\n13|용의 군주|1|7|8|3|150000|4300|3|3||||용|용|||||\n14|동물의 왕|2|8|8|3|100000|6600|3|3||||짐승|짐승|||||\n15|물의 제왕|1|3|2|0|7700|500|3|3||||||||||\n16|윙 마스터|0|4|6|2|28000|2300|1|1||||새|새|||||\n17|자연의 신|0|6|4|1|26000|1000|3|3|성숙기|||||||||\n18|성스러운 자들|0|7|5|2|45000|1400|3|3||||성|성|||||\n19|악몽|3|7|4|1|30000|1300|3|3|성숙기|||||||||\n20|금속의 황제|1|2|6|2|88000|1500|3|3||||기계|기계|||||\n21|하늘의 사나이|2|6|5|2|75000|1000|3|3||||새|새,용|||||\n22|어둠의 사나이|0|7|3|1|33000|400|3|3||||암흑|기계,암흑|||||\n23|거친 사냥꾼|3|3|2|0|8000|400|3|3|성장기|||||||||\n24|빛나는 투사|1|6|3|1|16000|1050|3|3||||||||||\n25|작은 도전자|0|8|1|0|4000|100|1|1||||||||||\n26|거대 싸움꾼|2|2|4|1|35000|2700|3|1|성숙기|||||||||\n27|휴즈 맥시멈|2|8|6|2|22000|2600|3|1|완전체|||||||||\n28|완벽한 싸움꾼|2|4|7|3|130000|3600|3|3|궁극체|||||||||\n29|악의 파괴자|0|8|5|2|80000|1000|3|3||||바이러스||바이러스||||\n30|인체 구세주|1|5|1|0|4800|200|1|3|||유년기|||||||\n31|데이터 파괴자|2|6|3|1|30000|600|3|3||||데이터||데이터||||\n32|소음 분할자|2|3|8|3|150000|3300|3|3|궁극체|||||바이러스||||\n33|최후의 일인|0|6|8|3|150000|3400|3|3|궁극체|||||백신||||\n34|거대 문지기|0|8|8|3|150000|3500|1|1|궁극체|||||데이터||||\n35|물을 조정하는 자|1|8|5|2|31000|880|3|3||||||||||\n36|눈보라 성역|3|3|3|1|19000|950|3|3||||||||||\n37|볼케이노 스트라이커|1|4|5|2|42000|900|3|3||||||||||\n38|사막의 습격자|1|7|1|0|3200|60|3|3||||||||||\n39|최고의 검투사|1|3|7|3|39900|1600|1|1||||||||||\n40|최고의 자리|2|1|4|1|20000|300|3|3||||||||||\n41|결투의 여왕|0|7|7|3|50000|1300|3|3||||||||||\n42|춤추는 인형|0|5|3|1|16550|300|1|3|성숙기|||||||||\n43|에메랄드 바다|1|5|5|2|68000|1000|3|3||||식물||||5||\n44|마임 더 월드|2|2|7|3|100000|10000|3|3||||콩알몬||||6||\n45|메탈 아마겟돈|2|3|6|2|18000|900|3|3||||||||||\n46|곤충의 왕|1|8|2|1|28000|950|3|3||||||||||\n47|고대의 파괴자|3|2|5|2|38000|720|3|3||||||||||\n48|최초의 생존자|0|3|3|1|14000|600|1|1||||디지몬|||||1|\n49|펜듀럼 디스토션|3|8|7|3|100000|5000|3|3||||디지몬|||||2|\n50|백의 영혼|0|1|8|3|200000|5100|3|3||3||||||||\n12|천의 영혼|0|5|8|4|660000|12000|3|3||5||||||||\n52|무한의 영혼|2|2|8|4|880000|20000|3|3||10||||||||\n53|그라비티 나이츠|2|5|8|4|340000|9000|3|3||||||||||24\n54|고독한 하늘|2|7|5|2|30000|980|3|3||||겁쟁이|||7|||\n55|도전하는 사람|0|7|1|0|4020|150|1|1||||||||||\n56|레인보우 플라이어|2|5|3|1|26600|450|3|3||||||||||\n57|달빛의 시작|3|1|8|4|600000|8800|3|3||||||||||\n58|수호자|1|3|8|4|500000|15000|3|3||||||||||\n59|황금날개|2|7|7|3|95000|2300|3|3||||||||||\n60|무의미한 전쟁|3|8|7|4|280000|36000|3|3|||궁극체|||||||\n";
 	// src/data/championship.txt?raw
@@ -12302,7 +12310,7 @@ var ChampCore = (function(exports) {
 			5,
 			7
 		],
-		critRoll: 216,
+		critRoll: 103,
 		habitat: {
 			"즈루몬": 6,
 			"뽈뽈몬": 6,
@@ -13594,7 +13602,7 @@ var ChampCore = (function(exports) {
 				} else {
 					const free = allies.filter((a) => !Object.values(a.buffs ?? {}).some((until) => until > s.t));
 					if (!free.length) continue;
-					targets = [free.includes(u) ? u : free[Math.floor(rng() * 216) % free.length]];
+					targets = [free.includes(u) ? u : free[roll103(rng) % free.length]];
 				}
 				targets.forEach((a) => a.buffs = { [key]: s.t + 15 });
 			}
@@ -13611,7 +13619,7 @@ var ChampCore = (function(exports) {
 		return false;
 	}
 	var revivalSkill = (u) => supportSkills(u.speciesId, u.personality).find((sk) => [28, 29].includes(sk.id) && sk.tpCost < u.tp);
-	/** 원본 18→19→20: 기상 대기 진입과 310프레임 뒤 성공을 각각 216분의 확률로 판정.
+	/** 원본 18→19→20: 기상 대기 진입과 310프레임 뒤 성공을 각각 103분의 확률로 판정(원작 난수 0~102, rng.ts roll103. 103 = 항상).
 	* 남은 횟수 2/1/0, SP 없음: 진입50/0/0·성공40/0/0, SP 있음:103/50/0·90/45/0.
 	* 마지막 생존자가 쓰러지면 재기하지 않는다. HP0 개체는 대기 중에도 전투 불능이다. */
 	function reviveSupport(s, u, _events, rng = Math.random) {
@@ -13626,7 +13634,7 @@ var ChampCore = (function(exports) {
 			0,
 			50
 		])[tries] ?? 0;
-		if (!chance || Math.floor(rng() * 216) >= chance) return false;
+		if (!chance || roll103(rng) >= chance) return false;
 		u.riseAt = s.t + 310 / 60;
 		u.intent = void 0;
 		u.keep = void 0;
@@ -13648,7 +13656,7 @@ var ChampCore = (function(exports) {
 			0,
 			40
 		])[tries] ?? 0;
-		if (!s.units.some((a) => a.team === u.team && a.alive) || Math.floor(rng() * 216) >= chance) return;
+		if (!s.units.some((a) => a.team === u.team && a.alive) || roll103(rng) >= chance) return;
 		u.revived = true;
 		u.alive = true;
 		u.koBy = void 0;
@@ -14078,7 +14086,7 @@ var ChampCore = (function(exports) {
 				wasHit: false,
 				alive: true,
 				resist: e.resist ?? baseResist(sp.id),
-				moveK: rng ? (Math.floor(rng() * 216) + 300) / 403 : 408 / 403,
+				moveK: rng ? (roll103(rng) + 300) / 403 : 351 / 403,
 				...e.rageSeconds ? { status: {
 					id: 1,
 					until: e.rageSeconds,
@@ -14138,8 +14146,8 @@ var ChampCore = (function(exports) {
 	/**
 	* 원본 피해 = ⌊(⌊공격×5/2⌋ − 방어) × 위력 / 100⌋. 속성 공격은 방어 대신 그 속성 내성.
 	* 공격 쪽이 유리한 지형이면 ×1.2, 맞는 쪽이 불리한 지형이면 ×1.2. 0 이하이면 튕겨 낸다(피해 0).
-	* 크리티컬 216분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (0~215 난수 % 100)/1000만큼 더한다(최대 +9.9%).
-	* 크리티컬 단계는 맞는 쪽 종의 값(종 표 +63, 0~2 → 216분의 2·3·5). 공격하는 쪽이 크리티컬업이면 +1.
+	* 크리티컬 103분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (원작 난수 0~102 % 100)/1000만큼 더한다(최대 +9.9%).
+	* 크리티컬 단계는 맞는 쪽 종의 값(종 표 +63, 0~2 → 103분의 2·3·5). 공격하는 쪽이 크리티컬업이면 +1.
 	* 원본 코드(0x211845C)는 맞는 쪽의 강화를 읽어서 크리티컬업을 쓰면 오히려 더 맞는다 — 원작 실수로 보고 웹판은 공격 쪽으로 고쳤다(형규 결정).
 	*/
 	/** 원본 상태 번호 → 이름. 글(txt_list #1828~1840)은 공격 효과 번호 순서로 붙어 있다 */
@@ -14360,7 +14368,7 @@ var ChampCore = (function(exports) {
 		while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++;
 		return i;
 	};
-	/** 상태이상이 걸릴 확률(216분의): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
+	/** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 	function statusChance(effect, atkIndex, blockIndex) {
 		if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
 		const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
@@ -14491,17 +14499,17 @@ var ChampCore = (function(exports) {
 			case "대담": return best((f) => f.stats.def, true);
 			case "성급한":
 			case "겁쟁이": return best((f) => f.hp, false);
-			default: return foes[Math.floor(rng() * 216) % foes.length];
+			default: return foes[roll103(rng) % foes.length];
 		}
 	}
-	/** 이동 행동의 거리 고르기 (작전별 표 0x021337E4, 공포 0x02133798): 216 난수 < 첫 값이면 50, < 둘째 값이면 80, 그 밖 110 */
+	/** 이동 행동의 거리 고르기 (작전별 표 0x021337E4, 공포 0x02133798): 원작 난수(0~102) < 첫 값이면 50, < 둘째 값이면 80, 그 밖 110 */
 	var MOVE_TABLE = {
 		특수: [68, 89],
 		일반: [48, 96],
 		지원: [7, 48],
 		공포: [0, 20]
 	};
-	var ARENA_SCALE = 480 / 256;
+	var ARENA_SCALE = ARENA.w / ORIGINAL_ARENA.w;
 	function keepDistance(mode, roll) {
 		const [a, b] = MOVE_TABLE[mode];
 		return {
@@ -14509,7 +14517,7 @@ var ChampCore = (function(exports) {
 			tol: 30 * ARENA_SCALE
 		};
 	}
-	/** 216 난수 하나로 행동을 고른다 (0x2119224~): 필살기 → 일반 공격 → 지원 기술 → 그 밖은 이동 */
+	/** 원작 난수(0~102, rng.ts roll103) 하나로 행동을 고른다 (0x2119224~). 작전 표 끝값 103: 필살기 → 일반 공격 → 지원 기술 → 그 밖은 이동 */
 	function chooseAction(mode, roll, specialScale = 1) {
 		const [, b, c, , e] = FORMULA.tactics[TACTIC_ROW[mode]];
 		if (roll < Math.min(c, b * specialScale)) return "special";
@@ -14519,7 +14527,7 @@ var ChampCore = (function(exports) {
 	}
 	/**
 	* 필살기 고르기 (원본 overlay19 0x02119224·분류 0x02117624): 기술은 공격 표 +0x0C로 근접(1)·원거리(2) 목록에 나뉜다.
-	* 216 난수 < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
+	* 원작 난수(0~102) < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
 	* 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
 	* 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
 	*/
@@ -14531,7 +14539,7 @@ var ChampCore = (function(exports) {
 				const ok = all.filter((k) => k.tpCost < budget);
 				return ok.length ? best(ok) : list[0];
 			}
-			if (personality !== "솔직" || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
+			if (personality !== "솔직" || all.length < 2) return list[roll103(rng) % list.length];
 			const w = list.map((k) => k.record === last ? 3 : 1);
 			let r = rng() * w.reduce((a, b) => a + b, 0);
 			for (let i = 0; i < list.length; i++) {
@@ -14559,9 +14567,9 @@ var ChampCore = (function(exports) {
 		};
 		if ((opts.attackerTerrain ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
 		if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
-		const critical = Math.floor(rng() * FORMULA.critRoll) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
+		const critical = roll103(rng) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
 		if (critical) dmg = Math.trunc(dmg * 15 / 10);
-		const roll = Math.floor(rng() * 216) % 100;
+		const roll = roll103(rng) % 100;
 		dmg += Math.trunc(dmg * roll / 1e3);
 		return {
 			damage: dmg,
@@ -14682,7 +14690,7 @@ var ChampCore = (function(exports) {
 				continue;
 			}
 			if (u.cd <= 0 && !u.intent) {
-				const roll = Math.floor(rng() * 216);
+				const roll = roll103(rng);
 				const scale = u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1;
 				const feared = hasStatus(u, s.t, 2);
 				const action = feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
@@ -14715,7 +14723,7 @@ var ChampCore = (function(exports) {
 					continue;
 				} else {
 					u.cd = wait;
-					u.keep = keepDistance(hasStatus(u, s.t, 2) ? "공포" : u.mode, Math.floor(rng() * 216));
+					u.keep = keepDistance(hasStatus(u, s.t, 2) ? "공포" : u.mode, roll103(rng));
 				}
 			}
 			const canFlank = !hasStatus(u, s.t, 2, 5);
@@ -14784,7 +14792,7 @@ var ChampCore = (function(exports) {
 					const effect = attackEffect(skill?.record);
 					const block = EFFECT_BLOCK[effect];
 					const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
-					if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+					if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
 				}
 				if (near.hp <= 0) {
 					near.alive = false;
@@ -16199,6 +16207,7 @@ var ChampCore = (function(exports) {
 	exports.ORIGINAL_CURVE_TOP = ORIGINAL_CURVE_TOP;
 	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
+	exports.ORIGINAL_ROLL = ORIGINAL_ROLL;
 	exports.PARALYSIS_MEAT_DELAY = PARALYSIS_MEAT_DELAY;
 	exports.PENALTY_MAX = PENALTY_MAX;
 	exports.PERSONALITIES = PERSONALITIES;
@@ -16499,6 +16508,7 @@ var ChampCore = (function(exports) {
 	exports.restoreFloorFood = restoreFloorFood;
 	exports.reviveSupport = reviveSupport;
 	exports.rivalBeaten = rivalBeaten;
+	exports.roll103 = roll103;
 	exports.rollBattleOffer = rollBattleOffer;
 	exports.rollBossMail = rollBossMail;
 	exports.rollHuntWeather = rollHuntWeather;

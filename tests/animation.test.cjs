@@ -196,7 +196,8 @@ test('교차 공격은 명중 전 준비 자세를 표시하고 명중 즉시 �
  `+source.slice(source.indexOf('  function battleTick('),source.indexOf('  function battleLog(')),c);
  c.battleTick(.1);
  assert.equal(c.b.actions.get(0).state,'attack4');assert.equal(c.b.actions.get(1).state,'attack4');
- c.battleTick(.19);assert.equal(logs.length,0);
+ // 일반 공격 준비 자세 .2초는 0.4초 목표로 1.8배까지 늘린다(형규 지정 2026-12-04) → 명중은 .36초
+ c.battleTick(.35);assert.equal(logs.length,0);
  assert.equal(c.b.actions.get(1).state,'attack4');
  c.battleTick(.02);assert.equal(logs.length,2);
  assert.equal(c.b.actions.get(1).state,'seq_34');
@@ -367,7 +368,7 @@ test('짧은 필살기는 준비와 발사를 함께 늦추고 컷인은 피격�
  assert.equal(focus.action.state,'attack1');
  assert.ok(focus.action.duration>=.68);
  assert.ok(Math.abs(windups[0]-.16)<1e-9);
- assert.equal(windups[1],.04);
+ assert.ok(Math.abs(windups[1]-.04*1.8)<1e-9); // 일반 공격 준비 자세는 최대 1.8배까지 늘려 보여 준다
  c.battleTick(focus.transition+.1);
  assert.ok(Math.abs(focus.action.left-(focus.action.duration-.1))<1e-9);
  assert.equal(battle.actions.get(0).left,.2);
