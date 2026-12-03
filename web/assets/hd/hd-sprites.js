@@ -14,3 +14,4 @@ window.HD_SPRITES.x008_pururumon = 4;
 window.HD_SPRITES.x009_poromon = 4;
 window.HD_SPRITES.x010_hawkmon = 4;
 window.HD_SPRITES.x011_aquilamon = 4;
+window.HD_SPRITES.x012_silphymon = 4;

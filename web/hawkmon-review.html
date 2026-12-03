@@ -37,10 +37,11 @@
     '포획 놀람','포획 도주','포획 눈 감고 이동','포획 수면','포획 식사','포획 수면 2','감전','그림자',
     '기쁨','화남','환호','방어','훈련','외침','방어 2','외침 2','쓰러짐','전투 불능','도약 피격','진화'];
   names.forEach((name, i) => state.add(new Option(name + ' (' + i + ')', 'seq_' + i)));
-  const ids = ['x008_pururumon','x009_poromon','x010_hawkmon','x011_aquilamon'];
+  const ids = ['x008_pururumon','x009_poromon','x010_hawkmon','x011_aquilamon','x012_silphymon'];
   const cards = ids.map(id => {
     const meta = window.SPRITES.find(m => m.id === id);
     const article = document.createElement('article');
+    article.id = id;
     article.innerHTML = '<h2></h2><canvas width="256" height="208"></canvas><small>도감 초상</small><span class="portrait"></span>';
     article.querySelector('h2').textContent = meta.name;
     article.querySelector('.portrait').style.cssText = window.addedPortraitStyle(meta.name);

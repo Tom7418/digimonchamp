@@ -67,6 +67,8 @@
       portrait: { x: 14, y: 6, width: 21, height: 25 }, clips: hawkmonLineClips },
     { meta: { id: 'x011_aquilamon', width: 64, height: 52, frames: 20, baseline: 41, cx: 32, body: 21, name: '아큐라몬' },
       portrait: { x: 12, y: 16, width: 40, height: 25 }, clips: aquilamonClips },
+    { meta: { id: 'x012_silphymon', width: 72, height: 56, frames: 20, baseline: 42, cx: 36, body: 17, name: '실피드몬' },
+      portrait: { x: 21, y: 8, width: 30, height: 34 }, clips: hawkmonLineClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
