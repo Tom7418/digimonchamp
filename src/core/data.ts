@@ -221,6 +221,18 @@ export function statBounds(id: string | number, key: StatKey): { min: number; ma
   return { min: STAT_CURVES[index][column], max: STAT_CURVES[Math.min(top, index + span)][column] - (key === 'hp' ? 10 : 1) };
 }
 
+/**
+ * 디지에그화 보너스의 기준 폭 (웹판, 형규 2026-12-03): 종의 곡선 칸 번호 ~ +3칸(조그레스는 span칸) 사이의 '본래' 폭.
+ * 훈련 범위(statBounds)는 원작처럼 24번 칸에서 잘려 상위 궁극체일수록 좁아지는데, 그 폭으로 보너스를 매기면
+ * 출발이 높은 종이 오히려 적게 받아 순서가 뒤집힌다(브레이크드라몬 HP 5800~6190 → +195, 헤라크레스캅테리몬 5040~6190 → +575).
+ * 그래서 잘리지 않은 폭(확장 칸 25~27번까지)을 쓴다.
+ */
+export function naturalStatWidth(id: string | number, key: StatKey): number {
+  const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
+  const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3;
+  return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
+}
+
 export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;
 // 사육 개체의 초기 범위는 다음 곡선 간격의 75%로 넓힌다(웹판).
 const RAISED_INITIAL_STAT_SPREAD = 0.75;

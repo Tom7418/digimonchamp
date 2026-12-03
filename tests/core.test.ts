@@ -13,7 +13,7 @@ import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personal
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
-import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
+import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
@@ -3173,19 +3173,25 @@ describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
     expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
     expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
   });
-  it('보너스는 훈련 상한을 올리지 않고 그 종 범위 폭 × 보너스%를 늘 더한다 (형규 2026-12-03)', () => {
-    const b = statBounds('워그레이몬', 'atk'), w = b.max - b.min;
+  it('보너스는 훈련 상한을 올리지 않고 그 종의 본래 곡선 폭 × 보너스%를 늘 더한다 (형규 2026-12-03)', () => {
+    const b = statBounds('워그레이몬', 'atk'), w = naturalStatWidth('워그레이몬', 'atk');
     expect(digimonBounds({ ceilingBonus: { atk: 50 } }, '워그레이몬', 'atk')).toEqual(b); // 훈련 범위는 원작 그대로
     expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 10));
     expect(ceilingBonusAmount({ ceilingBonus: { atk: 80 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 2)); // 50%에서 멈춤
     expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toBe(0); // 알 프로필에는 없음
-    // 형규 예: HP 6190 종(헤라크레스캅테리몬 5040~6190), 보너스 50% → 훈련 없이도 +570. 슬레이어드라몬(5400~6190)은 +390
-    expect(statBounds('헤라크레스캅테리몬', 'hp').max).toBe(6190);
-    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '헤라크레스캅테리몬', 'hp')).toBe(570);
-    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '슬레이어드라몬', 'hp')).toBe(390);
+    // 잘리지 않은 종은 훈련 범위 폭과 같다: 헤라크레스캅테리몬 HP 5040~6190(본래 5040~6200) → 50% +580
+    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '헤라크레스캅테리몬', 'hp')).toBe(580);
     const d = { ...newDigimon(1, '헤라크레스캅테리몬', rng), ceilingBonus: { hp: 50 } };
-    expect(effectiveStats(d).hp).toBe(d.stats.hp + 570);
-    expect(entrantOf(d).stats.hp).toBe(d.stats.hp + 570);
+    expect(effectiveStats(d).hp).toBe(d.stats.hp + 580);
+    expect(entrantOf(d).stats.hp).toBe(d.stats.hp + 580);
+  });
+  it('출발이 높은 상위 궁극체가 보너스를 덜 받아 뒤집히지 않는다 (본래 폭: 24번 칸에서 잘리기 전)', () => {
+    const top = (id: string, k: 'hp' | 'atk') => statBounds(id, k).max + ceilingBonusAmount({ ceilingBonus: { [k]: 50 } }, id, k);
+    // 브레이크드라몬 HP 5800~6190 (곡선 23번), 슬레이어드라몬 5400~6190 (22번), 헤라크레스캅테리몬 5040~6190 (21번)
+    expect(top('브레이크드라몬', 'hp')).toBeGreaterThanOrEqual(top('슬레이어드라몬', 'hp'));
+    expect(top('슬레이어드라몬', 'hp')).toBeGreaterThanOrEqual(top('헤라크레스캅테리몬', 'hp'));
+    expect(top('슬레이어드라몬', 'atk')).toBeGreaterThanOrEqual(top('황제드라몬', 'atk'));
+    expect(naturalStatWidth('브레이크드라몬', 'hp')).toBe(7000 - 5800); // 확장 칸 26번까지
   });
   it('훈련·진화는 원작 최고값에서 멈추고, 배틀 HP는 같은 비율로 늘었다 줄어든다', () => {
     const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 50, hp: 50 } };
@@ -3252,8 +3258,8 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
     const hp = statBounds('아구몬', 'hp'), def = statBounds('아구몬', 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor((hp.max - hp.min) / 2 / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor((def.max - def.min) / 2));
+    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor(naturalStatWidth('아구몬', 'hp') / 2 / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor(naturalStatWidth('아구몬', 'def') / 2));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');

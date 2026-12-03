@@ -1908,6 +1908,17 @@ var ChampCore = (function(exports) {
 			max: STAT_CURVES[Math.min(top, index + span)][column] - (key === "hp" ? 10 : 1)
 		};
 	}
+	/**
+	* 디지에그화 보너스의 기준 폭 (웹판, 형규 2026-12-03): 종의 곡선 칸 번호 ~ +3칸(조그레스는 span칸) 사이의 '본래' 폭.
+	* 훈련 범위(statBounds)는 원작처럼 24번 칸에서 잘려 상위 궁극체일수록 좁아지는데, 그 폭으로 보너스를 매기면
+	* 출발이 높은 종이 오히려 적게 받아 순서가 뒤집힌다(브레이크드라몬 HP 5800~6190 → +195, 헤라크레스캅테리몬 5040~6190 → +575).
+	* 그래서 잘리지 않은 폭(확장 칸 25~27번까지)을 쓴다.
+	*/
+	function naturalStatWidth(id, key) {
+		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
+		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3;
+		return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
+	}
 	var ORIGINAL_INITIAL_STAT_SPREAD = .5;
 	var RAISED_INITIAL_STAT_SPREAD = .75;
 	/** 시작 곡선 값부터 다음 곡선 사이에서 난수를 뽑는다. HP는 10 단위, 나머지는 1 단위. */
@@ -2480,8 +2491,8 @@ var ChampCore = (function(exports) {
 	* 디지에그화 보너스 (웹판 규칙, 형규 결정 2026-12-01·2026-12-03 — 원작에 없음).
 	* 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
 	* 2026-12-03 형규 지정으로 '훈련 상한을 올리는' 방식에서 '늘 더해지는' 방식으로 바꿨다:
-	* 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·화면에서는 그 종 범위 폭 × 보너스%를 항상 더한다
-	* (예: 슬레이어드라몬 HP 폭 1140 × 50% = +570, 훈련을 안 해도 붙는다). 진화 1/4 이월·재탄생 보정(원작)은 그대로.
+	* 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·화면에서는 그 종의 본래 곡선 폭(naturalStatWidth) × 보너스%를 항상 더한다
+	* (훈련을 안 해도 붙는다). 본래 폭은 24번 칸에서 잘리기 전의 폭이라 상위 궁극체가 적게 받는 뒤집힘이 없다. 진화 1/4 이월·재탄생 보정(원작)은 그대로.
 	* 디지에그(종 번호가 숫자인 알 프로필)에는 붙지 않는다.
 	*/
 	var CEILING_BONUS = {
@@ -2496,8 +2507,7 @@ var ChampCore = (function(exports) {
 	function ceilingBonusAmount(d, id, key) {
 		const pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
 		if (!(pct > 0)) return 0;
-		const b = statBounds(id, key);
-		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
+		const raw = Math.floor(naturalStatWidth(id, key) * Math.min(CEILING_BONUS.max, pct) / 100);
 		return key === "hp" ? Math.floor(raw / 10) * 10 : raw;
 	}
 	/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
@@ -15469,7 +15479,7 @@ var ChampCore = (function(exports) {
 	function clampMember(speciesId, stats, resist) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
-			const { min, max } = statBounds(speciesId, k), extra = Math.floor((max - min) * CEILING_BONUS.max / 100);
+			const { min, max } = statBounds(speciesId, k), extra = Math.floor(naturalStatWidth(speciesId, k) * CEILING_BONUS.max / 100);
 			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};
@@ -15918,6 +15928,7 @@ var ChampCore = (function(exports) {
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
+	exports.naturalStatWidth = naturalStatWidth;
 	exports.newDigimon = newDigimon;
 	exports.nextCeilingBonus = nextCeilingBonus;
 	exports.nextMorningClock = nextMorningClock;
