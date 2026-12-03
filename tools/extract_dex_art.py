@@ -20,4 +20,5 @@ png(out/'portraits.png',W*columns,H*18,pixels)
 art.png=png;art.OUT=out
 art.screen(repo.parent/'database/zukan_bg_main','background')
 (out/'portraits.js').write_text('window.DEX_ART='+json.dumps({'cellWidth':W,'cellHeight':H,'columns':columns,'entries':entries},ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
+# 그 다음 tools/dex_art_boxes.py로 칸마다 실제 그림 영역(box)을 더한다
 (repo/'docs/dex-art-audit.json').write_text(json.dumps({'source':'db_digimon/*_db_main cell0; database/zukan_bg_main','species':216,'sha256':hashes,'policy':'Cell0 portraits; responsive card grid and enlarged detail are web layout. Unregistered portrait silhouette is not asserted as original.'},indent=2)+'\n',encoding='utf-8')
