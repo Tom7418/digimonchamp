@@ -36,5 +36,6 @@ def build(name):
 
 
 if __name__ == '__main__':
-    for species_id in ('x008_pururumon', 'x009_poromon', 'x010_hawkmon', 'x011_aquilamon'):
+    for species_id in ('x008_pururumon', 'x009_poromon', 'x010_hawkmon', 'x011_aquilamon',
+                       'x012_silphymon'):
         build(species_id)
