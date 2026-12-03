@@ -3,7 +3,7 @@ function setup(){
  const noop=()=>{},notes=[],canvas={width:960,height:560,setPointerCapture:noop,getBoundingClientRect:()=>({left:100,top:50,width:480,height:280})};
  const ctx=vm.createContext({window:{},hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
   canvas,document:{hidden:false},paused:false,mailOpen:false,dayEnding:false,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
-  wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30});
+  wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30,SPRITE_BY_NAME:{},animations:{duration:()=>0.6}});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=540;globalThis.huntKeys=new Set();',ctx);
  const src=fs.readFileSync('web/game.js','utf8');
@@ -61,6 +61,9 @@ test('원본처럼 로프로 묶은 동안에는 화면 어디를 눌러도 그 
  const a0={...w.anchor};
  c.huntPointer('move',e(120,110));assert.notDeepEqual({...w.anchor},a0);
  c.huntPointer('up',e(120,110));assert.equal(c.hunt.pull,null);
+ // 원본: 당기던 펜을 떼면 디지몬이 넘어진다(메시지 0x12 → 상태 10, 동작 15) — 그동안 도망치지 않는다
+ assert.equal(w.tumble,0.6);
+ const x0=w.x,y0=w.y;c.huntTick(.1);assert.equal(w.x,x0);assert.equal(w.y,y0);assert.ok(Math.abs(w.tumble-.5)<1e-9);
  // 묶인 디지몬이 없으면 보통처럼 고리를 그린다
  w.bound=0;c.huntPointer('down',e(100,100));assert.equal(c.hunt.pull,null);assert.equal(c.hunt.drawing,true);
 });

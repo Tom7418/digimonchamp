@@ -2861,7 +2861,9 @@
       if (w.bound > 0) {
         // 로프에 묶이면 로프 끝(테이머가 쥔 곳) 반대쪽으로 끌고 도망친다. 원작 로프 표대로 거리에 따라 게이지·체력이 준다
         const a = w.anchor || { x: w.x, y: w.y - ROPE_BODY_Y + 1 };
-        if (!(w.stun > 0)) {
+        // 로프를 놓아 넘어진 동안(원본 상태 10)은 도망치지 않는다
+        if (w.tumble > 0) { w.tumble = Math.max(0, w.tumble - dt); if (hunt.pull?.w === w) w.tumble = 0; }
+        if (!(w.stun > 0) && !(w.tumble > 0)) {
           let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y;
           let len = Math.hypot(dx, dy);
           if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
@@ -2869,9 +2871,9 @@
           w.x = move.x; w.y = move.y;
         }
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
-        // 원본(overlay0 로프 상태 0x02119128·0x02119310·0x0211949C): 터치펜을 누르고 있을 때만 거리 판정(0x021184C8 —
-        // 게이지·체력·끌어오기·끊김)을 돌린다. 펜을 떼면 판정 없이 상태 0x12로 넘어간다 → 로프는 느슨해져 게이지·체력이 그대로이고
-        // 끌려오지도 끊기지도 않는다. (2026-12-03 모바일 제보 '감기만 했는데 저절로 끌려옴'의 원인이 이것과 다르게 짠 웹판 판정이었다)
+        // 원본(overlay0 로프 객체 상태 11~13, 0x02119128·0x02119310·0x0211949C): 터치펜을 누르고 있을 때만 거리 판정(0x021184C8 —
+        // 게이지·체력·끌어오기·끊김)을 돌린다. 펜을 떼면 로프 객체가 끝나고 디지몬에 메시지 0x12(넘어짐, ropeReleased)를 보낸다 →
+        // 게이지·체력이 그대로이고 끌려오지도 끊기지도 않는다. (2026-12-03 모바일 제보 '감기만 했는데 저절로 끌려옴'의 원인이 이것과 다르게 짠 웹판 판정이었다)
         const holding = hunt.pull?.w === w;
         const r = holding ? C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt) : { gauge: w.bound, hp: w.hp, zone: 'slack' };
         w.bound = r.gauge; w.hp = r.hp; w.ropeZone = r.zone;
@@ -3200,6 +3202,17 @@
     return true;
   }
 
+  // 원본(overlay0 로프 객체 상태 11~13, 0x02119128 등): 당기던 펜을 떼면 로프 객체가 끝나며 묶인 디지몬에 메시지 0x12를 보낸다.
+  // 디지몬(상태 8 판정 0x02114388)은 상태 10으로 — 동작 15를 한 번 재생하며 넘어지고 HUNT_SE_002(0x02114CB8), 끝나면
+  // 체력이 남았으면 다시 묶인 상태 8로, 0이면 기절 0xB로 간다. 넘어질 때 밀려나는 양(+0x6C 기준점)은 미확인이라 웹판은 제자리.
+  function ropeReleased(w) {
+    if (!w || w.gone || w.ko || !(w.bound > 0)) return;
+    const spriteId = SPRITE_BY_NAME[C.getSpecies(w.id).id];
+    w.tumble = Math.max(0.2, animations.duration(spriteId, 'sleep2') || 0.6);
+    w.tumbleSince = null;
+    globalThis.ChampSound?.play('faint');
+  }
+
   // 체력이 0이 되면 그 자리에서 기절한다. 테이머가 누르면 포획
   function faint(w) {
     w.ko = true;
@@ -3300,8 +3313,10 @@
       hunt.pull.w.anchor = { x: p.x, y: p.y };
     } else if (type === 'up' && hunt.pull) {
       // 손을 떼도 로프 끝은 그 자리에 남는다
-      hunt.pull.w.anchor = { x: p.x, y: p.y };
+      const w = hunt.pull.w;
+      w.anchor = { x: p.x, y: p.y };
       hunt.pull = null;
+      ropeReleased(w);
     } else if (type === 'move' && hunt.drawing) {
       const last = hunt.trail[hunt.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) > 3) hunt.trail.push(p);
@@ -3457,6 +3472,7 @@
 
   function wildPose(w) {
     if (w.ko) return 'ko';
+    if (w.tumble > 0) return 'sleep2'; // 로프를 놓아 넘어짐 (원본 상태 10, 동작 15)
     const bound = w.bound > 0;
     const moving = !!(w.movedX || w.movedY);
     if (w.stun > 0 && w.stunKind === '수면') return bound ? 'boundSleep' : 'sleep';
@@ -3959,7 +3975,7 @@
   // 모바일에서 손가락이 캔버스 밖(장비 칸·안내창 등)에서 떨어져 캔버스가 'up'을 못 받아도 로프 잡기가 남지 않게 한다
   for (const type of ['pointerup', 'pointercancel']) {
     window.addEventListener(type, (e) => {
-      if (hunt?.pull && (hunt.pull.pointerId === undefined || hunt.pull.pointerId === e.pointerId)) hunt.pull = null;
+      if (hunt?.pull && (hunt.pull.pointerId === undefined || hunt.pull.pointerId === e.pointerId)) { const w = hunt.pull.w; hunt.pull = null; ropeReleased(w); }
     });
   }
   canvas.addEventListener('lostpointercapture', (e) => {
