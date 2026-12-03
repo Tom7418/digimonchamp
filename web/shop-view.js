@@ -1,8 +1,8 @@
 'use strict';
 // 상점 상품 그림·설명 (형규 지정 2026-12-03: 원작 상점처럼 상품을 누르면 그 물건 그림이 보이게).
 // 원작 상점(overlay9_17)은 shop/ 폴더의 큰 아이템 그림 itemiconL·케이지 그림 itemcage를 쓴다(문자열 확인).
-// 그 원본 그림을 아직 변환하지 못해(형규 PC의 root/shop), 지금은 이미 원본에서 변환해 둔 사육·사냥 아이콘과
-// 케이지 그림을 크게 보여 준다. SHOP_ART[상품 id]가 있으면(원본 itemiconL 변환 후) 그것을 먼저 쓴다.
+// 원본 그림은 아이템 표의 그림 이름(itemcage·itemiconL·cage_shop_icon·setting_obj_plug)과 분류·순서로 고른다
+// (tools/extract_shop_icons.py → web/assets/shop/, 좌표는 window.SHOP_ICONS). 원본 그림이 없는 상품만 예전 아이콘을 쓴다.
 // 설명 글은 원작 글을 옮기지 않고 웹판 규칙으로 새로 썼다.
 (function (root) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -40,11 +40,27 @@
     const a = root.HUNT_ITEM_UI?.icons?.[id];
     return a ? `<img src="assets/hunt/item-icons.png" data-crop="${a.x},${a.y},${a.width},${a.height}" alt="">` : '';
   }
+  /** 원본 상점 그림 (아이템 표의 이름으로 찾는다) */
+  const ORIGINAL_NAME = { meat: '먹이', pill: '프로틴', medicine: '약', salve: '상처약', bigmeat: '큰 고기', wire: '노멀 와이어α' };
+  function originalArt(C, kind, key) {
+    const icons = root.SHOP_ICONS;
+    if (!icons) return '';
+    const crop = (src, r) => (r ? `<img src="${src}" data-crop="${r.join(',')}" alt="">` : '');
+    if (kind === 'plugin') return crop('assets/shop/plugins.png', icons.plugins[C.PLUGINS.find((x) => x.id === key)?.name]);
+    if (kind === 'cage' || kind === 'cagelv') {
+      const no = icons.cages[key], [w, h] = icons.cageFrame;
+      return no === undefined ? '' : crop('assets/cage_shop_icon.png', [no * w, 0, w, h]);
+    }
+    const name = ORIGINAL_NAME[kind]
+      ?? (kind === 'gear' ? (C.shotOf(key) ?? C.baitOf(key) ?? C.gearOf(key))?.name
+        : kind === 'rope' ? C.ROPES.find((x) => x.id === key)?.name
+          : kind === 'card' ? C.MEMORY_CARDS.find((x) => x.id === key)?.name : undefined);
+    return crop('assets/shop/items.png', icons.items[name]);
+  }
   /** 상품 그림(HTML)과 설명 */
   root.shopItemInfo = function (C, save, item) {
     const [kind, key] = item.id.includes(':') ? item.id.split(/:(.*)/s) : [item.id, ''];
-    const custom = root.SHOP_ART?.[item.id];
-    let art = custom ? `<img src="${esc(custom)}" alt="">` : '', text = '';
+    let art = originalArt(C, kind, key), text = '';
     if (FOOD[kind]) {
       const f = FOOD[kind];
       art ||= f.src ? `<img src="${f.src}" alt="">` : sheetIcon(f.icon);
@@ -66,7 +82,7 @@
       art ||= cageArt(root.CageLayout, key);
       text = kind === 'cage' ? '새 케이지. 사육장 아래 ‘케이지 편집’에서 설치하고 디지몬을 넣으면 이 시설의 훈련을 한다.' : '가진 케이지의 레벨을 올린다. 레벨이 오를수록 훈련 효과가 커진다.';
     }
-    // 아직 그림이 없는 상품(로프·플러그인·메모리 카드): 원본 itemiconL을 변환하기 전까지 종류 글자만
+    // 원본 그림이 없는 상품(웹판에만 있는 조그레스 케이지 등): 종류 글자만
     const tag = { rope: 'ROPE', plugin: 'PLUG-IN', card: 'MEMORY' }[kind] ?? 'ITEM';
     return { art: art || `<span class="shop-art-none" aria-hidden="true">${tag}</span>`, text };
   };
@@ -89,7 +105,7 @@
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       } catch { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
       if (x1 < 0) return;
-      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, max = box.querySelector('.shop-art').clientWidth > 100 ? [112, 100] : [84, 84];
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, max = box.querySelector('.shop-art').clientWidth > 100 ? [128, 108] : [88, 88];
       const k = Math.max(1, Math.floor(Math.min(max[0] / cw, max[1] / ch)));
       const out = document.createElement('canvas');
       out.width = cw * k; out.height = ch * k; out.className = 'shop-art-canvas';
