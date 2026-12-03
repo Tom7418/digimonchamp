@@ -41,3 +41,12 @@ test('3마리는 가운데가 앞(아래), 양옆이 뒤로 대칭 — 양옆을
   H.draw(ctx, { seconds: 1, teams: [[u, u, u], []], drawUnit: (c, unit, x, y) => drawn.push([x, y]) });
   assert.deepEqual(JSON.parse(JSON.stringify(drawn)), [[18, 35], [82, 35], [50, 45]]);
 });
+
+test('3마리면 양옆 막대도 디지몬이 올라간 만큼 위로', () => {
+  const H = load(), up = H.LAYOUT.feetFront - H.LAYOUT.feetBack;
+  assert.equal(H.barY(1, 3), H.LAYOUT.bar);
+  assert.equal(H.barY(0, 3), H.LAYOUT.bar - up);
+  assert.equal(H.barY(2, 3), H.LAYOUT.bar - up);
+  assert.equal(H.barY(0, 2), H.LAYOUT.bar);
+  assert.equal(H.barY(0, 1), H.LAYOUT.bar);
+});

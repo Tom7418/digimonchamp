@@ -716,10 +716,10 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .battle-layout.ds .battle-side{padding-top:8px}
 .battle-layout.ds .battle-modal .battle-health,.battle-layout.ds .battle-health{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* 원작 배틀 화면 위쪽 글상자 (최근 두 줄) */
-.battle-announce{position:absolute;left:4%;right:4%;top:2%;min-height:0;padding:3px 10px;border:2px solid #e8b52a;border-radius:4px;background:rgba(20,26,24,.66);box-shadow:0 0 0 1px #6a4a06;color:#fff;font-size:clamp(10px,1.6vw,13px);line-height:1.4;pointer-events:none}
+.battle-announce{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);width:min(58%,440px);min-height:0;padding:2px 7px;border:1.5px solid #e8b52a;border-radius:3px;background:rgba(20,26,24,.62);box-shadow:0 0 0 1px #6a4a06;color:#fff;font-size:clamp(9px,1.05vw,11px);line-height:1.35;pointer-events:none}
 .battle-announce:empty{display:none}
 .battle-announce p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .battle-announce p.routine{color:#cfd8d4}
 @media(min-width:1200px) and (min-height:860px){.battle-layout.ds{grid-template-columns:none}}
-@media(max-width:760px){#modal.battle-modal{max-width:none;width:calc(100% - 8px);padding:10px 6px}.battle-layout.ds{width:min(100%,calc((100dvh - 130px) / 0.91))}}
+@media(max-width:760px){#modal.battle-modal{max-width:none;width:calc(100% - 8px);padding:10px 6px}.battle-layout.ds{width:min(100%,calc((100dvh - 130px) / 0.91))}.battle-announce{width:76%;font-size:9px}}
 .battle-title-line{font-size:12px;color:#e5f7ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

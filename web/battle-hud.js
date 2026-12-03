@@ -27,6 +27,8 @@
   const LOW_HP = 0.25;
   /** n마리일 때 i번째 자리 (발판 가운데 기준) */
   const slotX = (center, i, n) => center + (i - (n - 1) / 2) * LAYOUT.slot;
+  /** 막대 줄 — 3마리면 양옆 디지몬이 뒤로 올라간 만큼 막대도 같이 올린다(형규 지정) */
+  const barY = (i, n) => (n === 3 && i !== 1 ? LAYOUT.bar - (LAYOUT.feetFront - LAYOUT.feetBack) : LAYOUT.bar);
 
   function text(ctx, s, x, y, k, o) {
     ctx.save();
@@ -80,7 +82,7 @@
       team.forEach((u, i) => {
         const x = slotX(LAYOUT.pedestals[t], i, n);
         if (!bar) return;
-        const bx = Math.round(x - 16), by = LAYOUT.bar;
+        const bx = Math.round(x - 16), by = barY(i, n);
         ctx.drawImage(bar, 0, 0, 32, 10, bx * k, by * k, 32 * k, 10 * k);
         const hp = fill(u.alive === false ? 0 : u.hp, u.maxHp), tp = fill(u.tp, u.maxTp);
         const low = u.maxHp > 0 && u.hp <= u.maxHp * LOW_HP;
@@ -91,5 +93,5 @@
     ctx.restore();
   }
 
-  root.BattleHud = { draw, LAYOUT, fill, slotX, LOW_HP, SRC_W, SRC_H };
+  root.BattleHud = { draw, LAYOUT, fill, slotX, barY, LOW_HP, SRC_W, SRC_H };
 })(typeof window !== 'undefined' ? window : globalThis);
