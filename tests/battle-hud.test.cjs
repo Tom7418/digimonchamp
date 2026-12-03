@@ -15,11 +15,11 @@ test('막대 너비는 원작 띠 25px 비율, 자리는 발판 가운데에서 
   assert.equal(H.slotX(50, 0, 3), 18);
   assert.equal(H.slotX(50, 2, 3), 82);
 });
-test('두 팀 디지몬을 발판에 그리고 쓰러진 디지몬도 넘겨 준다 (그림을 못 읽어도 글자는 그림)', () => {
+test('두 팀 디지몬을 발판 띠에 그리고 쓰러진 디지몬도 넘겨 준다 (위쪽은 디지몬·체력·시간만)', () => {
   const H = load(), ctx = fakeCtx(), drawn = [];
-  H.draw(ctx, { title: '봄의 시작', names: ['tom', '산고양이'], seconds: 107.2, teams: [[{ hp: 10, maxHp: 100, tp: 5, maxTp: 10, alive: true }], [{ hp: 0, maxHp: 100, tp: 10, maxTp: 10, alive: false }]],
-    drawUnit: (c, u, x, y, scale, flip) => drawn.push({ alive: u.alive, x, y, scale, flip }) });
-  assert.deepEqual(ctx.calls.filter((c) => c[0] === 'text').map((c) => c[1]), ['봄의 시작', 'tom', '산고양이', '108']);
+  H.draw(ctx, { seconds: 107.2, teams: [[{ hp: 10, maxHp: 100, tp: 5, maxTp: 10, alive: true }], [{ hp: 0, maxHp: 100, tp: 10, maxTp: 10, alive: false }]],
+    drawUnit: (c, u, x, y, scale, flip, maxH) => drawn.push({ alive: u.alive, x, y, scale, flip, maxH }) });
+  assert.deepEqual(ctx.calls.filter((c) => c[0] === 'text').map((c) => c[1]), ['108']);
   assert.equal(drawn.length, 2);
   assert.equal(drawn[0].flip, true); // 우리 편은 상대 쪽을 본다
   assert.equal(drawn[1].alive, false);
@@ -33,4 +33,11 @@ test('배틀 창은 윗화면 캔버스·글상자·전투 기록 버튼을 둔�
   assert.match(src, /drawBattleHud\(units, shownHp, now\)/);
   assert.match(fs.readFileSync('web/index.html', 'utf8'), /battle-hud\.js/);
   for (const f of ['bg', 'digits', 'bar']) assert.ok(fs.existsSync(`web/assets/battle/hud/${f}.png`), f);
+});
+
+test('3마리는 가운데가 앞(아래), 양옆이 뒤로 대칭 — 양옆을 먼저 그려 가운데가 앞에 보인다', () => {
+  const H = load(), ctx = fakeCtx(256), drawn = [];
+  const u = { hp: 1, maxHp: 1, tp: 1, maxTp: 1, alive: true };
+  H.draw(ctx, { seconds: 1, teams: [[u, u, u], []], drawUnit: (c, unit, x, y) => drawn.push([x, y]) });
+  assert.deepEqual(JSON.parse(JSON.stringify(drawn)), [[18, 35], [82, 35], [50, 45]]);
 });

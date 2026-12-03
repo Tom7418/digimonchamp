@@ -703,12 +703,12 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .shop-list button.short b{opacity:.6}
 @media (max-width:560px){.shop-detail{grid-template-columns:96px 1fr}.shop-art{width:96px;height:96px}.shop-art img{max-width:88px;max-height:88px}}
 
-/* 배틀: 원작처럼 위 화면(팀 발판·HP/TP)과 아래 배틀 화면을 같은 너비로 세로로 (형규 지정 2026-12-03).
-   두 화면 높이 합 ≈ 너비 × 1.31이라 창 높이에 맞춰 너비를 정한다. 전체 기록은 '전투 기록'으로 펼친다 */
-#modal.battle-modal{max-width:880px}
+/* 배틀: 배틀 화면이 메인(형규 지정 2026-12-03). 위에 낮은 발판 띠(팀 디지몬·HP/TP·남은 시간), 아래 배틀 화면을 같은 너비로.
+   두 칸 높이 합 ≈ 너비 × 0.91이라 창 높이에 맞춰 너비를 정한다. 전체 기록은 '전투 기록'으로 펼친다 */
+#modal.battle-modal{max-width:1200px;width:auto}
 .battle-modal #modal-title{display:none}
-.battle-layout.ds{display:flex;flex-direction:column;align-items:stretch;gap:0;width:min(832px,100%,calc((100dvh - 150px) / 1.31));margin:0 auto}
-.battle-layout.ds #battle-hud{width:100%;height:auto;aspect-ratio:256/168;display:block;image-rendering:pixelated;border-radius:6px 6px 0 0}
+.battle-layout.ds{display:flex;flex-direction:column;align-items:stretch;gap:0;width:min(1152px,calc(100vw - 72px),calc((100dvh - 150px) / 0.91));margin:0 auto}
+.battle-layout.ds #battle-hud{width:100%;height:auto;aspect-ratio:256/64;display:block;image-rendering:pixelated;border-radius:6px 6px 0 0}
 .battle-layout.ds .battle-stage{position:relative}
 .battle-layout.ds #arena{border-radius:0 0 6px 6px}
 .battle-layout.ds .battle-map-info{margin-top:6px;height:auto;flex-wrap:wrap;gap:6px}
@@ -721,4 +721,5 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .battle-announce p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .battle-announce p.routine{color:#cfd8d4}
 @media(min-width:1200px) and (min-height:860px){.battle-layout.ds{grid-template-columns:none}}
-@media(max-width:760px){#modal.battle-modal{max-width:none;width:calc(100% - 8px);padding:10px 6px}.battle-layout.ds{width:min(100%,calc((100dvh - 130px) / 1.31))}}
+@media(max-width:760px){#modal.battle-modal{max-width:none;width:calc(100% - 8px);padding:10px 6px}.battle-layout.ds{width:min(100%,calc((100dvh - 130px) / 0.91))}}
+.battle-title-line{font-size:12px;color:#e5f7ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

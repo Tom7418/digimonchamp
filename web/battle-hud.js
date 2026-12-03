@@ -1,23 +1,24 @@
 // 배틀 윗화면 (형규 지정 2026-12-03: 원작처럼 배틀 화면을 메인으로, 위에 팀 발판·HP/TP 막대).
-// 그림은 원작 battle_bg_sub(타이틀 띠·이름 VS·시간 칸·발판), battle_obj_sub 숫자, battle_sub_bar 막대
-// (tools/extract_battle_hud.py → assets/battle/hud/). 원작 화면 256×192에서 맨 위 정보 띠(24줄)는 웹판 위 띠와 겹쳐 잘라 내고
-// 256×168을 그린다. 글자·디지몬 자리는 원작 화면(플레이 영상)에 맞춘 웹판 배치다.
+// 그림은 원작 battle_bg_sub의 발판 부분, battle_obj_sub 숫자, battle_sub_bar 막대(tools/extract_battle_hud.py → assets/battle/hud/).
+// 형규 지정(2026-12-03 2차): 배틀 화면이 메인이라 위쪽은 디지몬 모습과 체력만 — 원작 화면 256×192 가운데 발판이 있는
+// 아래 64줄(128~191)만 잘라 낮은 띠로 그리고, 두 발판 사이에 남은 시간 숫자를 둔다. 타이틀 띠·이름 VS 칸은 쓰지 않는다.
+// 3마리는 가운데 디지몬을 조금 앞(아래)에, 양옆 두 마리를 비스듬히 뒤에 두어 좌우 대칭으로(형규 지정). 배치는 웹판.
 (function (root) {
-  const SRC_W = 256, SRC_TOP = 24, SRC_H = 168;
+  const SRC_W = 256, SRC_TOP = 128, SRC_H = 64;
   const images = {};
   function image(name) {
     let im = images[name];
     if (!im && typeof Image !== 'undefined') { im = images[name] = new Image(); im.src = `assets/battle/hud/${name}.png`; }
     return im && im.complete && im.naturalWidth ? im : null;
   }
-  // 원작 화면 좌표(자른 뒤) — 붉은 타이틀 띠 가운데, 이름 칸 두 개, 시간 칸 가운데, 발판 가운데·발끝·막대 줄
+  // 자른 띠 좌표 — 발판 가운데, 남은 시간, 발끝 줄(3마리면 양옆 뒤·가운데 앞), 막대 줄
   const LAYOUT = {
-    title: { x: 128, y: 21, w: 196 },
-    names: [{ x: 28, y: 51, w: 86 }, { x: 148, y: 51, w: 86 }],
-    timer: { x: 128, y: 86 },
+    timer: { x: 128, y: 32 },
     pedestals: [50, 206],
-    feet: 140,
-    bar: 152,
+    feet: 41,
+    feetBack: 35,
+    feetFront: 45,
+    bar: 52,
     slot: 32,
   };
   /** 막대 칸 안에 채울 너비 (원작 띠 25px) */
@@ -44,7 +45,7 @@
   }
 
   /**
-   * o: { title, names:[왼쪽, 오른쪽], seconds, teams:[[unit...],[unit...]], drawUnit(ctx, unit, x, y, scale, flip) }
+   * o: { seconds, teams:[[unit...],[unit...]], drawUnit(ctx, unit, x, y, scale, flip, maxHeight) }
    * unit: { hp, maxHp, tp, maxTp, alive } — 캔버스 너비가 원작 256의 몇 배인지(k)로 그린다
    */
   function draw(ctx, o) {
@@ -52,10 +53,12 @@
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     const bg = image('bg');
-    if (bg) ctx.drawImage(bg, 0, SRC_TOP, SRC_W, SRC_H, 0, 0, W, SRC_H * k);
+    if (bg) {
+      ctx.drawImage(bg, 0, SRC_TOP, SRC_W, SRC_H, 0, 0, W, SRC_H * k);
+      // 잘라 낸 위쪽 가운데에 남는 시간 칸 틀의 아랫단(청록)을 같은 줄 왼쪽의 파란 바탕으로 덮는다
+      ctx.drawImage(bg, 0, SRC_TOP, 84, 10, 86 * k, 0, 84 * k, 10 * k);
+    }
     else { ctx.fillStyle = '#1265c8'; ctx.fillRect(0, 0, W, SRC_H * k); }
-    text(ctx, o.title, LAYOUT.title.x, LAYOUT.title.y, k, { size: 11, color: '#ffd84a', w: LAYOUT.title.w });
-    LAYOUT.names.forEach((b, i) => text(ctx, o.names?.[i], b.x, b.y, k, { size: 10, color: '#ffffff', stroke: '#06283a', align: 'left', w: b.w }));
     // 남은 시간: 원작 빨간 숫자(16×24)를 가운데 맞춤
     const digits = image('digits'), sec = String(Math.max(0, Math.min(999, Math.ceil(o.seconds ?? 0))));
     if (digits) {
@@ -64,11 +67,18 @@
     } else text(ctx, sec, LAYOUT.timer.x, LAYOUT.timer.y, k, { size: 18, color: '#e02020', stroke: '#fff' });
     const bar = image('bar');
     (o.teams || []).forEach((team, t) => {
-      const n = team.length, scale = n > 1 ? 0.72 : 1;
+      const n = team.length, scale = n > 1 ? 0.8 : 1;
+      // 3마리: 양옆(0·2번)은 뒤쪽 줄에 먼저, 가운데(1번)는 앞쪽 줄에 나중에 그려 앞에 보이게
+      const order = n === 3 ? [0, 2, 1] : team.map((_, i) => i);
+      for (const i of order) {
+        const x = slotX(LAYOUT.pedestals[t], i, n);
+        const feet = n === 3 ? (i === 1 ? LAYOUT.feetFront : LAYOUT.feetBack) : LAYOUT.feet;
+        // 우리 편은 오른쪽(상대 쪽)을 본다
+        // 띠 위로 넘치지 않게 그림 높이를 발끝에서 띠 위까지(−2px)로 제한한다
+        o.drawUnit?.(ctx, team[i], x * k, feet * k, k * scale, t === 0, (feet - 2) * k);
+      }
       team.forEach((u, i) => {
         const x = slotX(LAYOUT.pedestals[t], i, n);
-        // 우리 편은 오른쪽(상대 쪽)을 본다
-        o.drawUnit?.(ctx, u, x * k, LAYOUT.feet * k, k * scale, t === 0);
         if (!bar) return;
         const bx = Math.round(x - 16), by = LAYOUT.bar;
         ctx.drawImage(bar, 0, 0, 32, 10, bx * k, by * k, 32 * k, 10 * k);

@@ -1432,8 +1432,8 @@
     log(`${setup.title} 출전: ${team.map(nameOf).join(', ')}`);
     showModal(
       setup.title,
-      // 원작처럼 위에 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게. 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
-      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="546" aria-label="두 팀의 발판과 HP·TP"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      // 위에 낮은 띠로 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게(메인). 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
+      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
@@ -1938,6 +1938,7 @@
       ctx.fillText(battleBackdrop.status(battle.map)==='failed'?'배경을 불러오지 못했습니다.':'경기장을 불러오는 중…',el.width/2,18);
     }
     $('#battle-map-name').textContent=battle.map.name;
+    const titleLabel=$('#battle-title-label');if(titleLabel)titleLabel.textContent=battle.setup?.title??'';
     const pauseButton = $('#battle-pause');
     if (pauseButton) pauseButton.disabled = s.over;
     $('#battle-time').textContent=`TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`;
@@ -1965,14 +1966,14 @@
     const hud = el.getContext('2d');
     const view = (u) => ({ hp: shownHp.get(u.id) ?? u.hp, maxHp: u.maxHp, tp: u.tp, maxTp: u.maxTp, alive: u.alive, speciesId: u.speciesId, id: u.id });
     window.BattleHud.draw(hud, {
-      title: battle.setup.title,
-      names: battle.names,
       seconds: C.TIME_LIMIT - battle.state.t,
       teams: [0, 1].map((t) => units.filter((u) => u.team === t).map(view)),
-      drawUnit(c, u, x, y, scale, flip) {
+      drawUnit(c, u, x, y, scale, flip, maxHeight) {
         const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
         const frame = animations.sample(spriteId, u.alive ? 'idle' : 'sleep2', now / 1000);
-        body(c, u.speciesId, false, x, y, scale, frame, flip);
+        // 큰 디지몬은 발판 띠 안에 들어가게 줄인다 (발끝에서 위로 maxHeight까지)
+        const a = asset(spriteId), tall = a ? (a.baseline ?? a.height) : 0;
+        body(c, u.speciesId, false, x, y, tall ? Math.min(scale, maxHeight / tall) : scale, frame, flip);
       },
     });
   }
