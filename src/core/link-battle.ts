@@ -2,7 +2,7 @@
 // 내 출전 팀을 글자 코드로 내보내고, 친구가 보낸 코드를 붙여넣으면 그 팀과 배틀한다(형규 결정 2026-12-02).
 // 상대 팀은 일반 배틀처럼 작전대로 자동으로 싸운다. 친선 경기라 배틀 수·승수·HP·상금·부상은 바뀌지 않는다(웹판 결정).
 // 코드는 사람이 손으로 고치지 못하게 하려는 것이 아니라 복사 실수를 잡으려고 검사 값을 붙인다. 값은 종의 범위로 자른다.
-import { baseResist, getSpecies, naturalStatWidth, RESIST_ORDER, resistBounds, statBounds, type ResistKey } from './data';
+import { baseResist, getSpecies, RESIST_ORDER, resistBounds, statBounds, type ResistKey } from './data';
 import { PERSONALITIES, STAT_KEYS, type AttackMode, type Digimon, type Personality, type Stats } from './types';
 import { entrantOf, type Entrant } from './battle';
 import { CEILING_BONUS } from './stats';
@@ -51,8 +51,8 @@ export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
-    // 디지에그화 보너스(최대 본래 폭의 100%)까지 받아들인다
-    const { min, max } = statBounds(speciesId, k), extra = Math.floor((naturalStatWidth(speciesId, k) * CEILING_BONUS.max) / 100);
+    // 디지에그화 보너스(최대 100번 × 0.25% = 능력치의 25%)까지 받아들인다
+    const { min, max } = statBounds(speciesId, k), extra = Math.floor((max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg) / 100);
     out[k] = Math.max(min, Math.min(max + (k === 'hp' ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
   });
   const r = {} as Record<ResistKey, number>;
