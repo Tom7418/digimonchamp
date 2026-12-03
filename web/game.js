@@ -418,7 +418,8 @@
       '#vitals',
       [
         // 현재 HP (원본 +0x50). 배틀·훈련으로 줄고 쉬면 찬다
-        ['HP', d.isEgg ? 0 : C.hpOf(d), d.isEgg ? 0 : d.stats.hp],
+        // 디지에그화 보너스(웹판)가 있으면 최대 HP에 늘 더해 보이고 현재 HP도 같은 비율
+        ['HP', d.isEgg ? 0 : Math.round(C.hpOf(d) * C.effectiveStats(d).hp / Math.max(1, d.stats.hp)), d.isEgg ? 0 : C.effectiveStats(d).hp],
         ['포만감', d.hunger, 100],
         ['피로', d.fatigue, 100],
         ['청결', 100 - d.poop * 20, 100],
@@ -432,7 +433,8 @@
         .join(''),
     );
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const b = d.ceilingBonus?.[k] ?? 0; return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k]}</strong>${b > 0 ? `<small title="디지에그화로 늘어난 최대치"> 한계 +${Math.round(b)}%</small>` : ''}</div>`; }).join(''));
+    // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     setHtml(
       '#ap',
@@ -685,8 +687,8 @@
     r.events.forEach(logEvent);
     dayEnding = false;
     const d = C.dateOf(save.clock);
-    // 원본 아침 메일: 계절 첫날이 아니면 4%로 어머니 소식이나 '디지몬이 무언가를 찾아냄' (overlay9_18 0x21120E4)
-    save = C.rollMorningMail(save, d.day, Math.random);
+    // 원본 아침 메일(overlay9_18 0x21120E4): 계절 첫날은 계절 메일, 그 밖엔 4%로 어머니 소식·찾아낸 것, 아니면 차례대로 도움말
+    save = C.rollMorningMail(save, d.day, Math.random, d);
     log(`${d.seasonName} ${d.day}일 아침이 밝았습니다.`);
     toast(`${d.seasonName} ${d.day}일`);
     render();
@@ -1324,34 +1326,47 @@
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }
 
-  function shopMenu() {
+  // 상점: 상품을 누르면 위에 그 물건 그림·설명·값이 나오고 '구매'로 산다 (원작 상점 overlay9_17처럼, 형규 지정 2026-12-03)
+  let shopPick = -1;
+  function shopMenu(keepId) {
     const items = C.shopItems(save).filter((item) => item.id !== 'rotten');
-    showModal(
-      '상점',
-      `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="menu-list">${items
-        .map(
-          (it, i) =>
-            `<button data-buy="${i}"${save.bits < it.price ? ' disabled' : ''}><b>${esc(it.name)}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`,
-        )
-        .join('')}</div><p class="hint">케이지를 사면 사육장 아래 ‘케이지 편집’에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`,
-      'SHOP',
-    );
-    $('#modal-body')
-      .querySelectorAll('[data-buy]')
-      .forEach((b) => {
-        b.onclick = () => {
-          const r = C.buy(save, items[+b.dataset.buy]);
-          if (r.ok) {
-            save = r.save;
-            globalThis.ChampSound?.play('buy'); // 원작: 값을 치르면 MENU_SE_078 (overlay9_17 0x02111A60·0x0211222C)
-            log(r.message);
-            render();
-            persist();
-            toast(r.message);
-            shopMenu();
-          } else toast(r.message);
-        };
-      });
+    if (keepId !== undefined) shopPick = items.findIndex((it) => it.id === keepId);
+    if (!(shopPick < items.length)) shopPick = -1;
+    const listTop = $('#modal-body .shop-list')?.scrollTop ?? 0, pageTop = $('#modal-body')?.scrollTop ?? 0;
+    showModal('상점', globalThis.shopViewHtml(C, save, items, shopPick), 'SHOP');
+    const body = $('#modal-body');
+    globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+    // 다시 그려도 목록 스크롤 위치를 지킨다
+    if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
+    const wireBuy = () => {
+      const buyButton = body.querySelector('[data-shop-buy]');
+      if (!buyButton) return;
+      buyButton.onclick = () => {
+        const item = items[+buyButton.dataset.shopBuy];
+        const r = C.buy(save, item);
+        if (r.ok) {
+          save = r.save;
+          globalThis.ChampSound?.play('buy'); // 원작: 값을 치르면 MENU_SE_078 (overlay9_17 0x02111A60·0x0211222C)
+          log(r.message);
+          render();
+          persist();
+          toast(r.message);
+          shopMenu(item.id); // 산 뒤에도 같은 상품을 계속 보여 준다(다 팔려 사라지면 선택 해제)
+        } else toast(r.message);
+      };
+    };
+    body.querySelectorAll('[data-shop-pick]').forEach((b) => {
+      b.onclick = () => {
+        // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
+        shopPick = +b.dataset.shopPick;
+        body.querySelectorAll('[data-shop-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick);
+        globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+        globalThis.ChampSound?.play('menu');
+        wireBuy();
+      };
+    });
+    wireBuy();
   }
 
   function releaseMenu() {
@@ -1407,18 +1422,35 @@
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
-    battle = { setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
+    // 윗화면 이름 칸: 왼쪽은 테이머 이름(통신 대전에 쓴 이름, 없으면 '나'), 오른쪽은 상대 테이머·팀 이름
+    let tamer = ''; try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ }
+    const foeName = prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
+      || setup.link?.tamer || (setup.free && setup.free.label.replace(/^Lv\d+ /, '')) || '상대';
+    battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
     log(`${setup.title} 출전: ${team.map(nameOf).join(', ')}`);
     showModal(
       setup.title,
-      '<div class="battle-layout"><div class="battle-stage"><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button></div></div><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas></div><div class="battle-side"><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      // 위에 낮은 띠로 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게(메인). 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
+      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
     $('#modal').classList?.add('battle-modal');
     bindBattleLogControls($('#battle-log'), $('#battle-log-filter'), $('#battle-log-latest'));
+    const logToggle = $('#battle-log-toggle');
+    if (logToggle) logToggle.onclick = () => {
+      const panel = $('#battle-record'), open = panel.hidden;
+      panel.hidden = !open;
+      logToggle.setAttribute?.('aria-expanded', String(open));
+      logToggle.classList?.toggle?.('on', open);
+    };
+    // 배틀 속도(웹판 편의): 1배 ↔ 1.5배. 이 브라우저에 기억하고 저장 데이터에는 넣지 않는다
+    const speedButton = $('#battle-speed');
+    const showSpeed = () => { const fast = battleSpeed() > 1; speedButton.setAttribute?.('aria-pressed', String(fast)); speedButton.classList?.toggle?.('on', fast); speedButton.textContent = fast ? '1.5배속 ON' : '1.5배속'; };
+    showSpeed();
+    speedButton.onclick = () => { setBattleSpeed(battleSpeed() > 1 ? 1 : 1.5); showSpeed(); };
     const pauseButton = $('#battle-pause');
     pauseButton.onclick = () => {
       if (!battle || battle.done || battle.state.over) return;
@@ -1428,6 +1460,15 @@
     $('#modal-ok').disabled = true;
     $('#close-modal').disabled = true;
     render();
+  }
+  const BATTLE_SPEED_KEY = 'champion-web-battle-speed';
+  function battleSpeed() {
+    if (globalThis.ChampBattleSpeed == null) { try { globalThis.ChampBattleSpeed = Number(localStorage.getItem(BATTLE_SPEED_KEY)) === 1.5 ? 1.5 : 1; } catch { globalThis.ChampBattleSpeed = 1; } }
+    return globalThis.ChampBattleSpeed;
+  }
+  function setBattleSpeed(v) {
+    globalThis.ChampBattleSpeed = v;
+    try { localStorage.setItem(BATTLE_SPEED_KEY, String(v)); } catch {}
   }
   function prepareBattle(setup) {
     // 대진의 원본 홀더·도전장·프리 배틀 조회 방식을 공유한다.
@@ -1453,20 +1494,28 @@
     };
   }
   function battleTick(dt) {
-    // 공격 자세 또는 투사체 도착에 맞춰 엔진 HP와 화면 피격을 함께 반영한다.
+    // 배틀 속도 옵션: 이동·공격·피격·연출·제한 시간을 모두 같은 배율로 빠르게 (웹판 편의, 기본 1배)
+    dt *= globalThis.ChampBattleSpeed ?? 1;
+    // 맞은 쪽 반응 동작: 엔진의 원본 반응 계획(core reactionPlan = overlay19 0x02116890을 프레임마다 돌린 결과)을 그대로 재생한다.
+    // 보통 피격의 5·6번은 원본처럼 난수로 고르고, 감전·불탐(26번)은 그 종의 26번 동작이 끝날 때까지.
+    function battleHitPlan(id,reaction,speciesId) {
+      const hurt=Math.random()<0.5?5:6,rs=C.reactionSpecies?.(speciesId)??{burn:Math.round(animations.duration(id,'seq_26')*60),spinHeight:32};
+      return C.reactionPlan(reaction,hurt,rs.burn,rs.spinHeight);
+    }
     function battleHitVisual(b,e) {
       const impact=e.deferred?C.resolveBattleHit(b.state,e):[];
       if(!impact)return;
       const attacker=b.state.units.find(u=>u.id===e.from);
       const target=b.state.units.find(u=>u.id===e.to);
       const id=SPRITE_BY_NAME[C.getSpecies(target.speciesId).id];
-      const state=e.damage===0?'guard2':Math.random()<0.5?'hurt':'hurtAlt';
+      const plan=battleHitPlan(id,e.damage===0?13:e.reaction??0,target.speciesId);
+      const state=`seq_${plan[0].seq}`;
       // 피해음은 엔진 판정 순간이 아니라 화면의 피격·방어 전환과 함께 난다.
       // 원작 명중음은 기술 레코드 +0x64(overlay9_19 0x02118540), 막기·회피는 BATTLE_SE_067_2
       globalThis.ChampSound?.play(e.damage===0?'guard':e.critical?'critical':'hit',{record:e.skill?.record??(attacker&&C.basicRecordOf?C.basicRecordOf(attacker.speciesId):null)});
-      const duration=animations.duration(id,state);
+      const duration=plan.length/60;
       // 원작 overlay19 0x02118a88: 명중하면 기존 행동을 끝내고 반응 상태로 바로 전환한다.
-      b.actions.set(e.to,{kind:'hit',left:duration,duration,state,event:e});
+      b.actions.set(e.to,{kind:'hit',left:duration,duration,state,plan,event:e});
       const text=e.damage===0?'막음':`-${e.damage}${e.critical?' 크리티컬!':e.special?'!':''}`;
       b.flashes.push({id:e.to,text,until:b.visualTime+700,color:e.critical?'#ff9a6a':e.special?'#ffd36a':'#fff'});
       const attack=e.skill?.name ?? (e.special ? '필살기' : '일반 공격');
@@ -1640,6 +1689,12 @@
     const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
     el.insertAdjacentHTML('beforeend', `<p${routine ? ' class="battle-log-routine"' : ''}>${esc(t)}</p>`);
     if (atEnd) el.scrollTop = el.scrollHeight;
+    // 원작처럼 배틀 화면 위쪽 글상자에 최근 글 두 줄 (웹판: 전체 기록은 '전투 기록'에서)
+    const box = $('#battle-announce');
+    if (box && typeof battle !== 'undefined' && battle) {
+      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-2);
+      box.innerHTML = battle.announce.map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
+    }
   }
   function finishBattle() {
     if (!battle || battle.done) return; // 같은 결과를 두 번 반영해 배틀 횟수/진화가 중복되지 않게 한다.
@@ -1814,14 +1869,30 @@
       const statusPose=({8:'sleep2',9:'sleep',10:'eyesClosed',12:'sleep2'})[status];
       const action=focus?.from===u.id&&focus.action?.left>0?focus.action:battle.actions.get(u.id);
       const reacting = action?.kind==='hit';
-      const pose=animations.movement(s.units[u.id],spriteId,m.dx,m.dy,reacting&&statusPose?0:dt,!u.alive||!!statusPose,statusPose);
+      const pose=animations.movement(s.units[u.id],spriteId,reacting||!u.alive?0:m.dx,reacting||!u.alive?0:m.dy,reacting&&statusPose?0:dt,!u.alive||!!statusPose,statusPose);
       // 피격 시 해당 종의 원본 셀을 원본 유지 시간으로 재생한다. 인위적 흔들림/점멸 없음.
       const actionAge=action?Math.max(0,action.duration-action.left-(action.leadIn??0))/(action.playback??1):0;
-      const actionFrame=action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
-      const frame=!u.alive?animations.sample(spriteId,'ko',0):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
+      // 반응 계획의 지금 프레임: 같은 동작 번호가 시작된 프레임부터 그 동작을 재생한다
+      let phase=null,phaseAge=0;
+      if(reacting&&action.plan){
+        const i=Math.min(action.plan.length-1,Math.floor(actionAge*60));let start=i;
+        while(start>0&&action.plan[start-1].seq===action.plan[i].seq)start--;
+        phase={...action.plan[i],state:`seq_${action.plan[i].seq}`};phaseAge=(i-start)/60;
+      }
+      const actionFrame=phase?animations.sample(spriteId,phase.state,phaseAge):action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
+      // 원본: 쓰러진 디지몬은 누운 동작 15번(배우 상태 0x12 = 0x02117088, HP 0 대기 0x02116558)
+      const frame=!u.alive?(reacting&&phase?actionFrame:animations.sample(spriteId,'sleep2',now/1000)):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
+      // 흔들림(2프레임마다 ±1)과 뜬 높이는 원본 단위라 경기장 배율(480/256)을 곱한다. 밀려나는 거리는 엔진 위치에 들어 있다
+      const reactDx=(phase?.shake??0)*480/256, reactDy=-(phase?.h??0)*480/256;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
-      ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();
-      body(ctx,u.speciesId,false,u.x,u.y+14,scale,frame,action?.flip??pose.flip);
+      // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
+      if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
+      battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'back');
+      // 반응 6은 발 기준으로 돈다(원본 회전값 0x90, 65536 = 한 바퀴, 보는 방향이면 반대로)
+      const flip=action?.flip??pose.flip;
+      if(phase?.rot){ctx.save();ctx.translate(u.x+reactDx,u.y+14+reactDy);ctx.rotate((flip?-1:1)*phase.rot/65536*Math.PI*2);body(ctx,u.speciesId,false,0,0,scale,frame,flip);ctx.restore();}
+      else body(ctx,u.speciesId,false,u.x+reactDx,u.y+14+reactDy,scale,frame,flip);
+      battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'front');
       if(!u.alive) ctx.globalAlpha = 1;
       if(battle.statusEffects){
         const bounds=spriteVisualBounds(art,{x:u.x,y:u.y+14,scale,frame,flip:action?.flip??pose.flip});
@@ -1867,9 +1938,11 @@
       ctx.fillText(battleBackdrop.status(battle.map)==='failed'?'배경을 불러오지 못했습니다.':'경기장을 불러오는 중…',el.width/2,18);
     }
     $('#battle-map-name').textContent=battle.map.name;
+    const titleLabel=$('#battle-title-label');if(titleLabel)titleLabel.textContent=battle.setup?.title??'';
     const pauseButton = $('#battle-pause');
     if (pauseButton) pauseButton.disabled = s.over;
     $('#battle-time').textContent=`TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`;
+    drawBattleHud(units, shownHp, now);
     const team = (t) => units.filter((u) => u.team === t);
     const hpHtml = [0, 1]
       .map(
@@ -1884,6 +1957,25 @@
       .join('');
     if(battle.hpHtml!==hpHtml){$('#battle-hp').innerHTML=hpHtml;battle.hpHtml=hpHtml;}
     window.HDText?.end(ctx);
+  }
+
+  // 배틀 윗화면: 원작 발판 위에 팀 디지몬(쓰러지면 누운 동작 15)과 HP/TP 막대 (battle-hud.js)
+  function drawBattleHud(units, shownHp, now) {
+    const el = $('#battle-hud');
+    if (!el?.getContext || !window.BattleHud || !battle) return;
+    const hud = el.getContext('2d');
+    const view = (u) => ({ hp: shownHp.get(u.id) ?? u.hp, maxHp: u.maxHp, tp: u.tp, maxTp: u.maxTp, alive: u.alive, speciesId: u.speciesId, id: u.id });
+    window.BattleHud.draw(hud, {
+      seconds: C.TIME_LIMIT - battle.state.t,
+      teams: [0, 1].map((t) => units.filter((u) => u.team === t).map(view)),
+      drawUnit(c, u, x, y, scale, flip, maxHeight) {
+        const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
+        const frame = animations.sample(spriteId, u.alive ? 'idle' : 'sleep2', now / 1000);
+        // 큰 디지몬은 발판 띠 안에 들어가게 줄인다 (발끝에서 위로 maxHeight까지)
+        const a = asset(spriteId), tall = a ? (a.baseline ?? a.height) : 0;
+        body(c, u.speciesId, false, x, y, tall ? Math.min(scale, maxHeight / tall) : scale, frame, flip);
+      },
+    });
   }
 
   // ---------- 그리기 (캔버스) ----------
@@ -2252,7 +2344,7 @@
   // 규칙(출현표, HP, 로프 단계, 시간 제한)은 core의 hunt.ts. 여기서는 움직임·입력·그리기만 한다.
   // 로프 모드 (원작: 둘러싸고 → 당긴다)
   //  1) 드래그로 디지몬을 둘러싸 고리를 닫으면 로프가 감긴다. 로프 끝은 고리를 다 그린 곳에 남는다.
-  //  2) 감긴 디지몬은 로프 끝 반대쪽으로 도망친다. 디지몬을 누른 채 끌면 로프 끝이 따라온다.
+  //  2) 감긴 디지몬은 로프 끝 반대쪽으로 도망친다. 화면 어디든 누른 채 끌면 로프 끝이 따라온다(원본).
   //     거리(원본 overlay9_0 0x9C28): 40px 안은 로프 게이지 회복, 그 밖은 게이지가 줄고 체력이 깎인다.
   //     80px 넘으면 디지몬이 끌려오고 체력이 2배로 깎인다. 내구력으로 정한 거리를 넘거나 게이지가 다 닳으면 끊긴다.
   //  3) 체력이 0이면 그 자리에서 기절 → 눌러서 포획.
@@ -2328,7 +2420,7 @@
          .join('')}</div>
        ${huntItemsHtml()}
        ${loadoutHtml()}
-       <p class="hint">드래그로 디지몬을 둘러싸고 선을 닫은 뒤 손을 떼면 로프가 감깁니다. 감긴 디지몬을 누른 채 끌어 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
+       <p class="hint">드래그로 디지몬을 둘러싸고 선을 닫은 뒤 손을 떼면 로프가 감깁니다. 감긴 동안에는 화면 어디든 누른 채 끌면 그곳이 로프 끝이 되니 로프를 팽팽하게 유지하세요. 가까우면 로프 게이지가 회복되고, 멀어지면 체력이 줄지만 너무 멀거나 게이지가 다 닳으면 끊어집니다. 체력이 0이 되어 기절하면 눌러서 포획하세요. 성장기 이상은 해당 세대를 잡을 수 있는 로프가 필요합니다. 휠로 확대·축소하고, 이동 도구·오른쪽 드래그·방향키로 화면을 움직일 수 있습니다.</p>`,
       'HUNT',
       '취소',
     );
@@ -2550,6 +2642,8 @@
     window.resetHuntItemHud($('#hunt-item-hud'));
     hunt.map = huntMapImage(field);
     hunt.mapKey = huntMapKey(field);
+    // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
+    hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
     for (let i = 0; i < C.HUNT_WILD_COUNT; i++) {
       const w = spawnWild(field);
       if (w) hunt.wilds.push(w);
@@ -2806,7 +2900,9 @@
       if (w.bound > 0) {
         // 로프에 묶이면 로프 끝(테이머가 쥔 곳) 반대쪽으로 끌고 도망친다. 원작 로프 표대로 거리에 따라 게이지·체력이 준다
         const a = w.anchor || { x: w.x, y: w.y - ROPE_BODY_Y + 1 };
-        if (!(w.stun > 0)) {
+        // 로프를 놓아 넘어진 동안(원본 상태 10)은 도망치지 않는다
+        if (w.tumble > 0) { w.tumble = Math.max(0, w.tumble - dt); if (hunt.pull?.w === w) w.tumble = 0; }
+        if (!(w.stun > 0) && !(w.tumble > 0)) {
           let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y;
           let len = Math.hypot(dx, dy);
           if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
@@ -2814,10 +2910,14 @@
           w.x = move.x; w.y = move.y;
         }
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
-        const r = C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt);
+        // 원본(overlay0 로프 객체 상태 11~13, 0x02119128·0x02119310·0x0211949C): 터치펜을 누르고 있을 때만 거리 판정(0x021184C8 —
+        // 게이지·체력·끌어오기·끊김)을 돌린다. 펜을 떼면 로프 객체가 끝나고 디지몬에 메시지 0x12(넘어짐, ropeReleased)를 보낸다 →
+        // 게이지·체력이 그대로이고 끌려오지도 끊기지도 않는다. (2026-12-03 모바일 제보 '감기만 했는데 저절로 끌려옴'의 원인이 이것과 다르게 짠 웹판 판정이었다)
+        const holding = hunt.pull?.w === w;
+        const r = holding ? C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt) : { gauge: w.bound, hp: w.hp, zone: 'slack' };
         w.bound = r.gauge; w.hp = r.hp; w.ropeZone = r.zone;
         if (r.zone === 'pull' && dist > 1) {
-          // 원작: 80px 넘게 당기면 디지몬이 로프 끝 쪽으로 끌려온다
+          // 80px 넘게 당기면 디지몬이 로프 끝(펜 끝) 쪽으로 끌려온다
           const step = Math.min(dist - C.ROPE_PULL_DISTANCE + 1, C.ROPE_DRAG_SPEED * dt);
           const move = huntGroundMove(w, { x: w.x + ((a.x - w.x) / dist) * step, y: w.y + ((a.y + ROPE_BODY_Y - w.y) / dist) * step });
           w.x = move.x; w.y = move.y;
@@ -3135,10 +3235,21 @@
       w.waking = false;
       w.runAway = 0;
       w.anchor = { x: end.x, y: end.y };
-      huntNote(`${name}에게 로프를 감았다! 디지몬을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
+      huntNote(`${name}에게 로프를 감았다! 화면을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
     }
     if (!enclosed.size) huntNote('둘러싼 디지몬이 없습니다.');
     return true;
+  }
+
+  // 원본(overlay0 로프 객체 상태 11~13, 0x02119128 등): 당기던 펜을 떼면 로프 객체가 끝나며 묶인 디지몬에 메시지 0x12를 보낸다.
+  // 디지몬(상태 8 판정 0x02114388)은 상태 10으로 — 동작 15를 한 번 재생하며 넘어지고 HUNT_SE_002(0x02114CB8), 끝나면
+  // 체력이 남았으면 다시 묶인 상태 8로, 0이면 기절 0xB로 간다. 넘어질 때 밀려나는 양(+0x6C 기준점)은 미확인이라 웹판은 제자리.
+  function ropeReleased(w) {
+    if (!w || w.gone || w.ko || !(w.bound > 0)) return;
+    const spriteId = SPRITE_BY_NAME[C.getSpecies(w.id).id];
+    w.tumble = Math.max(0.2, animations.duration(spriteId, 'sleep2') || 0.6);
+    w.tumbleSince = null;
+    globalThis.ChampSound?.play('faint');
   }
 
   // 체력이 0이 되면 그 자리에서 기절한다. 테이머가 누르면 포획
@@ -3225,8 +3336,12 @@
     }
     if (hunt.tool === 'gear' && !wireGear()) return;
     if (type === 'down') {
-      const target = hunt.tool === 'rope' && [...hunt.wilds].sort((a,b)=>b.y-a.y).find((w) => !w.gone && w.bound > 0 && wildSpriteHit(w,p));
-      hunt.pull = target ? { w: target, to: p } : null;
+      // 원본(overlay0 0x02119128 등): 로프로 묶은 동안에는 화면 어디를 눌러도 그 터치 지점이 로프 끝이 된다
+      // (0x0210DCB0 터치 좌표 + 스크롤). 여럿 묶였으면 누른 디지몬, 아니면 누른 곳에서 가장 가까운 디지몬(웹판)
+      const roped = hunt.tool === 'rope' ? hunt.wilds.filter((w) => !w.gone && !w.ko && w.bound > 0) : [];
+      const target = roped.length ? ([...roped].sort((a,b)=>b.y-a.y).find((w) => wildSpriteHit(w,p))
+        || roped.reduce((b, w) => Math.hypot(w.x - p.x, w.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? w : b)) : null;
+      hunt.pull = target ? { w: target, to: p, pointerId: e.pointerId } : null;
       if (target) target.anchor = { x: p.x, y: p.y };
       hunt.drawing = !target;
       hunt.trail = target ? [] : [p];
@@ -3237,8 +3352,10 @@
       hunt.pull.w.anchor = { x: p.x, y: p.y };
     } else if (type === 'up' && hunt.pull) {
       // 손을 떼도 로프 끝은 그 자리에 남는다
-      hunt.pull.w.anchor = { x: p.x, y: p.y };
+      const w = hunt.pull.w;
+      w.anchor = { x: p.x, y: p.y };
       hunt.pull = null;
+      ropeReleased(w);
     } else if (type === 'move' && hunt.drawing) {
       const last = hunt.trail[hunt.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) > 3) hunt.trail.push(p);
@@ -3394,6 +3511,7 @@
 
   function wildPose(w) {
     if (w.ko) return 'ko';
+    if (w.tumble > 0) return 'sleep2'; // 로프를 놓아 넘어짐 (원본 상태 10, 동작 15)
     const bound = w.bound > 0;
     const moving = !!(w.movedX || w.movedY);
     if (w.stun > 0 && w.stunKind === '수면') return bound ? 'boundSleep' : 'sleep';
@@ -3422,6 +3540,8 @@
     useGearAt(huntToWorld(screen));
   }
 
+  // 날씨 이름(원작에는 글자가 없고 웹판 안내)
+  const HUNT_WEATHER_NAME = { wind: '바람', rain: '비', mist: '안개', sandstome: '모래바람', snowstome: '눈보라', spark: '불티' };
   function drawHunt(t, dt) {
     hunt.health?.begin();
     window.HDText?.begin(ctx);
@@ -3529,11 +3649,14 @@
       const zone = w.ropeZone || 'safe';
       if (zone === 'pull' && w.bound < 2 && Math.floor(performance.now() / 120) % 2) continue;
       ctx.strokeStyle = ropeColor();
-      ctx.lineWidth = zone === 'safe' ? 1.5 : zone === 'tense' ? 2.5 : 4;
+      ctx.lineWidth = zone === 'safe' || zone === 'slack' ? 1.5 : zone === 'tense' ? 2.5 : 4;
+      // 손을 떼 느슨한 로프는 점선 (웹판 표시)
+      if (zone === 'slack') ctx.setLineDash?.([4, 4]);
       ctx.beginPath();
       ctx.moveTo(w.x, w.y - ROPE_BODY_Y);
       ctx.lineTo(w.anchor.x, w.anchor.y);
       ctx.stroke();
+      if (zone === 'slack') ctx.setLineDash?.([]);
     }
     if (hunt.trail.length > 1) {
       ctx.strokeStyle = wireMode() ? '#d8dde0' : ropeColor();
@@ -3545,6 +3668,8 @@
 
     }
     ctx.restore();
+    // 날씨는 원작처럼 사냥 화면 맨 앞(지도·디지몬 위, 미니맵·정보 아래)에 덮는다
+    if (hunt.weather) window.HuntWeather?.draw(ctx, { kind: hunt.weather, t, cam: hunt.cam, zoom: hunt.zoom, night: hunt.night });
     drawHuntMinimap();
     const analyzer=$('#hunt-analyzer');
     analyzer.hidden=!hunt.plug?.species;
@@ -3563,7 +3688,7 @@
     ctx.fillStyle = '#e6f2f5';
     ctx.font = '13px "Noto Sans KR",sans-serif';
     const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard):null;
-    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료) · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
+    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
     const now = performance.now();
     hunt.notes = hunt.notes.filter((n) => n.until > now);
     ctx.textAlign = 'left';
@@ -3886,6 +4011,12 @@
   canvas.addEventListener('pointermove', (e) => huntPointer('move', e));
   canvas.addEventListener('pointerup', (e) => huntPointer('up', e));
   canvas.addEventListener('pointercancel', (e) => huntPointer('cancel', e));
+  // 모바일에서 손가락이 캔버스 밖(장비 칸·안내창 등)에서 떨어져 캔버스가 'up'을 못 받아도 로프 잡기가 남지 않게 한다
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => {
+      if (hunt?.pull && (hunt.pull.pointerId === undefined || hunt.pull.pointerId === e.pointerId)) { const w = hunt.pull.w; hunt.pull = null; ropeReleased(w); }
+    });
+  }
   canvas.addEventListener('lostpointercapture', (e) => {
     if(hunt?.rapidShot && hunt.rapidShot.pointerId===e.pointerId)hunt.rapidShot=null;
   });

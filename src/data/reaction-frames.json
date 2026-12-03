@@ -1,0 +1,894 @@
+{
+ "가드로몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가루다몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가루몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가루몬(흑)": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가르고몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가비지몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "가오가몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가오몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "가지몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "가트몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "개굴몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "거북몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "고래몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "고부리몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "고스몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "구루몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "구미호몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "그라우몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "그라운드라몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "그랜쿠가몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "그레이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "그리폰몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "기가시드라몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "기자몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "길몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "깜몬": {
+  "burn": 27,
+  "spinHeight": 16
+ },
+ "꼬끼몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "나쁜퍼펫몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "나이트몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "니드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "다르크몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "다이버몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "다이아나몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "다크티라노몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "데드메라몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "데롱몬": {
+  "burn": 27,
+  "spinHeight": 20
+ },
+ "데블드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "데블몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "둥실몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "듀크몬": {
+  "burn": 27,
+  "spinHeight": 64
+ },
+ "드라고몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "드라코몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "라이즈그레이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "래비드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레나몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레드꼬끼몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "레드베지몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레어몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레오몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레이디데블몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "레키스몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "로제몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "루나몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "릴리몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "링스몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "마하가오가몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "맘모스몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "머슈몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "메가드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "메가시드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "메라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "메탈가루몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "메탈가루몬(흑)": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "메탈그레이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "메탈그레이몬(청)": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "메탈시드라몬": {
+  "burn": 27,
+  "spinHeight": 64
+ },
+ "메탈에테몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "메탈티라노몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "모노크로몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "모크몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "모털몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "모티몬": {
+  "burn": 27,
+  "spinHeight": 16
+ },
+ "문몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "미러지가오몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "바이킹몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "반쵸레오몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "발키리몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "버드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "번개콩알몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "베비도몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "베이더몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "베지몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "브레이크드라몬": {
+  "burn": 27,
+  "spinHeight": 64
+ },
+ "브이드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "브이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "블랙구미호몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "블랙래비드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "블랙버드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "블랙워그레이몬": {
+  "burn": 27,
+  "spinHeight": 56
+ },
+ "블루메라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "빅토리그레이몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "뽀글몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "뽈뽈몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "뿌띠몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "뿔몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "쁘띠메라몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "사이버드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "사이케몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "산몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "새싹몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "샤벨레오몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "샤잉레이몬": {
+  "burn": 27,
+  "spinHeight": 56
+ },
+ "세인트가르고몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "쉘몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "쉬라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "슈퍼스타몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "스노우아구몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "스카몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "스컬그레이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "스컬맘모스몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "스콜피온몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "스타몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "스팅몬": {
+  "burn": 27,
+  "spinHeight": 29
+ },
+ "슬레이어드라몬": {
+  "burn": 27,
+  "spinHeight": 56
+ },
+ "시드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "시드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "아구몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "아르마몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "아이스데블몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "아이스몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "아트라캅테리몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "아폴로몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "안드로몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "야옹몬": {
+  "burn": 27,
+  "spinHeight": 16
+ },
+ "야타가라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "어니몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "에렉몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "에어드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "에테몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "엑스브이몬": {
+  "burn": 27,
+  "spinHeight": 31
+ },
+ "엔젤몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "엔젤우몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "연체몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "옐로우워매몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "오로라몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "오쿠와몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "올챙몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "왕개굴몬": {
+  "burn": 27,
+  "spinHeight": 56
+ },
+ "왕콩알몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "우가몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "우드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "울퉁몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "워가루몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "워가루몬(흑)": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "워그레이몬": {
+  "burn": 27,
+  "spinHeight": 56
+ },
+ "워매몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "원뿔몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "위자몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "윙드라몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "유니몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "유라몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "이글몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "잎새몬": {
+  "burn": 27,
+  "spinHeight": 18
+ },
+ "주엘비몬": {
+  "burn": 27,
+  "spinHeight": 34
+ },
+ "쥬드몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "쥬레이몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "즈루몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "지드가루몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "지오그레이몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "추추몬": {
+  "burn": 27,
+  "spinHeight": 18
+ },
+ "츄카이몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "카프리몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "캅테리몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "캔들몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "켄터스몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "코로나몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "코로몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "코어드라몬(녹)": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "코어드라몬(청)": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "콩알몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "쿠가몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "쿠네몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "크레세몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "크로아구몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "키위몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "타임몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "테리어몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "테이파몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "텐타몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "토이아구몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "토코몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "토타몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "톱니몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "트리세라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "티라노몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "파닥몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "파라오몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "파워드라몬": {
+  "burn": 27,
+  "spinHeight": 64
+ },
+ "파이라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "파일드라몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "파피몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "팔몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "팔코몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "패롯몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "팬더몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "팬텀몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "퍼그몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "퍼펫몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "페닉스몬": {
+  "burn": 27,
+  "spinHeight": 48
+ },
+ "페크몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "포요몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "푸니몬": {
+  "burn": 27,
+  "spinHeight": 16
+ },
+ "푸치몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "푸쿠몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "프레시오몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "프리지몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "프린스콩알몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "플레어몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "플로라몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "플롯트몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "피노키몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "피에몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "피요몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "피치몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "피코데블몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "피콜몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "하얀몬": {
+  "burn": 27,
+  "spinHeight": 24
+ },
+ "하이안드로몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "헤라크레스캅테리몬": {
+  "burn": 27,
+  "spinHeight": 40
+ },
+ "홀리엔젤몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "화이트위자몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "황금아르마몬": {
+  "burn": 27,
+  "spinHeight": 32
+ },
+ "황제드라몬": {
+  "burn": 27,
+  "spinHeight": 64
+ }
+}

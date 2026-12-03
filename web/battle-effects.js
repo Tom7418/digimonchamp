@@ -8,16 +8,52 @@
   const hitImage=new Image();hitImage.src='assets/battle/effects.png';
   const healImages=Array.from({length:6},(_,i)=>{const im=new Image();im.src='assets/ui/fx_ring_'+(i+1)+'.png';return im;});
   // 원작 3D 타격 효과(구운 프레임, tools/extract_battle_3d_effects.py). 종 번호 0x48(성숙기 첫 종) 이상이면 큰 쪽(overlay19 0x0211E700·0x0211E740)
-  const fx=root.BATTLE_FX3D,fxImage=fx?Object.assign(new Image(),{src:'assets/battle/fx3d.png'}):null;let fx3d=[];
+  const fx=root.BATTLE_FX3D,fxImage=fx?Object.assign(new Image(),{src:'assets/battle/fx3d.png?v=20261202-buff'}):null;let fx3d=[];
   const grown=u=>(root.ChampCore?.getSpecies?.(u.speciesId)?.stage??0)>=4;
-  function add3d(name,x,y,delay,event){if(fx?.effects[name])fx3d.push({name,x,y,age:-Math.max(0,delay),event});}
+  // 형규 지정(2026-12-02): 일반 공격 타격광은 원작 크기보다 작게(65%)
+  const FX_SIZE={hitspark_small:.65,hitspark_big:.65};
+  // 시전자 쪽에 붙는 효과와 그 높이(발 u.y+14, 몸 가운데 u.y-10). 나머지는 맞은 쪽 몸 가운데
+  const ON_CASTER={earth_hit:0,hypereffect:-10,hypereffect_ring:14},GROUND=new Set(['earth_hit','hypereffect_ring']);
+  function add3d(name,x,y,delay,event){
+   if(!fx?.effects[name])return;
+   // 여러 대상에게 맞는 필살기도 시전자 쪽 효과는 한 번만
+   if(name in ON_CASTER&&fx3d.some(e=>e.name===name&&e.event?.from===event?.from&&e.age<.2))return;
+   fx3d.push({name,x,y,age:-Math.max(0,delay),event});
+  }
+  // 능력 강화 표시(0x02117FB0): 강화 번호 1 공격 atkup, 2 방어 defup, 3 민첩 speedup, 4 명중 hitup, 5~9 속성 내성 toleup
+  const BUFF_FX={atk:'atkup',def:'defup',spd:'speedup',int:'hitup','열':'toleup','추위':'toleup','천둥':'toleup','빛':'toleup','어둠':'toleup'};
+  const ready=()=>fxImage?.complete&&fxImage.naturalWidth>0;
+  function cell(ctx,name,i,x,y,k,part){
+   const m=fx.effects[name];if(!m)return;i=m.loop?((i%m.frames)+m.frames)%m.frames:i;if(i<0||i>=m.frames)return;
+   // part: 'back' 위 절반(디지몬 뒤), 'front' 아래 절반(디지몬 앞)
+   const top=part==='front'?Math.round(m.h/2):0,h=part==='back'?Math.round(m.h/2):m.h-top;
+   ctx.drawImage(fxImage,(i%m.cols)*m.w,m.y+Math.floor(i/m.cols)*m.h+top,m.w,h,x-m.ox*k,y+(top-m.oy)*k,m.w*k,h*k);
+  }
+  // 발밑 고리(0x02112274): 모든 디지몬 밑에 늘 돌아간다. 우리 편 circle_my(파랑), 상대 circle(빨강)
+  function drawRing(ctx,u,scale,time){
+   if(!ready())return false;
+   const name=u.team===0?'circle_my':'circle';if(!fx.effects[name])return false;
+   cell(ctx,name,Math.floor(time*fx.tickRate),u.x,u.y+14,scale/fx.effects[name].px);return true;
+  }
+  // 강화 중인 동안(15초) 몸을 도는 고리. 뒤쪽 절반은 디지몬보다 먼저, 앞쪽 절반은 나중에 그린다
+  function drawBuff(ctx,u,scale,time,battleTime,part){
+   if(!ready()||!u.alive)return;
+   const key=Object.entries(u.buffs??{}).find(([,until])=>until>battleTime)?.[0],name=BUFF_FX[key];
+   // 원본은 배우 위치에 (s,-s,-s)로 그려 고리가 위치 아래로 약 30단위 걸친다. 웹판 발(u.y+14)에 고리 아래끝이 오게 24단위 올린다
+   if(name&&fx.effects[name])cell(ctx,name,Math.floor(time*fx.tickRate),u.x,u.y+14-24*scale,scale/fx.effects[name].px,part);
+  }
   function add(event,units,before,actorScale,windup,shownLoss){
    const timing=addEffect(event,units,before,actorScale,windup);
    if(timing?.lead)pending.set(event,{shownLoss,before:before?.get(event.to)});
    if(event.type==='hit'){
     const a=units.find(u=>u.id===event.from),t=units.find(u=>u.id===event.to);
-    // 필살기: 시전자 발밑 고리(earth_hit, 0x02121CA4), 명중하면 대상에 s_impact(공격한 쪽 크기). 일반 공격 명중은 hitspark(맞은 쪽 크기)
-    if(event.special&&a)add3d('earth_hit',a.x,a.y,0,event);
+    // 필살기: 발동 순간 하이퍼 연출(0x0211EABC: 몸 가운데 hypereffect, 발밑 hypereffect_ring)과 시전자 발밑 고리(earth_hit, 0x02121CA4),
+    // 명중하면 대상에 s_impact(공격한 쪽 크기). 일반 공격 명중은 hitspark(맞은 쪽 크기)
+    if(event.special&&a){
+     add3d('hypereffect_ring',a.x,a.y+14,0,event);
+     add3d('earth_hit',a.x,a.y,0,event);
+     add3d('hypereffect',a.x,a.y-10,0,event);
+    }
     if(t&&event.damage!==0){
      const delay=timing?.lead??(event.special?0:windup);
      if(event.special)add3d(a&&grown(a)?'s_impact_b':'s_impact_s',t.x,t.y-10,delay,event);
@@ -52,8 +88,8 @@
    effects=effects.filter(e=>e.age<e.duration);
    for(const e of fx3d){
     if(allows&&!allows(e.event))continue;
-    const t=e.event&&units?.find(u=>u.id===(e.name==='earth_hit'?e.event.from:e.event.to));
-    if(e.age<0&&t){e.x=t.x;e.y=e.name==='earth_hit'?t.y:t.y-10;}
+    const caster=e.name in ON_CASTER,t=e.event&&units?.find(u=>u.id===(caster?e.event.from:e.event.to));
+    if(e.age<0&&t){e.x=t.x;e.y=t.y+(caster?ON_CASTER[e.name]:-10);}
     e.age+=Math.max(0,dt);
    }
    fx3d=fx3d.filter(e=>e.age*fx.tickRate<fx.effects[e.name].frames);
@@ -72,11 +108,9 @@
   }
   function draw(ctx,scale=1){
    // 발밑 고리는 디지몬 뒤가 아니라 효과 층 맨 아래에 먼저 그린다
-   if(fxImage?.complete&&fxImage.naturalWidth)for(const e of [...fx3d].sort((a,b)=>(a.name==='earth_hit'?0:1)-(b.name==='earth_hit'?0:1))){
+   if(ready())for(const e of [...fx3d].sort((a,b)=>(GROUND.has(a.name)?0:1)-(GROUND.has(b.name)?0:1))){
     if(e.age<0)continue;
-    const m=fx.effects[e.name],i=Math.floor(e.age*fx.tickRate);if(i>=m.frames)continue;
-    const k=scale/m.px;
-    ctx.drawImage(fxImage,(i%m.cols)*m.w,m.y+Math.floor(i/m.cols)*m.h,m.w,m.h,e.x-m.ox*k,e.y-m.oy*k,m.w*k,m.h*k);
+    cell(ctx,e.name,Math.floor(e.age*fx.tickRate),e.x,e.y,scale/fx.effects[e.name].px*(FX_SIZE[e.name]??1));
    }
    skills?.draw(ctx,scale);
    for(const e of effects){
@@ -91,7 +125,7 @@
     }
    }
   }
-  return {add,tick,draw,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
+  return {add,tick,draw,drawRing,drawBuff,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
  }
  root.createBattleEffects=createBattleEffects;
  if(typeof module!=='undefined')module.exports={createBattleEffects};

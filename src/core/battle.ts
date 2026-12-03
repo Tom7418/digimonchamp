@@ -1,4 +1,6 @@
-import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
+import { effectiveStats } from './stats';
+import reactionFrames from '../data/reaction-frames.json';
+import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
@@ -266,9 +268,11 @@ export interface Unit {
   riseAt?: number;
   /** 이 유닛을 쓰러뜨린 상대 유닛 id (원본 배우 +0x68로 보임 — 프리 배틀 매입 후보 판정 overlay9_19 0x2111A88) */
   koBy?: number;
+  /** 맞은 뒤 반응(원본 배우 상태 15): 프레임 계획과 밀려나는 방향. 끝날 때까지 행동하지 않는다 */
+  react?: { plan: ReactionFrame[]; i: number; dx: number; dy: number };
 }
 
-type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true };
+type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true; reaction?: number };
 export type BattleEvent =
   | BattleHit
   | { type: 'heal'; from: number; to: number; amount: number; support?: SupportSkill }
@@ -284,7 +288,7 @@ export interface BattleState {
   over: boolean;
   winner: 0 | 1 | null;
   reason: 'ko' | 'timeout' | null;
-  /** 배틀 맵 번호 (지형 상성 표의 열). 없으면 일반 경기장 0 */
+  /** 배틀 맵 번호 (지형 상성 표의 열). 없으면 훈련장 0(원본 BATTLE_NORMAL) */
   field?: number;
 }
 
@@ -310,13 +314,14 @@ export interface Entrant {
  */
 export const PROTEIN_RAGE_SECONDS = [0, 10, 20, 30] as const;
 export const proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
+/** 배틀에 나가는 값. 능력치는 디지에그화 보너스를 더한 값(웹판), 현재 HP는 같은 비율로 늘린다 */
 export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): Entrant => ({
   uid: d.uid,
   speciesId: d.speciesId,
-  stats: d.stats,
+  stats: effectiveStats(d),
   personality: d.personality,
   mode,
-  hp: d.hpNow,
+  hp: d.hpNow === undefined ? undefined : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
   resist: digimonResist(d),
   ...(d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}),
 });
@@ -394,9 +399,19 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
   return { units, t: 0, over: false, winner: null, reason: null, field };
 }
 
-/** 백신 > 바이러스 > 데이터 > 백신 */
+/**
+ * 속성 상성 (웹판 추가, 형규 지정 2026-12-03 — 원작 피해 계산에는 없음): 백신 > 바이러스 > 데이터 > 백신.
+ * 유리하면 피해 × ATTR_UP, 불리하면 × ATTR_DOWN. 프리·없음과 같은 속성끼리는 그대로. 일반 공격·필살기 모두, 원본 피해(지형·크리티컬·난수) 뒤 성격 보정과 함께 곱한다.
+ */
+export const ATTR_UP = 1.2;
+export const ATTR_DOWN = 0.9;
+const ATTR_BEATS: Record<string, string> = { 백신: '바이러스', 바이러스: '데이터', 데이터: '백신' };
+export function attrMultiplier(attacker: string | undefined, target: string | undefined) {
+  if (!attacker || !target || !ATTR_BEATS[attacker] || !ATTR_BEATS[target]) return 1;
+  return ATTR_BEATS[attacker] === target ? ATTR_UP : ATTR_BEATS[target] === attacker ? ATTR_DOWN : 1;
+}
 // ---------- 원본 피해 계산 (overlay19 0x2118218~0x21184EC, 표는 tools/extract_battle_formula.py) ----------
-const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
+const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number; hit?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
 // 웹판 추가 디지몬의 지형 적성·크리티컬 등급(src/data/added-digimon.json)을 원본 표에 붙인다
 const FORMULA = { ...FORMULA_RAW, habitat: { ...FORMULA_RAW.habitat, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.habitat])) }, critLevel: { ...FORMULA_RAW.critLevel, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.critLevel])) } };
 /** 공격 기록의 위력(+0x4A). 일반 공격 100, 필살기 280~500 등 */
@@ -429,6 +444,75 @@ const EFFECT_STATUS: Record<number, StatusId> = { 1: 5, 2: 7, 3: 10, 4: 9, 5: 11
 /** 효과별로 걸리기 어렵게 하는 쪽 (0x2118AB8): 'guard' = 이번 피해에 쓴 방어·내성 곡선 번호, 내성 이름 = 그 내성, null = 걸리지 않음 */
 const EFFECT_BLOCK: Record<number, 'guard' | ResistKey | null> = { 1: 'guard', 2: '어둠', 3: '천둥', 4: 'guard', 5: '빛', 6: null, 7: 'guard', 8: 'guard', 9: '어둠', 10: '어둠', 11: null, 12: null, 13: '빛' };
 /** 공격 기록의 상태이상 효과 번호 (없으면 0) */
+/**
+ * 맞은 쪽 반응 번호 (원본 overlay19 0x02118904 → 배우 +0x84, 반응 상태 0x02116890이 이 번호로 동작을 고른다).
+ * 피해 0이면 13. 기술 기록 +0x14가 2→8, 3→9, 4→10, 10→3, 11→4, 12→6, 6→(쓰러지면 5, 아니면 7) (분기 표 0x0211892C).
+ * 그 밖은 쓰러지면 5, 아니면 0(원본은 난수로 1 또는 2 — 그림만 다르므로 화면이 고른다).
+ */
+export function hitReaction(record: number | null | undefined, damage: number, knockedOut: boolean): number {
+  if (damage <= 0) return 13;
+  const kind = record == null ? 0 : FORMULA.records[String(record)]?.hit ?? 0;
+  const fixed: Record<number, number> = { 2: 8, 3: 9, 4: 10, 10: 3, 11: 4, 12: 6 };
+  if (fixed[kind]) return fixed[kind];
+  if (knockedOut) return 5;
+  return kind === 6 ? 7 : 0;
+}
+/** 반응 한 프레임(1/60초): 동작 번호, 높이(원본 단위, 위가 +), 좌우 흔들림(±1), 이번 프레임에 밀려나는 거리(원본 단위) */
+export interface ReactionFrame { seq: number; h: number; shake: number; move: number; rot?: number }
+/** 반응 7(불탐·감전 26번)은 그 종의 26번 동작이 끝날 때(0x020470DC) 바닥으로 돌아간다. 원작 종은 모두 27프레임 */
+export const REACTION_ANIM_FRAMES = 27;
+const REACTION_SPECIES = reactionFrames as Record<string, { burn: number; spinHeight: number }>;
+/** 종별 반응 값: 26번 동작 길이, 38번 첫 셀 높이 (tools/extract_reaction_frames.py → src/data/reaction-frames.json) */
+export function reactionSpecies(speciesId: string) {
+  const r = REACTION_SPECIES[speciesId];
+  return { burn: r?.burn ?? REACTION_ANIM_FRAMES, spinHeight: r?.spinHeight ?? 32 };
+}
+const FX = (v: number) => v / 4096;
+/**
+ * 반응 상태 0x02116890을 프레임 단위로 그대로 돌린 계획.
+ * 시작: 0~2 보통(5·6번, 바닥, 속도 8·감속 0x0D9A), 3·4·5 날아감(37번, 공중, 속도 0x2800·0x4CCD·0x2CCD, 감속 0x0CCD·0x0E3D·0x0CCD,
+ * 뜸 0x10CD/−0x35C·0x666/−0x148·0x0CCD/−0x19A), 6 돌며 날아감(38번, 바닥, 0x4800·0x0F5C, 속도 0x1333 아래면 15번 누움·감속 0x0E66),
+ * 7 감전(26번, 뜸 0x0B33/−0x214, 동작이 끝나면 바닥), 8·9·10 높이 2에서 6번으로 흔들림(10은 24, 나머지 36프레임, 2프레임마다 ±1) 뒤
+ * 10은 7로, 8·9는 3(37번, 뜸 0x1000/−0x35C)으로, 13 막음(34번, 바닥, 속도 8·감속 0x08CD, 30프레임까지 기다림).
+ * 매 프레임: 속도만큼 맞은 방향 반대로 밀림(0x02116D60) → 바닥이면 속도가 0x19A 넘을 때 감속, 아니면 끝
+ * → 공중이면 속도2 += 가속, 높이 += 속도2, 가속 += 가가속(0x02047630·0x02047740), 땅에 닿으면 15번으로 누워 바닥 미끄러짐.
+ */
+export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_ANIM_FRAMES, cellHeight = 32): ReactionFrame[] {
+  let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0, rot = 0;
+  // 반응 6 회전: 매 프레임 (48 − ⌊min(셀 높이, 48) × 16 ÷ 24⌋) × 256 (0x02116BC0, 65536 = 한 바퀴)
+  const spin = (48 - Math.floor(Math.min(cellHeight, 48) * 16 / 24)) * 256;
+  const knock = (sp: number, dc: number, va: number, vj: number) => { seq = 37; ground = false; speed = FX(sp); decel = FX(dc); v = 0; a = FX(va); j = FX(vj); };
+  const burn = () => { t = 7; seq = 26; ground = false; speed = 0; v = 0; a = FX(0xb33); j = FX(-0x214); anim = animFrames; };
+  if (t <= 2) { seq = t === 1 ? 5 : t === 2 ? 6 : hurtSeq; speed = FX(0x8000); decel = FX(0xd9a); }
+  else if (t === 3) knock(0x2800, 0xccd, 0x10cd, -0x35c);
+  else if (t === 4) knock(0x4ccd, 0xe3d, 0x666, -0x148);
+  else if (t === 5) knock(0x2ccd, 0xccd, 0xccd, -0x19a);
+  else if (t === 6) { seq = 38; speed = FX(0x4800); decel = FX(0xf5c); h = Math.round(cellHeight / 3); } // 셀 높이 ÷ 3만큼 띄움 (0x02116A20)
+  else if (t === 7) burn();
+  else if (t >= 8 && t <= 10) { seq = 6; ground = false; h = 2; shake = t === 10 ? 24 : 36; }
+  else { t = 13; seq = 34; speed = FX(0x8000); decel = FX(0x8cd); }
+  const frames: ReactionFrame[] = [];
+  for (let c = 0; c < 600; c++) {
+    let dx = 0;
+    if (t === 6) { rot = (rot + spin) & 0xffff; if (speed < FX(0x1333)) { seq = 15; h = 0; decel = FX(0xe66); t = 3; rot = 0; } }
+    else if (t >= 8 && t <= 10 && shake > 0) {
+      shake--; dx = shake & 2 ? 1 : -1;
+      if (shake === 0) { if (t === 10) burn(); else { t = 3; knock(0x2800, 0xccd, 0x1000, -0x35c); } }
+    }
+    const move = speed;
+    if (ground) {
+      if (speed > FX(0x19a)) speed *= decel;
+      else if (!(t === 13 && c <= 30)) { frames.push({ seq, h, shake: dx, move, ...(rot ? { rot } : {}) }); break; }
+    } else {
+      v += a; h += v; a += j;
+      if (t === 7) { if (h <= 0) h = 0; if (--anim <= 0) ground = true; }
+      else if (h <= 0) { h = 0; seq = 15; ground = true; }
+    }
+    frames.push({ seq, h, shake: dx, move, ...(rot ? { rot } : {}) });
+  }
+  return frames;
+}
+
 export const attackEffect = (record: number | null | undefined) => (record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0);
 /** 내성 값이 놓인 곡선 칸 번호 */
 const resistIndexOf = (value: number) => { let i = 0; while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++; return i; };
@@ -471,11 +555,41 @@ export function curveIndexOf(value: number, column: number): number {
   while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
   return i;
 }
-/** 다음 행동까지 기다리는 시간(초): 90 − 2×지능 곡선 번호 프레임 (overlay19 0x2119114), 민첩업이면 ×0.8 */
-export function thinkSeconds(intValue: number, quick = false) {
-  const frames = Math.max(0, 90 - Math.trunc((curveIndexOf(intValue, 4) * 48) / 24));
-  return ((quick ? Math.trunc((frames * 80) / 100) : frames) / 60);
+/**
+ * 다음 행동까지 기다리는 시간(초). 원본(overlay19 0x2119114)은 90 − 2 × 지능 곡선 번호(0~24) 프레임, 민첩업이면 ×0.8.
+ * 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(0.64초)로
+ * 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
+ */
+export const THINK_INT_MAX = 400;
+export function thinkIndex(intValue: number) {
+  const curve = STAT_CURVES.slice(0, ORIGINAL_CURVE_TOP + 1).map((row) => row[4]);
+  const v = Math.max(0, intValue) * curve[curve.length - 1] / THINK_INT_MAX;
+  if (v >= curve[curve.length - 1]) return curve.length - 1;
+  let i = 0;
+  while (i + 1 < curve.length && curve[i + 1] <= v) i++;
+  return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
 }
+/** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
+export const THINK_MIN_SECONDS = 0.64;
+export function thinkSeconds(intValue: number, quick = false) {
+  // 90프레임(1.5초)에서 시작해 곡선 24번 자리에서 THINK_MIN_SECONDS가 되도록 칸마다 같은 폭으로 줄인다
+  const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
+  return (quick ? frames * 0.8 : frames) / 60;
+}
+/**
+ * 지능 판단 (웹판 추가, 형규 지정 2026-12-03). 원본은 지능을 행동 대기에만 쓰고 기술·대상은 난수와 작전 표로 고른다.
+ * 웹판은 지능이 높을수록 행동을 정할 때 '똑똑한 판단'을 할 확률을 준다: 지능 곡선 번호(행동 대기와 같은 400 기준) ÷ 24 × 70%.
+ * 지능 10 → 0%(원본 그대로), 400 이상 → 70%. 판단을 하면 ① 상대 방어·내성에 가장 아픈 필살기 ② 붙어 있는 상대를 일반 공격으로
+ * 끝낼 수 있으면 TP 절약 ③ 쓰러지기 직전인 적 먼저 ④ HP 30% 아래면 치료 먼저. (3:3 물러나기는 시험에서 승률이 떨어져 뺌)
+ */
+export const SMART_MAX = 0.7;
+export function smartChance(intValue: number) {
+  return SMART_MAX * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
+}
+/** HP가 이 비율 아래면 지능 판단 ④(회복 먼저·물러나기) */
+export const SMART_LOW_HP = 0.3;
+/** 쓰러지기 직전으로 보는 HP 비율 (지능 판단 ③) */
+export const SMART_FINISH_HP = 0.2;
 /** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
 export function actionSeconds(record: number | null | undefined, spdValue: number) {
   const r = record == null ? undefined : FORMULA.records[String(record)];
@@ -533,10 +647,13 @@ export function chooseAction(mode: AttackMode, roll: number, specialScale = 1): 
  * 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
  * 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
  */
-export function pickSpecial(speciesId: string, roll: number, meleeBelow: number, budget: number, rng: Rng, personality?: Personality): BattleSkill | null {
+export function pickSpecial(speciesId: string, roll: number, meleeBelow: number, budget: number, rng: Rng, personality?: Personality,
+  best?: (list: BattleSkill[]) => BattleSkill): BattleSkill | null {
   const all = battleSkills(speciesId);
   const last = all.at(-1)?.record;
   const from = (list: BattleSkill[]) => {
+    // 지능 판단 ①(웹판): 근접·원거리 나눔 없이 예산 안의 모든 기술 가운데 상대에게 가장 아픈 것
+    if (best) { const ok = all.filter((k) => k.tpCost < budget); return ok.length ? best(ok) : list[0]; }
     if (personality !== '솔직' || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
     const w = list.map((k) => (k.record === last ? 3 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0);
@@ -594,6 +711,38 @@ export function resolveBattleHit(s: BattleState, hit: BattleHit): BattleEvent[] 
 }
 
 /** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
+/** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
+function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {
+  const element = skill ? battleElement(skill.record) : undefined;
+  // 공격업 또는 분노면 공격 곡선 한 칸 위 (0x2118218: 강화 1번 또는 상태 1번)
+  const attackUp = buffMultiplier(u, 'atk', s.t) > 1 || hasStatus(u, s.t, 1);
+  const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
+  const resistKey = element as ResistKey | undefined;
+  const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
+  const guardUp = resistKey ? (near.buffs?.[element!] ?? 0) > s.t : buffMultiplier(near, 'def', s.t) > 1;
+  const guard = guardBase + (guardUp ? curveStep(guardBase, resistKey ? 'resist' : 3) : 0);
+  return { element, resistKey, attack, guard };
+}
+/** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
+export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {
+  const { attack, guard } = strikeNumbers(s, u, near, skill);
+  let dmg = Math.trunc(((Math.trunc((attack * 5) / 2) - guard) * attackPower(skill ? skill.record : basicRecordOf(u.speciesId))) / 100);
+  if (dmg <= 0) return 0;
+  if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc((dmg * 120) / 100);
+  if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc((dmg * 120) / 100);
+  return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
+}
+/** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
+export function finishTarget(s: BattleState, u: Unit, foes: Unit[]): Unit | null {
+  const weak = foes.filter((f) => f.hp < f.maxHp * SMART_FINISH_HP || estimateDamage(s, u, f, null) >= f.hp);
+  return weak.length ? weak.reduce((a, b) => (b.hp < a.hp ? b : a)) : null;
+}
+/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다 */
+export function bestSkillFor(s: BattleState, u: Unit, near: Unit, list: BattleSkill[]) {
+  const statused = !!near.status && near.status.until > s.t;
+  const score = (k: BattleSkill) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? 0.9 : 1);
+  return list.reduce((a, b) => (score(b) > score(a) ? b : a));
+}
 export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {}): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (s.over) return events;
@@ -601,12 +750,23 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
   const duel = s.units.length === 2;
   // 다운 중에는 공격 대상에서 제외하고 원본310프레임 뒤 기상을 재판정한다.
   for (const u of s.units) tickRevival(s, u, events, rng);
+  // 반응 중인 디지몬은 원본 프레임 계획대로 밀린다 (0.1초 = 6프레임, 원본 단위 × ARENA_SCALE). 쓰러진 디지몬도 날아간다
+  for (const u of s.units) {
+    if (!u.react) continue;
+    for (let f = 0; f < 6 && u.react.i < u.react.plan.length; f++) {
+      const move = u.react.plan[u.react.i++].move * ARENA_SCALE;
+      u.x = Math.min(ARENA.w - 20, Math.max(20, u.x + u.react.dx * move));
+      u.y = Math.min(ARENA.h - 20, Math.max(20, u.y + u.react.dy * move));
+    }
+    if (u.react.i >= u.react.plan.length) u.react = undefined;
+  }
   for (const u of s.units) {
     if (!u.alive) continue;
     tickStatus(s, u, events, rng);
     if (!u.alive) continue;
     u.cd -= DT;
     u.retreat -= DT;
+    if (u.react) continue;
     // 얼음·수면·마비·석화는 움직이지도 행동하지도 못한다 (0x2116B08 상태 동작)
     if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
     const foes = s.units.filter((o) => o.alive && o.team !== u.team);
@@ -652,13 +812,29 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       const feared = hasStatus(u, s.t, 2);
       const action = feared ? (roll < FORMULA.fearAction[1] ? 'special' : roll < FORMULA.fearAction[4] ? 'support' : 'move')
         : chooseAction(u.mode, roll, scale);
-      if (!((u.taunt?.until ?? 0) > s.t)) { near = chooseTarget(u, foes, s.t, rng); u.target = near.id; d = dist(u, near); }
+      // 지능 판단(웹판): 지능이 높을수록 이번 결정을 똑똑하게 할 확률 (지능 10이면 0 — 난수도 쓰지 않아 원본 그대로)
+      const chance = smartChance(u.stats.int);
+      const wise = chance > 0 && rng() < chance;
+      if (!((u.taunt?.until ?? 0) > s.t)) {
+        near = chooseTarget(u, foes, s.t, rng);
+        // ③ 쓰러지기 직전인 적이 있으면 그쪽을 먼저
+        if (wise) near = finishTarget(s, u, foes) ?? near;
+        u.target = near.id; d = dist(u, near);
+      }
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
+      // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음
+      const low = wise && !feared && u.hp < u.maxHp * SMART_LOW_HP;
+      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
         const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
         const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
-        const skill = budget > 0 ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality) : null;
+        // ② 붙어 있는 상대를 일반 공격 한 번으로 쓰러뜨릴 수 있으면 TP를 아낀다
+        const finish = wise && estimateDamage(s, u, near, null) >= near.hp
+          && Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h) < 48;
+        const target = near;
+        const skill = budget > 0 && !finish ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality,
+          wise ? (list) => bestSkillFor(s, u, target, list) : undefined) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
       else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
@@ -687,31 +863,30 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     const special = !!skill;
     u.intent = undefined;
     // 원본 피해 계산: 공격 곡선 값(공격업이면 한 칸 위), 방어 또는 속성 내성(방어업·내성업이면 한 칸 위), 기술 위력
-    const element = skill ? battleElement(skill.record) : undefined;
-    // 공격업 또는 분노면 공격 곡선 한 칸 위 (0x2118218: 강화 1번 또는 상태 1번)
-    const attackUp = buffMultiplier(u, 'atk', s.t) > 1 || hasStatus(u, s.t, 1);
-    const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
-    const resistKey = element as ResistKey | undefined;
-    const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
-    const guardUp = resistKey ? (near.buffs?.[element!] ?? 0) > s.t : buffMultiplier(near, 'def', s.t) > 1;
-    const guard = guardBase + (guardUp ? curveStep(guardBase, resistKey ? 'resist' : 3) : 0);
+    const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
     const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
       attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
     });
-    // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1
-    const dmg = hit.damage * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
+    // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1. 속성 상성(웹판)도 여기서 곱한다
+    const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
     const damage = Math.max(0, Math.round(dmg));
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
     if (skill) u.tp -= skill.tpCost;
     // 행동 시간(민첩) + 다음 행동까지 기다림(지능). 형규가 정한 대담·제멋대로 0.9배 유지
     u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1)) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
     if (u.personality === '성급한') u.retreat = 0.8;
+    const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
     const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,
-      ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
+      ...(reaction ? { reaction } : {}), ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
     events.push(event);
     const apply = (events: BattleEvent[]) => {
       near.hp = Math.max(0, near.hp - damage);
       near.wasHit = true;
+      // 맞은 쪽 반응(배우 상태 15): 공격한 쪽 반대 방향으로 밀리고 반응이 끝날 때까지 행동하지 않는다
+      const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+      const rs = reactionSpecies(near.speciesId);
+      near.react = { plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight), i: 0, dx: (near.x - u.x) / away, dy: (near.y - u.y) / away };
+      near.intent = undefined;
       // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
       near.rage = (near.rage ?? 0) + (special ? 10 : 1);
       const atkIndex = curveIndexOf(attack, 2);
@@ -792,7 +967,9 @@ export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: R
   opts: { kind?: BattleKind; nextRound?: boolean } = {}): Digimon {
   const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
   const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
-  let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp)));
+  // endHp는 보너스를 더한 배틀 HP라 훈련 HP 비율로 되돌린다
+  const battleMax = Math.max(1, effectiveStats(d).hp);
+  let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp * d.stats.hp / battleMax)));
   if (hp !== undefined && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
   return {
     ...d,

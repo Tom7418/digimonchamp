@@ -3,7 +3,7 @@ function setup(){
  const noop=()=>{},notes=[],canvas={width:960,height:560,setPointerCapture:noop,getBoundingClientRect:()=>({left:100,top:50,width:480,height:280})};
  const ctx=vm.createContext({window:{},hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
   canvas,document:{hidden:false},paused:false,mailOpen:false,dayEnding:false,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
-  wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30});
+  wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30,SPRITE_BY_NAME:{},animations:{duration:()=>0.6}});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=540;globalThis.huntKeys=new Set();',ctx);
  const src=fs.readFileSync('web/game.js','utf8');
@@ -42,11 +42,30 @@ test('도구 전환은 그리던 선·당기기·화면 끌기를 취소하며 �
 test('실제 로프 체력 감소→기절→클릭 포획은 한 번만 등록되고 카드 용량 실패도 소비하지 않는다',()=>{
  const {ctx:c,event:e}=setup();c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};
  const w={id:'깜몬',x:350,y:400,hp:.001,max:1,bound:6,boundMax:6,anchor:{x:290,y:385},vx:0,vy:0,stun:10,flash:0};c.hunt.wilds=[w];
- c.huntTick(.1);assert.equal(w.ko,true);assert.equal(w.hp,0);assert.equal(w.bound,0);
+ // 원본: 펜을 떼면 로프 판정이 멈춘다(느슨함) → 체력 그대로
+ c.huntTick(.1);assert.equal(w.ko,undefined);assert.equal(w.hp,.001);assert.equal(w.ropeZone,'slack');
+ // 로프를 누르고 있으면(당기기) 거리 판정으로 체력이 깎여 기절
+ c.hunt.pull={w,to:w.anchor};
+ c.huntTick(.1);assert.equal(w.ko,true);assert.equal(w.hp,0);assert.equal(w.bound,0);c.hunt.pull=null;
  const count=c.save.digimon.length;c.huntPointer('down',e(w.x,w.y-15));assert.equal(c.save.digimon.length,count+1);const carried=c.hunt.carried;assert.ok(carried>0);
  c.huntPointer('down',e(w.x,w.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,carried);
  const rejected={...w,gone:false,ko:true};c.hunt.wilds=[rejected];c.hunt.carried=c.save.memoryCard;
  c.huntPointer('down',e(rejected.x,rejected.y-15));assert.equal(c.save.digimon.length,count+1);assert.equal(c.hunt.carried,c.save.memoryCard);assert.equal(rejected.ko,false);
+});
+
+test('원본처럼 로프로 묶은 동안에는 화면 어디를 눌러도 그 지점이 로프 끝이 되고 새 고리를 그리지 않는다',()=>{
+ const {ctx:c,event:e}=setup();
+ const w={id:'깜몬',x:350,y:400,hp:5,max:5,bound:6,boundMax:6,anchor:{x:300,y:380},vx:0,vy:0};c.hunt.wilds=[w];
+ c.huntPointer('down',e(100,100));
+ assert.equal(c.hunt.pull?.w,w);assert.equal(c.hunt.drawing,false);
+ const a0={...w.anchor};
+ c.huntPointer('move',e(120,110));assert.notDeepEqual({...w.anchor},a0);
+ c.huntPointer('up',e(120,110));assert.equal(c.hunt.pull,null);
+ // 원본: 당기던 펜을 떼면 디지몬이 넘어진다(메시지 0x12 → 상태 10, 동작 15) — 그동안 도망치지 않는다
+ assert.equal(w.tumble,0.6);
+ const x0=w.x,y0=w.y;c.huntTick(.1);assert.equal(w.x,x0);assert.equal(w.y,y0);assert.ok(Math.abs(w.tumble-.5)<1e-9);
+ // 묶인 디지몬이 없으면 보통처럼 고리를 그린다
+ w.bound=0;c.huntPointer('down',e(100,100));assert.equal(c.hunt.pull,null);assert.equal(c.hunt.drawing,true);
 });
 
 test('원·삼각형·교차 고리는 점 개수에 관계없이 닫힌 내부만 묶고 손을 뗀 곳에 로프 끝을 남긴다',()=>{

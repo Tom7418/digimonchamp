@@ -273,7 +273,7 @@
         const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}</li>`;
       }).join('');
-      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '일반 경기장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '훈련장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);

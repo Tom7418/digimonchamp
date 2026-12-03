@@ -172,8 +172,15 @@ export function getSpecies(id: string): Species {
   return s;
 }
 
-/** 원본 능력치 곡선 표 (arm9 0x020C9528, 25단계 × HP·TP·공격·방어·지능·속도) */
-export const STAT_CURVES: number[][] = statTable.curves;
+/** 원본 능력치 곡선 표 (arm9 0x020C9528, 25단계 × HP·TP·공격·방어·지능·속도)의 마지막 칸 번호 */
+export const ORIGINAL_CURVE_TOP = statTable.curves.length - 1;
+/**
+ * 조그레스 종 최고치용 확장 칸 25~27번 (웹판, 형규 2026-12-01 '원작 곡선 끝 뒤에 3칸'): 마지막 간격을 그대로 이어
+ * HP +400, 나머지 +20. 원작 종·상대는 24번까지만 쓰므로 원작 값은 바뀌지 않는다. 배틀의 곡선 칸 번호(지능 대기·민첩 행동 시간 등)도
+ * 이 칸까지 이어진다(310을 넘는 조그레스·디지에그화 보너스 값이 효과를 가짐)
+ */
+export const JOGRESS_CURVE_ROWS: number[][] = [1, 2, 3].map((n) => statTable.curves[ORIGINAL_CURVE_TOP].map((v: number, k: number) => v + n * (k === 0 ? 400 : 20)));
+export const STAT_CURVES: number[][] = [...statTable.curves, ...JOGRESS_CURVE_ROWS];
 /** 내성 곡선 (같은 표의 7번째 칸). 원본 배틀은 속성 공격의 방어값으로 이 값을 쓴다(overlay19 0x2118294) */
 export const RESIST_CURVE: number[] = (statTable as { resistCurve?: number[] }).resistCurve ?? [];
 /** 원본 내성 칸 순서 = 공격 속성 번호 1~5 (열·추위·빛·어둠·천둥). 디지몬 칸 +0x70~+0x80, 곡선 번호 +0x94~+0xA4 */
@@ -208,8 +215,22 @@ export function initialResistance(id: string | number, rng: Rng = Math.random): 
 export function statBounds(id: string | number, key: StatKey): { min: number; max: number } {
   const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
   // 훈련 범위는 곡선 index ~ index+3 바로 아래. 조그레스 종(웹판)은 span으로 최고 칸을 더 위로 둔다(docs/jogress.md)
+  // 원작 종은 원본처럼 24번 칸에서 막히고(상위 궁극체), 조그레스 종만 확장 칸 25~27번까지 올라간다
+  const jog = typeof id !== 'number' && ORIGINAL[id]?.span !== undefined;
+  const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3, top = jog ? STAT_CURVES.length - 1 : ORIGINAL_CURVE_TOP;
+  return { min: STAT_CURVES[index][column], max: STAT_CURVES[Math.min(top, index + span)][column] - (key === 'hp' ? 10 : 1) };
+}
+
+/**
+ * 디지에그화 보너스의 기준 폭 (웹판, 형규 2026-12-03): 종의 곡선 칸 번호 ~ +3칸(조그레스는 span칸) 사이의 '본래' 폭.
+ * 훈련 범위(statBounds)는 원작처럼 24번 칸에서 잘려 상위 궁극체일수록 좁아지는데, 그 폭으로 보너스를 매기면
+ * 출발이 높은 종이 오히려 적게 받아 순서가 뒤집힌다(브레이크드라몬 HP 5800~6190 → +195, 헤라크레스캅테리몬 5040~6190 → +575).
+ * 그래서 잘리지 않은 폭(확장 칸 25~27번까지)을 쓴다.
+ */
+export function naturalStatWidth(id: string | number, key: StatKey): number {
+  const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
   const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3;
-  return { min: statTable.curves[index][column], max: statTable.curves[Math.min(24, index + span)][column] - (key === 'hp' ? 10 : 1) };
+  return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
 }
 
 export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;
@@ -227,7 +248,7 @@ export function initialStats(
   const indices = curveProfile(id)?.stats;
   return Object.fromEntries(STAT_KEYS.map((key, column) => {
     const index = indices?.[column] ?? 0, step = key === 'hp' ? 10 : 1;
-    const start = statTable.curves[index][column], next = statTable.curves[Math.min(24, index + 1)][column];
+    const start = STAT_CURVES[index][column], next = STAT_CURVES[Math.min(ORIGINAL_CURVE_TOP, index + 1)][column];
     const slots = Math.trunc((next - start) * spread / step);
     const roll = Math.min(0.999999999, Math.max(0, rng()));
     return [key, start + (slots ? Math.floor(roll * slots) * step : 0)];

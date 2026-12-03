@@ -2,7 +2,7 @@
   "maps": [
     {
       "id": 0,
-      "name": "일반 경기장",
+      "name": "훈련장",
       "originalName": "BATTLE_NORMAL",
       "stem": "field_bm01_01",
       "asset": "assets/battle/maps/0.png",

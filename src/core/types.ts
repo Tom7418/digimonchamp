@@ -145,7 +145,7 @@ export interface Digimon {
   lonelyMinutes?: number;
   /** 완전체·궁극체가 정원 2 이하 케이지에 있던 시간 (원본 +0x1B4): 180을 넘으면 스트레스 +1. 옛 저장은 없음 = 0 */
   crampedMinutes?: number;
-  /** 최대치 보너스 % (웹판 규칙, src/core/stats.ts CEILING_BONUS). 디지에그화마다 훈련 진행도 × 10%씩 쌓여 최대 50%. 옛 저장은 없음 = 0 */
+  /** 예전 디지에그화 보너스 칸 (2026-12-03까지). 지금은 디지에그화 횟수 × 1%로 계산하고, 불러올 때 지운다 */
   ceilingBonus?: Partial<Record<StatKey, number>>;
   /** 조그레스한 몸이면 짝 기록과 몸 자신의 원래 최대치 보너스 (웹판, src/core/jogress.ts). 수명 끝에 알 2개로 나뉜다 */
   jogress?: { partner: Digimon; bonus?: Partial<Record<StatKey, number>> };
@@ -185,6 +185,8 @@ export interface SaveData {
   gear?: Record<string, number>;
   /** 아직 읽지 않은 원본 메일 이벤트 번호 (src/core/events.ts, 4통까지) */
   pendingMails?: number[];
+  /** 다음에 보낼 아침 도움말 메일 번호 (원본 테이머 +0xAEC, 3~0x41). 없으면 3부터 */
+  tipMail?: number;
   /** 받아들인 배틀 신청 (배틀 메뉴에 남는다) */
   challenge?: { id: number; team: number; prize: number; name: string; from: string };
   /** 프리 배틀에서 활약해 매입 제안 후보가 된 디지몬 uid (원본 상태 +0xCC). 다음 판정 때 50%로 제안 */

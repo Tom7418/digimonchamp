@@ -1841,8 +1841,19 @@ var ChampCore = (function(exports) {
 		if (!s) throw new Error(`Unknown species: ${id}`);
 		return s;
 	}
-	/** 원본 능력치 곡선 표 (arm9 0x020C9528, 25단계 × HP·TP·공격·방어·지능·속도) */
-	var STAT_CURVES = training_default.curves;
+	/** 원본 능력치 곡선 표 (arm9 0x020C9528, 25단계 × HP·TP·공격·방어·지능·속도)의 마지막 칸 번호 */
+	var ORIGINAL_CURVE_TOP = training_default.curves.length - 1;
+	/**
+	* 조그레스 종 최고치용 확장 칸 25~27번 (웹판, 형규 2026-12-01 '원작 곡선 끝 뒤에 3칸'): 마지막 간격을 그대로 이어
+	* HP +400, 나머지 +20. 원작 종·상대는 24번까지만 쓰므로 원작 값은 바뀌지 않는다. 배틀의 곡선 칸 번호(지능 대기·민첩 행동 시간 등)도
+	* 이 칸까지 이어진다(310을 넘는 조그레스·디지에그화 보너스 값이 효과를 가짐)
+	*/
+	var JOGRESS_CURVE_ROWS = [
+		1,
+		2,
+		3
+	].map((n) => training_default.curves[ORIGINAL_CURVE_TOP].map((v, k) => v + n * (k === 0 ? 400 : 20)));
+	var STAT_CURVES = [...training_default.curves, ...JOGRESS_CURVE_ROWS];
 	/** 내성 곡선 (같은 표의 7번째 칸). 원본 배틀은 속성 공격의 방어값으로 이 값을 쓴다(overlay19 0x2118294) */
 	var RESIST_CURVE = training_default.resistCurve ?? [];
 	/** 원본 내성 칸 순서 = 공격 속성 번호 1~5 (열·추위·빛·어둠·천둥). 디지몬 칸 +0x70~+0x80, 곡선 번호 +0x94~+0xA4 */
@@ -1890,11 +1901,23 @@ var ChampCore = (function(exports) {
 	/** 원본 종별 곡선 인덱스가 가리키는 기본 훈련 범위. */
 	function statBounds(id, key) {
 		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3;
+		const jog = typeof id !== "number" && ORIGINAL[id]?.span !== void 0;
+		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3, top = jog ? STAT_CURVES.length - 1 : ORIGINAL_CURVE_TOP;
 		return {
-			min: training_default.curves[index][column],
-			max: training_default.curves[Math.min(24, index + span)][column] - (key === "hp" ? 10 : 1)
+			min: STAT_CURVES[index][column],
+			max: STAT_CURVES[Math.min(top, index + span)][column] - (key === "hp" ? 10 : 1)
 		};
+	}
+	/**
+	* 디지에그화 보너스의 기준 폭 (웹판, 형규 2026-12-03): 종의 곡선 칸 번호 ~ +3칸(조그레스는 span칸) 사이의 '본래' 폭.
+	* 훈련 범위(statBounds)는 원작처럼 24번 칸에서 잘려 상위 궁극체일수록 좁아지는데, 그 폭으로 보너스를 매기면
+	* 출발이 높은 종이 오히려 적게 받아 순서가 뒤집힌다(브레이크드라몬 HP 5800~6190 → +195, 헤라크레스캅테리몬 5040~6190 → +575).
+	* 그래서 잘리지 않은 폭(확장 칸 25~27번까지)을 쓴다.
+	*/
+	function naturalStatWidth(id, key) {
+		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
+		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3;
+		return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
 	}
 	var ORIGINAL_INITIAL_STAT_SPREAD = .5;
 	var RAISED_INITIAL_STAT_SPREAD = .75;
@@ -1905,7 +1928,7 @@ var ChampCore = (function(exports) {
 		const indices = curveProfile(id)?.stats;
 		return Object.fromEntries(STAT_KEYS.map((key, column) => {
 			const index = indices?.[column] ?? 0, step = key === "hp" ? 10 : 1;
-			const start = training_default.curves[index][column], next = training_default.curves[Math.min(24, index + 1)][column];
+			const start = STAT_CURVES[index][column], next = STAT_CURVES[Math.min(ORIGINAL_CURVE_TOP, index + 1)][column];
 			const slots = Math.trunc((next - start) * spread / step);
 			const roll = Math.min(.999999999, Math.max(0, rng()));
 			return [key, start + (slots ? Math.floor(roll * slots) * step : 0)];
@@ -2465,35 +2488,35 @@ var ChampCore = (function(exports) {
 		return count === 99 ? 99 : 50;
 	}
 	/**
-	* 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
-	* 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
-	* 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
-	* 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+	* 디지에그화 보너스 (웹판 규칙, 원작에 없음). 2026-12-03 형규 지정:
+	* 디지에그화 1번마다 지금 능력치(훈련한 값)의 0.25%를 늘 더한다 — 100번이면 +25%. 디지에그화 횟수(오래 한 노력)와
+	* 이번 생의 훈련(키운 노력)이 곱해진다. 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·상태창에서만 더한 값을 쓴다.
+	* 조그레스 몸은 몸과 짝의 디지에그화 횟수 중 큰 쪽. 디지에그(알 프로필)에는 붙지 않는다. HP는 10 단위로 내림.
+	* (예전 규칙: '생마다 훈련 진행도 × 10%, 최대 50%로 상한 올리기' → '횟수 × 1% × 본래 폭' → 지금)
 	*/
 	var CEILING_BONUS = {
-		perEgg: 10,
-		max: 50
+		perEgg: .25,
+		maxEggs: 100
 	};
-	/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
-	function digimonBounds(d, id, key) {
-		const b = statBounds(id, key), pct = typeof id === "number" ? 0 : d?.ceilingBonus?.[key] ?? 0;
-		if (!(pct > 0)) return b;
-		const raw = Math.floor((b.max - b.min) * Math.min(CEILING_BONUS.max, pct) / 100);
-		return {
-			min: b.min,
-			max: b.max + (key === "hp" ? Math.floor(raw / 10) * 10 : raw)
-		};
+	/** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
+	function digimonBounds(_d, id, key) {
+		return statBounds(id, key);
 	}
-	/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
-	function nextCeilingBonus(d) {
-		const out = { ...d.ceilingBonus };
-		for (const key of STAT_KEYS) {
-			const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
-			const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
-			const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
-			out[key] = Math.round(next * 100) / 100;
-		}
-		return out;
+	/** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 0.25% (100번 = 25%). 조그레스 몸은 짝과 큰 쪽 */
+	function eggBonusPercent(d) {
+		return Math.max(0, Math.min(CEILING_BONUS.maxEggs, Math.max(d?.eggs ?? 0, d?.jogress?.partner?.eggs ?? 0))) * CEILING_BONUS.perEgg;
+	}
+	/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림) */
+	function ceilingBonusAmount(d, id, key, value) {
+		const pct = typeof id === "number" ? 0 : eggBonusPercent(d);
+		if (!(pct > 0) || !(value > 0)) return 0;
+		const raw = Math.floor(value * pct / 100);
+		return key === "hp" ? Math.floor(raw / 10) * 10 : raw;
+	}
+	/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
+	function effectiveStats(d) {
+		if (d.isEgg) return { ...d.stats };
+		return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k])]));
 	}
 	/** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
 	* ARM9 0x02062698~0x02062e7c의 정수 나눗셈·HP 절사를 따른다.
@@ -2504,7 +2527,7 @@ var ChampCore = (function(exports) {
 		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
 		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
 		for (const key of STAT_KEYS) {
-			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
+			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = bounds.max;
 			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
 			let carried = 0;
 			if (oldSpecies !== void 0 && oldStats) {
@@ -4846,7 +4869,6 @@ var ChampCore = (function(exports) {
 			reason: "용량이 부족해 조그레스할 수 없습니다."
 		};
 		const to = pair.result;
-		const bonus = Object.fromEntries(STAT_KEYS.map((k) => [k, Math.max(body.ceilingBonus?.[k] ?? 0, partner.ceilingBonus?.[k] ?? 0)]).filter(([, v]) => v > 0));
 		const parents = [body, partner].map((p) => ({
 			p,
 			evolved: evolvedStats(p, to, p.eggs, rng),
@@ -4856,7 +4878,7 @@ var ChampCore = (function(exports) {
 		for (const k of STAT_KEYS) {
 			const v = parents.map(({ p, evolved }) => Math.max(evolved[k], p.stats[k]));
 			const raw = Math.max((v[0] + v[1]) / 2 * 1.15, Math.max(...v));
-			const b = digimonBounds({ ceilingBonus: bonus }, to, k);
+			const b = digimonBounds(null, to, k);
 			stats[k] = Math.max(b.min, Math.min(b.max, k === "hp" ? Math.round(raw / 10) * 10 : Math.round(raw)));
 		}
 		const base = baseResist(to);
@@ -4886,11 +4908,7 @@ var ChampCore = (function(exports) {
 			contagionMinutes: 0,
 			lonelyMinutes: 0,
 			crampedMinutes: 0,
-			ceilingBonus: bonus,
-			jogress: {
-				partner: kept,
-				bonus: body.ceilingBonus
-			}
+			jogress: { partner: kept }
 		};
 		const digimon = save.digimon.filter((d) => d.uid !== partnerUid).map((d) => d.uid === bodyUid ? next : d);
 		return {
@@ -5079,6 +5097,23 @@ var ChampCore = (function(exports) {
 		}
 		return isSleeping(d);
 	}
+	function clampToOriginal(d) {
+		let changed = false;
+		const stats = { ...d.stats };
+		for (const k of STAT_KEYS) {
+			const { max } = statBounds(d.speciesId, k);
+			if (stats[k] > max) {
+				stats[k] = max;
+				changed = true;
+			}
+		}
+		if (!changed) return d;
+		return {
+			...d,
+			stats,
+			...d.hpNow !== void 0 ? { hpNow: Math.min(d.hpNow, stats.hp) } : {}
+		};
+	}
 	function upgradeSave(save) {
 		const s = {
 			...save,
@@ -5122,6 +5157,15 @@ var ChampCore = (function(exports) {
 			...d,
 			cage: renamed(d.cage)
 		} : d);
+		s.digimon = s.digimon.map((d) => d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d);
+		s.digimon = s.digimon.map((d) => {
+			if (!d.ceilingBonus && !d.jogress?.bonus) return d;
+			const { ceilingBonus: _old, ...rest } = d;
+			return rest.jogress ? {
+				...rest,
+				jogress: { partner: rest.jogress.partner }
+			} : rest;
+		});
 		s.digimon = s.digimon.map((d) => ({
 			...upgradeStats(d),
 			bowel: bowelAt(d, s.clock),
@@ -5675,11 +5719,10 @@ var ChampCore = (function(exports) {
 	*/
 	function toEgg(d, rng) {
 		if (d.jogress) {
-			const { partner, bonus } = d.jogress;
+			const { partner } = d.jogress;
 			const own = toEgg({
 				...d,
-				jogress: void 0,
-				ceilingBonus: bonus
+				jogress: void 0
 			}, rng);
 			const mate = toEgg({
 				...partner,
@@ -5708,7 +5751,6 @@ var ChampCore = (function(exports) {
 				stats: evolvedStats(d, kind, eggs, rng),
 				resistance: evolvedResistance(d, kind, eggs, rng)
 			},
-			ceilingBonus: nextCeilingBonus(d),
 			stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
 			hpNow: void 0,
 			hpRegenMinutes: void 0,
@@ -6777,8 +6819,902 @@ var ChampCore = (function(exports) {
 			}
 		};
 	}
+	var reaction_frames_default = {
+		가드로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가루다몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가르고몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가비지몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		가오가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가오몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		가지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가트몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		개굴몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		거북몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		고래몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		고부리몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		고스몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		구루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		구미호몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그라우몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그라운드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		그랜쿠가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그리폰몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		기가시드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		기자몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		길몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		깜몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		꼬끼몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		나쁜퍼펫몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		나이트몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		니드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		다르크몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		다이버몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		다이아나몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		다크티라노몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		데드메라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		데롱몬: {
+			"burn": 27,
+			"spinHeight": 20
+		},
+		데블드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		둥실몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		듀크몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		드라고몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		드라코몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		라이즈그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		래비드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레드꼬끼몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		레드베지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레어몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레이디데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레키스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		로제몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		루나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		릴리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		링스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		마하가오가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		맘모스몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		머슈몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		메가드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메가시드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메탈가루몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		"메탈가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		메탈그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"메탈그레이몬(청)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메탈시드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		메탈에테몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		메탈티라노몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모노크로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모크몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		모털몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모티몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		문몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		미러지가오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		바이킹몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		반쵸레오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		발키리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		번개콩알몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베비도몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베이더몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		브레이크드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		브이드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		브이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙구미호몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙래비드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙워그레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		블루메라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		빅토리그레이몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		뽀글몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		뽈뽈몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		뿌띠몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		뿔몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		쁘띠메라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		사이버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		사이케몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		산몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		새싹몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		샤벨레오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		샤잉레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		세인트가르고몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		쉘몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쉬라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		슈퍼스타몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스노우아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		스카몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스컬그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스컬맘모스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스콜피온몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		스타몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스팅몬: {
+			"burn": 27,
+			"spinHeight": 29
+		},
+		슬레이어드라몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		시드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		시드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		아르마몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아이스데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아이스몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		아트라캅테리몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		아폴로몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		안드로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		야옹몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		야타가라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		어니몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		에렉몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		에어드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		에테몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		엑스브이몬: {
+			"burn": 27,
+			"spinHeight": 31
+		},
+		엔젤몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		엔젤우몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		연체몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		옐로우워매몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		오로라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		오쿠와몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		올챙몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		왕개굴몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		왕콩알몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		우가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		우드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		울퉁몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		워가루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"워가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		워그레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		워매몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		원뿔몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		위자몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		윙드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		유니몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		유라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		이글몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		잎새몬: {
+			"burn": 27,
+			"spinHeight": 18
+		},
+		주엘비몬: {
+			"burn": 27,
+			"spinHeight": 34
+		},
+		쥬드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쥬레이몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		즈루몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		지드가루몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		지오그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		추추몬: {
+			"burn": 27,
+			"spinHeight": 18
+		},
+		츄카이몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		카프리몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		캅테리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		캔들몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		켄터스몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		코로나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		코로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"코어드라몬(녹)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"코어드라몬(청)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		콩알몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		쿠가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쿠네몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		크레세몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		크로아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		키위몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		타임몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		테리어몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		테이파몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		텐타몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		토이아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		토코몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		토타몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		톱니몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		트리세라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		티라노몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		파닥몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		파라오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파워드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		파이라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파일드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파피몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		팔몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		팔코몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		패롯몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		팬더몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		팬텀몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		퍼그몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		퍼펫몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		페닉스몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		페크몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		포요몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		푸니몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		푸치몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		푸쿠몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		프레시오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		프리지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		프린스콩알몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		플레어몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		플로라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		플롯트몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피노키몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피에몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		피요몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피치몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		피코데블몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		피콜몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		하얀몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		하이안드로몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		헤라크레스캅테리몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		홀리엔젤몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		화이트위자몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		황금아르마몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		황제드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		}
+	};
 	// src/core/battle-skills.ts
-	var TABLE$1 = {
+	var TABLE$2 = {
 		즈루몬: {
 			"basicRecord": null,
 			"skills": []
@@ -10653,7 +11589,7 @@ var ChampCore = (function(exports) {
 	];
 	/** 한글 이름은 원본 도감의 조회 규칙으로 연결한다. 영문 직역으로 대체하지 않는다. */
 	function battleSkills(speciesId) {
-		return (TABLE$1[getSpecies(speciesId).id]?.skills ?? []).map(({ rangeClass, ...skill }, index) => ({
+		return (TABLE$2[getSpecies(speciesId).id]?.skills ?? []).map(({ rangeClass, ...skill }, index) => ({
 			...skill,
 			slot: index,
 			sequence: skill.sequence,
@@ -10662,7 +11598,7 @@ var ChampCore = (function(exports) {
 		}));
 	}
 	/** 종의 일반 공격 기록 번호 (공격 기록 표 arm9 0x020D02CC) */
-	var basicRecordOf = (speciesId) => TABLE$1[getSpecies(speciesId).id]?.basicRecord ?? null;
+	var basicRecordOf = (speciesId) => TABLE$2[getSpecies(speciesId).id]?.basicRecord ?? null;
 	/** 사용 가능한 기술을 동일 확률로 선택하는 빈도/AI는 웹판 정책. TP 소비는 원본 값. */
 	function pickBattleSkill(speciesId, rng, tp = Infinity, personality) {
 		const skills = battleSkills(speciesId).filter((skill) => skill.tpCost <= tp);
@@ -10680,7 +11616,7 @@ var ChampCore = (function(exports) {
 		return pick(rng, skills);
 	}
 	var battle_formula_default = {
-		records: /* @__PURE__ */ JSON.parse("{\"1\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":0},\"2\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":14},\"3\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":15},\"4\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":16},\"5\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":17},\"6\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":18},\"7\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":19},\"8\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":20},\"9\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":20},\"10\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":21},\"11\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":21},\"12\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":22},\"13\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":22},\"14\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":23},\"15\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":23},\"16\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":24},\"17\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":24},\"18\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":25},\"19\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":25},\"20\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":26},\"21\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":26},\"22\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":27},\"23\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":27},\"24\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":28},\"25\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":28},\"26\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":29},\"27\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":29},\"28\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"29\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"30\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"31\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"32\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":4},\"33\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"34\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"35\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"36\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"37\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"38\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"39\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"40\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"41\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"42\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"43\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"44\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"45\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"46\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"47\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"48\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"49\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"50\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"51\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"52\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":7},\"53\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"54\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"55\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"56\":{\"power\":500,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"57\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"58\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"59\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"60\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"61\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"62\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"63\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"64\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"65\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"66\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"67\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"68\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4},\"69\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"70\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"71\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"72\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"73\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"74\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2},\"75\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"76\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"77\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"78\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"79\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"80\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"81\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"82\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"83\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"84\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"85\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"86\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"87\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"88\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"89\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"90\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"91\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"92\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"93\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"94\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"95\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"96\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"97\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"98\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"99\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"100\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"101\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"102\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"103\":{\"power\":600,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"104\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"105\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"106\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"107\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1},\"108\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"109\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"110\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"111\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"112\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"113\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"114\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"115\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"116\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"117\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"118\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"119\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"120\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"121\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"122\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":3},\"123\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"124\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"125\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"126\":{\"power\":150,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2},\"127\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"128\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"129\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"130\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"131\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"132\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"133\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"134\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"135\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"136\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"137\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"138\":{\"power\":450,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"139\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"140\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"141\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"142\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"143\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"144\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"145\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"146\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1},\"147\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"148\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"149\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":2},\"150\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"151\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"152\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"153\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"154\":{\"power\":250,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"155\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"156\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"157\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"158\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"159\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"160\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"161\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"162\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"163\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"164\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"165\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"166\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"167\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"168\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"169\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"170\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"171\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"172\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"173\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"174\":{\"power\":150,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"175\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"176\":{\"power\":450,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"177\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"178\":{\"power\":450,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"179\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"180\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"181\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"182\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"183\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"184\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"185\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"186\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"187\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"188\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"189\":{\"power\":80,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"190\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"191\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"192\":{\"power\":170,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"193\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"194\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"195\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"196\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"197\":{\"power\":500,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"198\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"199\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"200\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"201\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"202\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"203\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":3},\"204\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"205\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"206\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"207\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"208\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":8},\"209\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"210\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"211\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"212\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"213\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"214\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"215\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"216\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"217\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"218\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"219\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"220\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"221\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"222\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"223\":{\"power\":50,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"224\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"225\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"226\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"227\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"228\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"229\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"230\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"231\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"232\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":1},\"233\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"234\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"235\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"236\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"237\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"238\":{\"power\":150,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"239\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"240\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"241\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"242\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"243\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"244\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"245\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":9},\"246\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"247\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"248\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"249\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"250\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"251\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"252\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"253\":{\"power\":50,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"254\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"255\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"256\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"257\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"258\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"259\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"260\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"261\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"262\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"263\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"264\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"265\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"266\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"267\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"268\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"269\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"270\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"271\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"272\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"273\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"274\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"275\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"276\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"277\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"278\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"279\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"280\":{\"power\":550,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"281\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"282\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"283\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"284\":{\"power\":550,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"285\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"286\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"287\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"288\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"289\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"290\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4},\"291\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"292\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"293\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"294\":{\"power\":500,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"295\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"296\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"297\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"298\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"299\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"300\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"301\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"302\":{\"power\":500,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"303\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"304\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"305\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":8},\"306\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"307\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"308\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"309\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"310\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"311\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"312\":{\"power\":300,\"kind\":0,\"element\":1,\"time\":[160,30],\"effect\":0},\"313\":{\"power\":90,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"314\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"315\":{\"power\":300,\"kind\":0,\"element\":5,\"time\":[160,30],\"effect\":3},\"316\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"317\":{\"power\":500,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"318\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"319\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"320\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"321\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"322\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"323\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"324\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"325\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"326\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"327\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"328\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"329\":{\"power\":420,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"330\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"331\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"332\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"333\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"334\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"335\":{\"power\":90,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"336\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"337\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"338\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"339\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"340\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"341\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"342\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"343\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"344\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"345\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"346\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13},\"347\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"348\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"349\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"350\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":3},\"351\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"352\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"353\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"354\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"355\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"356\":{\"power\":50,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"357\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"358\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"359\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"360\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"361\":{\"power\":140,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"362\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"363\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"364\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"365\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"366\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"367\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"368\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"369\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"370\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"371\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"372\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"373\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"374\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"375\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"376\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"377\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"378\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"379\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"380\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"381\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"382\":{\"power\":100,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"383\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"384\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"385\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":1},\"386\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"387\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"388\":{\"power\":70,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"389\":{\"power\":200,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"390\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"391\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"392\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"393\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"394\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"395\":{\"power\":70,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"396\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"397\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"398\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13},\"399\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"400\":{\"power\":40,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"401\":{\"power\":200,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"402\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"403\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"404\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"405\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"406\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"407\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"408\":{\"power\":50,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4},\"409\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"410\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"411\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"412\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"413\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"414\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"415\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"416\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"417\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"418\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"419\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"420\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"421\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"422\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"423\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"424\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"425\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"426\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"427\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"428\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":13},\"429\":{\"power\":100,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"430\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"431\":{\"power\":100,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"432\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"433\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"434\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"435\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"436\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"437\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"438\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"439\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"440\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"441\":{\"power\":150,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"442\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"443\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"444\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"445\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"446\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"447\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"448\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"449\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"450\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"451\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"452\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"453\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"454\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"455\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"456\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"457\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"458\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"459\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"460\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"461\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"462\":{\"power\":30,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"463\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13},\"464\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"465\":{\"power\":80,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"466\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"467\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"468\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"469\":{\"power\":40,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"470\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"471\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"472\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"473\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"474\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"475\":{\"power\":420,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"476\":{\"power\":330,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"477\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"478\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"479\":{\"power\":380,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"480\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"481\":{\"power\":380,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"482\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"483\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"484\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"485\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"486\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"487\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"488\":{\"power\":70,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"489\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"490\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"491\":{\"power\":80,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"492\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"493\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"494\":{\"power\":70,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"495\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"496\":{\"power\":380,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"497\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"498\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"499\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"500\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":2},\"501\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"502\":{\"power\":350,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"503\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"504\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"505\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"506\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"507\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"508\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"509\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"510\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"511\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"512\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"513\":{\"power\":320,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"514\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"515\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"516\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"517\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"518\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"519\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"520\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"521\":{\"power\":50,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13},\"522\":{\"power\":280,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"523\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"524\":{\"power\":130,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"525\":{\"power\":100,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2},\"526\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"527\":{\"power\":50,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"528\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"529\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"530\":{\"power\":380,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"531\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"532\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"533\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"534\":{\"power\":40,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"535\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"536\":{\"power\":280,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"537\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"538\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"539\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"540\":{\"power\":280,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"541\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"542\":{\"power\":60,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13},\"543\":{\"power\":250,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"544\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"545\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"546\":{\"power\":350,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"547\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"548\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"549\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"550\":{\"power\":80,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"551\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"552\":{\"power\":250,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"553\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"554\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"555\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"556\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"557\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"558\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"559\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"560\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"561\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"562\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"563\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"564\":{\"power\":60,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"565\":{\"power\":160,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13},\"566\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"567\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"568\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"569\":{\"power\":250,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"570\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"571\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"572\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"573\":{\"power\":250,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"574\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"575\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"576\":{\"power\":320,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"577\":{\"power\":70,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"578\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"579\":{\"power\":80,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"580\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"581\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"582\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"583\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"584\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"585\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"586\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"587\":{\"power\":450,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1},\"588\":{\"power\":250,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"589\":{\"power\":380,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":4},\"590\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[120,30],\"effect\":0},\"591\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"592\":{\"power\":380,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"593\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[120,30],\"effect\":0},\"594\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"595\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0}}"),
+		records: /* @__PURE__ */ JSON.parse("{\"1\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":0,\"hit\":12},\"2\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":14},\"3\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":15},\"4\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":16},\"5\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":17},\"6\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":18},\"7\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":19},\"8\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":20},\"9\":{\"power\":0,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":20},\"10\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":21},\"11\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":21},\"12\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":22},\"13\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":22},\"14\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":23},\"15\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":23},\"16\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":24},\"17\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":24},\"18\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":25},\"19\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":25},\"20\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":26},\"21\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":26},\"22\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":27},\"23\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":27},\"24\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":28},\"25\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":28},\"26\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":29},\"27\":{\"power\":15,\"kind\":2,\"element\":0,\"time\":[120,30],\"effect\":29},\"28\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"29\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"30\":{\"power\":0,\"kind\":3,\"element\":0,\"time\":[0,30],\"effect\":0},\"31\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"32\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":4,\"hit\":2},\"33\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"34\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"35\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"36\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"37\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"38\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"39\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"40\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"41\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"42\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"43\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"44\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"45\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"46\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"47\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"48\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"49\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"50\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"51\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"52\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":7},\"53\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"54\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"55\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"56\":{\"power\":500,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"57\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"58\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"59\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"60\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"61\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"62\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"63\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"64\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"65\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"66\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"67\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"68\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4},\"69\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"70\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"71\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"72\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"73\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"74\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2,\"hit\":2},\"75\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"76\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"77\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"78\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"79\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"80\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"81\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"82\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"83\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"84\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"85\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"86\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":2},\"87\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"88\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"89\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"90\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"91\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"92\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"93\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"94\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"95\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"96\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"97\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"98\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"99\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"100\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"101\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"102\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"103\":{\"power\":600,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"104\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"105\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"106\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"107\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1},\"108\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"109\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"110\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"111\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"112\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":2},\"113\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"114\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"115\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"116\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"117\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"118\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"119\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"120\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"121\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"122\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":3},\"123\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"124\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"125\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"126\":{\"power\":150,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2,\"hit\":3},\"127\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"128\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"129\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"130\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"131\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"132\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"133\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"134\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"135\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"136\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":10},\"137\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"138\":{\"power\":450,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"139\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"140\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"141\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"142\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"143\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"144\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"145\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"146\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1,\"hit\":2},\"147\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"148\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10,\"hit\":1},\"149\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":2},\"150\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"151\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"152\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"153\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"154\":{\"power\":250,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"155\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"156\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"157\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"158\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"159\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"160\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"161\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"162\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"163\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":2},\"164\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"165\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"166\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"167\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"168\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"169\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"170\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"171\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"172\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"173\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"174\":{\"power\":150,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"175\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"176\":{\"power\":450,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"177\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"178\":{\"power\":450,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"179\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"180\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"181\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"182\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"183\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"184\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"185\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"186\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"187\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"188\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"189\":{\"power\":80,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"190\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"191\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"192\":{\"power\":170,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"193\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"194\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"195\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"196\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"197\":{\"power\":500,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3},\"198\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"199\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"200\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"201\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"202\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"203\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":3},\"204\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"205\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"206\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"207\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"208\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":8},\"209\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"210\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"211\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"212\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"213\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"214\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"215\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"216\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"217\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"218\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"219\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"220\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"221\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"222\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"223\":{\"power\":50,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"224\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"225\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"226\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"227\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"228\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"229\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"230\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"231\":{\"power\":500,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"232\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":1},\"233\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"234\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"235\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"236\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"237\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"238\":{\"power\":150,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"239\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"240\":{\"power\":60,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"241\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"242\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"243\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"244\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"245\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":9},\"246\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"247\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"248\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"249\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"250\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"251\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"252\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"253\":{\"power\":50,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"254\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"255\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"256\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"257\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"258\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"259\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"260\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"261\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"262\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"263\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"264\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"265\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"266\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"267\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"268\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"269\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"270\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"271\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"272\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"273\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"274\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"275\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"276\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"277\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"278\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"279\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"280\":{\"power\":550,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"281\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"282\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"283\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"284\":{\"power\":550,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"285\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"286\":{\"power\":500,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"287\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"288\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"289\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"290\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4},\"291\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"292\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":12},\"293\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"294\":{\"power\":500,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"295\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"296\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"297\":{\"power\":350,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"298\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"299\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"300\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"301\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"302\":{\"power\":500,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"303\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"304\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"305\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":8},\"306\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"307\":{\"power\":500,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"308\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"309\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"310\":{\"power\":400,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"311\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"312\":{\"power\":300,\"kind\":0,\"element\":1,\"time\":[160,30],\"effect\":0},\"313\":{\"power\":90,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"314\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"315\":{\"power\":300,\"kind\":0,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":10},\"316\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"317\":{\"power\":500,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":10},\"318\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"319\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"320\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"321\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"322\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"323\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"324\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"325\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"326\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":10},\"327\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"328\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"329\":{\"power\":420,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"330\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"331\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":2},\"332\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"333\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"334\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"335\":{\"power\":90,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"336\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"337\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":2},\"338\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"339\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"340\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":5},\"341\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"342\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"343\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"344\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":10},\"345\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"346\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13,\"hit\":7},\"347\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":2},\"348\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"349\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"350\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":3},\"351\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"352\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"353\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"354\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"355\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"356\":{\"power\":50,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":3},\"357\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"358\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"359\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"360\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"361\":{\"power\":140,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"362\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"363\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"364\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"365\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"366\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"367\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"368\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":12},\"369\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"370\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"371\":{\"power\":350,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"372\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"373\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"374\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"375\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"376\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"377\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"378\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"379\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"380\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"381\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"382\":{\"power\":100,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"383\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"384\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"385\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":1,\"hit\":7},\"386\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"387\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"388\":{\"power\":70,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13,\"hit\":3},\"389\":{\"power\":200,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13},\"390\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"391\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"392\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"393\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"394\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"395\":{\"power\":70,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0,\"hit\":3},\"396\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"397\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":10},\"398\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13},\"399\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"400\":{\"power\":40,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"401\":{\"power\":200,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"402\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"403\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"404\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"405\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"406\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"407\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"408\":{\"power\":50,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":4,\"hit\":3},\"409\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"410\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":2},\"411\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"412\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"413\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"414\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"415\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"416\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"417\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"418\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"419\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"420\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"421\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"422\":{\"power\":420,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"423\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"424\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"425\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"426\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"427\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"428\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":13,\"hit\":12},\"429\":{\"power\":100,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":3},\"430\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"431\":{\"power\":100,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":3},\"432\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"433\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"434\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"435\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"436\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"437\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"438\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"439\":{\"power\":420,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"440\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"441\":{\"power\":150,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":6},\"442\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"443\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"444\":{\"power\":300,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"445\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"446\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"447\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"448\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"449\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"450\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"451\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"452\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"453\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"454\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"455\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":2},\"456\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"457\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":2},\"458\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"459\":{\"power\":450,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"460\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"461\":{\"power\":300,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":6},\"462\":{\"power\":30,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"463\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13},\"464\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"465\":{\"power\":80,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":3},\"466\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"467\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"468\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"469\":{\"power\":40,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"470\":{\"power\":300,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"471\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"472\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"473\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"474\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"475\":{\"power\":420,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"476\":{\"power\":330,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"477\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"478\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"479\":{\"power\":380,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":11},\"480\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"481\":{\"power\":380,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0,\"hit\":10},\"482\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"483\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"484\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"485\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0,\"hit\":10},\"486\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"487\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"488\":{\"power\":70,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":3},\"489\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"490\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":11},\"491\":{\"power\":80,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"492\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"493\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"494\":{\"power\":70,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"495\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"496\":{\"power\":380,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":11},\"497\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":6},\"498\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"499\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"500\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":2},\"501\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"502\":{\"power\":350,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":7},\"503\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":7},\"504\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":12},\"505\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"506\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"507\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":11},\"508\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"509\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"510\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":7},\"511\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"512\":{\"power\":400,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0},\"513\":{\"power\":320,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":10},\"514\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"515\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":10},\"516\":{\"power\":280,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":12},\"517\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"518\":{\"power\":350,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":10},\"519\":{\"power\":300,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":3,\"hit\":2},\"520\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"521\":{\"power\":50,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":13,\"hit\":4},\"522\":{\"power\":280,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":10},\"523\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"524\":{\"power\":130,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":13,\"hit\":3},\"525\":{\"power\":100,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":2,\"hit\":3},\"526\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"527\":{\"power\":50,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"528\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"529\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"530\":{\"power\":380,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0},\"531\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0,\"hit\":10},\"532\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"533\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":11},\"534\":{\"power\":40,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":3},\"535\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"536\":{\"power\":280,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10,\"hit\":2},\"537\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"538\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"539\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":13},\"540\":{\"power\":280,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"541\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"542\":{\"power\":60,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13,\"hit\":3},\"543\":{\"power\":250,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"544\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"545\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0},\"546\":{\"power\":350,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"547\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"548\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"549\":{\"power\":420,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"550\":{\"power\":80,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":0,\"hit\":3},\"551\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"552\":{\"power\":250,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"553\":{\"power\":400,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":10},\"554\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"555\":{\"power\":350,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"556\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"557\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"558\":{\"power\":280,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"559\":{\"power\":70,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"560\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"561\":{\"power\":400,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"562\":{\"power\":300,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"563\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"564\":{\"power\":60,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0,\"hit\":3},\"565\":{\"power\":160,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":13},\"566\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"567\":{\"power\":450,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"568\":{\"power\":60,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":3},\"569\":{\"power\":250,\"kind\":1,\"element\":5,\"time\":[160,30],\"effect\":0},\"570\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"571\":{\"power\":380,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"572\":{\"power\":400,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"573\":{\"power\":250,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"574\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"575\":{\"power\":420,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"576\":{\"power\":320,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":11},\"577\":{\"power\":70,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"578\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"579\":{\"power\":80,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":3},\"580\":{\"power\":400,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":12},\"581\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"582\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"583\":{\"power\":280,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":6},\"584\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":6},\"585\":{\"power\":150,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0,\"hit\":4},\"586\":{\"power\":100,\"kind\":0,\"element\":0,\"time\":[120,30],\"effect\":0},\"587\":{\"power\":450,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":1,\"hit\":10},\"588\":{\"power\":250,\"kind\":1,\"element\":2,\"time\":[160,30],\"effect\":0},\"589\":{\"power\":380,\"kind\":1,\"element\":4,\"time\":[160,30],\"effect\":4},\"590\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[120,30],\"effect\":0},\"591\":{\"power\":300,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"592\":{\"power\":380,\"kind\":1,\"element\":1,\"time\":[160,30],\"effect\":0},\"593\":{\"power\":100,\"kind\":1,\"element\":0,\"time\":[120,30],\"effect\":0},\"594\":{\"power\":280,\"kind\":1,\"element\":0,\"time\":[160,30],\"effect\":0,\"hit\":10},\"595\":{\"power\":380,\"kind\":1,\"element\":3,\"time\":[160,30],\"effect\":0,\"hit\":12}}"),
 		statusChance: [
 			0,
 			5,
@@ -11399,7 +12335,7 @@ var ChampCore = (function(exports) {
 		}
 	};
 	// src/core/support-skills.ts
-	var TABLE = {
+	var TABLE$1 = {
 		skills: [
 			{
 				"id": 1,
@@ -12122,9 +13058,9 @@ var ChampCore = (function(exports) {
 		}
 	};
 	var DATA = {
-		...TABLE,
+		...TABLE$1,
 		species: {
-			...TABLE.species,
+			...TABLE$1.species,
 			...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([name, a]) => [name, a.support]))
 		}
 	};
@@ -12188,12 +13124,13 @@ var ChampCore = (function(exports) {
 		6,
 		5
 	];
-	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0) {
+	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0, only) {
 		if (u.cd > 0) return false;
 		const allies = s.units.filter((a) => a.team === u.team && a.alive), foes = s.units.filter((a) => a.team !== u.team && a.alive);
 		const owned = supportSkills(u.speciesId, u.personality);
 		const myBuff = Object.entries(u.buffs ?? {}).find(([, until]) => until > s.t)?.[0];
 		for (const cat of ORDER) {
+			if (only && !only.includes(cat)) continue;
 			const skill = owned.find((sk) => supportCategory(sk.id) === cat && sk.tpCost < Math.min(budget, u.tp + 1));
 			if (!skill) continue;
 			let targets = [], amounts = [];
@@ -12638,13 +13575,14 @@ var ChampCore = (function(exports) {
 		30
 	];
 	var proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
+	/** 배틀에 나가는 값. 능력치는 디지에그화 보너스를 더한 값(웹판), 현재 HP는 같은 비율로 늘린다 */
 	var entrantOf = (d, mode = d.tactic ?? "일반") => ({
 		uid: d.uid,
 		speciesId: d.speciesId,
-		stats: d.stats,
+		stats: effectiveStats(d),
 		personality: d.personality,
 		mode,
-		hp: d.hpNow,
+		hp: d.hpNow === void 0 ? void 0 : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
 		resist: digimonResist(d),
 		...d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}
 	});
@@ -12753,7 +13691,21 @@ var ChampCore = (function(exports) {
 			field
 		};
 	}
-	/** 백신 > 바이러스 > 데이터 > 백신 */
+	/**
+	* 속성 상성 (웹판 추가, 형규 지정 2026-12-03 — 원작 피해 계산에는 없음): 백신 > 바이러스 > 데이터 > 백신.
+	* 유리하면 피해 × ATTR_UP, 불리하면 × ATTR_DOWN. 프리·없음과 같은 속성끼리는 그대로. 일반 공격·필살기 모두, 원본 피해(지형·크리티컬·난수) 뒤 성격 보정과 함께 곱한다.
+	*/
+	var ATTR_UP = 1.2;
+	var ATTR_DOWN = .9;
+	var ATTR_BEATS = {
+		백신: "바이러스",
+		바이러스: "데이터",
+		데이터: "백신"
+	};
+	function attrMultiplier(attacker, target) {
+		if (!attacker || !target || !ATTR_BEATS[attacker] || !ATTR_BEATS[target]) return 1;
+		return ATTR_BEATS[attacker] === target ? ATTR_UP : ATTR_BEATS[target] === attacker ? ATTR_DOWN : 1;
+	}
 	var FORMULA_RAW = battle_formula_default;
 	var FORMULA = {
 		...FORMULA_RAW,
@@ -12849,6 +13801,152 @@ var ChampCore = (function(exports) {
 		13: "빛"
 	};
 	/** 공격 기록의 상태이상 효과 번호 (없으면 0) */
+	/**
+	* 맞은 쪽 반응 번호 (원본 overlay19 0x02118904 → 배우 +0x84, 반응 상태 0x02116890이 이 번호로 동작을 고른다).
+	* 피해 0이면 13. 기술 기록 +0x14가 2→8, 3→9, 4→10, 10→3, 11→4, 12→6, 6→(쓰러지면 5, 아니면 7) (분기 표 0x0211892C).
+	* 그 밖은 쓰러지면 5, 아니면 0(원본은 난수로 1 또는 2 — 그림만 다르므로 화면이 고른다).
+	*/
+	function hitReaction(record, damage, knockedOut) {
+		if (damage <= 0) return 13;
+		const kind = record == null ? 0 : FORMULA.records[String(record)]?.hit ?? 0;
+		const fixed = {
+			2: 8,
+			3: 9,
+			4: 10,
+			10: 3,
+			11: 4,
+			12: 6
+		};
+		if (fixed[kind]) return fixed[kind];
+		if (knockedOut) return 5;
+		return kind === 6 ? 7 : 0;
+	}
+	/** 반응 7(불탐·감전 26번)은 그 종의 26번 동작이 끝날 때(0x020470DC) 바닥으로 돌아간다. 원작 종은 모두 27프레임 */
+	var REACTION_ANIM_FRAMES = 27;
+	var REACTION_SPECIES = reaction_frames_default;
+	/** 종별 반응 값: 26번 동작 길이, 38번 첫 셀 높이 (tools/extract_reaction_frames.py → src/data/reaction-frames.json) */
+	function reactionSpecies(speciesId) {
+		const r = REACTION_SPECIES[speciesId];
+		return {
+			burn: r?.burn ?? 27,
+			spinHeight: r?.spinHeight ?? 32
+		};
+	}
+	var FX = (v) => v / 4096;
+	/**
+	* 반응 상태 0x02116890을 프레임 단위로 그대로 돌린 계획.
+	* 시작: 0~2 보통(5·6번, 바닥, 속도 8·감속 0x0D9A), 3·4·5 날아감(37번, 공중, 속도 0x2800·0x4CCD·0x2CCD, 감속 0x0CCD·0x0E3D·0x0CCD,
+	* 뜸 0x10CD/−0x35C·0x666/−0x148·0x0CCD/−0x19A), 6 돌며 날아감(38번, 바닥, 0x4800·0x0F5C, 속도 0x1333 아래면 15번 누움·감속 0x0E66),
+	* 7 감전(26번, 뜸 0x0B33/−0x214, 동작이 끝나면 바닥), 8·9·10 높이 2에서 6번으로 흔들림(10은 24, 나머지 36프레임, 2프레임마다 ±1) 뒤
+	* 10은 7로, 8·9는 3(37번, 뜸 0x1000/−0x35C)으로, 13 막음(34번, 바닥, 속도 8·감속 0x08CD, 30프레임까지 기다림).
+	* 매 프레임: 속도만큼 맞은 방향 반대로 밀림(0x02116D60) → 바닥이면 속도가 0x19A 넘을 때 감속, 아니면 끝
+	* → 공중이면 속도2 += 가속, 높이 += 속도2, 가속 += 가가속(0x02047630·0x02047740), 땅에 닿으면 15번으로 누워 바닥 미끄러짐.
+	*/
+	function reactionPlan(type, hurtSeq = 6, animFrames = 27, cellHeight = 32) {
+		let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0, rot = 0;
+		const spin = (48 - Math.floor(Math.min(cellHeight, 48) * 16 / 24)) * 256;
+		const knock = (sp, dc, va, vj) => {
+			seq = 37;
+			ground = false;
+			speed = FX(sp);
+			decel = FX(dc);
+			v = 0;
+			a = FX(va);
+			j = FX(vj);
+		};
+		const burn = () => {
+			t = 7;
+			seq = 26;
+			ground = false;
+			speed = 0;
+			v = 0;
+			a = FX(2867);
+			j = FX(-532);
+			anim = animFrames;
+		};
+		if (t <= 2) {
+			seq = t === 1 ? 5 : t === 2 ? 6 : hurtSeq;
+			speed = FX(32768);
+			decel = FX(3482);
+		} else if (t === 3) knock(10240, 3277, 4301, -860);
+		else if (t === 4) knock(19661, 3645, 1638, -328);
+		else if (t === 5) knock(11469, 3277, 3277, -410);
+		else if (t === 6) {
+			seq = 38;
+			speed = FX(18432);
+			decel = FX(3932);
+			h = Math.round(cellHeight / 3);
+		} else if (t === 7) burn();
+		else if (t >= 8 && t <= 10) {
+			seq = 6;
+			ground = false;
+			h = 2;
+			shake = t === 10 ? 24 : 36;
+		} else {
+			t = 13;
+			seq = 34;
+			speed = FX(32768);
+			decel = FX(2253);
+		}
+		const frames = [];
+		for (let c = 0; c < 600; c++) {
+			let dx = 0;
+			if (t === 6) {
+				rot = rot + spin & 65535;
+				if (speed < FX(4915)) {
+					seq = 15;
+					h = 0;
+					decel = FX(3686);
+					t = 3;
+					rot = 0;
+				}
+			} else if (t >= 8 && t <= 10 && shake > 0) {
+				shake--;
+				dx = shake & 2 ? 1 : -1;
+				if (shake === 0) {
+					if (t === 10) burn();
+					else {
+						t = 3;
+						knock(10240, 3277, 4096, -860);
+					}
+				}
+			}
+			const move = speed;
+			if (ground) {
+				if (speed > FX(410)) speed *= decel;
+				else if (!(t === 13 && c <= 30)) {
+					frames.push({
+						seq,
+						h,
+						shake: dx,
+						move,
+						...rot ? { rot } : {}
+					});
+					break;
+				}
+			} else {
+				v += a;
+				h += v;
+				a += j;
+				if (t === 7) {
+					if (h <= 0) h = 0;
+					if (--anim <= 0) ground = true;
+				} else if (h <= 0) {
+					h = 0;
+					seq = 15;
+					ground = true;
+				}
+			}
+			frames.push({
+				seq,
+				h,
+				shake: dx,
+				move,
+				...rot ? { rot } : {}
+			});
+		}
+		return frames;
+	}
 	var attackEffect = (record) => record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0;
 	/** 내성 값이 놓인 곡선 칸 번호 */
 	var resistIndexOf = (value) => {
@@ -12918,11 +14016,40 @@ var ChampCore = (function(exports) {
 		while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
 		return i;
 	}
-	/** 다음 행동까지 기다리는 시간(초): 90 − 2×지능 곡선 번호 프레임 (overlay19 0x2119114), 민첩업이면 ×0.8 */
-	function thinkSeconds(intValue, quick = false) {
-		const frames = Math.max(0, 90 - Math.trunc(curveIndexOf(intValue, 4) * 48 / 24));
-		return (quick ? Math.trunc(frames * 80 / 100) : frames) / 60;
+	/**
+	* 다음 행동까지 기다리는 시간(초). 원본(overlay19 0x2119114)은 90 − 2 × 지능 곡선 번호(0~24) 프레임, 민첩업이면 ×0.8.
+	* 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(0.64초)로
+	* 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
+	*/
+	var THINK_INT_MAX = 400;
+	function thinkIndex(intValue) {
+		const curve = STAT_CURVES.slice(0, ORIGINAL_CURVE_TOP + 1).map((row) => row[4]);
+		const v = Math.max(0, intValue) * curve[curve.length - 1] / 400;
+		if (v >= curve[curve.length - 1]) return curve.length - 1;
+		let i = 0;
+		while (i + 1 < curve.length && curve[i + 1] <= v) i++;
+		return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
 	}
+	/** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
+	var THINK_MIN_SECONDS = .64;
+	function thinkSeconds(intValue, quick = false) {
+		const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
+		return (quick ? frames * .8 : frames) / 60;
+	}
+	/**
+	* 지능 판단 (웹판 추가, 형규 지정 2026-12-03). 원본은 지능을 행동 대기에만 쓰고 기술·대상은 난수와 작전 표로 고른다.
+	* 웹판은 지능이 높을수록 행동을 정할 때 '똑똑한 판단'을 할 확률을 준다: 지능 곡선 번호(행동 대기와 같은 400 기준) ÷ 24 × 70%.
+	* 지능 10 → 0%(원본 그대로), 400 이상 → 70%. 판단을 하면 ① 상대 방어·내성에 가장 아픈 필살기 ② 붙어 있는 상대를 일반 공격으로
+	* 끝낼 수 있으면 TP 절약 ③ 쓰러지기 직전인 적 먼저 ④ HP 30% 아래면 치료 먼저. (3:3 물러나기는 시험에서 승률이 떨어져 뺌)
+	*/
+	var SMART_MAX = .7;
+	function smartChance(intValue) {
+		return SMART_MAX * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
+	}
+	/** HP가 이 비율 아래면 지능 판단 ④(회복 먼저·물러나기) */
+	var SMART_LOW_HP = .3;
+	/** 쓰러지기 직전으로 보는 HP 비율 (지능 판단 ③) */
+	var SMART_FINISH_HP = .2;
 	/** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
 	function actionSeconds(record, spdValue) {
 		const r = record == null ? void 0 : FORMULA.records[String(record)];
@@ -12990,10 +14117,14 @@ var ChampCore = (function(exports) {
 	* 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
 	* 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
 	*/
-	function pickSpecial(speciesId, roll, meleeBelow, budget, rng, personality) {
+	function pickSpecial(speciesId, roll, meleeBelow, budget, rng, personality, best) {
 		const all = battleSkills(speciesId);
 		const last = all.at(-1)?.record;
 		const from = (list) => {
+			if (best) {
+				const ok = all.filter((k) => k.tpCost < budget);
+				return ok.length ? best(ok) : list[0];
+			}
 			if (personality !== "솔직" || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
 			const w = list.map((k) => k.record === last ? 3 : 1);
 			let r = rng() * w.reduce((a, b) => a + b, 0);
@@ -13058,6 +14189,40 @@ var ChampCore = (function(exports) {
 		return events;
 	}
 	/** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
+	/** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
+	function strikeNumbers(s, u, near, skill) {
+		const element = skill ? battleElement(skill.record) : void 0;
+		const attackUp = buffMultiplier(u, "atk", s.t) > 1 || hasStatus(u, s.t, 1);
+		const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
+		const resistKey = element;
+		const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
+		return {
+			element,
+			resistKey,
+			attack,
+			guard: guardBase + ((resistKey ? (near.buffs?.[element] ?? 0) > s.t : buffMultiplier(near, "def", s.t) > 1) ? curveStep(guardBase, resistKey ? "resist" : 3) : 0)
+		};
+	}
+	/** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
+	function estimateDamage(s, u, near, skill) {
+		const { attack, guard } = strikeNumbers(s, u, near, skill);
+		let dmg = Math.trunc((Math.trunc(attack * 5 / 2) - guard) * attackPower(skill ? skill.record : basicRecordOf(u.speciesId)) / 100);
+		if (dmg <= 0) return 0;
+		if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
+		if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
+		return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+	}
+	/** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
+	function finishTarget(s, u, foes) {
+		const weak = foes.filter((f) => f.hp < f.maxHp * .2 || estimateDamage(s, u, f, null) >= f.hp);
+		return weak.length ? weak.reduce((a, b) => b.hp < a.hp ? b : a) : null;
+	}
+	/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다 */
+	function bestSkillFor(s, u, near, list) {
+		const statused = !!near.status && near.status.until > s.t;
+		const score = (k) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? .9 : 1);
+		return list.reduce((a, b) => score(b) > score(a) ? b : a);
+	}
 	function stepBattle(s, rng, { deferHits = false } = {}) {
 		const events = [];
 		if (s.over) return events;
@@ -13065,11 +14230,21 @@ var ChampCore = (function(exports) {
 		const duel = s.units.length === 2;
 		for (const u of s.units) tickRevival(s, u, events, rng);
 		for (const u of s.units) {
+			if (!u.react) continue;
+			for (let f = 0; f < 6 && u.react.i < u.react.plan.length; f++) {
+				const move = u.react.plan[u.react.i++].move * ARENA_SCALE;
+				u.x = Math.min(ARENA.w - 20, Math.max(20, u.x + u.react.dx * move));
+				u.y = Math.min(ARENA.h - 20, Math.max(20, u.y + u.react.dy * move));
+			}
+			if (u.react.i >= u.react.plan.length) u.react = void 0;
+		}
+		for (const u of s.units) {
 			if (!u.alive) continue;
 			tickStatus(s, u, events, rng);
 			if (!u.alive) continue;
 			u.cd -= DT;
 			u.retreat -= DT;
+			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
 			const foes = s.units.filter((o) => o.alive && o.team !== u.team);
 			const allies = s.units.filter((o) => o.alive && o.team === u.team);
@@ -13105,16 +14280,25 @@ var ChampCore = (function(exports) {
 				const scale = u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1;
 				const feared = hasStatus(u, s.t, 2);
 				const action = feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
+				const chance = smartChance(u.stats.int);
+				const wise = chance > 0 && rng() < chance;
 				if (!((u.taunt?.until ?? 0) > s.t)) {
 					near = chooseTarget(u, foes, s.t, rng);
+					if (wise) near = finishTarget(s, u, foes) ?? near;
 					u.target = near.id;
 					d = dist(u, near);
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
+				if (wise && !feared && u.hp < u.maxHp * .3 && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) {
+					u.cd = actionSeconds(null, u.stats.spd) + wait;
+					continue;
+				}
 				if (action === "special") {
 					const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
 					const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
-					const skill = budget > 0 ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality) : null;
+					const finish = wise && estimateDamage(s, u, near, null) >= near.hp && Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h) < 48;
+					const target = near;
+					const skill = budget > 0 && !finish ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality, wise ? (list) => bestSkillFor(s, u, target, list) : void 0) : null;
 					u.intent = skill ? {
 						kind: "special",
 						skill
@@ -13147,30 +14331,27 @@ var ChampCore = (function(exports) {
 			}
 			const special = !!skill;
 			u.intent = void 0;
-			const element = skill ? battleElement(skill.record) : void 0;
-			const attackUp = buffMultiplier(u, "atk", s.t) > 1 || hasStatus(u, s.t, 1);
-			const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
-			const resistKey = element;
-			const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
-			const guard = guardBase + ((resistKey ? (near.buffs?.[element] ?? 0) > s.t : buffMultiplier(near, "def", s.t) > 1) ? curveStep(guardBase, resistKey ? "resist" : 3) : 0);
+			const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
 			const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
 				attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
 				targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
 				critUp: buffMultiplier(u, "int", s.t) > 1,
 				critLevel: critLevelOf(near.speciesId)
 			});
-			const dmg = hit.damage * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+			const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
 			const damage = Math.max(0, Math.round(dmg));
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
 			if (skill) u.tp -= skill.tpCost;
 			u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1)) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 			if (u.personality === "성급한") u.retreat = .8;
+			const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
 			const event = {
 				type: "hit",
 				from: u.id,
 				to: near.id,
 				damage,
 				special,
+				...reaction ? { reaction } : {},
 				...hit.critical ? { critical: true } : {},
 				...skill ? { skill } : {},
 				...deferHits ? { deferred: true } : {}
@@ -13179,6 +14360,15 @@ var ChampCore = (function(exports) {
 			const apply = (events) => {
 				near.hp = Math.max(0, near.hp - damage);
 				near.wasHit = true;
+				const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+				const rs = reactionSpecies(near.speciesId);
+				near.react = {
+					plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight),
+					i: 0,
+					dx: (near.x - u.x) / away,
+					dy: (near.y - u.y) / away
+				};
+				near.intent = void 0;
 				near.rage = (near.rage ?? 0) + (special ? 10 : 1);
 				const atkIndex = curveIndexOf(attack, 2);
 				const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
@@ -13260,7 +14450,8 @@ var ChampCore = (function(exports) {
 	function applyBattleResult(d, won, ko, _rng, _winter = false, endHp, opts = {}) {
 		const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
 		const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
-		let hp = endHp === void 0 ? void 0 : Math.max(1, Math.min(d.stats.hp, Math.round(endHp)));
+		const battleMax = Math.max(1, effectiveStats(d).hp);
+		let hp = endHp === void 0 ? void 0 : Math.max(1, Math.min(d.stats.hp, Math.round(endHp * d.stats.hp / battleMax)));
 		if (hp !== void 0 && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
 		return {
 			...d,
@@ -13274,6 +14465,8 @@ var ChampCore = (function(exports) {
 	}
 	// src/data/events.txt?raw
 	var events_default = "# 원본 메일 이벤트·선물 표 (tools/extract_events.py). 손으로 고치지 말 것. 원작 글은 글 번호만 둔다\n# event|번호|보낸 사람|본문 글 번호|종류|값|선물 번호\n# gift|번호|종류(1 배틀 신청, 2 디지몬·디지에그, 3 아이템, 4 비트, 5 사육장 먹이)|값|값2|받을 때 글 번호\nevent|0|디지털 아리나|92|0|-1|-1\nevent|1|디지털 아리나|93|0|-1|-1\nevent|2|디지털 아리나|94|0|360|-1\nevent|3|베테랑 테이머|13|0|360|-1\nevent|4|베테랑 테이머|14|0|360|-1\nevent|5|베테랑 테이머|15|0|360|-1\nevent|6|베테랑 테이머|16|0|360|-1\nevent|7|베테랑 테이머|17|0|360|-1\nevent|8|베테랑 테이머|18|0|360|-1\nevent|9|베테랑 테이머|19|0|360|-1\nevent|10|베테랑 테이머|20|0|360|-1\nevent|11|베테랑 테이머|21|0|360|-1\nevent|12|베테랑 테이머|22|0|360|-1\nevent|13|베테랑 테이머|23|0|360|-1\nevent|14|베테랑 테이머|24|0|360|-1\nevent|15|베테랑 테이머|25|0|360|-1\nevent|16|베테랑 테이머|26|0|360|-1\nevent|17|베테랑 테이머|27|0|360|-1\nevent|18|베테랑 테이머|28|0|360|-1\nevent|19|베테랑 테이머|29|0|360|-1\nevent|20|베테랑 테이머|30|0|360|-1\nevent|21|베테랑 테이머|31|0|360|-1\nevent|22|베테랑 테이머|32|0|360|-1\nevent|23|베테랑 테이머|33|0|360|-1\nevent|24|베테랑 테이머|34|0|360|-1\nevent|25|베테랑 테이머|35|0|360|-1\nevent|26|베테랑 테이머|36|0|360|-1\nevent|27|베테랑 테이머|37|0|360|-1\nevent|28|베테랑 테이머|38|0|360|-1\nevent|29|베테랑 테이머|39|0|360|-1\nevent|30|베테랑 테이머|40|0|360|-1\nevent|31|베테랑 테이머|41|0|360|-1\nevent|32|베테랑 테이머|42|0|360|-1\nevent|33|베테랑 테이머|43|0|360|-1\nevent|34|베테랑 테이머|44|0|360|-1\nevent|35|베테랑 테이머|45|0|360|-1\nevent|36|베테랑 테이머|46|0|360|-1\nevent|37|베테랑 테이머|47|0|360|-1\nevent|38|베테랑 테이머|48|0|360|-1\nevent|39|베테랑 테이머|49|0|360|-1\nevent|40|베테랑 테이머|50|0|360|-1\nevent|41|베테랑 테이머|51|0|360|-1\nevent|42|베테랑 테이머|52|0|360|-1\nevent|43|베테랑 테이머|53|0|360|-1\nevent|44|베테랑 테이머|54|0|360|-1\nevent|45|베테랑 테이머|55|0|360|-1\nevent|46|베테랑 테이머|56|0|360|-1\nevent|47|베테랑 테이머|57|0|360|-1\nevent|48|베테랑 테이머|58|0|360|-1\nevent|49|베테랑 테이머|59|0|360|-1\nevent|50|베테랑 테이머|60|0|360|-1\nevent|51|베테랑 테이머|61|0|360|-1\nevent|52|베테랑 테이머|62|0|360|-1\nevent|53|베테랑 테이머|63|0|360|-1\nevent|54|베테랑 테이머|64|0|360|-1\nevent|55|베테랑 테이머|65|0|360|-1\nevent|56|베테랑 테이머|66|0|360|-1\nevent|57|베테랑 테이머|67|0|360|-1\nevent|58|베테랑 테이머|68|0|360|-1\nevent|59|베테랑 테이머|69|0|360|-1\nevent|60|베테랑 테이머|70|0|360|-1\nevent|61|베테랑 테이머|71|0|360|-1\nevent|62|베테랑 테이머|72|0|360|-1\nevent|63|베테랑 테이머|73|0|360|-1\nevent|64|베테랑 테이머|74|0|360|-1\nevent|65|베테랑 테이머|75|0|360|-1\nevent|66|베테랑 테이머|76|0|360|-1\nevent|67|베테랑 테이머|77|0|360|-1\nevent|68|베테랑 테이머|78|0|360|-1\nevent|69|베테랑 테이머|79|0|360|-1\nevent|70|베테랑 테이머|80|0|360|-1\nevent|71|베테랑 테이머|81|0|360|-1\nevent|72|베테랑 테이머|82|0|360|-1\nevent|73|베테랑 테이머|83|0|360|-1\nevent|74|베테랑 테이머|84|0|360|-1\nevent|75|베테랑 테이머|85|0|360|-1\nevent|76|베테랑 테이머|86|0|360|-1\nevent|77|베테랑 테이머|87|0|360|-1\nevent|78|베테랑 테이머|88|0|360|-1\nevent|79|베테랑 테이머|89|0|360|-1\nevent|80|베테랑 테이머|90|0|360|-1\nevent|81|베테랑 테이머|91|0|360|-1\nevent|82|안내|95|0|360|-1\nevent|83|안내|96|0|360|-1\nevent|84|안내|97|0|360|-1\nevent|85|안내|98|0|360|-1\nevent|86|안내|99|0|360|-1\nevent|87|안내|100|0|360|-1\nevent|88|안내|101|0|360|-1\nevent|89|안내|102|0|360|-1\nevent|90|안내|103|1|0|-1\nevent|91|안내|104|1|0|-1\nevent|92|안내|105|0|360|-1\nevent|93|안내|106|0|360|-1\nevent|94|철수|107|0|360|0\nevent|95|영희|108|0|360|0\nevent|96|오타틱 테이머|109|0|360|0\nevent|97|배틀왕|110|0|360|0\nevent|98|부자 누님|111|0|360|0\nevent|99|철수|107|0|360|0\nevent|100|디지몬 콜렉터|112|0|360|0\nevent|101|철수|113|0|360|0\nevent|102|영희|114|0|360|0\nevent|103|오타틱 테이머|115|0|360|0\nevent|104|배틀왕|116|0|360|0\nevent|105|부자 누님|117|0|360|0\nevent|106|철수|113|0|360|0\nevent|107|점장|118|0|360|1\nevent|108|베테랑 테이머|119|0|360|12\nevent|109|디지털 아리나|120|1|0|23\nevent|110|디지털 아리나|121|1|0|24\nevent|111|디지털 아리나|122|1|0|25\nevent|112|디지털 아리나|123|1|0|26\nevent|113|디지털 아리나|124|1|0|27\nevent|114|점장|125|1|0|28\nevent|115|점장|126|1|0|29\nevent|116|디지털 아리나|127|1|0|30\nevent|117|사장|128|0|360|31\nevent|118|사장|129|0|360|32\nevent|119|사장|130|0|360|33\nevent|120|사장|131|0|360|34\nevent|121|안내|132|0|360|17\nevent|122|안내|133|0|360|1\nevent|123|철수|134|0|360|35\nevent|124|철수|135|0|360|36\nevent|125|철수|136|0|360|37\nevent|126|철수|137|0|360|38\nevent|127|철수|138|0|360|39\nevent|128|철수|139|0|360|40\nevent|129|철수|140|0|360|41\nevent|130|철수|141|0|360|42\nevent|131|철수|142|0|360|43\nevent|132|철수|143|0|360|44\nevent|133|영희|144|0|360|45\nevent|134|영희|145|0|360|46\nevent|135|영희|146|0|360|47\nevent|136|영희|147|0|360|48\nevent|137|영희|148|0|360|49\nevent|138|영희|149|0|360|50\nevent|139|영희|150|0|360|51\nevent|140|영희|151|0|360|52\nevent|141|영희|152|0|360|53\nevent|142|영희|153|0|360|54\nevent|143|오타틱 테이머|154|0|360|55\nevent|144|오타틱 테이머|155|0|360|56\nevent|145|오타틱 테이머|156|0|360|57\nevent|146|오타틱 테이머|157|0|360|58\nevent|147|오타틱 테이머|158|0|360|59\nevent|148|오타틱 테이머|159|0|360|60\nevent|149|오타틱 테이머|160|0|360|61\nevent|150|오타틱 테이머|161|0|360|62\nevent|151|오타틱 테이머|162|0|360|63\nevent|152|오타틱 테이머|163|0|360|64\nevent|153|배틀왕|164|0|360|65\nevent|154|배틀왕|165|0|360|66\nevent|155|배틀왕|166|0|360|67\nevent|156|배틀왕|167|0|360|68\nevent|157|배틀왕|168|0|360|69\nevent|158|배틀왕|169|0|360|70\nevent|159|배틀왕|170|0|360|71\nevent|160|배틀왕|171|0|360|72\nevent|161|배틀왕|172|0|360|73\nevent|162|배틀왕|173|0|360|74\nevent|163|부자 누님|174|0|360|75\nevent|164|부자 누님|175|0|360|76\nevent|165|부자 누님|176|0|360|77\nevent|166|부자 누님|177|0|360|78\nevent|167|부자 누님|178|0|360|79\nevent|168|부자 누님|179|0|360|80\nevent|169|부자 누님|180|0|360|81\nevent|170|부자 누님|181|0|360|82\nevent|171|부자 누님|182|0|360|83\nevent|172|부자 누님|183|0|360|84\nevent|173|사장|184|1|0|85\nevent|174|사장|185|0|360|85\nevent|175|어머니|186|0|360|-1\nevent|176|어머니|187|0|360|-1\nevent|177|어머니|188|0|360|-1\nevent|178|어머니|189|0|360|-1\nevent|179|어머니|190|0|360|-1\nevent|180|어머니|191|0|360|-1\nevent|181|어머니|192|0|360|-1\nevent|182|어머니|193|0|360|-1\nevent|183|어머니|194|0|360|-1\nevent|184|어머니|195|0|360|-1\nevent|185|안내|196|0|360|17\nevent|186|안내|196|0|360|18\nevent|187|안내|196|0|360|19\nevent|188|안내|196|0|360|20\nevent|189|안내|196|0|360|21\nevent|190|안내|196|0|360|1\nevent|191|안내|196|0|360|2\nevent|192|안내|196|0|360|3\nevent|193|안내|196|0|360|1\nevent|194|안내|196|0|360|2\nevent|195|안내|196|0|360|3\nevent|196|어머니|186|0|360|-1\nevent|197|어머니|197|0|360|16\nevent|198|어머니|198|0|360|32\nevent|199|어머니|199|0|360|22\nevent|200|어머니|197|0|360|16\ngift|0|0|0|0|201\ngift|1|3|1|1|202\ngift|2|3|3|1|203\ngift|3|3|2|1|204\ngift|12|4|100|0|213\ngift|16|4|5000|0|213\ngift|17|4|5|0|214\ngift|18|4|10|0|214\ngift|19|4|100|0|214\ngift|20|4|500|0|214\ngift|21|4|5000|0|214\ngift|22|2|3|0|215\ngift|23|2|61|0|216\ngift|24|2|71|0|217\ngift|25|2|77|0|218\ngift|26|2|134|0|219\ngift|27|2|0|19|220\ngift|28|2|180|0|221\ngift|29|2|163|0|222\ngift|30|2|217|0|223\ngift|31|5|1|0|224\ngift|32|5|4|0|225\ngift|33|5|2|0|224\ngift|34|5|3|0|224\ngift|35|1|101|3000|228\ngift|36|1|102|4400|228\ngift|37|1|103|8000|228\ngift|38|1|104|10000|228\ngift|39|1|105|13000|228\ngift|40|1|106|15000|228\ngift|41|1|107|27000|228\ngift|42|1|108|33000|228\ngift|43|1|109|46000|228\ngift|44|1|110|50000|228\ngift|45|1|111|4500|228\ngift|46|1|112|6600|229\ngift|47|1|113|12000|228\ngift|48|1|114|15000|228\ngift|49|1|115|19500|228\ngift|50|1|116|22500|228\ngift|51|1|117|40500|229\ngift|52|1|118|49500|228\ngift|53|1|119|69000|228\ngift|54|1|120|75000|228\ngift|55|1|121|3600|228\ngift|56|1|122|5280|228\ngift|57|1|123|9600|228\ngift|58|1|124|12000|228\ngift|59|1|125|15600|228\ngift|60|1|126|18000|228\ngift|61|1|127|32400|228\ngift|62|1|128|39600|228\ngift|63|1|129|55200|228\ngift|64|1|130|60000|228\ngift|65|1|131|4200|228\ngift|66|1|132|6160|228\ngift|67|1|133|11200|228\ngift|68|1|134|14000|228\ngift|69|1|135|18200|228\ngift|70|1|136|21000|228\ngift|71|1|137|37800|228\ngift|72|1|138|46200|228\ngift|73|1|139|82800|228\ngift|74|1|140|90000|228\ngift|75|1|141|3900|228\ngift|76|1|142|5720|228\ngift|77|1|143|10400|228\ngift|78|1|144|13000|228\ngift|79|1|145|16900|228\ngift|80|1|146|19500|228\ngift|81|1|147|35100|228\ngift|82|1|148|42900|228\ngift|83|1|149|59800|228\ngift|84|1|150|100000|228\ngift|85|1|151|400000|228\n";
+	// src/data/tip-mails.txt?raw
+	var tip_mails_default = "# 아침 도움말 메일 (웹판 글, 2026-12-03 Claude 작성 — 원작 글을 옮기지 않고 이 게임 규칙에 맞춰 새로 씀.\n# 형규 지정으로 원작 '베테랑 테이머'의 어투를 따른다: 짧은 줄, 힘 있는 반말, 느낌표로 끝맺기)\n# 원작 구조: 새 날 아침마다 '베테랑 테이머'가 도움말을 차례로 한 통(이벤트 0x03~0x41), 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 4년차까지)\n# 번호|본문 (\\n = 줄바꿈)\n3|우선은 디지몬 한 마리를\\n제대로 키워 보는 거다!\\n'타이틀' 탭에서 나갈 수 있는\\n타이틀 매치를 찾아 도전하라!\n4|케이지가 배설물투성이면\\n디지몬은 금세 병에 걸린다!\\n청소는 테이머의 기본이다!\n5|먹이는 오래 두면 상한다!\\n그런 걸 먹었다간\\n디지몬이 배탈 나고 말지.\\n남은 먹이는 치워 두자!\n6|'타이틀' 탭은 자주 보고 있어?\\n경기 날짜에 맞춰\\n디지몬을 준비시켜 두는 거다!\n7|스트레스가 가득 찬 디지몬은\\n다치기 쉽다!\\n좁은 케이지에 너무 많이\\n넣지 않도록 주의하라!\n8|HP가 줄었다면\\n양호실 케이지에 넣어 두자!\\n조금씩 기운을 되찾는다!\n9|bit가 바닥나면 고기도 못 산다!\\n디지몬을 굶기는 건\\n테이머 실격이다!\n10|bit가 모자라면\\n프리 배틀에서 벌어 오자!\\n다만 무리한 상대는 금물!\\n지면 다칠 수도 있다!\n11|어린 디지몬은\\n한 가지 능력만 집중해서\\n키우는 게 좋다!\\n그게 진화의 지름길이다!\n12|배틀 횟수와 승리도\\n진화의 열쇠다!\\n'진화' 탭에서 무엇이 부족한지\\n확인해 두자!\n13|스트레스가 한계를 넘으면\\n디지몬은 병이 나 버린다!\\n가끔은 쉬게 해 주자!\n14|강해지고 싶다면 진화다!\\n세대가 오를 때마다\\n능력치의 폭이 확 넓어진다!\n15|디지몬의 용량은\\n몸무게 같은 거다!\\n진화할수록 무거워지니\\n사육 용량을 늘 확인하라!\n16|타이틀 매치에서 이겨\\n메달을 모으면 랭크가 오른다!\\n랭크가 오르면 더 높은\\n세대까지 진화할 수 있다!\n17|진화하는 순간 용량이 넘치면\\n큰일이다!\\n사육 용량엔 늘\\n여유를 남겨 두자!\n18|같은 사냥터라도\\n낮과 밤에 나오는 디지몬이\\n전혀 다르다!\\n지구본의 해를 잘 보라!\n19|디지몬 머리 위에\\n표시가 떴다면\\n도움이 필요하다는 신호다!\\n바로 살펴 주자!\n20|테이머 랭크가 오르면\\n도전할 수 있는 타이틀과\\n갈 수 있는 사냥터가 늘어난다!\n21|디지에그화 횟수도\\n진화의 열쇠 중 하나다!\\n몇 번이고 다시 태어난\\n디지몬만 닿는 길이 있다!\n22|훈련을 하면 배가 고파진다!\\n땀 흘린 뒤에는\\n고기를 잊지 말라!\n23|병이나 부상은 약과 상처약으로\\n서둘러 고쳐 주자!\\n내버려 두면 빈사에\\n빠지고 만다!\n24|필살기를 마음껏 쓰고 싶다면\\nTP를 키워라!\\nTP가 떨어지면\\n일반 공격밖에 못 한다!\n25|봄과 여름은\\n훈련하기 딱 좋은 계절!\\n특히 여름엔 능력치가\\n쑥쑥 오른다!\n26|고기와 약, 로프 같은\\n사냥 물품은 상점에서 산다!\\n떨어지기 전에\\n미리미리 채워 두자!\n27|케이지마다 오르는 능력과\\n떨어지는 능력이 정해져 있다!\\n'케이지 효과'를 보고\\n잘 골라 넣어라!\n28|훈련을 게을리하면\\n디지몬은 제멋대로 진화해 버린다!\\n원하는 모습이 있다면\\n미리미리 준비하라!\n29|프로틴을 먹이면\\n분노 상태로 배틀을 시작한다!\\n하지만 다칠 위험도 커지니\\n아껴서 쓰자!\n30|타이틀 매치 접수는\\n7시부터 15시까지!\\n경기 날엔 시간을\\n놓치지 않도록 하라!\n31|새 사냥 장비를 샀다면\\n출발 전에 장비 칸에\\n꼭 넣어 두자!\n32|잡아 온 디지몬은\\n이 케이지 저 케이지로\\n옮겨 가며 키우면\\n골고루 빨리 자란다!\n33|TP는 필살기와 지원 기술에 쓰는\\n힘이다!\\n작전을 '지원'으로 하면\\n동료를 돕는 데 TP를 쓴다!\n34|챔피언십 본선에 나가려면\\n먼저 예선에서 우승해야 한다!\\n가을 5일을 잊지 말라!\n35|힘센 디지몬만 모아 둔\\n팀이 있다는 소문이다!\\n방어를 단단히 키워 두지 않으면\\n한 방에 밀린다!\n36|테이머 랭크가 오르면\\n사육 용량도 케이지 공간도\\n넓어진다!\\n동료를 더 늘려 보자!\n37|가을은 대회의 계절!\\n디지몬을 잘 정비해서\\n하나도 빠짐없이 나가 보자!\n38|새 케이지를 샀다면\\n'케이지 편집'에서 설치하자!\\n그리고 디지몬을\\n그쪽으로 옮겨 주는 거다!\n39|스트레스를 푸는 데는\\n쓰다듬기가 최고다!\\n손으로 꾹 눌러 주면\\n디지몬도 기분이 좋아진다!\n40|디지에그로 돌아갔다고\\n낙심하지 마라!\\n다시 태어날 때마다\\n조금씩 강해지는 거다!\n41|챔피언십 예선과 본선은\\n모두 가을 5일!\\n본선은 몇 년에 한 번뿐!\\n랭크를 올려 두자!\n42|사냥은 로프만이 다가 아니다!\\n샷으로 멈추고 와이어로 막고\\n고기로 불러 모으는 게\\n상급 테이머다!\n43|사냥터의 날씨는\\n계절마다 달라진다!\\n비가 오든 눈이 오든\\n당황하지 말라!\n44|로프를 감았다면\\n화면 어디든 누른 채 끌어라!\\n손을 떼면 로프가\\n느슨해지니 주의하라!\n45|'도감'은 열어 봤어?\\n만나 본 디지몬은 흐릿하게,\\n키워 본 디지몬은 또렷하게\\n기록된다!\n46|성격이 다르면\\n배틀에서 노리는 상대도\\n움직임도 달라진다!\\n잘 지켜보라!\n47|지능이 높은 디지몬은\\n움직임이 빠르고\\n상대를 보고 기술을 고른다!\\n지능 훈련도 게을리 말라!\n48|도감을 채우는 것도\\n테이머의 즐거움이다!\\n사냥과 진화로\\n하나씩 모아 보자!\n49|사냥을 오래 즐기고 싶다면\\n아침 일찍 나가라!\\n사냥은 22시면 끝난다!\n50|사냥터에서 놓아준 디지몬과\\n다시 만났다는 이야기가 있다!\\n정말일까?\n51|디지몬을 가만히 지켜보라!\\n말은 못 해도\\n행동으로 마음을\\n알려 주고 있다!\n52|훈련으로 능력치가 올랐다면\\n'진화' 탭을 열어 보라!\\n다음 진화가 코앞일지도\\n모른다!\n53|스카몬은 배설물이 아니다!\\n그러니 청소 도구로는\\n치울 수 없다!\n54|제멋대로인 디지몬과 같이 두면\\n스트레스를 받는\\n디지몬도 있다!\\n케이지 짝을 잘 골라 주자!\n55|디지에그가 된 디지몬은\\n예전 모습을 조금 기억한다!\\n그래서 같은 길로\\n다시 진화하기도 하는 거다!\n56|배틀 장소도 중요하다!\\n불 디지몬은 화산에서,\\n물 디지몬은 섬에서\\n더 힘을 낸다!\n57|기절시킨 디지몬은\\n5초가 지나면 회복하기 시작한다!\\n쓰러지면 바로 눌러\\n포획하라!\n58|게으른 디지몬은\\n한번 잠들면 좀처럼\\n일어나지 않는다!\\n푹 재워 주자!\n59|몇 대에 걸쳐 키우는 것도\\n강해지는 방법이다!\\n디지에그화를 거듭할수록\\n기본기가 탄탄해진다!\n60|백신·데이터·바이러스에도\\n서로 잘 맞고 안 맞는\\n사이가 있다는 소문이다!\n61|두 디지몬의 힘을 하나로 합치는\\n조그레스 진화라는 게 있다!\\n조그레스 케이지를 찾아보라!\n62|배틀이 길게 느껴진다면\\n배틀 화면 위쪽의\\n1.5배속 버튼을 눌러 봐!\n63|하루를 빨리 넘기고 싶다면\\n'다음 날' 버튼을 써라!\\n남은 시간은 그대로 흘러간다!\n64|소중한 기록은\\n'기록 백업'으로 파일에\\n저장해 둘 수 있다!\\n가끔은 백업해 두자!\n65|이걸로 내가 아는 건\\n다 가르쳐 줬다!\\n이제 너만의 방법으로\\n최고의 테이머가 되어 보라!\n66|디지몬 월드에는\\n네 개의 계절이 있다!\\n계절은 8일마다 바뀐다!\\n봄엔 디지몬들이 활발해진다!\n67|여름은 훈련의 계절!\\n평소보다 능력치가\\n쑥쑥 오른다!\\n부지런히 단련시켜라!\n68|가을은 배틀의 계절!\\n타이틀 매치가 한가득이고\\n챔피언십도 가을에 열린다!\n69|겨울 훈련은 조심하라!\\n무리를 시키면\\n다치기 쉬워진다!\n70|계절이 바뀌면 사냥터의\\n디지몬들도 둥지를 옮긴다!\\n여름과 겨울엔 완전히\\n다른 녀석들이 나온다!\n71|여름엔 훈련을 많이 하는 만큼\\n고기도 많이 든다!\\n상점에서 넉넉하게\\n사 두자!\n72|식욕의 가을이다!\\n열혈 디지몬은 가을만 되면\\n유난히 배고파한다!\\n고기를 챙겨 주자!\n73|겨울 사냥터에는\\n평소엔 못 보던 디지몬이\\n나타나기도 한다!\\n가끔은 추위를 뚫고 가 보라!\n74|봄이다!\\n사냥 가기 딱 좋은 때다!\\n디지몬이 잔뜩 나와서\\n잡기도 쉽다!\n75|여름 사냥터는 조용하다!\\n하지만 벌레 디지몬은\\n여름에 더 자주 보인다!\n76|가을 밤 사냥터엔\\n어둠의 기운을 품은\\n디지몬이 늘어난다!\\n밤 사냥도 해 보라!\n77|바빠질 봄에 대비해서\\n겨울엔 상점에서 물건을\\n가득 채워 두자!\\n이게 베테랑의 지혜다!\n78|다시 돌아온 봄!\\n짐승이나 새 디지몬을\\n잡으려면 지금이 최고다!\n79|여름엔 훈련, 훈련, 또 훈련!\\n챔피언십 본선을 노린다면\\n지금부터 준비하라!\n80|올해 가을도 대회가 가득하다!\\n작년보다 얼마나 강해졌는지\\n보여 주는 거다!\n81|벌써 네 번째 겨울인가!\\n여기까지 왔다면\\n너도 이제 어엿한\\n베테랑 테이머다!\n";
 	// src/core/events.ts
 	/**
 	* 원본 메일 이벤트 중 근거가 확실한 것만 옮긴다 (src/data/events.txt, docs/design.md '원본 메일 이벤트·선물 표').
@@ -13386,12 +14579,12 @@ var ChampCore = (function(exports) {
 			]
 		}
 	};
-	var mailEvent = (id) => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id);
+	var mailEvent = (id) => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id) ?? tipEvent(id);
 	/**
 	* 새 날 아침, 계절 첫날이 아니면 4%(100면 주사위가 25의 배수 — 0x211215C)로 21가지 중 하나:
 	* 0~9 어머니 소식 0xAF~0xB8(글만), 10~20 '디지몬이 무언가를 찾아냄' 0xB9~0xC3
-	* (5·10·100·500·5,000비트, 프로틴·약·상처약 1개씩 두 벌). 나머지 날은 원작이 차례대로 보내는 도움말 메일(3~0x41)과
-	* 계절 첫날 메일(0x42~0x51)인데, 웹판은 자체 안내가 있어 옮기지 않는다.
+	* (5·10·100·500·5,000비트, 프로틴·약·상처약 1개씩 두 벌). 나머지 날은 차례대로 보내는 도움말 메일(3~0x41)과
+	* 계절 첫날 메일(0x42~0x51) — 아래 '아침 도움말·계절 메일'(2026-12-03부터 웹판 글로 보냄).
 	* 확인했지만 미적용: '찾아냄' 때 무작위 디지몬 +0x2C 칸 변화(0x207DAAC 인자 1·5), 생일 메일 0xC5~0xC7(생일 설정이 없음).
 	*/
 	var MOTHER_TEXT = [
@@ -13443,10 +14636,46 @@ var ChampCore = (function(exports) {
 			gift
 		};
 	}
-	/** 새 날 아침에 부른다. dayOfSeason은 1부터 */
-	function rollMorningMail(save, dayOfSeason, rng) {
-		if (dayOfSeason === 1 || Math.floor(rng() * 100) % 25 !== 0) return save;
-		return queueMails(save, [175 + Math.floor(rng() * 21)]);
+	/**
+	* 원작은 4% 갈래가 아닌 아침마다 '베테랑 테이머'의 도움말을 차례로 한 통(이벤트 0x03~0x41, 테이머 +0xAEC 차례),
+	* 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 0x51 = 4년차 겨울까지)을 보낸다. 웹판은 같은 순서·번호로 보내되
+	* 글은 이 게임 규칙에 맞춰 새로 썼다(형규 지정 2026-12-03). 다 보낸 뒤에는 도움말이 오지 않는다.
+	*/
+	var TIP_FIRST = 3;
+	var TIP_LAST = 65;
+	var SEASON_TIP_FIRST = 66;
+	var SEASON_TIP_LAST = 81;
+	var TIP_TEXT = /* @__PURE__ */ new Map();
+	for (const line of tip_mails_default.split(/\r?\n/)) {
+		const m = /^(\d+)\|(.+)$/.exec(line);
+		if (m) TIP_TEXT.set(+m[1], m[2].replace(/\\n/g, "\n"));
+	}
+	function tipEvent(id) {
+		const text = TIP_TEXT.get(id);
+		return text ? {
+			id,
+			from: EVENT_ROWS.get(id)?.from ?? "베테랑 테이머",
+			text,
+			foods: []
+		} : void 0;
+	}
+	/**
+	* 새 날 아침에 부른다. dayOfSeason은 1부터, date는 그날의 연차(1부터)·계절(0 봄).
+	* 계절 첫날 → 계절 메일(4년차까지) / 그 밖의 날 → 4%로 어머니 소식·찾아낸 것, 아니면 다음 도움말
+	*/
+	function rollMorningMail(save, dayOfSeason, rng, date) {
+		if ((save.pendingMails ?? []).length >= 4) return save;
+		if (dayOfSeason === 1) {
+			const id = date ? 66 + (date.year - 1) * 4 + date.season : -1;
+			return id >= 66 && id <= 81 ? queueMails(save, [id]) : save;
+		}
+		if (Math.floor(rng() * 100) % 25 === 0) return queueMails(save, [175 + Math.floor(rng() * 21)]);
+		const next = save.tipMail ?? 3;
+		if (next > 65) return save;
+		return queueMails({
+			...save,
+			tipMail: next + 1
+		}, [next]);
 	}
 	/** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */
 	function rankUpMails(before, after) {
@@ -13719,7 +14948,7 @@ var ChampCore = (function(exports) {
 		maps: [
 			{
 				"id": 0,
-				"name": "일반 경기장",
+				"name": "훈련장",
 				"originalName": "BATTLE_NORMAL",
 				"stem": "field_bm01_01",
 				"asset": "assets/battle/maps/0.png",
@@ -14266,6 +15495,35 @@ var ChampCore = (function(exports) {
 		if (!points.length) return null;
 		return { ...points[Math.max(0, Math.min(points.length - 1, Math.floor(rng() * points.length)))] };
 	}
+	// src/data/hunt-weather.txt?raw
+	var hunt_weather_default = "# 사냥터 계절 날씨 (원본 arm9 0x020C9FBC, tools/extract_hunt_weather.py가 만든다 — 직접 고치지 않는다)\n# 지도 번호|밤(0/1)|봄|여름|가을|겨울. 칸 = 날씨 이름,확률(0~102 난수가 이보다 작으면),3D 빛 색(RGB555 16진). 이름이 비면 날씨 없음\n01|0|wind,30,7fff|wind,50,7fff|rain,20,7fff|rain,30,7fff\n01|1|rain,30,7e54|wind,50,7e54|rain,20,7e54|mist,50,7e54\n02|0|wind,30,7fff|wind,30,7fff|wind,30,7fff|mist,20,7fff\n02|1|wind,30,7e54|wind,30,7e54|wind,30,7e54|mist,20,7e54\n03|0|rain,30,7fff|rain,30,7fff|rain,30,7fff|rain,30,7fff\n03|1|rain,50,7e54|rain,50,7e54|mist,50,7e54|mist,70,7e54\n04|0|rain,30,7fff|rain,10,7fff|rain,30,7fff|rain,70,7fff\n04|1|rain,50,7e54|rain,10,7e54|rain,50,7e54|mist,30,7e54\n05|0|mist,90,7fff|mist,90,7fff|rain,70,7fff|mist,30,7fff\n05|1|mist,90,7e54|mist,90,7e54|mist,70,7e54|mist,90,7e54\n08|0|sandstome,30,7fff|sandstome,30,7fff|rain,30,7fff|mist,70,7fff\n08|1|sandstome,50,7e54|sandstome,50,7e54|rain,50,7e54|mist,70,7e54\n06|0|wind,30,7fff|wind,10,7fff|wind,30,7fff|rain,90,7fff\n06|1|wind,30,7e54|rain,10,7e54|wind,50,7e54|rain,90,7e54\n09|0|sandstome,10,7fff|sandstome,10,7fff|mist,10,7fff|mist,50,7fff\n09|1|sandstome,10,7e54|sandstome,10,7e54|mist,30,7e54|mist,90,7e54\n10|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,70,7fff\n10|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|mist,70,7e54\n11|0|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff\n11|1|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54\n13|0|snowstome,70,7fff|wind,50,7fff|snowstome,70,7fff|snowstome,100,7fff\n13|1|snowstome,90,7e54|snowstome,70,7e54|snowstome,100,7e54|snowstome,100,7e54\n14|0|wind,70,7fff|wind,50,7fff|wind,70,7fff|wind,90,7fff\n14|1|wind,70,7e54|rain,30,7e54|wind,90,7e54|mist,50,7e54\n15|0|spark,50,7fff|spark,90,7fff|spark,70,7fff|spark,30,7fff\n15|1|mist,50,7e54|mist,90,7e54|mist,70,7e54|mist,50,7e54\n16|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,40,7fff\n16|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|sandstome,40,7e54\n17|0|rain,40,7fff|sandstome,40,7fff|rain,40,7fff|rain,40,7fff\n17|1|rain,40,7e54|sandstome,40,7e54|rain,40,7e54|mist,40,7e54\n18|0|sandstome,90,7fff|sandstome,50,7fff|mist,90,7fff|sandstome,90,7fff\n18|1|mist,90,7e54|sandstome,50,7e54|sandstome,90,7e54|rain,90,7e54\n";
+	// src/core/hunt-weather.ts
+	var TABLE = /* @__PURE__ */ new Map();
+	for (const line of hunt_weather_default.split(/\r?\n/)) {
+		if (!line.trim() || line.startsWith("#")) continue;
+		const [no, night, ...cells] = line.split("|");
+		TABLE.set(`${no}|${night}`, cells.map((c) => {
+			const [kind, chance, light] = c.split(",");
+			return {
+				kind: kind || null,
+				chance: Number(chance),
+				light: parseInt(light, 16)
+			};
+		}));
+	}
+	/** 이 사냥터·계절(0 봄~3 겨울)·밤낮의 원본 날씨 칸. 표에 없는 사냥터는 null */
+	function huntWeatherCell(field, season, night) {
+		const no = HUNT_MAP[field];
+		return no && TABLE.get(`${no}|${night ? 1 : 0}`)?.[(season % 4 + 4) % 4] || null;
+	}
+	/** 원본 난수 0x02042668은 0~102(103가지). 이 값이 확률보다 작으면 날씨가 생긴다 */
+	var HUNT_WEATHER_ROLL = 103;
+	/** 사냥 시작 때 한 번 정하는 날씨. 없으면 null */
+	function rollHuntWeather(field, season, night, rng) {
+		const cell = huntWeatherCell(field, season, night);
+		if (!cell?.kind) return null;
+		return Math.floor(rng() * 103) < cell.chance ? cell.kind : null;
+	}
 	// src/core/link-battle.ts
 	var LINK_CODE_PREFIX = "DCT1-";
 	var LINK_MODES = [
@@ -14323,8 +15581,8 @@ var ChampCore = (function(exports) {
 	function clampMember(speciesId, stats, resist) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
-			const { min, max } = statBounds(speciesId, k);
-			out[k] = Math.max(min, Math.min(max, Math.round(Number(stats[i]) || 0)));
+			const { min, max } = statBounds(speciesId, k), extra = Math.floor(max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg / 100);
+			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};
 		RESIST_ORDER.forEach((k, i) => {
@@ -14428,6 +15686,8 @@ var ChampCore = (function(exports) {
 	exports.ADDED_DIGIMON = ADDED_DIGIMON;
 	exports.ARENA = ARENA;
 	exports.ATTRS = ATTRS;
+	exports.ATTR_DOWN = ATTR_DOWN;
+	exports.ATTR_UP = ATTR_UP;
 	exports.AUTO_CARE_REST = AUTO_CARE_REST;
 	exports.AUTO_FEED_BELOW = AUTO_FEED_BELOW;
 	exports.BAITS = BAITS;
@@ -14497,12 +15757,14 @@ var ChampCore = (function(exports) {
 	exports.HUNT_ITEM_SLOTS = HUNT_ITEM_SLOTS;
 	exports.HUNT_MAP = HUNT_MAP;
 	exports.HUNT_OPEN_HOUR = HUNT_OPEN_HOUR;
+	exports.HUNT_WEATHER_ROLL = HUNT_WEATHER_ROLL;
 	exports.HUNT_WILD_COUNT = HUNT_WILD_COUNT;
 	exports.HUNT_WIRE_MAX = HUNT_WIRE_MAX;
 	exports.INJURY = INJURY;
 	exports.ITEM_EFFECT = ITEM_EFFECT;
 	exports.JOGRESS = JOGRESS;
 	exports.JOGRESS_BONUS = JOGRESS_BONUS;
+	exports.JOGRESS_CURVE_ROWS = JOGRESS_CURVE_ROWS;
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIGHT_REACH = LIGHT_REACH;
 	exports.LIGHT_SECONDS = LIGHT_SECONDS;
@@ -14528,6 +15790,7 @@ var ChampCore = (function(exports) {
 	exports.OFFICIAL_NAMES = OFFICIAL_NAMES;
 	exports.OFFLINE_CAP_MINUTES = OFFLINE_CAP_MINUTES;
 	exports.OLD_TITLE_IDS = OLD_TITLE_IDS;
+	exports.ORIGINAL_CURVE_TOP = ORIGINAL_CURVE_TOP;
 	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
 	exports.PARALYSIS_MEAT_DELAY = PARALYSIS_MEAT_DELAY;
@@ -14553,6 +15816,7 @@ var ChampCore = (function(exports) {
 	exports.RANK_UP = RANK_UP;
 	exports.RANK_UP_MAIL = RANK_UP_MAIL;
 	exports.RARE_WEIGHT = RARE_WEIGHT;
+	exports.REACTION_ANIM_FRAMES = REACTION_ANIM_FRAMES;
 	exports.REMOVED_CAGES = REMOVED_CAGES;
 	exports.RESIST_CURVE = RESIST_CURVE;
 	exports.RESIST_KEYS = RESIST_KEYS;
@@ -14566,6 +15830,8 @@ var ChampCore = (function(exports) {
 	exports.ROPE_SAFE_DISTANCE = ROPE_SAFE_DISTANCE;
 	exports.SEASONS = SEASONS;
 	exports.SEASON_CODE = SEASON_CODE;
+	exports.SEASON_TIP_FIRST = SEASON_TIP_FIRST;
+	exports.SEASON_TIP_LAST = SEASON_TIP_LAST;
 	exports.SHOTS = SHOTS;
 	exports.SHOT_JITTER = SHOT_JITTER;
 	exports.SHOT_PACK = SHOT_PACK;
@@ -14575,6 +15841,9 @@ var ChampCore = (function(exports) {
 	exports.SHOT_STOP_MAX = SHOT_STOP_MAX;
 	exports.SLEEP_DROWSY_RATIO = SLEEP_DROWSY_RATIO;
 	exports.SLEEP_HIT_RATIO = SLEEP_HIT_RATIO;
+	exports.SMART_FINISH_HP = SMART_FINISH_HP;
+	exports.SMART_LOW_HP = SMART_LOW_HP;
+	exports.SMART_MAX = SMART_MAX;
 	exports.SPARK_SHOCK = SPARK_SHOCK;
 	exports.SPECIES = SPECIES;
 	exports.SPOIL_MINUTES = SPOIL_MINUTES;
@@ -14591,7 +15860,11 @@ var ChampCore = (function(exports) {
 	exports.STRESS = STRESS;
 	exports.STRONG_CHANCE = STRONG_CHANCE;
 	exports.SUMMER = SUMMER;
+	exports.THINK_INT_MAX = THINK_INT_MAX;
+	exports.THINK_MIN_SECONDS = THINK_MIN_SECONDS;
 	exports.TIME_LIMIT = TIME_LIMIT;
+	exports.TIP_FIRST = TIP_FIRST;
+	exports.TIP_LAST = TIP_LAST;
 	exports.TITLES = TITLES;
 	exports.TITLE_BATTLE_MAPS = TITLE_BATTLE_MAPS;
 	exports.TRAINING_MINUTES = TRAINING_MINUTES;
@@ -14625,6 +15898,7 @@ var ChampCore = (function(exports) {
 	exports.ateMeal = ateMeal;
 	exports.attackEffect = attackEffect;
 	exports.attackPower = attackPower;
+	exports.attrMultiplier = attrMultiplier;
 	exports.attracted = attracted;
 	exports.availableFood = availableFood;
 	exports.baitOf = baitOf;
@@ -14634,6 +15908,7 @@ var ChampCore = (function(exports) {
 	exports.battleMapFor = battleMapFor;
 	exports.battleSkills = battleSkills;
 	exports.bestRope = bestRope;
+	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
 	exports.buffMultiplier = buffMultiplier;
 	exports.buy = buy;
@@ -14646,6 +15921,7 @@ var ChampCore = (function(exports) {
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.capacityOf = capacityOf;
 	exports.capture = capture;
+	exports.ceilingBonusAmount = ceilingBonusAmount;
 	exports.champRound = champRound;
 	exports.championshipFoes = championshipFoes;
 	exports.championshipTeam = championshipTeam;
@@ -14677,6 +15953,8 @@ var ChampCore = (function(exports) {
 	exports.eatFloorFood = eatFloorFood;
 	exports.eatHp = eatHp;
 	exports.effectLands = effectLands;
+	exports.effectiveStats = effectiveStats;
+	exports.eggBonusPercent = eggBonusPercent;
 	exports.eggSpriteIndex = eggSpriteIndex;
 	exports.encodeLinkTeam = encodeLinkTeam;
 	exports.endDay = endDay;
@@ -14686,6 +15964,7 @@ var ChampCore = (function(exports) {
 	exports.entryProblems = entryProblems;
 	exports.equippedPlugins = equippedPlugins;
 	exports.eraLabel = eraLabel;
+	exports.estimateDamage = estimateDamage;
 	exports.evaluateEvolutions = evaluateEvolutions;
 	exports.evolvedResistance = evolvedResistance;
 	exports.evolvedStats = evolvedStats;
@@ -14699,6 +15978,7 @@ var ChampCore = (function(exports) {
 	exports.feedFromTray = feedFromTray;
 	exports.feedRotten = feedRotten;
 	exports.findEvolution = findEvolution;
+	exports.finishTarget = finishTarget;
 	exports.flashSeconds = flashSeconds;
 	exports.foePersonality = foePersonality;
 	exports.foodUnits = foodUnits;
@@ -14716,6 +15996,7 @@ var ChampCore = (function(exports) {
 	exports.hasStatus = hasStatus;
 	exports.heal = heal;
 	exports.hints = hints;
+	exports.hitReaction = hitReaction;
 	exports.hpOf = hpOf;
 	exports.hungerTick = hungerTick;
 	exports.huntFields = huntFields;
@@ -14726,6 +16007,7 @@ var ChampCore = (function(exports) {
 	exports.huntTerrain = huntTerrain;
 	exports.huntTerrainAt = huntTerrainAt;
 	exports.huntTerrainLineClear = huntTerrainLineClear;
+	exports.huntWeatherCell = huntWeatherCell;
 	exports.inBox = inBox;
 	exports.inflictStatus = inflictStatus;
 	exports.initialResistance = initialResistance;
@@ -14762,8 +16044,8 @@ var ChampCore = (function(exports) {
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
+	exports.naturalStatWidth = naturalStatWidth;
 	exports.newDigimon = newDigimon;
-	exports.nextCeilingBonus = nextCeilingBonus;
 	exports.nextMorningClock = nextMorningClock;
 	exports.npcTeam = npcTeam;
 	exports.npcTeamFoes = npcTeamFoes;
@@ -14799,6 +16081,8 @@ var ChampCore = (function(exports) {
 	exports.range = range;
 	exports.rankName = rankName;
 	exports.rankUpMails = rankUpMails;
+	exports.reactionPlan = reactionPlan;
+	exports.reactionSpecies = reactionSpecies;
 	exports.rebirthPercent = rebirthPercent;
 	exports.release = release;
 	exports.relocate = relocate;
@@ -14811,6 +16095,7 @@ var ChampCore = (function(exports) {
 	exports.rivalBeaten = rivalBeaten;
 	exports.rollBattleOffer = rollBattleOffer;
 	exports.rollBossMail = rollBossMail;
+	exports.rollHuntWeather = rollHuntWeather;
 	exports.rollMorningMail = rollMorningMail;
 	exports.rollNpcOffer = rollNpcOffer;
 	exports.rollRivalChallenge = rollRivalChallenge;
@@ -14831,6 +16116,7 @@ var ChampCore = (function(exports) {
 	exports.shotCooldown = shotCooldown;
 	exports.shotOf = shotOf;
 	exports.shotStun = shotStun;
+	exports.smartChance = smartChance;
 	exports.speciesByStage = speciesByStage;
 	exports.statBounds = statBounds;
 	exports.statusChance = statusChance;
@@ -14839,6 +16125,7 @@ var ChampCore = (function(exports) {
 	exports.supportSkills = supportSkills;
 	exports.tamerRank = tamerRank;
 	exports.terrainOf = terrainOf;
+	exports.thinkIndex = thinkIndex;
 	exports.thinkSeconds = thinkSeconds;
 	exports.tickFarm = tickFarm;
 	exports.tickRevival = tickRevival;

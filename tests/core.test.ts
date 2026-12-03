@@ -7,19 +7,20 @@ import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
-import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
+import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
+import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
 
 it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하지 않고 완료한 개체만 즉시 훈련시킨다',()=>{
  const d={...newDigimon(1,'아구몬',()=>.5),cage:'미니 화산',cageInstance:'volcano',trainMinutes:14};
@@ -34,7 +35,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -1929,9 +1930,12 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   expect(curveStep(14,2)).toBe(4);
  });
  it('지능은 다음 행동까지 기다림, 민첩은 행동 시간 (overlay19 0x2119114·0x211FE2C)',()=>{
-  expect(thinkSeconds(10)).toBeCloseTo(90/60); // 곡선 0번
-  expect(thinkSeconds(234)).toBeCloseTo((90-40)/60); // 곡선 20번
-  expect(thinkSeconds(234,true)).toBeCloseTo(40/60); // 민첩업 ×0.8
+  // 웹판 다시 짬(형규 2026-12-03): 원본 곡선을 지능 400까지 늘려 이어 읽음. 10 → 1.5초, 400 이상 → 0.64초
+  expect(thinkSeconds(10)).toBeCloseTo(90/60);
+  expect(thinkSeconds(400)).toBeCloseTo(0.64);
+  expect(thinkSeconds(400,true)).toBeCloseTo(0.64*0.8); // 민첩업 ×0.8
+  expect(thinkSeconds(234*400/310)).toBeCloseTo((90-(90-38.4)*20/24)/60); // 원본 곡선 20번 자리
+  expect(thinkSeconds(100)).toBeGreaterThan(thinkSeconds(200));
   expect(actionSeconds(59,10)).toBeCloseTo(150/60); // 일반 공격 120+30
   expect(actionSeconds(60,234)).toBeCloseTo((160+30-25)/60); // 필살기, 민첩 곡선 20번
   expect(actionSeconds(1,10)).toBeCloseTo(2); // 지원 기술 120프레임
@@ -2196,7 +2200,7 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       expect(minY).toBeGreaterThanOrEqual(20);
       expect(maxY).toBeLessThanOrEqual(230);
       expect(maxY-minY).toBeGreaterThan(190);
-      expect(attacks).toBeGreaterThan(5);
+      expect(attacks).toBeGreaterThanOrEqual(5); // 지능 판단 난수가 더해져 경로가 바뀜(웹판 2026-12-03)
     }
   });
   it('배틀 KO 부상은 성격과 상관없이 원본대로 위험도 +10 (예전 25%·대담 35%는 형규 결정 2026-12-01로 없앰)',()=>{
@@ -2702,9 +2706,37 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
   it('계절 첫날이 아니고 4%일 때 21가지 중 하나', () => {
     const s = freshEggSave(0);
     expect(rollMorningMail(s, 1, seq(0, 0)).pendingMails).toBeUndefined();
-    expect(rollMorningMail(s, 2, seq(0.01, 0)).pendingMails).toBeUndefined();
+    // 4%가 아니면 차례대로 도움말(아래 테스트)
+    expect(rollMorningMail(s, 2, seq(0.01, 0)).pendingMails).toEqual([3]);
     expect(rollMorningMail(s, 2, seq(0.25, 0)).pendingMails).toEqual([0xaf]);
     expect(rollMorningMail(s, 2, seq(0, 0.999)).pendingMails).toEqual([0xc3]);
+  });
+  it('도움말은 3번부터 0x41번까지 하루 한 통씩 차례로, 다 보내면 멈춘다 (웹판 글)', () => {
+    let s = freshEggSave(0);
+    const ids: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      s = rollMorningMail(s, 2, () => 0.51);
+      const id = s.pendingMails?.[0];
+      if (id !== undefined) { ids.push(id); s = openMail(s, id).save; }
+    }
+    expect(ids).toEqual(Array.from({ length: TIP_LAST - TIP_FIRST + 1 }, (_, i) => TIP_FIRST + i));
+    expect(s.tipMail).toBe(TIP_LAST + 1);
+    for (const id of ids) {
+      const e = mailEvent(id)!;
+      expect(e.from).toBe('베테랑 테이머');
+      expect(e.text.length).toBeGreaterThan(10);
+      expect(e.text).not.toContain('\\n');
+    }
+  });
+  it('계절 첫날은 계절 메일 (0x42 + 연차×4 + 계절, 4년차 겨울 0x51까지), 메일함이 가득 차면 보내지 않는다', () => {
+    const s = freshEggSave(0);
+    expect(rollMorningMail(s, 1, () => 0, { year: 1, season: 0 }).pendingMails).toEqual([0x42]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 2, season: 2 }).pendingMails).toEqual([0x42 + 4 + 2]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 4, season: 3 }).pendingMails).toEqual([SEASON_TIP_LAST]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 5, season: 0 }).pendingMails).toBeUndefined();
+    for (let id = SEASON_TIP_FIRST; id <= SEASON_TIP_LAST; id++) expect(mailEvent(id)?.text).toBeTruthy();
+    const full = queueMails(s, [3, 4, 5, 6]);
+    expect(rollMorningMail(full, 2, () => 0.51).tipMail).toBeUndefined();
   });
   it('어머니 소식은 글만, 찾아낸 것은 비트·아이템을 준다', () => {
     const s = { ...freshEggSave(0), bits: 0, pills: 0, medicine: 0, salve: 0 };
@@ -3155,46 +3187,61 @@ describe('부화 (원본 overlay18 0x211FE44)', () => {
   });
 });
 
-describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
+describe('디지에그화 보너스 (웹판 규칙, 형규 2026-12-03: 디지에그화 1번 = 지금 능력치의 0.25%)', () => {
   const rng = () => 0.5;
-  it('디지에그화마다 훈련 진행도 × 10%가 쌓이고 50%에서 멈춘다', () => {
-    expect(CEILING_BONUS).toEqual({ perEgg: 10, max: 50 });
-    const d = newDigimon(1, '워그레이몬', rng);
-    d.stats.atk = statBounds('워그레이몬', 'atk').max; // 다 키움 → +10%
-    const half = statBounds('워그레이몬', 'def');
-    d.stats.def = half.min + Math.round((half.max - half.min) / 2); // 절반 → 약 +5%
-    const once = nextCeilingBonus(d);
-    expect(once.atk).toBe(10);
-    expect(once.def).toBeCloseTo(5, 0);
-    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
-    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
+  it('횟수 × 0.25%, 100번이면 25%. 조그레스 몸은 짝과 큰 쪽', () => {
+    expect(CEILING_BONUS).toEqual({ perEgg: 0.25, maxEggs: 100 });
+    expect(eggBonusPercent({ eggs: 0 })).toBe(0);
+    expect(eggBonusPercent({ eggs: 4 })).toBe(1);
+    expect(eggBonusPercent({ eggs: 100 })).toBe(25);
+    expect(eggBonusPercent({ eggs: 3, jogress: { partner: { eggs: 8 } } })).toBe(2);
   });
-  it('보너스는 비율이라 어느 종이든 그 종 범위 폭에 비례해 최고값을 올린다', () => {
-    const b = statBounds('워그레이몬', 'atk'), w = b.max - b.min;
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toEqual({ min: b.min, max: b.max + Math.floor(w / 10) });
-    const baby = statBounds('깜몬', 'atk');
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, '깜몬', 'atk').max).toBe(baby.max + Math.floor((baby.max - baby.min) / 10));
-    expect(digimonBounds({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toEqual(statBounds(6, 'atk')); // 알 프로필에는 없음
-    expect(digimonBounds(null, '워그레이몬', 'atk')).toEqual(b);
+  it('훈련 상한은 그대로, 지금 능력치 × 보너스%를 늘 더한다 (많이 키울수록 더 받음)', () => {
+    const b = statBounds('워그레이몬', 'atk');
+    expect(digimonBounds({ eggs: 50 }, '워그레이몬', 'atk')).toEqual(b);
+    expect(ceilingBonusAmount({ eggs: 100 }, '워그레이몬', 'atk', 269)).toBe(67);
+    expect(ceilingBonusAmount({ eggs: 100 }, '워그레이몬', 'atk', 216)).toBe(54);
+    expect(ceilingBonusAmount({ eggs: 100 }, '슬레이어드라몬', 'atk', 309)).toBe(77);
+    expect(ceilingBonusAmount({ eggs: 100 }, '헤라크레스캅테리몬', 'hp', 6190)).toBe(1540); // 1547 → 10 단위
+    expect(ceilingBonusAmount({ eggs: 10 }, 6, 'atk', 20)).toBe(0); // 알 프로필에는 없음
+    const d = { ...newDigimon(1, '헤라크레스캅테리몬', rng), eggs: 40 };
+    expect(effectiveStats(d).hp).toBe(d.stats.hp + Math.floor(Math.floor(d.stats.hp * 10 / 100) / 10) * 10);
+    expect(entrantOf(d).stats).toEqual(effectiveStats(d));
   });
-  it('훈련은 보너스만큼 원작 최고값을 넘어 오른다', () => {
-    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 10 } };
-    const cap = digimonBounds(d, '워그레이몬', 'atk').max;
-    expect(cap).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
-    d.stats.atk = cap - 1;
-    expect(d.stats.atk).toBeGreaterThan(statBounds('워그레이몬', 'atk').max);
-    expect(evolvedStats(d, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(cap);
+  it('강한 종·많이 키운 개체가 늘 더 받아 순서가 뒤집히지 않는다', () => {
+    const top = (id: string, k: 'hp' | 'atk') => { const m = statBounds(id, k).max; return m + ceilingBonusAmount({ eggs: 100 }, id, k, m); };
+    expect(top('브레이크드라몬', 'hp')).toBeGreaterThanOrEqual(top('헤라크레스캅테리몬', 'hp'));
+    expect(top('슬레이어드라몬', 'atk')).toBeGreaterThan(top('워그레이몬', 'atk'));
   });
-  it('수명이 다해 디지에그가 되면 보너스가 쌓이고 알 내부 능력치는 원작대로 계산된다', () => {
+  it('훈련·진화는 원작 최고값에서 멈추고, 배틀 HP는 같은 비율로 늘었다 줄어든다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', rng), eggs: 40 };
+    const max = statBounds('워그레이몬', 'atk').max;
+    expect(evolvedStats({ ...d, stats: { ...d.stats, atk: max } }, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(max);
+    const half = { ...d, hpNow: Math.round(d.stats.hp / 2) };
+    const e = entrantOf(half), big = effectiveStats(half).hp;
+    expect(e.hp).toBe(Math.round(half.hpNow * big / half.stats.hp));
+    expect(applyBattleResult(half, true, false, rng, false, big).hpNow).toBe(half.stats.hp);
+    expect(applyBattleResult(half, true, false, rng, false, Math.round(big / 2)).hpNow).toBe(Math.round(half.stats.hp / 2));
+  });
+  it('옛 저장: 예전 규칙으로 원작 최고를 넘긴 훈련은 원작 최고로 자르고 예전 보너스 칸은 지운다', () => {
+    const saved = freshEggSave(0, rng);
+    const d = { ...newDigimon(1, '워그레이몬', rng), eggs: 8, ceilingBonus: { atk: 20 } };
+    const max = statBounds('워그레이몬', 'atk').max;
+    d.stats.atk = max + 9;
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [d] })));
+    expect(loaded.digimon[0].stats.atk).toBe(max);
+    expect(loaded.digimon[0].ceilingBonus).toBeUndefined();
+    expect(effectiveStats(loaded.digimon[0]).atk).toBe(max + Math.floor(max * 2 / 100));
+  });
+  it('수명이 다해 디지에그가 되면 횟수가 1 오르고 알 내부 능력치는 원작대로 계산된다', () => {
     const saved = freshEggSave(0, rng);
     const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
     grown.stats.atk = statBounds(grown.speciesId, 'atk').max;
     const egg = tickFarm({ ...saved, digimon: [grown] }, rng).save.digimon[0];
     expect(egg.isEgg).toBe(true);
-    expect(egg.ceilingBonus?.atk).toBe(10);
+    expect(egg.eggs).toBe(6);
+    expect(eggBonusPercent(egg)).toBe(1.5);
     expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
-    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
-    expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
   });
 });
 
@@ -3223,15 +3270,16 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     expect(decodeLinkTeam(flipped)).toMatchObject({ ok: false, error: expect.stringContaining('바뀌었') });
     expect(decodeLinkTeam('안녕')).toMatchObject({ ok: false });
   });
-  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위로 잘린다', () => {
+  it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위(+디지에그화 보너스 최대치)로 잘린다', () => {
     expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
     const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
     const fnv = (t: string) => { let h = 0x811c9dc5; for (const ch of new TextEncoder().encode(t)) h = Math.imul(h ^ ch, 0x01000193) >>> 0; return h.toString(36).padStart(7, '0').slice(-5); };
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    expect(read.team.members[0].stats.hp).toBe(statBounds('아구몬', 'hp').max);
-    expect(read.team.members[0].stats.def).toBe(statBounds('아구몬', 'def').max);
+    const hp = statBounds('아구몬', 'hp'), def = statBounds('아구몬', 'def');
+    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor(Math.floor(hp.max * 25 / 100) / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor(def.max * 25 / 100));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');
@@ -3310,7 +3358,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
   const pairSave = (rank = 5): SaveData => {
     const base = freshEggSave(0);
     const xv = { ...newDigimon(10, '엑스브이몬', () => 0.5), personality: '열혈' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 40, memory: { first: { 4: '엑스브이몬' }, second: {} } };
-    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, ceilingBonus: { atk: 30 } };
+    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, eggs: 30 };
     return { ...base, titles: rankUp(rank), cages: [...base.cages, '조그레스 케이지'], digimon: [xv, st], nextUid: 20 };
   };
   it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·브론즈부터 5,000 ฿(임시)', () => {
@@ -3328,7 +3376,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(jogressPairs(apart)).toEqual([]);
     expect(jogressPairs(pairSave(1))[0].blocked).toBe('rank');
   });
-  it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 높은 쪽, 짝은 몸 안에 보관', () => {
+  it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 디지에그화 횟수가 많은 쪽, 짝은 몸 안에 보관', () => {
     const s = pairSave();
     const r = jogress(s, 10, 11, () => 0.5);
     expect(r.ok).toBe(true);
@@ -3337,7 +3385,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const p = r.save.digimon[0];
     expect(p).toMatchObject({ uid: 10, speciesId: '파일드라몬', personality: '열혈', bond: 40 });
     expect(p.jogress?.partner).toMatchObject({ uid: 11, speciesId: '스팅몬', personality: '쿨' });
-    expect(p.ceilingBonus?.atk).toBe(30);
+    expect(eggBonusPercent(p)).toBe(7.5); // 몸 0번, 짝 30번 → 30 × 0.25%
     for (const k of STAT_KEYS) {
       expect(p.stats[k]).toBeGreaterThanOrEqual(statBounds('파일드라몬', k).min);
       expect(p.stats[k]).toBeGreaterThanOrEqual(Math.max(s.digimon[0].stats[k], s.digimon[1].stats[k]));
@@ -3355,10 +3403,201 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(after.digimon.map((d) => [d.uid, d.isEgg, d.personality])).toEqual([[10, true, '열혈'], [20, true, '쿨']]);
     expect(after.nextUid).toBe(21);
     expect(after.digimon.every((d) => !d.jogress && !d.pendingEgg)).toBe(true);
-    expect(after.digimon[1].ceilingBonus?.atk ?? 0).toBeGreaterThanOrEqual(30); // 짝 자신의 보너스에서 쌓임
+    expect(after.digimon.map((d) => d.eggs)).toEqual([1, 31]); // 각자 횟수에서 1 오름
   });
   it('파일드라몬 → 황제드라몬: 파이터 모드 일반 진화 길 (용50+배틀16+승률50)', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
+  });
+});
+
+describe('사냥터 계절 날씨 (원본 arm9 0x020C9FBC)', () => {
+  it('사냥터·밤낮·계절 칸을 원본 표에서 읽는다', () => {
+    expect(huntWeatherCell('다이나 초원', 0, false)).toEqual({ kind: 'wind', chance: 30, light: 0x7fff });
+    expect(huntWeatherCell('다이나 초원', 3, true)).toEqual({ kind: 'mist', chance: 50, light: 0x7e54 });
+    expect(huntWeatherCell('눈의 왕국', 3, false)?.kind).toBe('snowstome');
+    expect(huntWeatherCell('용암지대', 1, false)).toMatchObject({ kind: 'spark', chance: 90 });
+    // 실내 사냥터도 밤 기록이 따로 있다 (지도 그림은 낮과 같음)
+    expect(huntWeatherCell('기계 공장', 3, true)?.kind).toBe('mist');
+    expect(huntWeatherCell('없는 곳', 0, false)).toBeNull();
+  });
+  it('0~102 난수가 확률보다 작을 때만 날씨가 생긴다', () => {
+    expect(HUNT_WEATHER_ROLL).toBe(103);
+    expect(rollHuntWeather('다이나 초원', 0, false, () => 29.5 / 103)).toBe('wind');
+    expect(rollHuntWeather('다이나 초원', 0, false, () => 30.5 / 103)).toBeNull();
+    // 확률 100이어도 난수 100~102면 생기지 않는다
+    expect(rollHuntWeather('눈의 왕국', 3, false, () => 101.5 / 103)).toBeNull();
+    expect(rollHuntWeather('눈의 왕국', 3, false, () => 99 / 103)).toBe('snowstome');
+  });
+});
+
+describe('배틀 맞은 쪽 반응 번호 (원본 overlay19 0x02118904)', () => {
+  it('피해 0이면 13, 기술 기록 +0x14로 날려 보내기 종류를 고른다', () => {
+    expect(hitReaction(59, 0, false)).toBe(13); // 아구몬 일반 공격이 막힘
+    expect(hitReaction(59, 30, false)).toBe(0); // 보통 피격(원본 난수 1·2 = 화면이 5·6번 동작 중 고름)
+    expect(hitReaction(59, 30, true)).toBe(5); // 쓰러지면 날아감
+    expect(hitReaction(60, 30, false)).toBe(7); // 헤비 플레임(+0x14 = 6): 띄우기
+    expect(hitReaction(60, 30, true)).toBe(5);
+    expect(hitReaction(32, 30, true)).toBe(8); // +0x14 = 2
+    expect(hitReaction(72, 30, true)).toBe(9); // 3
+    expect(hitReaction(192, 30, false)).toBe(10); // 4
+    expect(hitReaction(136, 30, false)).toBe(3); // 10
+    expect(hitReaction(479, 30, false)).toBe(4); // 11
+    expect(hitReaction(1, 30, false)).toBe(6); // 12
+  });
+  it('반응 계획은 원본 반응 상태를 프레임마다 돌린 결과다', () => {
+    const sum = (p: { move: number }[]) => p.reduce((n, f) => n + f.move, 0);
+    // 보통 피격: 속도 8에서 프레임마다 0x0D9A/4096배, 0x19A/4096 이하가 되면 끝
+    const normal = reactionPlan(0, 5);
+    expect(normal.every((f) => f.seq === 5 && f.h === 0)).toBe(true);
+    expect(normal[0].move).toBe(8);
+    expect(sum(normal)).toBeGreaterThan(50); expect(sum(normal)).toBeLessThan(54);
+    // 막음: 34번, 속도 8·감속 0x08CD로 짧게 밀린 뒤 30프레임까지 기다림
+    const guard = reactionPlan(13);
+    expect(guard.every((f) => f.seq === 34)).toBe(true);
+    expect(guard.length).toBe(32); expect(sum(guard)).toBeLessThan(20);
+    // 날아감: 37번으로 떴다가 땅에 닿으면 15번으로 누워 미끄러짐
+    const fly = reactionPlan(3);
+    expect(fly[0].seq).toBe(37); expect(Math.max(...fly.map((f) => f.h))).toBeGreaterThan(2);
+    expect(fly.at(-1)!.seq).toBe(15); expect(fly.at(-1)!.h).toBe(0);
+    // 흔들림: 6번, 높이 2에서 36프레임(2프레임마다 ±1) 뒤 날아감
+    const shake = reactionPlan(9);
+    expect(shake.slice(0, 35).every((f) => f.seq === 6 && f.h === 2 && Math.abs(f.shake) === 1 && f.move === 0)).toBe(true);
+    expect(shake[35].seq).toBe(37);
+    // 감전·불탐: 26번이 끝날 때까지
+    expect(reactionPlan(7, 6, 20).every((f) => f.seq === 26)).toBe(true);
+    // 돌며 날아감: 38번 → 속도가 0x1333 아래로 떨어지면 15번
+    const spin = reactionPlan(6);
+    expect(spin[0].seq).toBe(38); expect(spin.at(-1)!.seq).toBe(15); expect(sum(spin)).toBeGreaterThan(80);
+    // 종별: 셀 높이 ÷ 3만큼 떠서 매 프레임 (48 − ⌊높이×2/3⌋)×256씩 돌고, 15번이 되면 회전 0
+    const agu = reactionSpecies('아구몬');
+    expect(agu).toEqual({ burn: 27, spinHeight: 24 });
+    const s24 = reactionPlan(6, 6, agu.burn, agu.spinHeight);
+    expect(s24[0]).toMatchObject({ seq: 38, h: 8, rot: (48 - 16) * 256 });
+    expect(s24[1].rot).toBe(2 * 32 * 256);
+    expect(s24.filter((f) => f.seq === 15).every((f) => !f.rot && f.h === 0)).toBe(true);
+    expect(reactionPlan(6, 6, 27, 64)[0]).toMatchObject({ h: 21, rot: (48 - 32) * 256 });
+    expect(reactionPlan(7, 6, reactionSpecies('황제드라몬').burn).length).toBe(28);
+  });
+  it('맞으면 공격한 쪽 반대로 밀리고 반응이 끝날 때까지 행동하지 않는다', () => {
+    const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:0,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'일반' as const };
+    const state = createBattle([entrant], [entrant]);
+    state.units[0].x = 200; state.units[1].x = 230; state.units[0].y = state.units[1].y = 120; state.units[0].cd = 0; state.units[1].cd = 99;
+    const hit = stepBattle(state, () => 0).find(e => e.type === 'hit' && e.from === 0) as Extract<BattleEvent, { type: 'hit' }>;
+    expect(hit).toBeTruthy();
+    const target = state.units[1];
+    expect(target.react).toBeTruthy();
+    const x0 = target.x;
+    stepBattle(state, () => 0.99);
+    expect(target.x).toBeGreaterThan(x0);
+    target.cd = 0;
+    let acted = false;
+    while (target.react) { const ev = stepBattle(state, () => 0); if (ev.some((e) => (e.type === 'hit' || e.type === 'support') && e.from === 1)) acted = true; }
+    expect(acted).toBe(false);
+  });
+  it('배틀 명중 이벤트에 반응 번호가 실린다', () => {
+    const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:100,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'특수' as const };
+    const state = createBattle([{ ...entrant, stats: { ...entrant.stats, tp: 0 } }], [entrant]);
+    state.units[0].x = state.units[1].x; state.units[0].cd = 0;
+    const hit = stepBattle(state, () => 0).find(e => e.type === 'hit' && e.from === 0) as Extract<BattleEvent, { type: 'hit' }>;
+    expect(hit).toBeTruthy();
+    expect(hit.reaction ?? 0).toBe(hitReaction(hit.skill ? hit.skill.record : 59, hit.damage, false));
+  });
+});
+
+describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)', () => {
+  it('원작 곡선 끝(24번) 뒤에 마지막 간격으로 3칸을 잇는다: HP +400, 나머지 +20', async () => {
+    const { STAT_CURVES, ORIGINAL_CURVE_TOP } = await import('../src/core/data');
+    expect(ORIGINAL_CURVE_TOP).toBe(24);
+    expect(STAT_CURVES).toHaveLength(28);
+    expect(STAT_CURVES[24]).toEqual([6200, 310, 310, 310, 310, 310]);
+    expect(STAT_CURVES.slice(25)).toEqual([[6600, 330, 330, 330, 330, 330], [7000, 350, 350, 350, 350, 350], [7400, 370, 370, 370, 370, 370]]);
+  });
+  it('원작 종은 그대로 24번에서 막히고, 310을 넘는 지능도 400까지 대기가 더 짧아진다', () => {
+    expect(statBounds('슬레이어드라몬', 'hp')).toEqual({ min: 5400, max: 6190 });
+    expect(statBounds('슬레이어드라몬', 'int').max).toBe(309);
+    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
+    // 지능 대기는 곡선 칸이 아니라 지능 400 기준으로 다시 짰다(형규 2026-12-03): 310 < 337 < 369 < 400 = 최대
+    expect(thinkSeconds(310)).toBeGreaterThan(thinkSeconds(337));
+    expect(thinkSeconds(369)).toBeGreaterThan(thinkSeconds(400));
+    expect(thinkSeconds(999)).toBeCloseTo(0.64);
+  });
+});
+
+describe('지능 판단 (웹판 추가, 형규 지정 2026-12-03)', () => {
+  const duel = (int = 400) => {
+    const a = newDigimon(1, '워그레이몬', () => .5), b = newDigimon(2, '메탈그레이몬', () => .5);
+    a.stats.int = int;
+    return createBattle([entrantOf(a, '일반')], [entrantOf(b, '일반')]);
+  };
+  it('지능 10은 0%(원본 그대로), 400 이상은 70%, 그 사이는 행동 대기와 같은 곡선 번호로 오른다', () => {
+    expect(SMART_MAX).toBe(0.7);
+    expect(smartChance(10)).toBe(0);
+    expect(smartChance(400)).toBeCloseTo(0.7);
+    expect(smartChance(900)).toBeCloseTo(0.7);
+    expect(smartChance(100)).toBeGreaterThan(0.2);
+    expect(smartChance(240)).toBeGreaterThan(smartChance(200));
+  });
+  it('① 상대 내성이 약한 속성의 필살기를 고르고, 근접·원거리 나눔 없이 모든 기술에서 고른다', () => {
+    const s = duel(), [u, foe] = s.units;
+    const skills = battleSkills('워그레이몬'); // 가이아 포스(빛, 원거리) · 드라몬 킬러(추위, 근접)
+    foe.resist = { ...foe.resist, 빛: 300, 추위: 10 };
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('드라몬 킬러');
+    foe.resist = { ...foe.resist, 빛: 10, 추위: 300 };
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('가이아 포스');
+    // 근접 구간 난수(0)여도 판단을 하면 원거리 가이아 포스를 고른다
+    expect(pickSpecial('워그레이몬', 0, 216, 999, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('가이아 포스');
+    // 예산(TP) 밖의 기술은 고르지 않는다
+    expect(pickSpecial('워그레이몬', 0, 216, 40, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('드라몬 킬러');
+  });
+  it('③ 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적을 고른다', () => {
+    const s = duel(), [u, foe] = s.units;
+    const other = { ...foe, id: 9, hp: foe.maxHp };
+    expect(finishTarget(s, u, [foe, other])).toBeNull();
+    foe.hp = Math.max(1, estimateDamage(s, u, foe, null));
+    expect(finishTarget(s, u, [other, foe])).toBe(foe);
+    other.hp = 1;
+    expect(finishTarget(s, u, [other, foe])).toBe(other);
+  });
+  it('④ 치료만 쓰게 할 수 있다 (useSupport의 분류 제한)', () => {
+    const s = duel(), [u] = s.units;
+    u.hp = 1; u.tp = 999;
+    expect(useSupport(s, u, [], 999, () => 0, [])).toBe(false);
+  });
+  it('배틀 안에서: 판단을 하면(지능 400, 난수 0) 상성에 맞는 기술, 지능 10이면 원본처럼 근접 목록에서 고른다', () => {
+    for (const [int, name] of [[10, '드라몬 킬러'], [400, '가이아 포스']] as const) {
+      const s = duel(int), [u, foe] = s.units;
+      for (const x of s.units) { x.cd = 0; x.react = undefined; }
+      u.tp = u.maxTp = 5000; u.personality = '대담';
+      foe.cd = 99; foe.resist = { ...foe.resist, 빛: 10, 추위: 300 }; s.t = 100; // TP 예산이 생기는 때
+      const hit = stepBattle(s, () => 0).find((e) => e.type === 'hit' && e.from === u.id);
+      // 원거리는 바로 쏘고, 근접은 다가가는 동안 의도로 남는다
+      const chosen = hit?.type === 'hit' ? hit.skill?.name : u.intent?.kind === 'special' ? u.intent.skill.name : u.intent?.kind;
+      expect(chosen).toBe(name);
+    }
+  });
+});
+
+describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
+  it('백신 > 바이러스 > 데이터 > 백신, 유리 ×1.2·불리 ×0.9, 프리·없음·같은 속성은 그대로', () => {
+    expect([ATTR_UP, ATTR_DOWN]).toEqual([1.2, 0.9]);
+    expect(attrMultiplier('백신', '바이러스')).toBe(1.2);
+    expect(attrMultiplier('바이러스', '데이터')).toBe(1.2);
+    expect(attrMultiplier('데이터', '백신')).toBe(1.2);
+    expect(attrMultiplier('바이러스', '백신')).toBe(0.9);
+    expect(attrMultiplier('백신', '데이터')).toBe(0.9);
+    expect(attrMultiplier('백신', '백신')).toBe(1);
+    expect(attrMultiplier('프리', '바이러스')).toBe(1);
+    expect(attrMultiplier('백신', '없음')).toBe(1);
+  });
+  it('배틀 피해와 지능 판단의 예상 피해에 모두 곱한다', () => {
+    const make = (attr: string) => {
+      const a = newDigimon(1, '메탈그레이몬', () => .5), b = newDigimon(2, '메탈그레이몬', () => .5);
+      const s = createBattle([entrantOf(a, '일반')], [entrantOf(b, '일반')]);
+      s.units[1].attr = attr as any; s.units[0].personality = '대담';
+      return s;
+    };
+    const same = make('백신'), weak = make('바이러스');
+    expect(estimateDamage(weak, weak.units[0], weak.units[1], null)).toBeCloseTo(estimateDamage(same, same.units[0], same.units[1], null) * 1.2);
   });
 });

@@ -13,31 +13,38 @@ export function rebirthPercent(eggs: number): number {
 }
 
 /**
- * 최대치 보너스 (웹판 규칙, 형규 결정 2026-12-01 — 원작에 없음).
- * 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
- * 어느 종이 되든 그 종 훈련 범위의 최고값이 '범위 폭 × 보너스%'만큼 올라간다. 고정값이 아니라 비율이라 세대마다 무게가 같다.
- * 디지에그(종 번호가 숫자인 알 프로필)에는 적용하지 않는다. 진화 1/4 이월·재탄생 보정(원작)은 그대로 시작값에 들어간다.
+ * 디지에그화 보너스 (웹판 규칙, 원작에 없음). 2026-12-03 형규 지정:
+ * 디지에그화 1번마다 지금 능력치(훈련한 값)의 0.25%를 늘 더한다 — 100번이면 +25%. 디지에그화 횟수(오래 한 노력)와
+ * 이번 생의 훈련(키운 노력)이 곱해진다. 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·상태창에서만 더한 값을 쓴다.
+ * 조그레스 몸은 몸과 짝의 디지에그화 횟수 중 큰 쪽. 디지에그(알 프로필)에는 붙지 않는다. HP는 10 단위로 내림.
+ * (예전 규칙: '생마다 훈련 진행도 × 10%, 최대 50%로 상한 올리기' → '횟수 × 1% × 본래 폭' → 지금)
  */
-export const CEILING_BONUS = { perEgg: 10, max: 50 } as const;
+export const CEILING_BONUS = { perEgg: 0.25, maxEggs: 100 } as const;
 
-/** 이 개체가 그 종일 때의 훈련 범위. 원작 범위(statBounds)의 최고값에 개체의 최대치 보너스를 더한다 */
-export function digimonBounds(d: Pick<Digimon, 'ceilingBonus'> | null | undefined, id: string | number, key: StatKey): { min: number; max: number } {
-  const b = statBounds(id, key), pct = typeof id === 'number' ? 0 : d?.ceilingBonus?.[key] ?? 0;
-  if (!(pct > 0)) return b;
-  const raw = Math.floor(((b.max - b.min) * Math.min(CEILING_BONUS.max, pct)) / 100);
-  return { min: b.min, max: b.max + (key === 'hp' ? Math.floor(raw / 10) * 10 : raw) };
+/** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
+export function digimonBounds(_d: unknown, id: string | number, key: StatKey): { min: number; max: number } {
+  return statBounds(id, key);
 }
 
-/** 디지에그화할 때 쌓이는 최대치 보너스. 진행도는 지금 종의 (보너스를 포함한) 범위에서 잰다 */
-export function nextCeilingBonus(d: Digimon): NonNullable<Digimon['ceilingBonus']> {
-  const out: NonNullable<Digimon['ceilingBonus']> = { ...d.ceilingBonus };
-  for (const key of STAT_KEYS) {
-    const b = digimonBounds(d, d.speciesId, key), width = b.max - b.min;
-    const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
-    const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
-    out[key] = Math.round(next * 100) / 100;
-  }
-  return out;
+type BonusSource = { eggs?: number; jogress?: { partner?: { eggs?: number } } } | null | undefined;
+/** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 0.25% (100번 = 25%). 조그레스 몸은 짝과 큰 쪽 */
+export function eggBonusPercent(d: BonusSource): number {
+  const eggs = Math.max(0, Math.min(CEILING_BONUS.maxEggs, Math.max(d?.eggs ?? 0, d?.jogress?.partner?.eggs ?? 0)));
+  return eggs * CEILING_BONUS.perEgg;
+}
+
+/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림) */
+export function ceilingBonusAmount(d: BonusSource, id: string | number, key: StatKey, value: number): number {
+  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d);
+  if (!(pct > 0) || !(value > 0)) return 0;
+  const raw = Math.floor((value * pct) / 100);
+  return key === 'hp' ? Math.floor(raw / 10) * 10 : raw;
+}
+
+/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
+export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress'>): Stats {
+  if (d.isEgg) return { ...d.stats };
+  return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k])])) as Stats;
 }
 
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.
@@ -49,8 +56,8 @@ export function evolvedStats(from: Digimon | null, to: string | number, eggs: nu
   const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
   const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
   for (const key of STAT_KEYS) {
-    // 재탄생 보정·이월 계산은 원작 범위로 하고, 마지막 자르기만 개체의 최대치 보너스를 포함한 범위로 한다
-    const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
+    // 재탄생 보정·이월 계산과 자르기 모두 원작 범위 (디지에그화 보너스는 effectiveStats가 따로 더한다)
+    const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = bounds.max;
     const rebirth = key === 'hp' ? Math.trunc(span / 100) * percent
       : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
     let carried = 0;

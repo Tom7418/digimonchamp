@@ -29,12 +29,13 @@ const statusWeight = (a: Unit, t: number) => !a.status || a.status.until <= t ? 
 const pct = (a: Unit) => Math.trunc((a.hp * 100) / a.maxHp);
 /** 시도 순서: 전원 치료 → 단일 치료 → 전원 회복 → 회복 → 전원 강화·도발 → 단일 강화. 각 분류의 첫 기술이 소비 TP < 예산일 때만 쓴다 */
 const ORDER = [2, 1, 4, 3, 6, 5];
-export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.tp+1,rng:()=>number=()=>0): boolean {
+export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.tp+1,rng:()=>number=()=>0,only?:number[]): boolean {
   if(u.cd>0)return false;
   const allies=s.units.filter(a=>a.team===u.team&&a.alive),foes=s.units.filter(a=>a.team!==u.team&&a.alive);
   const owned=supportSkills(u.speciesId,u.personality);
   const myBuff=Object.entries(u.buffs??{}).find(([,until])=>until>s.t)?.[0];
   for(const cat of ORDER){
+    if(only&&!only.includes(cat))continue;
     const skill=owned.find(sk=>supportCategory(sk.id)===cat&&sk.tpCost<Math.min(budget,u.tp+1));
     if(!skill)continue;
     let targets:Unit[]=[],amounts:number[]=[];
