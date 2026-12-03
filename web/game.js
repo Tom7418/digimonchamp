@@ -1642,9 +1642,12 @@
         const attackDuration=attackState?animations.duration(attackId,attackState):0;
         const poseWindup=attackState?(animations.windup?.(attackId,attackState)||0):0;
         // 짧은 필살기는 원본 프레임 순서대로 더 오래 보여 주고 발사 시점도 준비 동작과 맞춘다.
-        const playback=e.special&&attackDuration>0?Math.max(1,.68/attackDuration):1;
+        // 일반 공격도 준비 자세가 짧으면(원본 15틱) 눈에 안 보여 BASIC_WINDUP초까지 천천히 보여 준다(형규 지정 2026-12-04, 웹판 연출).
+        // 피해·다음 행동 시각은 엔진 그대로이고, 늘어난 자세(최대 BASIC_SLOW배)는 원본 행동 시간 150프레임 안에 들어간다.
+        const BASIC_WINDUP=.4,BASIC_SLOW=1.8,basicPose=poseWindup||attackDuration/2;
+        const playback=attackDuration>0?(e.special?Math.max(1,.68/attackDuration):e.type==='hit'?Math.min(BASIC_SLOW,Math.max(1,BASIC_WINDUP/basicPose)):1):1;
         const leadIn=e.special?Math.max(0,.16-poseWindup*playback):0;
-        const windup=e.type==='hit'&&!e.special?(poseWindup||attackDuration/2):poseWindup*playback+leadIn;
+        const windup=e.type==='hit'&&!e.special?basicPose*playback:poseWindup*playback+leadIn;
         const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss);
         // 실제 적중 이벤트로 공격/피격을 연결하고 각 종 NANR 유지 시간을 사용한다.
         if(e.type==='hit'){

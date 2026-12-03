@@ -42,7 +42,7 @@ import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
-/** 원본 AI 행동 난수: 첫 호출은 행동 구간(216 기준), 나머지는 rest. 특수/일반 0.3 = 일반 공격, 지원 0.12 = 일반 공격, 지원 0.3·일반 0.42·특수 0.455 = 지원 기술 */
+/** 원본 AI 행동 난수: 첫 호출은 행동 구간(원작 난수 0~102 = ⌊값×103⌋), 나머지는 rest. 특수/일반 0.6 = 일반 공격, 지원 0.25 = 일반 공격, 지원 0.63 = 지원 기술, 0.99 = 이동 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
 describe('원본 배틀 장소', () => {
   it('일반 배틀은 원본 일반 장소7종에서 무작위 선택한다', () => {
@@ -1791,7 +1791,7 @@ describe('배틀 접근 AI 회귀',()=>{
     const a={...newDigimon(1,'파닥몬'),personality:'열혈' as const},b={...newDigimon(2,'코로몬'),personality:'솔직' as const};
     const state=createBattle([entrantOf(a,'지원'),entrantOf(b,'일반')],[entrantOf(newDigimon(3,'아구몬'),'일반')]);
     state.t=20;state.units[0].cd=0;state.units[0].tp=30;state.units[1].hp=state.units[1].maxHp*.3; // 지원 작전 TP 예산: 15초 뒤 30%
-    expect(stepBattle(state,firstThen(.3))).toEqual(expect.arrayContaining([expect.objectContaining({type:'heal',from:0,to:1})]));
+    expect(stepBattle(state,firstThen(.63))).toEqual(expect.arrayContaining([expect.objectContaining({type:'heal',from:0,to:1})]));
     expect(state.units[0].tp).toBe(25);
   });
   it('같은 종/성격/능력치라면 사육 출신과 사냥 출신의 이동 처리가 동일하다',()=>{
@@ -1919,10 +1919,10 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
  });
  it('원본 피해 식: (공격×2.5−방어)×위력/100, 지형 ×1.2, 0 이하는 튕겨 냄 (overlay19 0x2118218)',()=>{
   const seq=(...xs:number[])=>{let i=0;return()=>xs[i++%xs.length];};
-  const noCrit=()=>0.999; // 크리티컬 없음, 난수 가산 215%100=15 → +1.5%
+  const noCrit=()=>0.999; // 크리티컬 없음, 원작 난수 102%100=2 → +0.2%
   expect(originalDamage(100,50,100,seq(0.999,0)).damage).toBe(200); // ⌊250−50⌋×100/100, 가산 0
   expect(originalDamage(100,50,100,seq(0,0))).toEqual({damage:300,critical:true}); // 크리티컬 ×1.5
-  expect(originalDamage(100,50,300,noCrit).damage).toBe(600+Math.trunc(600*15/1000));
+  expect(originalDamage(100,50,300,noCrit).damage).toBe(600+Math.trunc(600*2/1000));
   expect(originalDamage(10,40,400,()=>0).damage).toBe(0);
   expect(originalDamage(100,50,100,seq(0.999,0),{attackerTerrain:1,targetTerrain:-1}).damage).toBe(288);
   expect(attackPower(59)).toBe(100);expect(attackPower(60)).toBe(300);
@@ -1982,7 +1982,7 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   const ev=stepBattle(s,()=>.99);expect(ev.find(x=>x.type==='hit'&&x.from===a.id)).toMatchObject({to:b.id});
   const r=createBattle([e('열혈')],[e('솔직')]);const [c,f2]=r.units;c.x=f2.x;c.cd=0;f2.cd=9;r.t=60;inflictStatus(c,1,r.t,[]);
   expect(stepBattle(r,()=>0).find(x=>x.type==='hit'&&x.from===c.id)).toMatchObject({special:false});
-  expect(keepDistance('특수',0).dist).toBeCloseTo(50*480/256);expect(keepDistance('지원',100).dist).toBeCloseTo(110*480/256);
+  expect(keepDistance('특수',0).dist).toBeCloseTo(50*480/416);expect(keepDistance('지원',100).dist).toBeCloseTo(110*480/416); // 원본 맵 416 → 웹 480
  });
  it('작전은 디지몬마다 저장되고 출전 때 쓰인다',()=>{
   const d={...newDigimon(1,'아구몬'),tactic:'특수' as const};
@@ -2215,7 +2215,7 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(movement('대담')/movement('쿨')).toBeCloseTo(1.1);
   });
   it('대담 공격 대기0.9배를 추가하면서 제멋대로의 기존 피해1.1배/대기0.9배를 유지한다',()=>{
-    const attack=(p:Digimon['personality'])=>{const s=duel(p);s.units[0].x=380;s.units[0].cd=0;const hit=stepBattle(s,firstThen(.3)).find(e=>e.type==='hit'&&e.from===0);return {cd:s.units[0].cd,hit};};
+    const attack=(p:Digimon['personality'])=>{const s=duel(p);s.units[0].x=380;s.units[0].cd=0;const hit=stepBattle(s,firstThen(.6)).find(e=>e.type==='hit'&&e.from===0);return {cd:s.units[0].cd,hit};};
     expect(attack('대담').cd/attack('쿨').cd).toBeCloseTo(.9);
     const selfish=attack('제멋대로'),base=attack('쿨');
     expect(selfish.cd/base.cd).toBeCloseTo(.9);
@@ -2228,12 +2228,12 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       s.units[0].x=100;s.units[0].y=100;s.units[1].x=220;s.units[1].y=100;s.units[2].x=400;
       stepBattle(s,()=>.99);expect(s.units[0].x).toBeLessThan(100);
       s.units[0].cd=0;s.units[1].x=s.units[0].x+30;s.units[1].y=s.units[0].y;
-      expect(stepBattle(s,firstThen(mode==='지원'?.12:.3))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,to:1})]));
+      expect(stepBattle(s,firstThen(mode==='지원'?.25:.6))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,to:1})]));
     }
   });
   it('성급한은 공격 직후 대기 중 실제로 뒤로 빠진다',()=>{
     const s=duel('성급한');s.units[0].x=380;s.units[0].cd=0;
-    stepBattle(s,firstThen(.3));const x=s.units[0].x;stepBattle(s,()=>.99);expect(s.units[0].x).toBeLessThan(x);
+    stepBattle(s,firstThen(.6));const x=s.units[0].x;stepBattle(s,()=>.99);expect(s.units[0].x).toBeLessThan(x);
   });
   it('솔직 훈련은 양수만1.15배 반올림하고 실제 안내 범위도 일치한다',()=>{
     expect(personalityTraining(10,'솔직')).toBe(12);expect(personalityTraining(-10,'솔직')).toBe(-10);expect(personalityTraining(0,'솔직')).toBe(0);
@@ -2307,22 +2307,22 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
   it('SP가 없는 개체/TP 부족은 무료 회복 대신 기본 공격으로 진행한다',()=>{
     for(const [species,p] of [['아구몬','게으름'],['파닥몬','열혈']] as const){
       const s=createBattle([entrantOf(mon(1,p,species),'지원')],[entrantOf(mon(2),'일반')]);s.units[0].x=380;s.units[0].cd=0;s.units[0].tp=0;s.units[0].hp=1;
-      expect(stepBattle(s,firstThen(.12))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,special:false})]));
+      expect(stepBattle(s,firstThen(.25))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,special:false})]));
     }
   });
   it('도발은 적의 타겟을 시전자에게 바꾸고 방어 SP는 지속 중 재사용/TP 낭비를 막는다',()=>{
     // 웹판(형규 결정): 도발은 강화 중이 아니어도 쓴다 (원본은 강화 중일 때만)
     const s=createBattle([entrantOf(mon(1,'열혈'),'지원'),entrantOf(mon(2),'일반')],[entrantOf(mon(3),'일반')]);s.t=20;s.units[0].cd=0;
-    const events=stepBattle(s,firstThen(.3));expect(events).toEqual(expect.arrayContaining([expect.objectContaining({type:'support',skill:expect.objectContaining({id:1})})]));expect(s.units[2].taunt?.from).toBe(0);
-    const b=duel('대담','지원');b.t=50;b.units[0].cd=0;const tp=b.units[0].tp;stepBattle(b,firstThen(.3));expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t)).toBe(1.15);
+    const events=stepBattle(s,firstThen(.63));expect(events).toEqual(expect.arrayContaining([expect.objectContaining({type:'support',skill:expect.objectContaining({id:1})})]));expect(s.units[2].taunt?.from).toBe(0);
+    const b=duel('대담','지원');b.t=50;b.units[0].cd=0;const tp=b.units[0].tp;stepBattle(b,firstThen(.63));expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t)).toBe(1.15);
     b.units[0].cd=0;const out:Parameters<typeof useSupport>[2]=[];expect(useSupport(b,b.units[0],out)).toBe(false);expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t+16)).toBe(1);
   });
   it('원본 자력 기상은 동료가 남아 있을 때 두 확률 판정과310프레임을 거친다',()=>{
     const s=createBattle([entrantOf(mon(1)),entrantOf(mon(2))],[entrantOf(mon(3))]);
     const u=s.units[0];u.alive=false;u.hp=0;const events:BattleEvent[]=[];
-    expect(reviveSupport(s,u,events,()=>49/216)).toBe(true);
+    expect(reviveSupport(s,u,events,()=>49.5/103)).toBe(true);
     s.t=310/60-.001;tickRevival(s,u,events,()=>0);expect(u.alive).toBe(false);
-    s.t=310/60;tickRevival(s,u,events,()=>39/216);
+    s.t=310/60;tickRevival(s,u,events,()=>39.5/103);
     expect(u.alive).toBe(true);expect(u.hp).toBe(Math.max(1,Math.trunc(u.maxHp*.05)));
     expect(events).toEqual([{type:'revive',id:u.id,amount:u.hp}]);expect(u.koBy).toBeUndefined();
     u.alive=false;u.hp=0;expect(reviveSupport(s,u,events,()=>0)).toBe(false);
@@ -2390,15 +2390,15 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
     const event=stepBattle(s,firstThen(roll,.01)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
   };
   // 둘째 난수 .01은 싼 기술(헤비 플레임)을 고른다: 원본은 고른 뒤 TP를 검사하고 다시 고르지 않는다(0x02119270)
-  // 일반 작전의 필살기 구간은 216 중 31. 솔직 1.2배(37.2), 쿨 1.6배(49.6)
-  expect(special('게으름',.16)).toBe(false);expect(special('솔직',.16)).toBe(true);
-  expect(special('솔직',.2)).toBe(false);expect(special('쿨',.2)).toBe(true);
+  // 일반 작전의 필살기 구간은 원작 난수 103 중 31. 솔직 1.2배(37.2), 쿨 1.6배(49.6). 난수 34·43
+  expect(special('게으름',.335)).toBe(false);expect(special('솔직',.335)).toBe(true);
+  expect(special('솔직',.42)).toBe(false);expect(special('쿨',.42)).toBe(true);
 });
 it('열혈은 기존 피해1.2배를 유지한다 (포만감 1.3배는 2026-12-01 원본 배고픔 규칙으로 바뀜)',()=>{
   const damage=(personality:Digimon['personality'])=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality},foe={...d,uid:2,personality:'쿨' as const};
     const s=createBattle([entrantOf(d,'일반')],[entrantOf(foe,'일반')]);s.units[0].x=380;s.units[0].cd=0;
-    const event=stepBattle(s,firstThen(.3)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'?event.damage:0;
+    const event=stepBattle(s,firstThen(.6)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'?event.damage:0;
   };
   expect(damage('열혈')).toBeGreaterThan(damage('쿨'));expect(Math.abs(damage('열혈')-damage('쿨')*1.2)).toBeLessThanOrEqual(1);
 });
@@ -3067,28 +3067,27 @@ describe('원본 배틀 자력 기상·부활 SP',()=>{
     const s=createBattle([entrantOf(d),entrantOf(newDigimon(2,'아구몬',()=>.5))],[entrantOf(newDigimon(3,'아구몬',()=>.5))]);
     s.units[0].alive=false;s.units[0].hp=0;s.units[0].koBy=2;return s;
   };
-  it('진입50/216·성공40/216 경계에서 실패하면 HP0을 유지한다',()=>{
+  it('진입50/103·성공40/103 경계에서 실패하면 HP0을 유지한다',()=>{
     const s=setup(),u=s.units[0],ev:BattleEvent[]=[];
-    expect(reviveSupport(s,u,ev,()=>50/216)).toBe(false);
+    expect(reviveSupport(s,u,ev,()=>50.5/103)).toBe(false);
     expect(reviveSupport(s,u,ev,()=>0)).toBe(true);
-    s.t=310/60;tickRevival(s,u,ev,()=>40/216);
+    s.t=310/60;tickRevival(s,u,ev,()=>40.5/103);
     expect(u.alive).toBe(false);expect(u.hp).toBe(0);expect(u.riseAt).toBeUndefined();expect(ev).toEqual([]);
   });
-  it('부활α는103/216·90/216, 두 번째50/216·45/216이며 성공 때만TP를 쓴다',()=>{
+  it('부활α는103/103(항상)·90/103, 두 번째50/103·45/103이며 성공 때만TP를 쓴다',()=>{
     const s=setup(true),u=s.units[0],ev:BattleEvent[]=[];u.tp=100;
-    expect(reviveSupport(s,u,ev,()=>103/216)).toBe(false);
-    expect(reviveSupport(s,u,ev,()=>102/216)).toBe(true);expect(u.tp).toBe(100);
+    expect(reviveSupport(s,u,ev,()=>.9999)).toBe(true);expect(u.tp).toBe(100); // 103 = 원작 난수(0~102) 어느 값이든 성공
     expect(reviveSupport(s,u,ev,()=>0)).toBe(false);
-    s.t=310/60;tickRevival(s,u,ev,()=>89/216);expect(u.alive).toBe(true);expect(u.tp).toBe(95);
-    u.alive=false;u.hp=0;expect(reviveSupport(s,u,ev,()=>50/216)).toBe(false);
-    expect(reviveSupport(s,u,ev,()=>49/216)).toBe(true);
-    s.t+=310/60;tickRevival(s,u,ev,()=>44/216);expect(u.alive).toBe(true);expect(u.tp).toBe(90);
+    s.t=310/60;tickRevival(s,u,ev,()=>89.5/103);expect(u.alive).toBe(true);expect(u.tp).toBe(95);
+    u.alive=false;u.hp=0;expect(reviveSupport(s,u,ev,()=>50.5/103)).toBe(false);
+    expect(reviveSupport(s,u,ev,()=>49.5/103)).toBe(true);
+    s.t+=310/60;tickRevival(s,u,ev,()=>44.5/103);expect(u.alive).toBe(true);expect(u.tp).toBe(90);
     u.alive=false;u.hp=0;expect(reviveSupport(s,u,ev,()=>0)).toBe(false);
     expect(ev.filter(e=>e.type==='support')).toHaveLength(2);
   });
   it('TP가 비용과 같으면 일반 확률, 마지막 한 마리는 기상 불가',()=>{
     const s=setup(true),u=s.units[0],ev:BattleEvent[]=[];u.tp=5;
-    expect(reviveSupport(s,u,ev,()=>50/216)).toBe(false);
+    expect(reviveSupport(s,u,ev,()=>50.5/103)).toBe(false);
     s.units[1].alive=false;s.units[1].hp=0;
     expect(reviveSupport(s,u,ev,()=>0)).toBe(false);
     s.units[2].cd=100;stepBattle(s,()=>0);expect(s.over).toBe(true);expect(s.winner).toBe(1);
@@ -3122,7 +3121,7 @@ it('실제 치명타 경로도 즉시 부활 대신 기상 대기를 예약한�
   const s=createBattle(ds.slice(0,2).map(d=>entrantOf(d)),[entrantOf(ds[2])]);
   s.units.forEach(u=>u.cd=100);const victim=s.units[0],attacker=s.units[2];
   victim.hp=1;attacker.x=victim.x+10;attacker.y=victim.y;attacker.cd=0;attacker.stats={...attacker.stats,atk:99999};
-  const ev=stepBattle(s,firstThen(.3,0));
+  const ev=stepBattle(s,firstThen(.6,0));
   expect(ev.some(e=>e.type==='ko'&&e.id===victim.id)).toBe(true);
   expect(victim.alive).toBe(false);expect(victim.riseAt).toBeCloseTo(s.t+310/60);
   expect(s.over).toBe(false);expect(ev.some(e=>e.type==='revive')).toBe(false);
@@ -3332,9 +3331,9 @@ describe('배틀 원본 마무리 (2026-12-02)', () => {
   it('필살기는 근접 목록(첫 값 아래) → 원거리 목록 순서로 하나를 고른 뒤 TP를 검사한다 (0x02119224)', () => {
     // 아구몬은 원거리 기술만 있다: 첫 값 아래여도 원거리에서 고른다
     expect(pickSpecial('아구몬', 0, 32, 99, () => 0)?.name).toBe('헤비 플레임');
-    expect(pickSpecial('아구몬', 0, 32, 99, () => 1 / 216)?.name).toBe('헤비 버너');
+    expect(pickSpecial('아구몬', 0, 32, 99, () => 1.5 / 103)?.name).toBe('헤비 버너');
     // 고른 기술이 예산을 넘으면 다시 고르지 않고 null (일반 공격으로)
-    expect(pickSpecial('아구몬', 0, 32, 10, () => 1 / 216)).toBeNull();
+    expect(pickSpecial('아구몬', 0, 32, 10, () => 1.5 / 103)).toBeNull();
     expect(pickSpecial('아구몬', 0, 32, 7, () => 0)?.name).toBe('헤비 플레임');
   });
   it('이동 속도는 종 속도 배율 × 난수 배율 × 달리기 2배 (민첩과 무관, 0x02117B34)', () => {

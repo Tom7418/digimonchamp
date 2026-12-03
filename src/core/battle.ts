@@ -4,7 +4,7 @@ import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, R
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
-import { pick, range, seeded, type Rng } from './rng';
+import { pick, range, roll103, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
 import holderRaw from '../data/title-holders.txt?raw';
 import { CHAMP_TEAMS } from './titles';
@@ -226,7 +226,7 @@ export function freeBattleFoes(b: FreeBattle, rng: Rng): Entrant[] {
 }
 
 export interface Unit {
-  /** 이동 속도 난수 배율 (원본 배우 +0x3C = (216 난수 + 300) ÷ 403, 0x0211795C). 배틀을 만들 때 정한다 */
+  /** 이동 속도 난수 배율 (원본 배우 +0x3C = (원작 난수 0~102 + 300) ÷ 403 = 0.74~0.99, 0x0211795C). 배틀을 만들 때 정한다 */
   moveK?: number;
   id: number;
   team: 0 | 1;
@@ -389,7 +389,7 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
         alive: true,
         resist: e.resist ?? baseResist(sp.id),
         // 이동 속도 난수 배율 (원본 0x0211795C). 난수를 주지 않으면(테스트) 가운데 값
-        moveK: rng ? (Math.floor(rng() * 216) + 300) / 403 : 408 / 403,
+        moveK: rng ? (roll103(rng) + 300) / 403 : 351 / 403,
         // 프로틴: 분노로 시작 (원본 0x02117BE8)
         ...(e.rageSeconds ? { status: { id: 1 as StatusId, until: e.rageSeconds, nextTick: 0 } } : {}),
       });
@@ -428,8 +428,8 @@ export const terrainOf = (speciesId: string, field: number) => FORMULA.terrain[F
 /**
  * 원본 피해 = ⌊(⌊공격×5/2⌋ − 방어) × 위력 / 100⌋. 속성 공격은 방어 대신 그 속성 내성.
  * 공격 쪽이 유리한 지형이면 ×1.2, 맞는 쪽이 불리한 지형이면 ×1.2. 0 이하이면 튕겨 낸다(피해 0).
- * 크리티컬 216분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (0~215 난수 % 100)/1000만큼 더한다(최대 +9.9%).
- * 크리티컬 단계는 맞는 쪽 종의 값(종 표 +63, 0~2 → 216분의 2·3·5). 공격하는 쪽이 크리티컬업이면 +1.
+ * 크리티컬 103분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (원작 난수 0~102 % 100)/1000만큼 더한다(최대 +9.9%).
+ * 크리티컬 단계는 맞는 쪽 종의 값(종 표 +63, 0~2 → 103분의 2·3·5). 공격하는 쪽이 크리티컬업이면 +1.
  * 원본 코드(0x211845C)는 맞는 쪽의 강화를 읽어서 크리티컬업을 쓰면 오히려 더 맞는다 — 원작 실수로 보고 웹판은 공격 쪽으로 고쳤다(형규 결정).
  */
 // ---------- 상태이상 (원본 overlay19, 2026-11-20 해석) ----------
@@ -516,7 +516,7 @@ export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_AN
 export const attackEffect = (record: number | null | undefined) => (record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0);
 /** 내성 값이 놓인 곡선 칸 번호 */
 const resistIndexOf = (value: number) => { let i = 0; while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++; return i; };
-/** 상태이상이 걸릴 확률(216분의): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
+/** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 export function statusChance(effect: number, atkIndex: number, blockIndex: number | null) {
   if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
   const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
@@ -620,19 +620,19 @@ export function chooseTarget(u: Unit, foes: Unit[], t: number, rng: Rng): Unit {
     case '열혈': return best((f) => f.stats.atk, true);
     case '대담': return best((f) => f.stats.def, true);
     case '성급한': case '겁쟁이': return best((f) => f.hp, false);
-    default: return foes[Math.floor(rng() * 216) % foes.length];
+    default: return foes[roll103(rng) % foes.length];
   }
 }
 
-/** 이동 행동의 거리 고르기 (작전별 표 0x021337E4, 공포 0x02133798): 216 난수 < 첫 값이면 50, < 둘째 값이면 80, 그 밖 110 */
+/** 이동 행동의 거리 고르기 (작전별 표 0x021337E4, 공포 0x02133798): 원작 난수(0~102) < 첫 값이면 50, < 둘째 값이면 80, 그 밖 110 */
 const MOVE_TABLE: Record<AttackMode | '공포', [number, number]> = { 특수: [68, 89], 일반: [48, 96], 지원: [7, 48], 공포: [0, 20] };
-const ARENA_SCALE = 480 / 256;
+const ARENA_SCALE = ARENA.w / ORIGINAL_ARENA.w;
 export function keepDistance(mode: AttackMode | '공포', roll: number) {
   const [a, b] = MOVE_TABLE[mode];
   return { dist: (roll < a ? 50 : roll < b ? 80 : 110) * ARENA_SCALE, tol: 30 * ARENA_SCALE };
 }
 
-/** 216 난수 하나로 행동을 고른다 (0x2119224~): 필살기 → 일반 공격 → 지원 기술 → 그 밖은 이동 */
+/** 원작 난수(0~102, rng.ts roll103) 하나로 행동을 고른다 (0x2119224~). 작전 표 끝값 103: 필살기 → 일반 공격 → 지원 기술 → 그 밖은 이동 */
 export function chooseAction(mode: AttackMode, roll: number, specialScale = 1): 'special' | 'basic' | 'support' | 'move' {
   const [, b, c, , e] = FORMULA.tactics[TACTIC_ROW[mode]];
   // 형규가 정한 성격 효과: 솔직 1.2배·쿨 1.6배로 필살기 구간을 넓힌다(일반 공격 구간 안에서)
@@ -643,7 +643,7 @@ export function chooseAction(mode: AttackMode, roll: number, specialScale = 1): 
 }
 /**
  * 필살기 고르기 (원본 overlay19 0x02119224·분류 0x02117624): 기술은 공격 표 +0x0C로 근접(1)·원거리(2) 목록에 나뉜다.
- * 216 난수 < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
+ * 원작 난수(0~102) < 작전 표 첫 값이면 근접 목록에서 하나를 무작위로 골라 TP가 예산보다 적으면 쓰고, 아니면(또는 둘째 값 아래면)
  * 원거리 목록에서 하나를 골라 같은 검사를 한다. 둘 다 안 되면 null(일반 공격으로 넘어감). 고른 뒤 다시 고르지 않는다.
  * 솔직의 마지막 기술 가중치 3은 형규 지정(웹판).
  */
@@ -654,7 +654,7 @@ export function pickSpecial(speciesId: string, roll: number, meleeBelow: number,
   const from = (list: BattleSkill[]) => {
     // 지능 판단 ①(웹판): 근접·원거리 나눔 없이 예산 안의 모든 기술 가운데 상대에게 가장 아픈 것
     if (best) { const ok = all.filter((k) => k.tpCost < budget); return ok.length ? best(ok) : list[0]; }
-    if (personality !== '솔직' || all.length < 2) return list[Math.floor(rng() * 216) % list.length];
+    if (personality !== '솔직' || all.length < 2) return list[roll103(rng) % list.length];
     const w = list.map((k) => (k.record === last ? 3 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
@@ -670,9 +670,9 @@ export function originalDamage(attack: number, guard: number, power: number, rng
   if (dmg <= 0) return { damage: 0, critical: false };
   if ((opts.attackerTerrain ?? 0) > 0) dmg = Math.trunc((dmg * 120) / 100);
   if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc((dmg * 120) / 100);
-  const critical = Math.floor(rng() * FORMULA.critRoll) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
+  const critical = roll103(rng) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
   if (critical) dmg = Math.trunc((dmg * 15) / 10);
-  const roll = Math.floor(rng() * 216) % 100;
+  const roll = roll103(rng) % 100;
   dmg += Math.trunc((dmg * roll) / 1000);
   return { damage: dmg, critical };
 }
@@ -804,9 +804,9 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     if ((coward && d > 70) || (!courage && u.retreat > 0 && u.cd > 0 && d < 110)) {
       move(u,near.x,near.y,speed,true);continue;
     }
-    // 원본 AI (overlay19 0x2118F84·0x211919C): 기다림이 끝나면 216 난수와 작전 표로 행동을 정한다.
+    // 원본 AI (overlay19 0x2118F84·0x211919C): 기다림이 끝나면 원작 난수(0~102)와 작전 표로 행동을 정한다.
     if (u.cd <= 0 && !u.intent) {
-      const roll = Math.floor(rng() * 216);
+      const roll = roll103(rng);
       // 공포 중에는 공포용 행동 표(0x21337A0: 필살기 10·지원 ~30, 나머지 이동)
       const scale = u.personality === '쿨' ? 1.6 : u.personality === '솔직' ? 1.2 : 1;
       const feared = hasStatus(u, s.t, 2);
@@ -838,7 +838,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
       else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
-      else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, Math.floor(rng() * 216)); }
+      else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, roll103(rng)); }
     }
     const canFlank = !hasStatus(u, s.t, 2, 5);
     if (!u.intent) {
@@ -895,11 +895,11 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
         // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
         if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
       } else if (!hit.critical && near.hp > 0) {
-        // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 216분의 표 확률
+        // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 103분의 표 확률
         const effect = attackEffect(skill?.record);
         const block = EFFECT_BLOCK[effect];
         const blockIndex = block === undefined || block === null ? null : block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
-        if (Math.floor(rng() * 216) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+        if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
       }
       if (near.hp <= 0) {
         near.alive = false;
