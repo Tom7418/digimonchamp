@@ -702,3 +702,23 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .shop-list button[aria-pressed="true"]{border-color:#ffd36a;background:#1f4258}
 .shop-list button.short b{opacity:.6}
 @media (max-width:560px){.shop-detail{grid-template-columns:96px 1fr}.shop-art{width:96px;height:96px}.shop-art img{max-width:88px;max-height:88px}}
+
+/* 배틀: 원작처럼 위 화면(팀 발판·HP/TP)과 아래 배틀 화면을 같은 너비로 세로로 (형규 지정 2026-12-03).
+   두 화면 높이 합 ≈ 너비 × 1.31이라 창 높이에 맞춰 너비를 정한다. 전체 기록은 '전투 기록'으로 펼친다 */
+#modal.battle-modal{max-width:880px}
+.battle-modal #modal-title{display:none}
+.battle-layout.ds{display:flex;flex-direction:column;align-items:stretch;gap:0;width:min(832px,100%,calc((100dvh - 150px) / 1.31));margin:0 auto}
+.battle-layout.ds #battle-hud{width:100%;height:auto;aspect-ratio:256/168;display:block;image-rendering:pixelated;border-radius:6px 6px 0 0}
+.battle-layout.ds .battle-stage{position:relative}
+.battle-layout.ds #arena{border-radius:0 0 6px 6px}
+.battle-layout.ds .battle-map-info{margin-top:6px;height:auto;flex-wrap:wrap;gap:6px}
+.battle-layout.ds #battle-time{display:none}
+.battle-layout.ds .battle-side{padding-top:8px}
+.battle-layout.ds .battle-modal .battle-health,.battle-layout.ds .battle-health{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 원작 배틀 화면 위쪽 글상자 (최근 두 줄) */
+.battle-announce{position:absolute;left:4%;right:4%;top:2%;min-height:0;padding:3px 10px;border:2px solid #e8b52a;border-radius:4px;background:rgba(20,26,24,.66);box-shadow:0 0 0 1px #6a4a06;color:#fff;font-size:clamp(10px,1.6vw,13px);line-height:1.4;pointer-events:none}
+.battle-announce:empty{display:none}
+.battle-announce p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle-announce p.routine{color:#cfd8d4}
+@media(min-width:1200px) and (min-height:860px){.battle-layout.ds{grid-template-columns:none}}
+@media(max-width:760px){#modal.battle-modal{max-width:none;width:calc(100% - 8px);padding:10px 6px}.battle-layout.ds{width:min(100%,calc((100dvh - 130px) / 1.31))}}

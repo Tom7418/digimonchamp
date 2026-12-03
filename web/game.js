@@ -1422,18 +1422,30 @@
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
-    battle = { setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
+    // 윗화면 이름 칸: 왼쪽은 테이머 이름(통신 대전에 쓴 이름, 없으면 '나'), 오른쪽은 상대 테이머·팀 이름
+    let tamer = ''; try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ }
+    const foeName = prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
+      || setup.link?.tamer || (setup.free && setup.free.label.replace(/^Lv\d+ /, '')) || '상대';
+    battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
     log(`${setup.title} 출전: ${team.map(nameOf).join(', ')}`);
     showModal(
       setup.title,
-      '<div class="battle-layout"><div class="battle-stage"><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button></div></div><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas></div><div class="battle-side"><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      // 원작처럼 위에 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게. 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
+      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="546" aria-label="두 팀의 발판과 HP·TP"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
     $('#modal').classList?.add('battle-modal');
     bindBattleLogControls($('#battle-log'), $('#battle-log-filter'), $('#battle-log-latest'));
+    const logToggle = $('#battle-log-toggle');
+    if (logToggle) logToggle.onclick = () => {
+      const panel = $('#battle-record'), open = panel.hidden;
+      panel.hidden = !open;
+      logToggle.setAttribute?.('aria-expanded', String(open));
+      logToggle.classList?.toggle?.('on', open);
+    };
     // 배틀 속도(웹판 편의): 1배 ↔ 1.5배. 이 브라우저에 기억하고 저장 데이터에는 넣지 않는다
     const speedButton = $('#battle-speed');
     const showSpeed = () => { const fast = battleSpeed() > 1; speedButton.setAttribute?.('aria-pressed', String(fast)); speedButton.classList?.toggle?.('on', fast); speedButton.textContent = fast ? '1.5배속 ON' : '1.5배속'; };
@@ -1677,6 +1689,12 @@
     const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
     el.insertAdjacentHTML('beforeend', `<p${routine ? ' class="battle-log-routine"' : ''}>${esc(t)}</p>`);
     if (atEnd) el.scrollTop = el.scrollHeight;
+    // 원작처럼 배틀 화면 위쪽 글상자에 최근 글 두 줄 (웹판: 전체 기록은 '전투 기록'에서)
+    const box = $('#battle-announce');
+    if (box && typeof battle !== 'undefined' && battle) {
+      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-2);
+      box.innerHTML = battle.announce.map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
+    }
   }
   function finishBattle() {
     if (!battle || battle.done) return; // 같은 결과를 두 번 반영해 배틀 횟수/진화가 중복되지 않게 한다.
@@ -1923,6 +1941,7 @@
     const pauseButton = $('#battle-pause');
     if (pauseButton) pauseButton.disabled = s.over;
     $('#battle-time').textContent=`TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`;
+    drawBattleHud(units, shownHp, now);
     const team = (t) => units.filter((u) => u.team === t);
     const hpHtml = [0, 1]
       .map(
@@ -1937,6 +1956,25 @@
       .join('');
     if(battle.hpHtml!==hpHtml){$('#battle-hp').innerHTML=hpHtml;battle.hpHtml=hpHtml;}
     window.HDText?.end(ctx);
+  }
+
+  // 배틀 윗화면: 원작 발판 위에 팀 디지몬(쓰러지면 누운 동작 15)과 HP/TP 막대 (battle-hud.js)
+  function drawBattleHud(units, shownHp, now) {
+    const el = $('#battle-hud');
+    if (!el?.getContext || !window.BattleHud || !battle) return;
+    const hud = el.getContext('2d');
+    const view = (u) => ({ hp: shownHp.get(u.id) ?? u.hp, maxHp: u.maxHp, tp: u.tp, maxTp: u.maxTp, alive: u.alive, speciesId: u.speciesId, id: u.id });
+    window.BattleHud.draw(hud, {
+      title: battle.setup.title,
+      names: battle.names,
+      seconds: C.TIME_LIMIT - battle.state.t,
+      teams: [0, 1].map((t) => units.filter((u) => u.team === t).map(view)),
+      drawUnit(c, u, x, y, scale, flip) {
+        const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
+        const frame = animations.sample(spriteId, u.alive ? 'idle' : 'sleep2', now / 1000);
+        body(c, u.speciesId, false, x, y, scale, frame, flip);
+      },
+    });
   }
 
   // ---------- 그리기 (캔버스) ----------
