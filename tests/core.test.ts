@@ -16,7 +16,7 @@ import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorn
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -3547,5 +3547,29 @@ describe('지능 판단 (웹판 추가, 형규 지정 2026-12-03)', () => {
       const chosen = hit?.type === 'hit' ? hit.skill?.name : u.intent?.kind === 'special' ? u.intent.skill.name : u.intent?.kind;
       expect(chosen).toBe(name);
     }
+  });
+});
+
+describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
+  it('백신 > 바이러스 > 데이터 > 백신, 유리 ×1.2·불리 ×0.9, 프리·없음·같은 속성은 그대로', () => {
+    expect([ATTR_UP, ATTR_DOWN]).toEqual([1.2, 0.9]);
+    expect(attrMultiplier('백신', '바이러스')).toBe(1.2);
+    expect(attrMultiplier('바이러스', '데이터')).toBe(1.2);
+    expect(attrMultiplier('데이터', '백신')).toBe(1.2);
+    expect(attrMultiplier('바이러스', '백신')).toBe(0.9);
+    expect(attrMultiplier('백신', '데이터')).toBe(0.9);
+    expect(attrMultiplier('백신', '백신')).toBe(1);
+    expect(attrMultiplier('프리', '바이러스')).toBe(1);
+    expect(attrMultiplier('백신', '없음')).toBe(1);
+  });
+  it('배틀 피해와 지능 판단의 예상 피해에 모두 곱한다', () => {
+    const make = (attr: string) => {
+      const a = newDigimon(1, '메탈그레이몬', () => .5), b = newDigimon(2, '메탈그레이몬', () => .5);
+      const s = createBattle([entrantOf(a, '일반')], [entrantOf(b, '일반')]);
+      s.units[1].attr = attr as any; s.units[0].personality = '대담';
+      return s;
+    };
+    const same = make('백신'), weak = make('바이러스');
+    expect(estimateDamage(weak, weak.units[0], weak.units[1], null)).toBeCloseTo(estimateDamage(same, same.units[0], same.units[1], null) * 1.2);
   });
 });

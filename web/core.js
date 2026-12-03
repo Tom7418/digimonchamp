@@ -13691,7 +13691,21 @@ var ChampCore = (function(exports) {
 			field
 		};
 	}
-	/** 백신 > 바이러스 > 데이터 > 백신 */
+	/**
+	* 속성 상성 (웹판 추가, 형규 지정 2026-12-03 — 원작 피해 계산에는 없음): 백신 > 바이러스 > 데이터 > 백신.
+	* 유리하면 피해 × ATTR_UP, 불리하면 × ATTR_DOWN. 프리·없음과 같은 속성끼리는 그대로. 일반 공격·필살기 모두, 원본 피해(지형·크리티컬·난수) 뒤 성격 보정과 함께 곱한다.
+	*/
+	var ATTR_UP = 1.2;
+	var ATTR_DOWN = .9;
+	var ATTR_BEATS = {
+		백신: "바이러스",
+		바이러스: "데이터",
+		데이터: "백신"
+	};
+	function attrMultiplier(attacker, target) {
+		if (!attacker || !target || !ATTR_BEATS[attacker] || !ATTR_BEATS[target]) return 1;
+		return ATTR_BEATS[attacker] === target ? ATTR_UP : ATTR_BEATS[target] === attacker ? ATTR_DOWN : 1;
+	}
 	var FORMULA_RAW = battle_formula_default;
 	var FORMULA = {
 		...FORMULA_RAW,
@@ -14196,7 +14210,7 @@ var ChampCore = (function(exports) {
 		if (dmg <= 0) return 0;
 		if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
 		if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
-		return dmg * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+		return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
 	}
 	/** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
 	function finishTarget(s, u, foes) {
@@ -14324,7 +14338,7 @@ var ChampCore = (function(exports) {
 				critUp: buffMultiplier(u, "int", s.t) > 1,
 				critLevel: critLevelOf(near.speciesId)
 			});
-			const dmg = hit.damage * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+			const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
 			const damage = Math.max(0, Math.round(dmg));
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
 			if (skill) u.tp -= skill.tpCost;
@@ -14896,7 +14910,7 @@ var ChampCore = (function(exports) {
 		maps: [
 			{
 				"id": 0,
-				"name": "일반 경기장",
+				"name": "훈련장",
 				"originalName": "BATTLE_NORMAL",
 				"stem": "field_bm01_01",
 				"asset": "assets/battle/maps/0.png",
@@ -15634,6 +15648,8 @@ var ChampCore = (function(exports) {
 	exports.ADDED_DIGIMON = ADDED_DIGIMON;
 	exports.ARENA = ARENA;
 	exports.ATTRS = ATTRS;
+	exports.ATTR_DOWN = ATTR_DOWN;
+	exports.ATTR_UP = ATTR_UP;
 	exports.AUTO_CARE_REST = AUTO_CARE_REST;
 	exports.AUTO_FEED_BELOW = AUTO_FEED_BELOW;
 	exports.BAITS = BAITS;
@@ -15840,6 +15856,7 @@ var ChampCore = (function(exports) {
 	exports.ateMeal = ateMeal;
 	exports.attackEffect = attackEffect;
 	exports.attackPower = attackPower;
+	exports.attrMultiplier = attrMultiplier;
 	exports.attracted = attracted;
 	exports.availableFood = availableFood;
 	exports.baitOf = baitOf;

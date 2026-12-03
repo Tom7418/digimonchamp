@@ -288,7 +288,7 @@ export interface BattleState {
   over: boolean;
   winner: 0 | 1 | null;
   reason: 'ko' | 'timeout' | null;
-  /** 배틀 맵 번호 (지형 상성 표의 열). 없으면 일반 경기장 0 */
+  /** 배틀 맵 번호 (지형 상성 표의 열). 없으면 훈련장 0(원본 BATTLE_NORMAL) */
   field?: number;
 }
 
@@ -399,7 +399,17 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
   return { units, t: 0, over: false, winner: null, reason: null, field };
 }
 
-/** 백신 > 바이러스 > 데이터 > 백신 */
+/**
+ * 속성 상성 (웹판 추가, 형규 지정 2026-12-03 — 원작 피해 계산에는 없음): 백신 > 바이러스 > 데이터 > 백신.
+ * 유리하면 피해 × ATTR_UP, 불리하면 × ATTR_DOWN. 프리·없음과 같은 속성끼리는 그대로. 일반 공격·필살기 모두, 원본 피해(지형·크리티컬·난수) 뒤 성격 보정과 함께 곱한다.
+ */
+export const ATTR_UP = 1.2;
+export const ATTR_DOWN = 0.9;
+const ATTR_BEATS: Record<string, string> = { 백신: '바이러스', 바이러스: '데이터', 데이터: '백신' };
+export function attrMultiplier(attacker: string | undefined, target: string | undefined) {
+  if (!attacker || !target || !ATTR_BEATS[attacker] || !ATTR_BEATS[target]) return 1;
+  return ATTR_BEATS[attacker] === target ? ATTR_UP : ATTR_BEATS[target] === attacker ? ATTR_DOWN : 1;
+}
 // ---------- 원본 피해 계산 (overlay19 0x2118218~0x21184EC, 표는 tools/extract_battle_formula.py) ----------
 const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number; hit?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
 // 웹판 추가 디지몬의 지형 적성·크리티컬 등급(src/data/added-digimon.json)을 원본 표에 붙인다
@@ -720,7 +730,7 @@ export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: Battl
   if (dmg <= 0) return 0;
   if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc((dmg * 120) / 100);
   if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc((dmg * 120) / 100);
-  return dmg * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
+  return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
 }
 /** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
 export function finishTarget(s: BattleState, u: Unit, foes: Unit[]): Unit | null {
@@ -857,8 +867,8 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
       attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
     });
-    // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1
-    const dmg = hit.damage * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
+    // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1. 속성 상성(웹판)도 여기서 곱한다
+    const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
     const damage = Math.max(0, Math.round(dmg));
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
     if (skill) u.tp -= skill.tpCost;
