@@ -3475,3 +3475,23 @@ describe('배틀 맞은 쪽 반응 번호 (원본 overlay19 0x02118904)', () => 
     expect(hit.reaction ?? 0).toBe(hitReaction(hit.skill ? hit.skill.record : 59, hit.damage, false));
   });
 });
+
+describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)', () => {
+  it('원작 곡선 끝(24번) 뒤에 마지막 간격으로 3칸을 잇는다: HP +400, 나머지 +20', async () => {
+    const { STAT_CURVES, ORIGINAL_CURVE_TOP } = await import('../src/core/data');
+    expect(ORIGINAL_CURVE_TOP).toBe(24);
+    expect(STAT_CURVES).toHaveLength(28);
+    expect(STAT_CURVES[24]).toEqual([6200, 310, 310, 310, 310, 310]);
+    expect(STAT_CURVES.slice(25)).toEqual([[6600, 330, 330, 330, 330, 330], [7000, 350, 350, 350, 350, 350], [7400, 370, 370, 370, 370, 370]]);
+  });
+  it('원작 종은 그대로 24번에서 막히고, 310을 넘는 값(조그레스·디지에그화 보너스)은 지능 대기가 더 짧아진다', () => {
+    expect(statBounds('슬레이어드라몬', 'hp')).toEqual({ min: 5400, max: 6190 });
+    expect(statBounds('슬레이어드라몬', 'int').max).toBe(309);
+    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
+    expect(thinkSeconds(310)).toBeCloseTo(42 / 60); // 24번 칸 (원작 최대)
+    expect(thinkSeconds(337)).toBeCloseTo(40 / 60); // 25번 칸
+    expect(thinkSeconds(369)).toBeCloseTo(38 / 60); // 26번 칸
+    expect(thinkSeconds(370)).toBeCloseTo(36 / 60); // 27번 칸 (끝)
+    expect(thinkSeconds(999)).toBeCloseTo(36 / 60);
+  });
+});
