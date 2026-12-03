@@ -243,7 +243,14 @@ export interface Unit {
   maxHp: number;
   tp: number;
   maxTp: number;
+  /** 다음 판단까지 기다리는 시간(초) — 원본 배우 +0x28(지능 대기). 매 프레임 줄어든다 */
   cd: number;
+  /**
+   * 행동 시간(초) — 원본 배우 +0x24(0x0211FE58에 기록 +0x4C + 민첩으로 줄어드는 +0x4E). 지능 대기와 같은 프레임에 함께 줄어든다
+   * (0x02110F34~0x02110F58). 판단 때 이 값이 남아 있으면 공격·지원 대신 이동 행동을 한다(0x02119214 → 0x02119654).
+   * 그래서 공격 사이 간격은 '행동 시간 + 대기'가 아니라 둘 중 긴 쪽에 가깝다 (2026-12-04 바로잡음)
+   */
+  act?: number;
   retreat: number;
   wasHit: boolean;
   alive: boolean;
@@ -765,6 +772,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     tickStatus(s, u, events, rng);
     if (!u.alive) continue;
     u.cd -= DT;
+    if (u.act) u.act = Math.max(0, u.act - DT);
     u.retreat -= DT;
     if (u.react) continue;
     // 얼음·수면·마비·석화는 움직이지도 행동하지도 못한다 (0x2116B08 상태 동작)
@@ -787,11 +795,17 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       const others = s.units.filter((o) => o.alive && o.id !== u.id);
       near = others.reduce((a, b) => (dist(u, a) <= dist(u, b) ? a : b));
       d = dist(u, near);
-      if (u.cd <= 0 && !u.intent) u.intent = { kind: 'basic' };
+      if (u.cd <= 0 && !u.intent) {
+        // 원본 상태 동작 10 진입 전(0x2119034): 행동 시간이 남았으면 지능 대기만큼 더 기다린다
+        if ((u.act ?? 0) > 0) u.cd = thinkSeconds(u.stats.int);
+        else u.intent = { kind: 'basic' };
+      }
     }
     // 소극적(상태 동작 12, 0x211A044): 상대 반대쪽으로 15~30프레임씩 달아나고 공격하지 않는다
     else if (hasStatus(u, s.t, 4)) { u.intent = undefined; move(u, near.x, near.y, speed, true); continue; }
     // 분노(상태 동작 8, 0x2119C90): 필살기·지원 없이 일반 공격으로만 쫓아간다
+    // 원본 0x2118FD8: 행동 시간이 남았으면 지능 대기만큼 더 기다린 뒤 상태 동작 8로
+    else if (hasStatus(u, s.t, 1) && u.cd <= 0 && !u.intent && (u.act ?? 0) > 0) u.cd = thinkSeconds(u.stats.int);
     else if (hasStatus(u, s.t, 1) && u.cd <= 0 && !u.intent) {
       if (!((u.taunt?.until ?? 0) > s.t)) { near = chooseTarget(u, foes, s.t, rng); u.target = near.id; d = dist(u, near); }
       u.intent = { kind: 'basic' };
@@ -806,14 +820,16 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     }
     // 원본 AI (overlay19 0x2118F84·0x211919C): 기다림이 끝나면 원작 난수(0~102)와 작전 표로 행동을 정한다.
     if (u.cd <= 0 && !u.intent) {
-      const roll = roll103(rng);
+      // 행동 시간(+0x24)이 남았으면 작전 표를 보지 않고 바로 이동 행동으로 (0x02119214 → 0x02119654)
+      const busy = (u.act ?? 0) > 0;
+      const roll = busy ? 0 : roll103(rng);
       // 공포 중에는 공포용 행동 표(0x21337A0: 필살기 10·지원 ~30, 나머지 이동)
       const scale = u.personality === '쿨' ? 1.6 : u.personality === '솔직' ? 1.2 : 1;
       const feared = hasStatus(u, s.t, 2);
-      const action = feared ? (roll < FORMULA.fearAction[1] ? 'special' : roll < FORMULA.fearAction[4] ? 'support' : 'move')
+      const action = busy ? 'move' : feared ? (roll < FORMULA.fearAction[1] ? 'special' : roll < FORMULA.fearAction[4] ? 'support' : 'move')
         : chooseAction(u.mode, roll, scale);
       // 지능 판단(웹판): 지능이 높을수록 이번 결정을 똑똑하게 할 확률 (지능 10이면 0 — 난수도 쓰지 않아 원본 그대로)
-      const chance = smartChance(u.stats.int);
+      const chance = busy ? 0 : smartChance(u.stats.int);
       const wise = chance > 0 && rng() < chance;
       if (!((u.taunt?.until ?? 0) > s.t)) {
         near = chooseTarget(u, foes, s.t, rng);
@@ -824,7 +840,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
       // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음
       const low = wise && !feared && u.hp < u.maxHp * SMART_LOW_HP;
-      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
+      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.act = actionSeconds(null, u.stats.spd); u.cd = wait; continue; }
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
         const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
@@ -837,7 +853,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
           wise ? (list) => bestSkillFor(s, u, target, list) : undefined) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
-      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.cd = actionSeconds(null, u.stats.spd) + wait; continue; }
+      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.act = actionSeconds(null, u.stats.spd); u.cd = wait; continue; }
       else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, roll103(rng)); }
     }
     const canFlank = !hasStatus(u, s.t, 2, 5);
@@ -872,8 +888,10 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     const damage = Math.max(0, Math.round(dmg));
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
     if (skill) u.tp -= skill.tpCost;
-    // 행동 시간(민첩) + 다음 행동까지 기다림(지능). 형규가 정한 대담·제멋대로 0.9배 유지
-    u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1)) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
+    // 행동 시간(민첩, +0x24)과 다음 판단까지 기다림(지능, +0x28)은 함께 줄어든다 — 더하지 않는다(0x02110F34). 형규가 정한 대담·제멋대로 0.9배 유지
+    const quick = ['대담','제멋대로'].includes(u.personality) ? 0.9 : 1;
+    u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
+    u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * quick;
     if (u.personality === '성급한') u.retreat = 0.8;
     const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
     const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,

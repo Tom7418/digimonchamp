@@ -6,7 +6,7 @@ import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from
 import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE_PREFIX } from '../src/core/link-battle';
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
-import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
+import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle-skills';
 import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
@@ -166,7 +166,7 @@ describe('원본 종별 배틀 기술', () => {
     state.t = 60; state.units[0].x = state.units[1].x; state.units[0].cd = 0;
     expect(stepBattle(state,()=>0).find(e => e.type==='hit' && e.from===0)).toMatchObject({special:true,skill:{name:'헤비 플레임',tpCost:6}});
     expect(state.units[0].tp).toBe(4);
-    state.units[0].cd = 0;
+    state.units[0].cd = 0; state.units[0].act = 0; // 행동 시간(+0x24)도 끝난 뒤
     expect(stepBattle(state,()=>0).find(e => e.type==='hit' && e.from===0)).toMatchObject({special:false});
     expect(state.units[0].tp).toBe(4);
     const distant = createBattle([{...entrant,stats:{...entrant.stats,tp:5}}],[entrant]);
@@ -3317,6 +3317,25 @@ describe('상점 큰 고기 (웹판, 2026-12-02)', () => {
     expect(save.meat).toBe(1); // 처음 고기 1개는 그대로, 큰 고기 2개분만 썼다
     expect(placeBigMeat({ ...save, bigMeat: 0 }).ok).toBe(false);
     expect(placeBigMeat({ ...save, bigMeat: undefined }).ok).toBe(false); // 옛 저장
+  });
+});
+
+describe('행동 시간과 지능 대기 (원본 +0x24·+0x28, 2026-12-04)', () => {
+  it('공격 뒤 행동 시간과 대기는 함께 줄고, 행동 시간이 남은 판단은 이동 행동이 된다 (0x02110F34·0x02119214)', () => {
+    const e = { speciesId: '코로몬', stats: { hp: 10000, tp: 0, atk: 10, def: 10, int: 10, spd: 10 }, personality: '솔직' as const, mode: '일반' as const };
+    const s = createBattle([e], [e]);
+    const [a, b] = s.units;
+    b.cd = 999; a.x = b.x; a.y = b.y; a.cd = 0;
+    expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(true);
+    expect(a.act).toBeCloseTo(actionSeconds(basicRecordOf('코로몬'), 10)); // 150프레임 = 2.5초
+    expect(a.cd).toBeCloseTo(thinkSeconds(10)); // 90프레임 = 1.5초 (더하지 않는다)
+    // 대기가 끝났지만 행동 시간이 남았다: 공격하지 않고 거리를 고른다
+    a.cd = 0; a.act = 1; a.x = b.x; a.y = b.y;
+    expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(false);
+    expect(a.keep).toBeDefined(); expect(a.cd).toBeCloseTo(thinkSeconds(10));
+    // 행동 시간이 끝나면 다음 판단에서 공격
+    a.cd = 0; a.act = 0; a.x = b.x; a.y = b.y;
+    expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(true);
   });
 });
 

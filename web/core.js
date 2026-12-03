@@ -14251,6 +14251,7 @@ var ChampCore = (function(exports) {
 			tickStatus(s, u, events, rng);
 			if (!u.alive) continue;
 			u.cd -= DT;
+			if (u.act) u.act = Math.max(0, u.act - DT);
 			u.retreat -= DT;
 			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
@@ -14264,12 +14265,16 @@ var ChampCore = (function(exports) {
 			if (hasStatus(u, s.t, 5)) {
 				near = s.units.filter((o) => o.alive && o.id !== u.id).reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
 				d = dist(u, near);
-				if (u.cd <= 0 && !u.intent) u.intent = { kind: "basic" };
+				if (u.cd <= 0 && !u.intent) {
+					if ((u.act ?? 0) > 0) u.cd = thinkSeconds(u.stats.int);
+					else u.intent = { kind: "basic" };
+				}
 			} else if (hasStatus(u, s.t, 4)) {
 				u.intent = void 0;
 				move(u, near.x, near.y, speed, true);
 				continue;
-			} else if (hasStatus(u, s.t, 1) && u.cd <= 0 && !u.intent) {
+			} else if (hasStatus(u, s.t, 1) && u.cd <= 0 && !u.intent && (u.act ?? 0) > 0) u.cd = thinkSeconds(u.stats.int);
+			else if (hasStatus(u, s.t, 1) && u.cd <= 0 && !u.intent) {
 				if (!((u.taunt?.until ?? 0) > s.t)) {
 					near = chooseTarget(u, foes, s.t, rng);
 					u.target = near.id;
@@ -14284,11 +14289,12 @@ var ChampCore = (function(exports) {
 				continue;
 			}
 			if (u.cd <= 0 && !u.intent) {
-				const roll = roll103(rng);
+				const busy = (u.act ?? 0) > 0;
+				const roll = busy ? 0 : roll103(rng);
 				const scale = u.personality === "쿨" ? 1.6 : u.personality === "솔직" ? 1.2 : 1;
 				const feared = hasStatus(u, s.t, 2);
-				const action = feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
-				const chance = smartChance(u.stats.int);
+				const action = busy ? "move" : feared ? roll < FORMULA.fearAction[1] ? "special" : roll < FORMULA.fearAction[4] ? "support" : "move" : chooseAction(u.mode, roll, scale);
+				const chance = busy ? 0 : smartChance(u.stats.int);
 				const wise = chance > 0 && rng() < chance;
 				if (!((u.taunt?.until ?? 0) > s.t)) {
 					near = chooseTarget(u, foes, s.t, rng);
@@ -14298,7 +14304,8 @@ var ChampCore = (function(exports) {
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 				if (wise && !feared && u.hp < u.maxHp * .3 && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) {
-					u.cd = actionSeconds(null, u.stats.spd) + wait;
+					u.act = actionSeconds(null, u.stats.spd);
+					u.cd = wait;
 					continue;
 				}
 				if (action === "special") {
@@ -14313,7 +14320,8 @@ var ChampCore = (function(exports) {
 					} : { kind: "basic" };
 				} else if (action === "basic") u.intent = { kind: "basic" };
 				else if (action === "support" && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) {
-					u.cd = actionSeconds(null, u.stats.spd) + wait;
+					u.act = actionSeconds(null, u.stats.spd);
+					u.cd = wait;
 					continue;
 				} else {
 					u.cd = wait;
@@ -14350,7 +14358,9 @@ var ChampCore = (function(exports) {
 			const damage = Math.max(0, Math.round(dmg));
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
 			if (skill) u.tp -= skill.tpCost;
-			u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1)) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
+			const quick = ["대담", "제멋대로"].includes(u.personality) ? .9 : 1;
+			u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
+			u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * quick;
 			if (u.personality === "성급한") u.retreat = .8;
 			const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
 			const event = {
