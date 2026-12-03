@@ -1930,11 +1930,11 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   expect(curveStep(14,2)).toBe(4);
  });
  it('지능은 다음 행동까지 기다림, 민첩은 행동 시간 (overlay19 0x2119114·0x211FE2C)',()=>{
-  // 웹판 다시 짬(형규 2026-12-03): 원본 곡선을 지능 400까지 늘려 이어 읽음. 10 → 1.5초, 400 이상 → 0.70초
+  // 웹판 다시 짬(형규 2026-12-03): 원본 곡선을 지능 400까지 늘려 이어 읽음. 10 → 1.5초, 400 이상 → 0.64초
   expect(thinkSeconds(10)).toBeCloseTo(90/60);
-  expect(thinkSeconds(400)).toBeCloseTo(42/60);
-  expect(thinkSeconds(400,true)).toBeCloseTo(42*0.8/60); // 민첩업 ×0.8
-  expect(thinkSeconds(234*400/310)).toBeCloseTo((90-40)/60); // 원본 곡선 20번 자리
+  expect(thinkSeconds(400)).toBeCloseTo(0.64);
+  expect(thinkSeconds(400,true)).toBeCloseTo(0.64*0.8); // 민첩업 ×0.8
+  expect(thinkSeconds(234*400/310)).toBeCloseTo((90-(90-38.4)*20/24)/60); // 원본 곡선 20번 자리
   expect(thinkSeconds(100)).toBeGreaterThan(thinkSeconds(200));
   expect(actionSeconds(59,10)).toBeCloseTo(150/60); // 일반 공격 120+30
   expect(actionSeconds(60,234)).toBeCloseTo((160+30-25)/60); // 필살기, 민첩 곡선 20번
@@ -3494,6 +3494,6 @@ describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)
     // 지능 대기는 곡선 칸이 아니라 지능 400 기준으로 다시 짰다(형규 2026-12-03): 310 < 337 < 369 < 400 = 최대
     expect(thinkSeconds(310)).toBeGreaterThan(thinkSeconds(337));
     expect(thinkSeconds(369)).toBeGreaterThan(thinkSeconds(400));
-    expect(thinkSeconds(999)).toBeCloseTo(42 / 60);
+    expect(thinkSeconds(999)).toBeCloseTo(0.64);
   });
 });

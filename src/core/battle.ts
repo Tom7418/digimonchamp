@@ -547,7 +547,7 @@ export function curveIndexOf(value: number, column: number): number {
 }
 /**
  * 다음 행동까지 기다리는 시간(초). 원본(overlay19 0x2119114)은 90 − 2 × 지능 곡선 번호(0~24) 프레임, 민첩업이면 ×0.8.
- * 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(42프레임 = 0.70초)로
+ * 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(0.64초)로
  * 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
  */
 export const THINK_INT_MAX = 400;
@@ -559,8 +559,11 @@ export function thinkIndex(intValue: number) {
   while (i + 1 < curve.length && curve[i + 1] <= v) i++;
   return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
 }
+/** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
+export const THINK_MIN_SECONDS = 0.64;
 export function thinkSeconds(intValue: number, quick = false) {
-  const frames = 90 - 2 * thinkIndex(intValue);
+  // 90프레임(1.5초)에서 시작해 곡선 24번 자리에서 THINK_MIN_SECONDS가 되도록 칸마다 같은 폭으로 줄인다
+  const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
   return (quick ? frames * 0.8 : frames) / 60;
 }
 /** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
