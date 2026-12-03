@@ -687,8 +687,8 @@
     r.events.forEach(logEvent);
     dayEnding = false;
     const d = C.dateOf(save.clock);
-    // 원본 아침 메일: 계절 첫날이 아니면 4%로 어머니 소식이나 '디지몬이 무언가를 찾아냄' (overlay9_18 0x21120E4)
-    save = C.rollMorningMail(save, d.day, Math.random);
+    // 원본 아침 메일(overlay9_18 0x21120E4): 계절 첫날은 계절 메일, 그 밖엔 4%로 어머니 소식·찾아낸 것, 아니면 차례대로 도움말
+    save = C.rollMorningMail(save, d.day, Math.random, d);
     log(`${d.seasonName} ${d.day}일 아침이 밝았습니다.`);
     toast(`${d.seasonName} ${d.day}일`);
     render();

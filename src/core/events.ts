@@ -8,6 +8,7 @@
  * 메일 본문은 원작 글을 옮기지 않고 뜻만 살려 새로 썼다.
  */
 import eventsRaw from '../data/events.txt?raw';
+import tipsRaw from '../data/tip-mails.txt?raw';
 import { npcTeam } from './battle';
 import { dateOf, originalSpecies } from './data';
 import { maxStageForRank } from './evolution';
@@ -75,14 +76,14 @@ export const RANK_UP_MAIL: Record<number, MailEvent> = {
   7: { id: 0x77, from: '사장', text: '골드 랭크! 요즘 네 배틀은\n정말 볼만하더군. 승리 기념으로\n고기를 넉넉히 보냈다.', foods: ['big', 'big', 'big'] },
   9: { id: 0x78, from: '사장', text: '드디어 챔프 랭크까지 왔구나!\n축하의 뜻으로 한 상 차려 보냈다.\n앞으로도 기대하마.', foods: ['big', 'cake', 'big', 'cake', 'big'] },
 };
-export const mailEvent = (id: number): MailEvent | undefined => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id);
+export const mailEvent = (id: number): MailEvent | undefined => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id) ?? tipEvent(id);
 
 // ---------- 아침 메일: 어머니 소식·디지몬이 찾아낸 것 (원본 overlay9_18 0x21120E4 → 0x2129944) ----------
 /**
  * 새 날 아침, 계절 첫날이 아니면 4%(100면 주사위가 25의 배수 — 0x211215C)로 21가지 중 하나:
  * 0~9 어머니 소식 0xAF~0xB8(글만), 10~20 '디지몬이 무언가를 찾아냄' 0xB9~0xC3
- * (5·10·100·500·5,000비트, 프로틴·약·상처약 1개씩 두 벌). 나머지 날은 원작이 차례대로 보내는 도움말 메일(3~0x41)과
- * 계절 첫날 메일(0x42~0x51)인데, 웹판은 자체 안내가 있어 옮기지 않는다.
+ * (5·10·100·500·5,000비트, 프로틴·약·상처약 1개씩 두 벌). 나머지 날은 차례대로 보내는 도움말 메일(3~0x41)과
+ * 계절 첫날 메일(0x42~0x51) — 아래 '아침 도움말·계절 메일'(2026-12-03부터 웹판 글로 보냄).
  * 확인했지만 미적용: '찾아냄' 때 무작위 디지몬 +0x2C 칸 변화(0x207DAAC 인자 1·5), 생일 메일 0xC5~0xC7(생일 설정이 없음).
  */
 const MOTHER_TEXT = [
@@ -110,10 +111,36 @@ function morningEvent(id: number): (MailEvent & { gift?: MorningGift }) | undefi
   const what = gift.bits ? `${gift.bits.toLocaleString('ko-KR')}bit` : gift.item ? `${gift.item.name} ${gift.item.count}개` : '무언가';
   return { id, from: '안내', text: `디지몬이 케이지에서 무언가를 찾아낸 모양이야!\n${what}를 손에 넣었다.`, foods: [], gift };
 }
-/** 새 날 아침에 부른다. dayOfSeason은 1부터 */
-export function rollMorningMail(save: SaveData, dayOfSeason: number, rng: () => number): SaveData {
-  if (dayOfSeason === 1 || Math.floor(rng() * 100) % 25 !== 0) return save;
-  return queueMails(save, [0xaf + Math.floor(rng() * 21)]);
+// ---------- 아침 도움말·계절 메일 (원본 overlay9_18 0x21120E4, 웹판 글 src/data/tip-mails.txt) ----------
+/**
+ * 원작은 4% 갈래가 아닌 아침마다 '베테랑 테이머'의 도움말을 차례로 한 통(이벤트 0x03~0x41, 테이머 +0xAEC 차례),
+ * 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 0x51 = 4년차 겨울까지)을 보낸다. 웹판은 같은 순서·번호로 보내되
+ * 글은 이 게임 규칙에 맞춰 새로 썼다(형규 지정 2026-12-03). 다 보낸 뒤에는 도움말이 오지 않는다.
+ */
+export const TIP_FIRST = 0x03, TIP_LAST = 0x41, SEASON_TIP_FIRST = 0x42, SEASON_TIP_LAST = 0x51;
+const TIP_TEXT = new Map<number, string>();
+for (const line of tipsRaw.split(/\r?\n/)) {
+  const m = /^(\d+)\|(.+)$/.exec(line);
+  if (m) TIP_TEXT.set(+m[1], m[2].replace(/\\n/g, '\n'));
+}
+function tipEvent(id: number): MailEvent | undefined {
+  const text = TIP_TEXT.get(id);
+  return text ? { id, from: EVENT_ROWS.get(id)?.from ?? '베테랑 테이머', text, foods: [] } : undefined;
+}
+/**
+ * 새 날 아침에 부른다. dayOfSeason은 1부터, date는 그날의 연차(1부터)·계절(0 봄).
+ * 계절 첫날 → 계절 메일(4년차까지) / 그 밖의 날 → 4%로 어머니 소식·찾아낸 것, 아니면 다음 도움말
+ */
+export function rollMorningMail(save: SaveData, dayOfSeason: number, rng: () => number, date?: { year: number; season: number }): SaveData {
+  if ((save.pendingMails ?? []).length >= 4) return save;
+  if (dayOfSeason === 1) {
+    const id = date ? SEASON_TIP_FIRST + (date.year - 1) * 4 + date.season : -1;
+    return id >= SEASON_TIP_FIRST && id <= SEASON_TIP_LAST ? queueMails(save, [id]) : save;
+  }
+  if (Math.floor(rng() * 100) % 25 === 0) return queueMails(save, [0xaf + Math.floor(rng() * 21)]);
+  const next = save.tipMail ?? TIP_FIRST;
+  if (next > TIP_LAST) return save;
+  return queueMails({ ...save, tipMail: next + 1 }, [next]);
 }
 
 /** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */

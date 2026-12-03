@@ -35,7 +35,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -2706,9 +2706,37 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
   it('계절 첫날이 아니고 4%일 때 21가지 중 하나', () => {
     const s = freshEggSave(0);
     expect(rollMorningMail(s, 1, seq(0, 0)).pendingMails).toBeUndefined();
-    expect(rollMorningMail(s, 2, seq(0.01, 0)).pendingMails).toBeUndefined();
+    // 4%가 아니면 차례대로 도움말(아래 테스트)
+    expect(rollMorningMail(s, 2, seq(0.01, 0)).pendingMails).toEqual([3]);
     expect(rollMorningMail(s, 2, seq(0.25, 0)).pendingMails).toEqual([0xaf]);
     expect(rollMorningMail(s, 2, seq(0, 0.999)).pendingMails).toEqual([0xc3]);
+  });
+  it('도움말은 3번부터 0x41번까지 하루 한 통씩 차례로, 다 보내면 멈춘다 (웹판 글)', () => {
+    let s = freshEggSave(0);
+    const ids: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      s = rollMorningMail(s, 2, () => 0.51);
+      const id = s.pendingMails?.[0];
+      if (id !== undefined) { ids.push(id); s = openMail(s, id).save; }
+    }
+    expect(ids).toEqual(Array.from({ length: TIP_LAST - TIP_FIRST + 1 }, (_, i) => TIP_FIRST + i));
+    expect(s.tipMail).toBe(TIP_LAST + 1);
+    for (const id of ids) {
+      const e = mailEvent(id)!;
+      expect(e.from).toBe('베테랑 테이머');
+      expect(e.text.length).toBeGreaterThan(10);
+      expect(e.text).not.toContain('\\n');
+    }
+  });
+  it('계절 첫날은 계절 메일 (0x42 + 연차×4 + 계절, 4년차 겨울 0x51까지), 메일함이 가득 차면 보내지 않는다', () => {
+    const s = freshEggSave(0);
+    expect(rollMorningMail(s, 1, () => 0, { year: 1, season: 0 }).pendingMails).toEqual([0x42]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 2, season: 2 }).pendingMails).toEqual([0x42 + 4 + 2]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 4, season: 3 }).pendingMails).toEqual([SEASON_TIP_LAST]);
+    expect(rollMorningMail(s, 1, () => 0, { year: 5, season: 0 }).pendingMails).toBeUndefined();
+    for (let id = SEASON_TIP_FIRST; id <= SEASON_TIP_LAST; id++) expect(mailEvent(id)?.text).toBeTruthy();
+    const full = queueMails(s, [3, 4, 5, 6]);
+    expect(rollMorningMail(full, 2, () => 0.51).tipMail).toBeUndefined();
   });
   it('어머니 소식은 글만, 찾아낸 것은 비트·아이템을 준다', () => {
     const s = { ...freshEggSave(0), bits: 0, pills: 0, medicine: 0, salve: 0 };

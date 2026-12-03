@@ -185,6 +185,8 @@ export interface SaveData {
   gear?: Record<string, number>;
   /** 아직 읽지 않은 원본 메일 이벤트 번호 (src/core/events.ts, 4통까지) */
   pendingMails?: number[];
+  /** 다음에 보낼 아침 도움말 메일 번호 (원본 테이머 +0xAEC, 3~0x41). 없으면 3부터 */
+  tipMail?: number;
   /** 받아들인 배틀 신청 (배틀 메뉴에 남는다) */
   challenge?: { id: number; team: number; prize: number; name: string; from: string };
   /** 프리 배틀에서 활약해 매입 제안 후보가 된 디지몬 uid (원본 상태 +0xCC). 다음 판정 때 50%로 제안 */
