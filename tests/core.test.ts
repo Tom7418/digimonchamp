@@ -2837,6 +2837,79 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const s of [...battleSkills('추추몬'), ...battleSkills('스팅몬'), ...battleSkills('주엘비몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
   });
 
+  it('호크몬 계열은 사냥 포획·도감·저장 복원·배틀을 거쳐 가루다몬까지 진화한다', () => {
+    const line = ['푸르르몬', '포로몬', '호크몬', '아큐라몬', '가루다몬'];
+    const rocks = FIELDS.find((field) => field.id === '바위산')!;
+    expect(rocks.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 3)));
+    expect(FIELDS.find((field) => field.id === '이글이글 사막')!.spawns.map(([name]) => name)).toContain('아큐라몬');
+    const rng = seeded(31);
+    const caught = capture({ ...freshEggSave(0), digimon: [], champion: true }, line[0], rng);
+    expect(caught.ok).toBe(true);
+    let save = upgradeSave(JSON.parse(JSON.stringify(caught.save)));
+    for (const [index, speciesId] of line.entries()) {
+      const d = save.digimon[0];
+      expect(d.speciesId).toBe(speciesId);
+      expect(isAddedDigimon(speciesId)).toBe(index < 4);
+      expect(dexEntries(save).find((entry) => entry.id === speciesId)?.registered).toBe(true);
+      if (index >= 2) {
+        const battle = createBattle([entrantOf(d)], [entrantOf(newDigimon(99, '그레이몬', rng))]);
+        expect(battle.units[0].speciesId).toBe(speciesId);
+        expect(() => stepBattle(battle, rng)).not.toThrow();
+      }
+      if (index === line.length - 1) break;
+      d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
+      d.battles = 10;
+      d.wins = 2;
+      const next = evaluateEvolutions(save, rng);
+      expect(next.events).toContainEqual(expect.objectContaining({ type: 'evolved', to: line[index + 1] }));
+      save = next.save;
+    }
+  });
+
+  it('호크몬 계열 갈래 (Claude 제안 2026-12-03)', () => {
+    const grow = (from: string, set: (d: Digimon) => void) => {
+      const rng = seeded(11);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
+      const d = save.digimon[0];
+      d.stageAge = LIFESPAN[getSpecies(from).stage];
+      set(d);
+      const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
+      return e && 'to' in e ? e.to : undefined;
+    };
+    expect(grow('푸르르몬', () => {})).toBe('포로몬');
+    // 포로몬: 추추몬(벌레풀20+배틀3) → 호크몬(배틀3) → 팔코몬(시간)
+    expect(grow('포로몬', (d) => { d.ap.벌레풀 = 20; d.battles = 3; })).toBe('추추몬');
+    expect(grow('포로몬', (d) => { d.battles = 3; })).toBe('호크몬');
+    expect(grow('포로몬', () => {})).toBe('팔코몬');
+    // 호크몬: 버드라몬(새20+배틀6) → 아큐라몬(배틀6) → 키위몬(시간)
+    expect(grow('호크몬', (d) => { d.ap.새 = 20; d.battles = 6; })).toBe('버드라몬');
+    expect(grow('호크몬', (d) => { d.battles = 6; })).toBe('아큐라몬');
+    expect(grow('호크몬', (d) => { d.ap.새 = 20; })).toBe('키위몬');
+    // 아큐라몬: 야타가라몬(새40+배틀10+승률50) → 가루다몬(배틀10) → 패롯몬(시간)
+    expect(grow('아큐라몬', (d) => { d.ap.새 = 40; d.battles = 10; d.wins = 5; })).toBe('야타가라몬');
+    expect(grow('아큐라몬', (d) => { d.ap.새 = 40; d.battles = 10; d.wins = 4; })).toBe('가루다몬');
+    expect(grow('아큐라몬', (d) => { d.battles = 9; })).toBe('패롯몬');
+    // 원작 줄에 넣은 갈래: 피치몬·푸니몬·하얀몬 → 포로몬(새20, 원작 수치 갈래 뒤), 피요몬 → 아큐라몬(데이터20+배틀6, 맨 앞)
+    for (const baby of ['피치몬', '푸니몬', '하얀몬']) {
+      expect(grow(baby, (d) => { d.ap.새 = 20; })).toBe('포로몬');
+      expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('포로몬');
+    }
+    expect(grow('피치몬', (d) => { d.ap.새 = 20; d.ap.물 = 20; })).toBe('둥실몬');
+    expect(grow('뽀글몬', (d) => { d.ap.새 = 20; })).toBe('어니몬'); // 원작 새20 갈래는 그대로
+    expect(grow('피요몬', (d) => { d.ap.데이터 = 20; d.battles = 6; })).toBe('아큐라몬');
+    expect(grow('피요몬', (d) => { d.ap.새 = 20; })).toBe('버드라몬');
+  });
+
+  it('호크몬 계열 종 자료와 기술: 새 종족, 호크몬·아큐라몬은 프리, 기술은 원작 기록을 빌림', () => {
+    expect(getSpecies('포로몬')).toMatchObject({ stage: 2, family: '새' });
+    expect(getSpecies('호크몬')).toMatchObject({ stage: 3, family: '새', attr: '프리' });
+    expect(getSpecies('아큐라몬')).toMatchObject({ stage: 4, family: '새', attr: '프리', size: 14 });
+    expect(battleSkills('포로몬').map((s) => [s.name, s.rangeType])).toEqual([['포로로 브리즈', 'ranged']]);
+    expect(battleSkills('호크몬').map((s) => [s.name, s.rangeType])).toEqual([['비크 페커', 'melee'], ['페더 슬래시', 'ranged']]);
+    expect(battleSkills('아큐라몬').map((s) => [s.name, s.rangeType, s.tpCost])).toEqual([['글라이드 혼', 'melee', 16], ['블래스트 레이저', 'ranged', 18]]);
+    for (const s of [...battleSkills('포로몬'), ...battleSkills('호크몬'), ...battleSkills('아큐라몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
+  });
+
   it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });

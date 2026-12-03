@@ -79,3 +79,27 @@ test('만나기만 한 디지몬은 어둡게 이름과 함께, 등록하면 원
  next={...next,seen:[...next.seen,'그레이몬']};
  assert.equal(s.C.dexEntries(next).find(e=>e.id==='그레이몬').met,false);
 });
+
+test('호크몬 계열 네 종은 도감 224번부터 도트 초상·40개 동작으로 나온다',()=>{
+ const c=vm.createContext({window:{SPRITES:[],DIGIMON_ANIMATIONS:{sprites:{},banks:[]}}});
+ for(const f of ['core.js','assets/dex/portraits.js','assets/added-sprites.js','assets/hd/hd-sprites.js','dex-view.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
+ const C=c.ChampCore,save=C.freshSave(0);
+ for(const [i,name] of ['푸르르몬','포로몬','호크몬','아큐라몬'].entries()){
+   save.seen.push(name);
+   const row=C.dexEntries(save).find(e=>e.id===name);
+   assert.equal(row.no,224+i,name);assert.ok(C.isAddedDigimon(name));
+   const meta=c.window.SPRITES.find(m=>m.name===name);
+   const image=fs.readFileSync('web/assets/'+meta.id+'.png');
+   assert.equal(image.readUInt32BE(16),meta.width*meta.frames);
+   assert.equal(image.readUInt32BE(20),meta.height);
+   const hd=fs.readFileSync('web/assets/hd/'+meta.id+'.png');
+   assert.equal(c.window.HD_SPRITES[meta.id],4);
+   assert.equal(hd.readUInt32BE(16),meta.width*meta.frames*4);
+   assert.equal(hd.readUInt32BE(20),meta.height*4);
+   const html=c.window.dexViewHtml(C,save,row.no,String);
+   assert.ok(html.includes('assets/'+meta.id+'.png'),name);
+   const bank=c.window.DIGIMON_ANIMATIONS.banks[c.window.DIGIMON_ANIMATIONS.sprites[meta.id]];
+   assert.equal(bank.length,40);
+   for(const clip of bank)for(const [cell,ticks] of clip.frames)assert.ok(cell>=0&&cell<meta.frames&&ticks>0,name);
+ }
+});

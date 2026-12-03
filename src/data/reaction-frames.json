@@ -479,6 +479,10 @@
   "burn": 27,
   "spinHeight": 24
  },
+ "아큐라몬": {
+  "burn": 27,
+  "spinHeight": 33
+ },
  "아트라캅테리몬": {
   "burn": 27,
   "spinHeight": 48
@@ -799,6 +803,10 @@
   "burn": 27,
   "spinHeight": 32
  },
+ "포로몬": {
+  "burn": 27,
+  "spinHeight": 20
+ },
  "포요몬": {
   "burn": 27,
   "spinHeight": 24
@@ -806,6 +814,10 @@
  "푸니몬": {
   "burn": 27,
   "spinHeight": 16
+ },
+ "푸르르몬": {
+  "burn": 27,
+  "spinHeight": 11
  },
  "푸치몬": {
   "burn": 27,
@@ -874,6 +886,10 @@
  "헤라크레스캅테리몬": {
   "burn": 27,
   "spinHeight": 40
+ },
+ "호크몬": {
+  "burn": 27,
+  "spinHeight": 26
  },
  "홀리엔젤몬": {
   "burn": 27,

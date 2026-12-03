@@ -695,5 +695,390 @@
     },
     "habitat": 4,
     "critLevel": 1
+  },
+  "푸르르몬": {
+    "critLevel": 0,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": null,
+      "skills": []
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=pururumon",
+      "웹판 임시 수치 기준: 새싹몬(유년기Ⅰ 공통값)"
+    ],
+    "species": {
+      "attr": "없음",
+      "awake": [
+        360,
+        420
+      ],
+      "english": "PURURUMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "kind": 0,
+      "life": 1440,
+      "price": 1000,
+      "resist": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 6,
+      "sleep": [
+        30,
+        60
+      ],
+      "speed": 0.8,
+      "stage": 1,
+      "stats": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "포로몬": {
+    "critLevel": 0,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 45,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Pororo Breeze",
+          "name": "포로로 브리즈",
+          "rangeClass": 2,
+          "record": 32,
+          "sequence": 7,
+          "tpCost": 4
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=poromon",
+      "웹판 임시 수치 기준: 어니몬(피요몬·팔코몬으로 가는 유년기Ⅱ)",
+      "Wikimon Poromon: 진화 전 푸르르몬, 진화 후 호크몬·팔코몬·웜몬(추추몬) 등. 포로로 브리즈(날개로 모래바람을 일으켜 눈을 가림)는 원작 기록 32(카프리몬 하울링 헬츠, 위력 400·원거리·상태이상 9)를 빌려 씀"
+    ],
+    "species": {
+      "attr": "없음",
+      "awake": [
+        600,
+        660
+      ],
+      "english": "POROMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        3,
+        3,
+        1,
+        1
+      ],
+      "kind": 0,
+      "life": 5760,
+      "price": 2250,
+      "resist": [
+        0,
+        1,
+        1,
+        1,
+        3
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 8,
+      "sleep": [
+        30,
+        60
+      ],
+      "speed": 0.8,
+      "stage": 2,
+      "stats": [
+        2,
+        1,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "호크몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 117,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Beak Pecker",
+          "name": "비크 페커",
+          "rangeClass": 1,
+          "record": 118,
+          "sequence": 7,
+          "tpCost": 6
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Feather Slash",
+          "name": "페더 슬래시",
+          "rangeClass": 2,
+          "record": 120,
+          "sequence": 8,
+          "tpCost": 6
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=hawkmon",
+      "웹판 임시 수치 기준: 팔코몬(같은 새 종족 성장기). 속성은 프리(Wikimon·Cyber Sleuth)",
+      "Wikimon Hawkmon 기술 표: 비크 페커(부리로 쪼기)·페더 슬래시(머리 깃털을 부메랑처럼 던짐). 비크 페커는 원작 기록 118(팔코몬 스크래치 스매시, 위력 400·근접), 페더 슬래시는 120(팔코몬 수리검, 위력 300·원거리)을 빌려 씀",
+      "Wikimon Hawkmon 진화 목록: 아큐라몬·버드라몬·키위몬 등"
+    ],
+    "species": {
+      "attr": "프리",
+      "awake": [
+        960,
+        1020
+      ],
+      "english": "HAWKMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        2,
+        2,
+        2,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        3,
+        1
+      ],
+      "kind": 0,
+      "life": 11520,
+      "price": 4800,
+      "resist": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 10,
+      "sleep": [
+        60,
+        120
+      ],
+      "speed": 1.0,
+      "stage": 3,
+      "stats": [
+        4,
+        5,
+        5,
+        4,
+        5,
+        6
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          1,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "아큐라몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 246,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Glide Horn",
+          "name": "글라이드 혼",
+          "rangeClass": 1,
+          "record": 195,
+          "sequence": 7,
+          "tpCost": 16
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Blast Laser",
+          "name": "블래스트 레이저",
+          "rangeClass": 2,
+          "record": 167,
+          "sequence": 8,
+          "tpCost": 18
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=aquilamon",
+      "웹판 임시 수치 기준: 버드라몬(같은 새 종족 성숙기). 마하 속도로 나는 거조형이라 민첩·공격을 1씩 올리고 TP·지능을 1씩 내림(합계 같음)",
+      "Wikimon Aquilamon 기술 표: 글라이드 혼(하늘에서 뿔로 돌진)·블래스트 레이저(고리 모양 광선). 글라이드 혼은 원작 기록 195(그레이몬 혼 임펄스, 위력 400·근접), 블래스트 레이저는 167(에어드라몬 회오리, 위력 500·원거리)을 빌려 씀",
+      "Wikimon Aquilamon 진화 목록: 가루다몬·패롯몬·야타가라몬(2006 애니)·실피드몬(가트몬과 조그레스) 등"
+    ],
+    "species": {
+      "attr": "프리",
+      "awake": [
+        1200,
+        1320
+      ],
+      "english": "AQUILAMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        2,
+        2,
+        3,
+        2,
+        3,
+        2,
+        2,
+        3,
+        1,
+        2,
+        3,
+        1
+      ],
+      "kind": 0,
+      "life": 17280,
+      "price": 13200,
+      "resist": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "ropePower": 2,
+      "ropeSize": 2,
+      "size": 14,
+      "sleep": [
+        60,
+        180
+      ],
+      "speed": 1.0,
+      "stage": 4,
+      "stats": [
+        9,
+        7,
+        9,
+        8,
+        7,
+        10
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          10,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          14,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
   }
 }
