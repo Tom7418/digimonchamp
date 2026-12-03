@@ -25,7 +25,8 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
  assert.match(html,/X 레이저/);assert.match(html,/assets\/x001_xvmon\.png/);
- assert.match(html,/padding:49px 35px 4px 35px/);
+ // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 4배, 목록 칸 2배 (형규 지정 2026-12-03)
+ assert.match(html,/width:26px;height:27px;[^"]*zoom:4"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
  assert.match(fitted,/^width:26px;height:27px;/);
@@ -72,10 +73,17 @@ test('만나기만 한 디지몬은 어둡게 이름과 함께, 등록하면 원
  let next=s.C.markMet(s.save,['그레이몬','아구몬','없는몬']);
  assert.deepEqual([...next.met],['그레이몬']);assert.equal(s.C.markMet(next,['그레이몬']),next); // 이미 있으면 같은 저장
  const html=s.c.window.dexViewHtml(s.C,next,null,String);
- assert.match(html,/class="dex-portrait met"[^>]*><\/span><span>그레이몬<\/span>/);
+ assert.match(html,/class="dex-portrait met"[^>]*><\/span><\/span><span>그레이몬<\/span>/);
  assert.equal((html.match(/class="dex-portrait met"/g)||[]).length,1);
  const row=s.C.dexEntries(next).find(e=>e.id==='그레이몬');assert.equal(row.met,true);assert.equal(row.registered,false);
  assert.equal(s.C.dexCount(next),1); // 등록 수에는 안 들어간다
  next={...next,seen:[...next.seen,'그레이몬']};
  assert.equal(s.C.dexEntries(next).find(e=>e.id==='그레이몬').met,false);
+});
+
+test('도감 그림 배율: 정수 2배 이상이면 정수, 2배도 안 들어가는 큰 그림만 상자에 맞춤, 원본 칸마다 실제 그림 영역',()=>{
+ const s=setup(),f=s.c.window.dexFitScale;
+ assert.equal(f(24,16,[96,80,3]),3);assert.equal(f(40,40,[96,80,3]),2);assert.equal(f(80,64,[96,80,3]),1.2);assert.equal(f(24,24,[236,122,4]),4);
+ for(const [id,m] of Object.entries(s.c.window.DEX_ART.entries)){const [x,y,w,h]=m.box;assert.ok(w>0&&h>0&&x+w<=96&&y+h<=80,id);}
+ s.save.seen=s.C.dexEntries(s.save).map(e=>e.id);assert.match(s.render(150),/class="dex-fit" style="width:236px;height:122px"/);
 });
