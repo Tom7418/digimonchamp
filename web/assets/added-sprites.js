@@ -32,6 +32,14 @@
   // 스팅 스트라이크(팔 찌르기)와 데스퍼라도 블래스터(허리 쌍포).
   paildramonClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
   paildramonClips[8] = { ...clip([[7, 15], [9, 8], [19, 6], [0, 11]]), hitCell: 9, hitTick: 15 };
+  // 18번은 숨을 내쉬는 대기 자세, 19번은 다음 발디딤·날갯짓으로 넘어가는 자세.
+  const hawkmonLineClips = wormmonLineClips.slice();
+  hawkmonLineClips[0] = clip([[0, 27], [18, 19]], true);
+  hawkmonLineClips[2] = clip([[0, 7], [1, 9], [18, 6], [19, 8]], true);
+  hawkmonLineClips[3] = clip([[0, 4], [1, 6], [18, 4], [19, 5]], true);
+  const aquilamonClips = hawkmonLineClips.slice();
+  aquilamonClips[0] = clip([[0, 20], [1, 14], [0, 12], [18, 14]], true);
+  aquilamonClips[7] = { ...clip([[1, 12], [2, 9], [0, 10]]), hitCell: 2, hitTick: 12 };
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -51,6 +59,14 @@
       portrait: { x: 23, y: 7, width: 23, height: 35 }, clips: wormmonLineClips },
     { meta: { id: 'x007_paildramon', width: 72, height: 56, frames: 20, baseline: 42, cx: 36, body: 17, name: '파일드라몬' },
       portrait: { x: 21, y: 9, width: 34, height: 33 }, clips: paildramonClips },
+    { meta: { id: 'x008_pururumon', width: 48, height: 42, frames: 20, baseline: 29, cx: 24, body: 10, name: '푸르르몬' },
+      portrait: { x: 16, y: 19, width: 16, height: 10 }, clips: hawkmonLineClips },
+    { meta: { id: 'x009_poromon', width: 48, height: 42, frames: 20, baseline: 30, cx: 24, body: 12, name: '포로몬' },
+      portrait: { x: 15, y: 11, width: 18, height: 19 }, clips: hawkmonLineClips },
+    { meta: { id: 'x010_hawkmon', width: 48, height: 42, frames: 20, baseline: 31, cx: 24, body: 14, name: '호크몬' },
+      portrait: { x: 14, y: 6, width: 21, height: 25 }, clips: hawkmonLineClips },
+    { meta: { id: 'x011_aquilamon', width: 64, height: 52, frames: 20, baseline: 41, cx: 32, body: 21, name: '아큐라몬' },
+      portrait: { x: 12, y: 16, width: 40, height: 25 }, clips: aquilamonClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {

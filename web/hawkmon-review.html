@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>호크몬 계열 동작 검토</title>
+<style>
+  * { box-sizing:border-box }
+  body { max-width:1080px; margin:40px auto; padding:0 18px; background:#17212c; color:#e9eff4; font:16px/1.5 system-ui,sans-serif }
+  h1 { font-size:1.5rem } h2 { margin:8px 0; font-size:1.1rem } small { color:#b3c7d4 }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:20px 0 }
+  select,button { font:inherit; padding:4px 8px }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px }
+  article { background:#23313e; padding:14px; border-radius:8px }
+  canvas { width:100%; height:auto; display:block; image-rendering:pixelated; background:#384959 }
+  .portrait { display:block; width:96px; height:80px; image-rendering:pixelated; background-repeat:no-repeat; margin:4px 0 }
+</style>
+<h1>호크몬 계열 동작 검토</h1>
+<div class="controls">
+  <label>동작 <select id="state"></select></label>
+  <label>시트 <select id="resolution"><option value="4">HD 4배</option><option value="1">판정용 1배</option></select></label>
+  <button id="pause" type="button">일시정지</button>
+</div>
+<main></main>
+<script src="assets/sprites.js"></script>
+<script src="assets/animations.js"></script>
+<script src="assets/added-sprites.js"></script>
+<script src="assets/hd/hd-sprites.js"></script>
+<script src="animation.js"></script>
+<script>
+  const data = window.DIGIMON_ANIMATIONS;
+  const player = window.createAnimationPlayer(data);
+  const state = document.querySelector('#state');
+  const resolution = document.querySelector('#resolution');
+  const pause = document.querySelector('#pause');
+  const names = ['대기','눈 감기','이동','달리기','놀람','피격','피격 2','기술 1','기술 2','기술 3','기본 공격',
+    '겁먹고 달리기','눈 감고 이동','수면','식사','수면 2','포획 대기','포획 눈 감기','포획 이동','포획 달리기',
+    '포획 놀람','포획 도주','포획 눈 감고 이동','포획 수면','포획 식사','포획 수면 2','감전','그림자',
+    '기쁨','화남','환호','방어','훈련','외침','방어 2','외침 2','쓰러짐','전투 불능','도약 피격','진화'];
+  names.forEach((name, i) => state.add(new Option(name + ' (' + i + ')', 'seq_' + i)));
+  const ids = ['x008_pururumon','x009_poromon','x010_hawkmon','x011_aquilamon'];
+  const cards = ids.map(id => {
+    const meta = window.SPRITES.find(m => m.id === id);
+    const article = document.createElement('article');
+    article.innerHTML = '<h2></h2><canvas width="256" height="208"></canvas><small>도감 초상</small><span class="portrait"></span>';
+    article.querySelector('h2').textContent = meta.name;
+    article.querySelector('.portrait').style.cssText = window.addedPortraitStyle(meta.name);
+    document.querySelector('main').append(article);
+    const images = {};
+    for (const scale of [1,4]) {
+      images[scale] = new Image();
+      images[scale].src = 'assets/' + (scale === 4 ? 'hd/' : '') + id + '.png';
+    }
+    return { meta, images, ctx:article.querySelector('canvas').getContext('2d') };
+  });
+  let elapsed = 0, previous, paused = false;
+  state.onchange = () => { elapsed = 0; };
+  pause.onclick = () => { paused = !paused; pause.textContent = paused ? '재생' : '일시정지'; };
+  function render(now) {
+    if (!paused && previous !== undefined) elapsed += (now - previous) / 1000;
+    previous = now;
+    for (const { meta, images, ctx } of cards) {
+      const scale = Number(resolution.value), sheet = images[scale];
+      if (!sheet.naturalWidth) continue;
+      const duration = player.duration(meta.id, state.value);
+      const clip = data.banks[data.sprites[meta.id]][data.states[state.value]];
+      const time = clip.loop ? elapsed : elapsed % (duration + .5);
+      const cell = player.sample(meta.id, state.value, time);
+      ctx.clearRect(0,0,256,208);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sheet, cell*meta.width*scale,0,meta.width*scale,meta.height*scale,
+        128-meta.cx*4,172-meta.baseline*4,meta.width*4,meta.height*4);
+    }
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+</script>
+</html>
