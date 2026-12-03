@@ -1,6 +1,6 @@
 import { effectiveStats } from './stats';
 import reactionFrames from '../data/reaction-frames.json';
-import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
+import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
@@ -545,10 +545,23 @@ export function curveIndexOf(value: number, column: number): number {
   while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
   return i;
 }
-/** 다음 행동까지 기다리는 시간(초): 90 − 2×지능 곡선 번호 프레임 (overlay19 0x2119114), 민첩업이면 ×0.8 */
+/**
+ * 다음 행동까지 기다리는 시간(초). 원본(overlay19 0x2119114)은 90 − 2 × 지능 곡선 번호(0~24) 프레임, 민첩업이면 ×0.8.
+ * 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(42프레임 = 0.70초)로
+ * 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
+ */
+export const THINK_INT_MAX = 400;
+export function thinkIndex(intValue: number) {
+  const curve = STAT_CURVES.slice(0, ORIGINAL_CURVE_TOP + 1).map((row) => row[4]);
+  const v = Math.max(0, intValue) * curve[curve.length - 1] / THINK_INT_MAX;
+  if (v >= curve[curve.length - 1]) return curve.length - 1;
+  let i = 0;
+  while (i + 1 < curve.length && curve[i + 1] <= v) i++;
+  return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
+}
 export function thinkSeconds(intValue: number, quick = false) {
-  const frames = Math.max(0, 90 - Math.trunc((curveIndexOf(intValue, 4) * 48) / 24));
-  return ((quick ? Math.trunc((frames * 80) / 100) : frames) / 60);
+  const frames = 90 - 2 * thinkIndex(intValue);
+  return (quick ? frames * 0.8 : frames) / 60;
 }
 /** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
 export function actionSeconds(record: number | null | undefined, spdValue: number) {

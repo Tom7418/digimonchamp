@@ -1930,9 +1930,12 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   expect(curveStep(14,2)).toBe(4);
  });
  it('지능은 다음 행동까지 기다림, 민첩은 행동 시간 (overlay19 0x2119114·0x211FE2C)',()=>{
-  expect(thinkSeconds(10)).toBeCloseTo(90/60); // 곡선 0번
-  expect(thinkSeconds(234)).toBeCloseTo((90-40)/60); // 곡선 20번
-  expect(thinkSeconds(234,true)).toBeCloseTo(40/60); // 민첩업 ×0.8
+  // 웹판 다시 짬(형규 2026-12-03): 원본 곡선을 지능 400까지 늘려 이어 읽음. 10 → 1.5초, 400 이상 → 0.70초
+  expect(thinkSeconds(10)).toBeCloseTo(90/60);
+  expect(thinkSeconds(400)).toBeCloseTo(42/60);
+  expect(thinkSeconds(400,true)).toBeCloseTo(42*0.8/60); // 민첩업 ×0.8
+  expect(thinkSeconds(234*400/310)).toBeCloseTo((90-40)/60); // 원본 곡선 20번 자리
+  expect(thinkSeconds(100)).toBeGreaterThan(thinkSeconds(200));
   expect(actionSeconds(59,10)).toBeCloseTo(150/60); // 일반 공격 120+30
   expect(actionSeconds(60,234)).toBeCloseTo((160+30-25)/60); // 필살기, 민첩 곡선 20번
   expect(actionSeconds(1,10)).toBeCloseTo(2); // 지원 기술 120프레임
@@ -3484,14 +3487,13 @@ describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)
     expect(STAT_CURVES[24]).toEqual([6200, 310, 310, 310, 310, 310]);
     expect(STAT_CURVES.slice(25)).toEqual([[6600, 330, 330, 330, 330, 330], [7000, 350, 350, 350, 350, 350], [7400, 370, 370, 370, 370, 370]]);
   });
-  it('원작 종은 그대로 24번에서 막히고, 310을 넘는 값(조그레스·디지에그화 보너스)은 지능 대기가 더 짧아진다', () => {
+  it('원작 종은 그대로 24번에서 막히고, 310을 넘는 지능도 400까지 대기가 더 짧아진다', () => {
     expect(statBounds('슬레이어드라몬', 'hp')).toEqual({ min: 5400, max: 6190 });
     expect(statBounds('슬레이어드라몬', 'int').max).toBe(309);
     expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
-    expect(thinkSeconds(310)).toBeCloseTo(42 / 60); // 24번 칸 (원작 최대)
-    expect(thinkSeconds(337)).toBeCloseTo(40 / 60); // 25번 칸
-    expect(thinkSeconds(369)).toBeCloseTo(38 / 60); // 26번 칸
-    expect(thinkSeconds(370)).toBeCloseTo(36 / 60); // 27번 칸 (끝)
-    expect(thinkSeconds(999)).toBeCloseTo(36 / 60);
+    // 지능 대기는 곡선 칸이 아니라 지능 400 기준으로 다시 짰다(형규 2026-12-03): 310 < 337 < 369 < 400 = 최대
+    expect(thinkSeconds(310)).toBeGreaterThan(thinkSeconds(337));
+    expect(thinkSeconds(369)).toBeGreaterThan(thinkSeconds(400));
+    expect(thinkSeconds(999)).toBeCloseTo(42 / 60);
   });
 });

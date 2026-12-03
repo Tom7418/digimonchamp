@@ -13998,10 +13998,23 @@ var ChampCore = (function(exports) {
 		while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
 		return i;
 	}
-	/** 다음 행동까지 기다리는 시간(초): 90 − 2×지능 곡선 번호 프레임 (overlay19 0x2119114), 민첩업이면 ×0.8 */
+	/**
+	* 다음 행동까지 기다리는 시간(초). 원본(overlay19 0x2119114)은 90 − 2 × 지능 곡선 번호(0~24) 프레임, 민첩업이면 ×0.8.
+	* 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(42프레임 = 0.70초)로
+	* 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
+	*/
+	var THINK_INT_MAX = 400;
+	function thinkIndex(intValue) {
+		const curve = STAT_CURVES.slice(0, ORIGINAL_CURVE_TOP + 1).map((row) => row[4]);
+		const v = Math.max(0, intValue) * curve[curve.length - 1] / 400;
+		if (v >= curve[curve.length - 1]) return curve.length - 1;
+		let i = 0;
+		while (i + 1 < curve.length && curve[i + 1] <= v) i++;
+		return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
+	}
 	function thinkSeconds(intValue, quick = false) {
-		const frames = Math.max(0, 90 - Math.trunc(curveIndexOf(intValue, 4) * 48 / 24));
-		return (quick ? Math.trunc(frames * 80 / 100) : frames) / 60;
+		const frames = 90 - 2 * thinkIndex(intValue);
+		return (quick ? frames * .8 : frames) / 60;
 	}
 	/** 행동 하나에 걸리는 시간(초): 기록 +0x4C + +0x4E × (1 − 민첩 곡선 번호/24) 프레임 (0x211FE2C). 지원 기술은 120프레임 */
 	function actionSeconds(record, spdValue) {
@@ -15726,6 +15739,7 @@ var ChampCore = (function(exports) {
 	exports.STRESS = STRESS;
 	exports.STRONG_CHANCE = STRONG_CHANCE;
 	exports.SUMMER = SUMMER;
+	exports.THINK_INT_MAX = THINK_INT_MAX;
 	exports.TIME_LIMIT = TIME_LIMIT;
 	exports.TITLES = TITLES;
 	exports.TITLE_BATTLE_MAPS = TITLE_BATTLE_MAPS;
@@ -15981,6 +15995,7 @@ var ChampCore = (function(exports) {
 	exports.supportSkills = supportSkills;
 	exports.tamerRank = tamerRank;
 	exports.terrainOf = terrainOf;
+	exports.thinkIndex = thinkIndex;
 	exports.thinkSeconds = thinkSeconds;
 	exports.tickFarm = tickFarm;
 	exports.tickRevival = tickRevival;
