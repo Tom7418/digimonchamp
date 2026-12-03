@@ -714,11 +714,13 @@
     const alive = new Set(save.digimon.map((d) => d.uid));
     view.poops = view.poops.filter((x) => alive.has(x.uid));
   }
+  /** 육성 용품(고기·프로틴·큰 고기·케이크·똥) 배율: 디지몬(FARM_SCALE)과 같게 해 원작의 크기 비율을 지킨다 (형규 지정 2026-12-04, 예전 2배) */
+  const CARE_SCALE = 3;
   function drawPoop(x, y) {
     // 원작 똥 2프레임 (18틱씩 반복), 원점 (14,19)
     const im = careImages[`poop_${(Math.floor(performance.now() / 300) % 2) + 1}`];
     if (im.complete && im.naturalWidth) {
-      ctx.drawImage(im, x - 14 * 2, y - 19 * 2 + 8, im.naturalWidth * 2, im.naturalHeight * 2);
+      ctx.drawImage(im, x - 14 * CARE_SCALE, y - 19 * CARE_SCALE + 8, im.naturalWidth * CARE_SCALE, im.naturalHeight * CARE_SCALE);
       return;
     }
     ctx.fillStyle = '#e57aa9';
@@ -742,12 +744,13 @@
     // 원본 사육 NANR: 큰 고기36~39, 케이크41~44. 같은 원점으로 먹는 단계만 바꾼다.
     if(f.kind==='meat'&&['big','cake'].includes(f.gift)){
       const image=itemImages[`${f.gift}_${stage}`];
-      if(image?.complete&&image.naturalWidth)ctx.drawImage(image,f.x-64,f.y-96,128,112);
+      // 원본 칸 64×56, 원점 (32,48)
+      if(image?.complete&&image.naturalWidth)ctx.drawImage(image,f.x-32*CARE_SCALE,f.y-48*CARE_SCALE,64*CARE_SCALE,56*CARE_SCALE);
       return;
     }
     const image = itemImages[(f.kind === 'meat' || f.kind === 'pill') && stage ? `${f.kind}_${stage}` : f.kind];
-    const k = 1;
-    if (image?.complete && image.naturalWidth) ctx.drawImage(image, f.x - 32 * k, f.y - 60 * k - (k - 1) * -10, 64 * k, 70 * k);
+    // 원본 칸 32×35, 원점 (16,30)
+    if (image?.complete && image.naturalWidth) ctx.drawImage(image, f.x - 16 * CARE_SCALE, f.y - 30 * CARE_SCALE, 32 * CARE_SCALE, 35 * CARE_SCALE);
   }
   // 선택형 도구: 고기·알약(프로틴)은 바닥에 놓아 먹이고, 약(주사기)·상처약은 디지몬을 터치해 쓴다.
   let selectedItem = null;
@@ -884,11 +887,11 @@
   }
   // 고기·상한 고기·프로틴 모두 청소한다. 씹기 예약을 먼저 풀어 중복 섭취를 막는다.
   function foodUnderPoop(food) {
-    return view.poops.some(p=>Math.hypot(p.x-food.x,(p.y-14)-(food.y-20))<=40);
+    return view.poops.some(p=>Math.hypot(p.x-food.x,(p.y-7*CARE_SCALE)-(food.y-10*CARE_SCALE))<=20*CARE_SCALE);
   }
   function sweepFoods(pt,protectedFoods=itemPress?.protectedFoods) {
     for (const food of view.foods) {
-      if (food.sweeping || Math.hypot(pt.x-food.x,pt.y-(food.y-20))>40) continue;
+      if (food.sweeping || Math.hypot(pt.x-food.x,pt.y-(food.y-10*CARE_SCALE))>20*CARE_SCALE) continue;
       // 겹친 똥을 먼저 청소한다. 같은 드래그 도중 똥이 사라져도 먹이를 함께 지우지 않는다.
       if(foodUnderPoop(food)){protectedFoods?.add(food);continue;}
       // 한 입 먹어 새 객체로 바뀐 먹이도 같은 자리에 있으면 이번 드래그의 보호를 이어간다.
@@ -899,7 +902,7 @@
     }
   }
   function sweepAt(pt,protectedFoods=itemPress?.protectedFoods) {
-    const hits=view.poops.filter(x=>Math.hypot(pt.x-x.x,pt.y-(x.y-14))<=40);
+    const hits=view.poops.filter(x=>Math.hypot(pt.x-x.x,pt.y-(x.y-7*CARE_SCALE))<=20*CARE_SCALE);
     for(const hit of hits)if(!hit.sweeping){hit.sweeping=true;sweeps.push({poop:hit,start:performance.now(),done:false});}
     if(!hits.length)sweepFoods(pt,protectedFoods);
   }
@@ -939,11 +942,11 @@
   function drawSweeps(now) {
     const put = (key, x, y, ox, oy) => {
       const im = careImages[key];
-      if (im.complete && im.naturalWidth) ctx.drawImage(im, x - ox * 2, y - oy * 2, im.naturalWidth * 2, im.naturalHeight * 2);
+      if (im.complete && im.naturalWidth) ctx.drawImage(im, x - ox * CARE_SCALE, y - oy * CARE_SCALE, im.naturalWidth * CARE_SCALE, im.naturalHeight * CARE_SCALE);
     };
     for (const sw of sweeps) {
       const { x, y } = sw.food || sw.poop;
-      if (!sw.done) put(`broom_${(Math.floor((now - sw.start) / 1000 / SWEEP_FRAME) % 2) + 1}`, x + 10, y, 16, 28);
+      if (!sw.done) put(`broom_${(Math.floor((now - sw.start) / 1000 / SWEEP_FRAME) % 2) + 1}`, x + 5 * CARE_SCALE, y, 16, 28);
       else put(`sparkle_${Math.min(7, Math.floor((now - sw.cleanedAt) / 1000 / SPARKLE_FRAME) + 1)}`, x, y, 16, 44);
     }
   }
@@ -960,7 +963,7 @@
   function drawCareFx(now) {
     const put = (key, x, y, ox, oy) => {
       const im = fxImage(key);
-      if (im.complete && im.naturalWidth) ctx.drawImage(im, x - ox * 2, y - oy * 2, im.naturalWidth * 2, im.naturalHeight * 2);
+      if (im.complete && im.naturalWidth) ctx.drawImage(im, x - ox * CARE_SCALE, y - oy * CARE_SCALE, im.naturalWidth * CARE_SCALE, im.naturalHeight * CARE_SCALE);
     };
     for (let i = careFx.length - 1; i >= 0; i--) {
       const fx = careFx[i], t = (now - fx.start) / 1000, { x, y } = fx.pet;
@@ -1123,7 +1126,8 @@
   const HATCH = { id: 'e000_digitama', state: 'seq_1' };
   // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 좌/우 식사 자리 중 도달 가능한 쪽을 고른다.
   function foodSide(p,d,f,preferred){
-    const body=window.SPRITES.find(x=>x.id===animationId(d))?.body??24,gap=Math.max(26,body+12);
+    // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
+    const body=window.SPRITES.find(x=>x.id===animationId(d))?.body??24,gap=Math.max(26,body*FARM_SCALE/2+6*CARE_SCALE);
     if(!board.canMove(p,f))return null;
     const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
     return [-1,1].filter(side=>!occupied.has(side)).map(side=>({x:f.x+side*gap,y:f.y,side}))
