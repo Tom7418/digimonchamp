@@ -7,7 +7,7 @@ import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, nextCeilingBonus, CEILING_BONUS, ceilingBonusAmount, effectiveStats } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
@@ -3159,42 +3159,37 @@ describe('부화 (원본 overlay18 0x211FE44)', () => {
   });
 });
 
-describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
+describe('디지에그화 보너스 (웹판 규칙, 형규 2026-12-03: 디지에그화 1번 = 1%)', () => {
   const rng = () => 0.5;
-  it('디지에그화마다 훈련 진행도 × 10%가 쌓이고 50%에서 멈춘다', () => {
-    expect(CEILING_BONUS).toEqual({ perEgg: 10, max: 50 });
-    const d = newDigimon(1, '워그레이몬', rng);
-    d.stats.atk = statBounds('워그레이몬', 'atk').max; // 다 키움 → +10%
-    const half = statBounds('워그레이몬', 'def');
-    d.stats.def = half.min + Math.round((half.max - half.min) / 2); // 절반 → 약 +5%
-    const once = nextCeilingBonus(d);
-    expect(once.atk).toBe(10);
-    expect(once.def).toBeCloseTo(5, 0);
-    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 45 } }).atk).toBe(50);
-    expect(nextCeilingBonus({ ...d, ceilingBonus: { atk: 50 } }).atk).toBe(50);
+  it('디지에그화 횟수 × 1%, 100번이면 100%. 훈련 정도와 상관없고 조그레스 몸은 짝과 큰 쪽', () => {
+    expect(CEILING_BONUS).toEqual({ perEgg: 1, max: 100 });
+    expect(eggBonusPercent({ eggs: 0 })).toBe(0);
+    expect(eggBonusPercent({ eggs: 2 })).toBe(2);
+    expect(eggBonusPercent({ eggs: 100 })).toBe(100);
+    expect(eggBonusPercent({ eggs: 3, jogress: { partner: { eggs: 7 } } })).toBe(7);
   });
-  it('보너스는 훈련 상한을 올리지 않고 그 종의 본래 곡선 폭 × 보너스%를 늘 더한다 (형규 2026-12-03)', () => {
+  it('훈련 상한은 그대로, 그 종의 본래 곡선 폭 × 보너스%를 늘 더한다', () => {
     const b = statBounds('워그레이몬', 'atk'), w = naturalStatWidth('워그레이몬', 'atk');
-    expect(digimonBounds({ ceilingBonus: { atk: 50 } }, '워그레이몬', 'atk')).toEqual(b); // 훈련 범위는 원작 그대로
-    expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 10));
-    expect(ceilingBonusAmount({ ceilingBonus: { atk: 80 } }, '워그레이몬', 'atk')).toBe(Math.floor(w / 2)); // 50%에서 멈춤
-    expect(ceilingBonusAmount({ ceilingBonus: { atk: 10 } }, 6, 'atk')).toBe(0); // 알 프로필에는 없음
-    // 잘리지 않은 종은 훈련 범위 폭과 같다: 헤라크레스캅테리몬 HP 5040~6190(본래 5040~6200) → 50% +580
-    expect(ceilingBonusAmount({ ceilingBonus: { hp: 50 } }, '헤라크레스캅테리몬', 'hp')).toBe(580);
-    const d = { ...newDigimon(1, '헤라크레스캅테리몬', rng), ceilingBonus: { hp: 50 } };
+    expect(digimonBounds({ eggs: 50 }, '워그레이몬', 'atk')).toEqual(b);
+    expect(ceilingBonusAmount({ eggs: 10 }, '워그레이몬', 'atk')).toBe(Math.floor(w / 10));
+    expect(ceilingBonusAmount({ eggs: 100 }, '워그레이몬', 'atk')).toBe(w);
+    expect(ceilingBonusAmount({ eggs: 10 }, 6, 'atk')).toBe(0); // 알 프로필에는 없음
+    // 헤라크레스캅테리몬 HP 5040~6190(본래 폭 1160): 50번 → +580, 100번 → +1160
+    expect(ceilingBonusAmount({ eggs: 50 }, '헤라크레스캅테리몬', 'hp')).toBe(580);
+    expect(ceilingBonusAmount({ eggs: 100 }, '헤라크레스캅테리몬', 'hp')).toBe(1160);
+    const d = { ...newDigimon(1, '헤라크레스캅테리몬', rng), eggs: 50 };
     expect(effectiveStats(d).hp).toBe(d.stats.hp + 580);
     expect(entrantOf(d).stats.hp).toBe(d.stats.hp + 580);
   });
   it('출발이 높은 상위 궁극체가 보너스를 덜 받아 뒤집히지 않는다 (본래 폭: 24번 칸에서 잘리기 전)', () => {
-    const top = (id: string, k: 'hp' | 'atk') => statBounds(id, k).max + ceilingBonusAmount({ ceilingBonus: { [k]: 50 } }, id, k);
-    // 브레이크드라몬 HP 5800~6190 (곡선 23번), 슬레이어드라몬 5400~6190 (22번), 헤라크레스캅테리몬 5040~6190 (21번)
+    const top = (id: string, k: 'hp' | 'atk') => statBounds(id, k).max + ceilingBonusAmount({ eggs: 100 }, id, k);
     expect(top('브레이크드라몬', 'hp')).toBeGreaterThanOrEqual(top('슬레이어드라몬', 'hp'));
     expect(top('슬레이어드라몬', 'hp')).toBeGreaterThanOrEqual(top('헤라크레스캅테리몬', 'hp'));
     expect(top('슬레이어드라몬', 'atk')).toBeGreaterThanOrEqual(top('황제드라몬', 'atk'));
-    expect(naturalStatWidth('브레이크드라몬', 'hp')).toBe(7000 - 5800); // 확장 칸 26번까지
+    expect(naturalStatWidth('브레이크드라몬', 'hp')).toBe(7000 - 5800);
   });
   it('훈련·진화는 원작 최고값에서 멈추고, 배틀 HP는 같은 비율로 늘었다 줄어든다', () => {
-    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 50, hp: 50 } };
+    const d = { ...newDigimon(1, '워그레이몬', rng), eggs: 40 };
     const max = statBounds('워그레이몬', 'atk').max;
     expect(evolvedStats({ ...d, stats: { ...d.stats, atk: max } }, '워그레이몬', 0, rng).atk).toBeLessThanOrEqual(max);
     const half = { ...d, hpNow: Math.round(d.stats.hp / 2) };
@@ -3203,25 +3198,25 @@ describe('최대치 보너스 (웹판 규칙, 형규 2026-12-01)', () => {
     expect(applyBattleResult(half, true, false, rng, false, big).hpNow).toBe(half.stats.hp);
     expect(applyBattleResult(half, true, false, rng, false, Math.round(big / 2)).hpNow).toBe(Math.round(half.stats.hp / 2));
   });
-  it('예전 규칙으로 원작 최고를 넘겨 훈련한 저장은 원작 최고로 자른다 (넘긴 몫은 보너스로 늘 붙음)', () => {
+  it('옛 저장: 예전 규칙으로 원작 최고를 넘긴 훈련은 원작 최고로 자르고 예전 보너스 칸은 지운다', () => {
     const saved = freshEggSave(0, rng);
-    const d = { ...newDigimon(1, '워그레이몬', rng), ceilingBonus: { atk: 20 } };
+    const d = { ...newDigimon(1, '워그레이몬', rng), eggs: 3, ceilingBonus: { atk: 20 } };
     const max = statBounds('워그레이몬', 'atk').max;
     d.stats.atk = max + 9;
     const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [d] })));
     expect(loaded.digimon[0].stats.atk).toBe(max);
-    expect(effectiveStats(loaded.digimon[0]).atk).toBe(max + ceilingBonusAmount(d, '워그레이몬', 'atk'));
+    expect(loaded.digimon[0].ceilingBonus).toBeUndefined();
+    expect(effectiveStats(loaded.digimon[0]).atk).toBe(max + ceilingBonusAmount({ eggs: 3 }, '워그레이몬', 'atk'));
   });
-  it('수명이 다해 디지에그가 되면 보너스가 쌓이고 알 내부 능력치는 원작대로 계산된다', () => {
+  it('수명이 다해 디지에그가 되면 횟수가 1 오르고 알 내부 능력치는 원작대로 계산된다', () => {
     const saved = freshEggSave(0, rng);
     const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
     grown.stats.atk = statBounds(grown.speciesId, 'atk').max;
     const egg = tickFarm({ ...saved, digimon: [grown] }, rng).save.digimon[0];
     expect(egg.isEgg).toBe(true);
-    expect(egg.ceilingBonus?.atk).toBe(10);
+    expect(egg.eggs).toBe(6);
+    expect(eggBonusPercent(egg)).toBe(6);
     expect(egg.eggTraining?.stats).toEqual(evolvedStats(grown, 6, 6, rng));
-    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [egg] })));
-    expect(loaded.digimon[0].ceilingBonus?.atk).toBe(10);
   });
 });
 
@@ -3258,8 +3253,8 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
     const hp = statBounds('아구몬', 'hp'), def = statBounds('아구몬', 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor(naturalStatWidth('아구몬', 'hp') / 2 / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor(naturalStatWidth('아구몬', 'def') / 2));
+    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor(naturalStatWidth('아구몬', 'hp') / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def.max + naturalStatWidth('아구몬', 'def'));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');
@@ -3338,7 +3333,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
   const pairSave = (rank = 5): SaveData => {
     const base = freshEggSave(0);
     const xv = { ...newDigimon(10, '엑스브이몬', () => 0.5), personality: '열혈' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 40, memory: { first: { 4: '엑스브이몬' }, second: {} } };
-    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, ceilingBonus: { atk: 30 } };
+    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, eggs: 30 };
     return { ...base, titles: rankUp(rank), cages: [...base.cages, '조그레스 케이지'], digimon: [xv, st], nextUid: 20 };
   };
   it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·브론즈부터 5,000 ฿(임시)', () => {
@@ -3356,7 +3351,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(jogressPairs(apart)).toEqual([]);
     expect(jogressPairs(pairSave(1))[0].blocked).toBe('rank');
   });
-  it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 높은 쪽, 짝은 몸 안에 보관', () => {
+  it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 디지에그화 횟수가 많은 쪽, 짝은 몸 안에 보관', () => {
     const s = pairSave();
     const r = jogress(s, 10, 11, () => 0.5);
     expect(r.ok).toBe(true);
@@ -3365,7 +3360,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const p = r.save.digimon[0];
     expect(p).toMatchObject({ uid: 10, speciesId: '파일드라몬', personality: '열혈', bond: 40 });
     expect(p.jogress?.partner).toMatchObject({ uid: 11, speciesId: '스팅몬', personality: '쿨' });
-    expect(p.ceilingBonus?.atk).toBe(30);
+    expect(eggBonusPercent(p)).toBe(30); // 몸 0번, 짝 30번 → 30%
     for (const k of STAT_KEYS) {
       expect(p.stats[k]).toBeGreaterThanOrEqual(statBounds('파일드라몬', k).min);
       expect(p.stats[k]).toBeGreaterThanOrEqual(Math.max(s.digimon[0].stats[k], s.digimon[1].stats[k]));
@@ -3383,7 +3378,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(after.digimon.map((d) => [d.uid, d.isEgg, d.personality])).toEqual([[10, true, '열혈'], [20, true, '쿨']]);
     expect(after.nextUid).toBe(21);
     expect(after.digimon.every((d) => !d.jogress && !d.pendingEgg)).toBe(true);
-    expect(after.digimon[1].ceilingBonus?.atk ?? 0).toBeGreaterThanOrEqual(30); // 짝 자신의 보너스에서 쌓임
+    expect(after.digimon.map((d) => d.eggs)).toEqual([1, 31]); // 각자 횟수에서 1 오름
   });
   it('파일드라몬 → 황제드라몬: 파이터 모드 일반 진화 길 (용50+배틀16+승률50)', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);

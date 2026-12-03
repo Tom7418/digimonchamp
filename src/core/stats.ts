@@ -13,45 +13,39 @@ export function rebirthPercent(eggs: number): number {
 }
 
 /**
- * 디지에그화 보너스 (웹판 규칙, 형규 결정 2026-12-01·2026-12-03 — 원작에 없음).
- * 디지에그화할 때 능력치마다 '그 생의 훈련 진행도 × 10%'가 개체의 보너스(%)로 쌓이고 최대 50%까지.
- * 2026-12-03 형규 지정으로 '훈련 상한을 올리는' 방식에서 '늘 더해지는' 방식으로 바꿨다:
- * 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·화면에서는 그 종의 본래 곡선 폭(naturalStatWidth) × 보너스%를 항상 더한다
- * (훈련을 안 해도 붙는다). 본래 폭은 24번 칸에서 잘리기 전의 폭이라 상위 궁극체가 적게 받는 뒤집힘이 없다. 진화 1/4 이월·재탄생 보정(원작)은 그대로.
- * 디지에그(종 번호가 숫자인 알 프로필)에는 붙지 않는다.
+ * 디지에그화 보너스 (웹판 규칙, 원작에 없음). 2026-12-03 형규 지정으로 공식을 바꿈:
+ * 디지에그화 횟수 1번마다 1%, 100번이면 100% (원작 디지에그화 최대 100번과 같은 끝). 훈련 정도와는 상관없다.
+ * 훈련은 원작 범위(statBounds) 안에서만 하고, 배틀·화면에서 그 종의 본래 곡선 폭(naturalStatWidth) × 보너스%를 늘 더한다.
+ * 본래 폭은 곡선 24번 칸에서 잘리기 전의 폭이라 출발이 높은 상위 궁극체가 적게 받는 뒤집힘이 없다.
+ * 조그레스 몸은 몸과 짝의 디지에그화 횟수 중 큰 쪽. 디지에그(알 프로필)에는 붙지 않는다.
+ * (예전 규칙 '생마다 훈련 진행도 × 10%, 최대 50%'와 저장 칸 ceilingBonus는 없앰)
  */
-export const CEILING_BONUS = { perEgg: 10, max: 50 } as const;
+export const CEILING_BONUS = { perEgg: 1, max: 100 } as const;
 
 /** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
-export function digimonBounds(_d: Pick<Digimon, 'ceilingBonus'> | null | undefined, id: string | number, key: StatKey): { min: number; max: number } {
+export function digimonBounds(_d: unknown, id: string | number, key: StatKey): { min: number; max: number } {
   return statBounds(id, key);
 }
 
-/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 범위 폭 × 보너스% (HP는 10 단위로 내림) */
-export function ceilingBonusAmount(d: Pick<Digimon, 'ceilingBonus'> | null | undefined, id: string | number, key: StatKey): number {
-  const pct = typeof id === 'number' ? 0 : d?.ceilingBonus?.[key] ?? 0;
+type BonusSource = { eggs?: number; jogress?: { partner?: { eggs?: number } } } | null | undefined;
+/** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 1% (최대 100%). 조그레스 몸은 짝과 큰 쪽 */
+export function eggBonusPercent(d: BonusSource): number {
+  const eggs = Math.max(d?.eggs ?? 0, d?.jogress?.partner?.eggs ?? 0);
+  return Math.max(0, Math.min(CEILING_BONUS.max, eggs * CEILING_BONUS.perEgg));
+}
+
+/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 본래 곡선 폭 × 보너스% (HP는 10 단위로 내림) */
+export function ceilingBonusAmount(d: BonusSource, id: string | number, key: StatKey): number {
+  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d);
   if (!(pct > 0)) return 0;
-  // 잘리지 않은 본래 폭을 쓴다 (상위 궁극체가 오히려 적게 받는 뒤집힘 방지, naturalStatWidth)
-  const raw = Math.floor((naturalStatWidth(id, key) * Math.min(CEILING_BONUS.max, pct)) / 100);
+  const raw = Math.floor((naturalStatWidth(id, key) * pct) / 100);
   return key === 'hp' ? Math.floor(raw / 10) * 10 : raw;
 }
 
 /** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
-export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'ceilingBonus' | 'isEgg'>): Stats {
+export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress'>): Stats {
   if (d.isEgg) return { ...d.stats };
   return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k)])) as Stats;
-}
-
-/** 디지에그화할 때 쌓이는 보너스. 진행도는 지금 종의 원작 범위에서 잰다 */
-export function nextCeilingBonus(d: Digimon): NonNullable<Digimon['ceilingBonus']> {
-  const out: NonNullable<Digimon['ceilingBonus']> = { ...d.ceilingBonus };
-  for (const key of STAT_KEYS) {
-    const b = statBounds(d.speciesId, key), width = b.max - b.min;
-    const progress = width > 0 ? Math.max(0, Math.min(1, (d.stats[key] - b.min) / width)) : 0;
-    const next = Math.min(CEILING_BONUS.max, (out[key] ?? 0) + CEILING_BONUS.perEgg * progress);
-    out[key] = Math.round(next * 100) / 100;
-  }
-  return out;
 }
 
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.

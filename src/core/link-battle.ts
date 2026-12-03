@@ -51,7 +51,7 @@ export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
-    // 디지에그화 보너스(최대 범위 폭의 50%)까지 받아들인다
+    // 디지에그화 보너스(최대 본래 폭의 100%)까지 받아들인다
     const { min, max } = statBounds(speciesId, k), extra = Math.floor((naturalStatWidth(speciesId, k) * CEILING_BONUS.max) / 100);
     out[k] = Math.max(min, Math.min(max + (k === 'hp' ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
   });
