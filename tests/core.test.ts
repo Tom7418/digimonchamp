@@ -16,7 +16,7 @@ import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorn
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { hitReaction, reactionPlan, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -3391,11 +3391,53 @@ describe('배틀 맞은 쪽 반응 번호 (원본 overlay19 0x02118904)', () => 
     expect(hitReaction(59, 30, true)).toBe(5); // 쓰러지면 날아감
     expect(hitReaction(60, 30, false)).toBe(7); // 헤비 플레임(+0x14 = 6): 띄우기
     expect(hitReaction(60, 30, true)).toBe(5);
-    expect(hitReaction(72, 30, true)).toBe(8); // +0x14 = 3
-    expect(hitReaction(192, 30, false)).toBe(9); // 4
+    expect(hitReaction(32, 30, true)).toBe(8); // +0x14 = 2
+    expect(hitReaction(72, 30, true)).toBe(9); // 3
+    expect(hitReaction(192, 30, false)).toBe(10); // 4
     expect(hitReaction(136, 30, false)).toBe(3); // 10
     expect(hitReaction(479, 30, false)).toBe(4); // 11
     expect(hitReaction(1, 30, false)).toBe(6); // 12
+  });
+  it('반응 계획은 원본 반응 상태를 프레임마다 돌린 결과다', () => {
+    const sum = (p: { move: number }[]) => p.reduce((n, f) => n + f.move, 0);
+    // 보통 피격: 속도 8에서 프레임마다 0x0D9A/4096배, 0x19A/4096 이하가 되면 끝
+    const normal = reactionPlan(0, 5);
+    expect(normal.every((f) => f.seq === 5 && f.h === 0)).toBe(true);
+    expect(normal[0].move).toBe(8);
+    expect(sum(normal)).toBeGreaterThan(50); expect(sum(normal)).toBeLessThan(54);
+    // 막음: 34번, 속도 8·감속 0x08CD로 짧게 밀린 뒤 30프레임까지 기다림
+    const guard = reactionPlan(13);
+    expect(guard.every((f) => f.seq === 34)).toBe(true);
+    expect(guard.length).toBe(32); expect(sum(guard)).toBeLessThan(20);
+    // 날아감: 37번으로 떴다가 땅에 닿으면 15번으로 누워 미끄러짐
+    const fly = reactionPlan(3);
+    expect(fly[0].seq).toBe(37); expect(Math.max(...fly.map((f) => f.h))).toBeGreaterThan(2);
+    expect(fly.at(-1)!.seq).toBe(15); expect(fly.at(-1)!.h).toBe(0);
+    // 흔들림: 6번, 높이 2에서 36프레임(2프레임마다 ±1) 뒤 날아감
+    const shake = reactionPlan(9);
+    expect(shake.slice(0, 35).every((f) => f.seq === 6 && f.h === 2 && Math.abs(f.shake) === 1 && f.move === 0)).toBe(true);
+    expect(shake[35].seq).toBe(37);
+    // 감전·불탐: 26번이 끝날 때까지
+    expect(reactionPlan(7, 6, 20).every((f) => f.seq === 26)).toBe(true);
+    // 돌며 날아감: 38번 → 속도가 0x1333 아래로 떨어지면 15번
+    const spin = reactionPlan(6);
+    expect(spin[0].seq).toBe(38); expect(spin.at(-1)!.seq).toBe(15); expect(sum(spin)).toBeGreaterThan(80);
+  });
+  it('맞으면 공격한 쪽 반대로 밀리고 반응이 끝날 때까지 행동하지 않는다', () => {
+    const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:0,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'일반' as const };
+    const state = createBattle([entrant], [entrant]);
+    state.units[0].x = 200; state.units[1].x = 230; state.units[0].y = state.units[1].y = 120; state.units[0].cd = 0; state.units[1].cd = 99;
+    const hit = stepBattle(state, () => 0).find(e => e.type === 'hit' && e.from === 0) as Extract<BattleEvent, { type: 'hit' }>;
+    expect(hit).toBeTruthy();
+    const target = state.units[1];
+    expect(target.react).toBeTruthy();
+    const x0 = target.x;
+    stepBattle(state, () => 0.99);
+    expect(target.x).toBeGreaterThan(x0);
+    target.cd = 0;
+    let acted = false;
+    while (target.react) { const ev = stepBattle(state, () => 0); if (ev.some((e) => (e.type === 'hit' || e.type === 'support') && e.from === 1)) acted = true; }
+    expect(acted).toBe(false);
   });
   it('배틀 명중 이벤트에 반응 번호가 실린다', () => {
     const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:100,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'특수' as const };

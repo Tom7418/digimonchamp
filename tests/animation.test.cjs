@@ -126,13 +126,13 @@ test('실제 적중 이벤트는 공격과 피격을 분리하며 결과 화면�
   for(const f of ['core.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),sandbox);
   vm.runInContext(`const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS);
     const SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));
-    const C={getSpecies:ChampCore.getSpecies,stepBattle:()=>[{type:'hit',from:0,to:1,damage:10,special:${special}}]};
+    const C={getSpecies:ChampCore.getSpecies,reactionPlan:ChampCore.reactionPlan,stepBattle:()=>[{type:'hit',from:0,to:1,damage:10,special:${special}}]};
     let battle={done:false,acc:0.1,state:{over:false,units:[{id:0,speciesId:'아구몬',x:0,y:0},{id:1,speciesId:'토이아구몬',x:50,y:0}]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};
     globalThis.current=battle;
   `+source.slice(a,b),sandbox);
   sandbox.battleTick(0.01);
   assert.equal(sandbox.current.actions.get(0).state,special?'attack1':'attack4');
-  assert.ok(['hurt','hurtAlt'].includes(sandbox.current.actions.get(1).state));
+  assert.ok(['seq_5','seq_6'].includes(sandbox.current.actions.get(1).state));
   sandbox.current.done=true;sandbox.battleTick(10);
   assert.equal(sandbox.current.actions.size,0);
  }
@@ -151,7 +151,7 @@ test('실제 기술 레코드의7~10 동작·한글 이름·소비TP를 화면�
   vm.runInContext(`const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS);
    const SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));
    const skill=ChampCore.battleSkills('${speciesId}')[${slot}];
-   const C={getSpecies:ChampCore.getSpecies,stepBattle:()=>[{type:'hit',from:0,to:1,damage:12,special:true,skill}]};
+   const C={getSpecies:ChampCore.getSpecies,reactionPlan:ChampCore.reactionPlan,stepBattle:()=>[{type:'hit',from:0,to:1,damage:12,special:true,skill}]};
    let battle={done:false,acc:0.1,state:{over:false,units:[{id:0,name:'${speciesId}',speciesId:'${speciesId}',x:0,y:0},{id:1,name:'토이아구몬',speciesId:'토이아구몬',x:50,y:0}]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};
    globalThis.current=battle;
   `+source.slice(start,end),sandbox);
@@ -163,11 +163,11 @@ test('실제 기술 레코드의7~10 동작·한글 이름·소비TP를 화면�
 });
 
 
-test('피해0은 원본 막음 동작36을 30프레임, 치료/강화는35, 부활은33을 종별 원본 길이로 재생한다',()=>{
+test('피해0은 원본 막음 동작34(반응 13: 밀린 뒤 30프레임), 치료/강화는35, 부활은33을 종별 원본 길이로 재생한다',()=>{
  const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function battleTick('),b=source.indexOf('  function battleLog(',a);
  for(const [events,actor,state] of [
   [[{type:'revive',id:0,amount:25}],0,'shout'],
-  [[{type:'hit',from:0,to:1,damage:0}],1,'seq_36'],
+  [[{type:'hit',from:0,to:1,damage:0}],1,'seq_34'],
   [[{type:'heal',from:0,to:1,amount:300,support:{id:1,name:'치료α'}}],0,'shoutFrame2'],
   [[{type:'support',from:0,targets:[0],skill:{id:9,name:'공격업'}}],0,'shoutFrame2'],
   [[{type:'hit',from:1,to:0,damage:10},{type:'support',from:0,targets:[0],skill:{id:28,name:'부활α'}}],0,'shout'],
@@ -175,10 +175,10 @@ test('피해0은 원본 막음 동작36을 30프레임, 치료/강화는35, 부�
   const c=vm.createContext({window:{},events,performance:{now:()=>0},battleBackdrop:{spriteScale:()=>1},spriteOf:()=>({}),drawArena(){},finishBattle(){},battleLog(){}});
   for(const f of ['core.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
   vm.runInContext(`const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS),SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));
-   const C={getSpecies:ChampCore.getSpecies,stepBattle:()=>events};
+   const C={getSpecies:ChampCore.getSpecies,reactionPlan:ChampCore.reactionPlan,stepBattle:()=>events};
    const battle={done:false,acc:.1,state:{over:false,units:[{id:0,speciesId:'아구몬',alive:true,x:0,y:0},{id:1,speciesId:'토이아구몬',alive:true,x:50,y:0}]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};globalThis.b=battle;`+source.slice(a,b),c);
   c.battleTick(.001);const action=c.b.actions.get(actor);
-  assert.equal(action.state,state);assert.equal(action.duration,state==='seq_36'?30/60:player.duration(actor===0?'m201_agumon':ctx.window.SPRITES.find(s=>s.name==='토이아구몬').id,state));
+  assert.equal(action.state,state);assert.equal(action.duration,state==='seq_34'?32/60:player.duration(actor===0?'m201_agumon':ctx.window.SPRITES.find(s=>s.name==='토이아구몬').id,state));
  }
 });
 
@@ -189,7 +189,7 @@ test('교차 공격은 명중 전 준비 자세를 표시하고 명중 즉시 �
  vm.runInContext(`
   const units=[{id:0,name:'A',speciesId:'a',x:70,y:80},{id:1,name:'B',speciesId:'b',x:110,y:80}];
   const events=[{type:'hit',from:0,to:1,damage:0},{type:'hit',from:1,to:0,damage:12}];
-  const C={getSpecies:id=>({id}),stepBattle:()=>events.splice(0)};
+  const C={getSpecies:id=>({id}),reactionPlan:(t,h)=>Array.from({length:Math.round(animations.duration()*60)},()=>({seq:t===13?34:h,h:0,shake:0,move:0})),stepBattle:()=>events.splice(0)};
   const SPRITE_BY_NAME={},animations={duration:()=>.5,windup:()=>.2},battleBackdrop={spriteScale:()=>1},spriteOf=()=>({});
   const battle={acc:0,state:{units,over:false},motion:new Map(),actions:new Map(),flashes:[],effects:window.createBattleEffects()};
   globalThis.b=battle;
@@ -199,16 +199,16 @@ test('교차 공격은 명중 전 준비 자세를 표시하고 명중 즉시 �
  c.battleTick(.19);assert.equal(logs.length,0);
  assert.equal(c.b.actions.get(1).state,'attack4');
  c.battleTick(.02);assert.equal(logs.length,2);
- assert.equal(c.b.actions.get(1).state,'seq_36');
- assert.ok(['hurt','hurtAlt'].includes(c.b.actions.get(0).state));
+ assert.equal(c.b.actions.get(1).state,'seq_34');
+ assert.ok(['seq_5','seq_6'].includes(c.b.actions.get(0).state));
  assert.equal(c.b.actions.get(1).left,.5);
  c.battleTick(.51);assert.equal(c.b.actions.size,0);
  // 지연이 없는 공격도 같은 틱의 이후 공격 이벤트가 막기를 덮지 않는다.
  c.b.effects.add=()=>undefined;
  vm.runInContext("events.push({type:'hit',from:0,to:1,damage:0},{type:'hit',from:1,to:0,damage:12})",c);
  c.battleTick(.1);
- assert.equal(c.b.actions.get(1).state,'seq_36');
- assert.ok(['hurt','hurtAlt'].includes(c.b.actions.get(0).state));
+ assert.equal(c.b.actions.get(1).state,'seq_34');
+ assert.ok(['seq_5','seq_6'].includes(c.b.actions.get(0).state));
 });
 
 test('실제 경기장은 상태이상 지속·해제·KO·정지에서 올바른 원본 자세를 그린다',()=>{
@@ -314,7 +314,7 @@ test('공격 결과는 명중 때 한 번 기록하고 상태 피해로 인한 �
    {id:2,name:'동료',speciesId:'c',x:15,y:0},
   ];
   const delayed={type:'hit',from:0,to:1,damage:12,special:true,skill:{name:'필살기 A',tpCost:4}};
-  const C={getSpecies:id=>({id}),stepBattle:()=>[
+  const C={getSpecies:id=>({id}),reactionPlan:(t,h)=>Array.from({length:Math.round(animations.duration()*60)},()=>({seq:t===13?34:h,h:0,shake:0,move:0})),stepBattle:()=>[
    {type:'hit',from:0,to:2,damage:3},
    {type:'hit',from:2,to:0,damage:0},
    {type:'hit',from:0,to:2,damage:6,critical:true},
@@ -353,7 +353,7 @@ test('짧은 필살기는 준비와 발사를 함께 늦추고 컷인은 피격�
  const cast={type:'hit',from:0,to:1,damage:10,special:true,skill:{record:61,name:'헤비 버너',animation:'attack1'}};
  const hit={type:'hit',from:1,to:0,damage:10,special:false};
  const events=[cast,hit],windups=[];
- const C={getSpecies:id=>({id}),stepBattle:()=>events.splice(0)};
+ const C={getSpecies:id=>({id}),reactionPlan:(t,h)=>Array.from({length:Math.round(animations.duration()*60)},()=>({seq:t===13?34:h,h:0,shake:0,move:0})),stepBattle:()=>events.splice(0)};
  const SPRITE_BY_NAME={},spriteOf=()=>null,battleBackdrop={spriteScale:()=>1};
  const animations={duration:()=>.2,windup:()=>.04};
  const battle={acc:0,state:{units:[hero,foe]},motion:new Map(),actions:new Map(),flashes:[],
@@ -436,25 +436,19 @@ test('훈련 점프는 케이지 바닥 좌표에서 벽을 멈추고 원본 효
  assert.equal(pet.x,4);assert.deepEqual(calls,['hop','hop']);
 });
 
-test('맞은 쪽 반응 번호(core hitReaction)대로 원본 동작을 잇는다: 띄우기38, 흔들림→날아감37→누움15, 감전26',()=>{
+test('맞은 쪽 반응은 엔진의 원본 반응 계획을 재생한다: 막음34, 감전26은 그 종 26번 길이까지, 보통은 5·6번',()=>{
  const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function battleTick('),b=source.indexOf('  function battleLog(',a);
- for(const [reaction,alive,states,first] of [
-  [7,true,['jumpHit'],null],
-  [9,true,['hurtAlt','ko'],36/60],
-  [9,false,['hurtAlt','ko','sleep2'],36/60],
-  [10,true,['hurtAlt','zapped'],24/60],
-  [5,false,['ko','sleep2'],null],
-  [13,true,['seq_36'],30/60],
- ]){
-  const events=[{type:'hit',from:0,to:1,damage:reaction===13?0:10,reaction}];
+ for(const [reaction,damage,first,last] of [[13,0,34,34],[7,10,26,26],[3,10,37,15],[9,10,6,15],[0,10,null,null]]){
+  const events=[{type:'hit',from:0,to:1,damage,reaction}];
   const c=vm.createContext({window:{},events,performance:{now:()=>0},battleBackdrop:{spriteScale:()=>1},spriteOf:()=>({}),drawArena(){},finishBattle(){},battleLog(){}});
   for(const f of ['core.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
   vm.runInContext(`const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS),SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));
-   const C={getSpecies:ChampCore.getSpecies,stepBattle:()=>events};
-   const battle={done:false,acc:.1,state:{over:false,units:[{id:0,speciesId:'아구몬',alive:true,x:0,y:0},{id:1,speciesId:'토이아구몬',alive:${alive},x:50,y:0}]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};globalThis.b=battle;`+source.slice(a,b),c);
+   const C={getSpecies:ChampCore.getSpecies,reactionPlan:ChampCore.reactionPlan,stepBattle:()=>events};
+   const battle={done:false,acc:.1,state:{over:false,units:[{id:0,speciesId:'아구몬',alive:true,x:0,y:0},{id:1,speciesId:'토이아구몬',alive:true,x:50,y:0}]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};globalThis.b=battle;`+source.slice(a,b),c);
   c.battleTick(.001);const action=c.b.actions.get(1);
-  assert.equal(JSON.stringify(action.phases.map(p=>p.state)),JSON.stringify(states),String(reaction));
-  if(first)assert.equal(action.phases[0].dur,first);
-  if(reaction===9||reaction===10)assert.equal(action.phases[0].shake,true);
+  assert.equal(action.duration,action.plan.length/60);
+  if(first===null){assert.ok([5,6].includes(action.plan[0].seq));continue;}
+  assert.equal(action.plan[0].seq,first,String(reaction));assert.equal(action.plan.at(-1).seq,last,String(reaction));
+  if(reaction===7){const id=c.window.SPRITES.find(s=>s.name==='토이아구몬').id;/* 끝난 프레임 뒤 바닥 한 프레임 */assert.equal(action.plan.length,Math.round(player.duration(id,'seq_26')*60)+1);}
  }
 });

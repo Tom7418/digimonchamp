@@ -12851,16 +12851,16 @@ var ChampCore = (function(exports) {
 	/** 공격 기록의 상태이상 효과 번호 (없으면 0) */
 	/**
 	* 맞은 쪽 반응 번호 (원본 overlay19 0x02118904 → 배우 +0x84, 반응 상태 0x02116890이 이 번호로 동작을 고른다).
-	* 피해 0이면 13. 기술 기록 +0x14가 3→8, 4→9, 5→10, 10→3, 11→4, 12→6, 6→(쓰러지면 5, 아니면 7).
+	* 피해 0이면 13. 기술 기록 +0x14가 2→8, 3→9, 4→10, 10→3, 11→4, 12→6, 6→(쓰러지면 5, 아니면 7) (분기 표 0x0211892C).
 	* 그 밖은 쓰러지면 5, 아니면 0(원본은 난수로 1 또는 2 — 그림만 다르므로 화면이 고른다).
 	*/
 	function hitReaction(record, damage, knockedOut) {
 		if (damage <= 0) return 13;
 		const kind = record == null ? 0 : FORMULA.records[String(record)]?.hit ?? 0;
 		const fixed = {
-			3: 8,
-			4: 9,
-			5: 10,
+			2: 8,
+			3: 9,
+			4: 10,
 			10: 3,
 			11: 4,
 			12: 6
@@ -12868,6 +12868,115 @@ var ChampCore = (function(exports) {
 		if (fixed[kind]) return fixed[kind];
 		if (knockedOut) return 5;
 		return kind === 6 ? 7 : 0;
+	}
+	/** 반응 7(감전·불탐 26번)이 끝나기를 기다리는 프레임. 원본은 그 종의 26번 동작이 끝날 때(0x020470DC)라 화면은 종별 길이를 넘긴다 */
+	var REACTION_ANIM_FRAMES = 27;
+	var FX = (v) => v / 4096;
+	/**
+	* 반응 상태 0x02116890을 프레임 단위로 그대로 돌린 계획.
+	* 시작: 0~2 보통(5·6번, 바닥, 속도 8·감속 0x0D9A), 3·4·5 날아감(37번, 공중, 속도 0x2800·0x4CCD·0x2CCD, 감속 0x0CCD·0x0E3D·0x0CCD,
+	* 뜸 0x10CD/−0x35C·0x666/−0x148·0x0CCD/−0x19A), 6 돌며 날아감(38번, 바닥, 0x4800·0x0F5C, 속도 0x1333 아래면 15번 누움·감속 0x0E66),
+	* 7 감전(26번, 뜸 0x0B33/−0x214, 동작이 끝나면 바닥), 8·9·10 높이 2에서 6번으로 흔들림(10은 24, 나머지 36프레임, 2프레임마다 ±1) 뒤
+	* 10은 7로, 8·9는 3(37번, 뜸 0x1000/−0x35C)으로, 13 막음(34번, 바닥, 속도 8·감속 0x08CD, 30프레임까지 기다림).
+	* 매 프레임: 속도만큼 맞은 방향 반대로 밀림(0x02116D60) → 바닥이면 속도가 0x19A 넘을 때 감속, 아니면 끝
+	* → 공중이면 속도2 += 가속, 높이 += 속도2, 가속 += 가가속(0x02047630·0x02047740), 땅에 닿으면 15번으로 누워 바닥 미끄러짐.
+	*/
+	function reactionPlan(type, hurtSeq = 6, animFrames = 27) {
+		let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0;
+		const knock = (sp, dc, va, vj) => {
+			seq = 37;
+			ground = false;
+			speed = FX(sp);
+			decel = FX(dc);
+			v = 0;
+			a = FX(va);
+			j = FX(vj);
+		};
+		const burn = () => {
+			t = 7;
+			seq = 26;
+			ground = false;
+			speed = 0;
+			v = 0;
+			a = FX(2867);
+			j = FX(-532);
+			anim = animFrames;
+		};
+		if (t <= 2) {
+			seq = t === 1 ? 5 : t === 2 ? 6 : hurtSeq;
+			speed = FX(32768);
+			decel = FX(3482);
+		} else if (t === 3) knock(10240, 3277, 4301, -860);
+		else if (t === 4) knock(19661, 3645, 1638, -328);
+		else if (t === 5) knock(11469, 3277, 3277, -410);
+		else if (t === 6) {
+			seq = 38;
+			speed = FX(18432);
+			decel = FX(3932);
+		} else if (t === 7) burn();
+		else if (t >= 8 && t <= 10) {
+			seq = 6;
+			ground = false;
+			h = 2;
+			shake = t === 10 ? 24 : 36;
+		} else {
+			t = 13;
+			seq = 34;
+			speed = FX(32768);
+			decel = FX(2253);
+		}
+		const frames = [];
+		for (let c = 0; c < 600; c++) {
+			let dx = 0;
+			if (t === 6 && speed < FX(4915)) {
+				seq = 15;
+				h = 0;
+				decel = FX(3686);
+				t = 3;
+			} else if (t >= 8 && t <= 10 && shake > 0) {
+				shake--;
+				dx = shake & 2 ? 1 : -1;
+				if (shake === 0) {
+					if (t === 10) burn();
+					else {
+						t = 3;
+						knock(10240, 3277, 4096, -860);
+					}
+				}
+			}
+			const move = speed;
+			if (ground) {
+				if (speed > FX(410)) speed *= decel;
+				else if (!(t === 13 && c <= 30)) {
+					frames.push({
+						seq,
+						h,
+						shake: dx,
+						move
+					});
+					break;
+				}
+			} else {
+				v += a;
+				h += v;
+				a += j;
+				if (t === 7) {
+					if (h <= 0) h = 0;
+					if (--anim <= 0) ground = true;
+				} else if (h <= 0) {
+					h = 0;
+					seq = 15;
+					ground = true;
+				}
+			}
+			frames.push({
+				seq,
+				h,
+				shake: dx,
+				move
+			});
+		}
+		return frames;
 	}
 	var attackEffect = (record) => record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0;
 	/** 내성 값이 놓인 곡선 칸 번호 */
@@ -13085,11 +13194,21 @@ var ChampCore = (function(exports) {
 		const duel = s.units.length === 2;
 		for (const u of s.units) tickRevival(s, u, events, rng);
 		for (const u of s.units) {
+			if (!u.react) continue;
+			for (let f = 0; f < 6 && u.react.i < u.react.plan.length; f++) {
+				const move = u.react.plan[u.react.i++].move * ARENA_SCALE;
+				u.x = Math.min(ARENA.w - 20, Math.max(20, u.x + u.react.dx * move));
+				u.y = Math.min(ARENA.h - 20, Math.max(20, u.y + u.react.dy * move));
+			}
+			if (u.react.i >= u.react.plan.length) u.react = void 0;
+		}
+		for (const u of s.units) {
 			if (!u.alive) continue;
 			tickStatus(s, u, events, rng);
 			if (!u.alive) continue;
 			u.cd -= DT;
 			u.retreat -= DT;
+			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
 			const foes = s.units.filter((o) => o.alive && o.team !== u.team);
 			const allies = s.units.filter((o) => o.alive && o.team === u.team);
@@ -13201,6 +13320,14 @@ var ChampCore = (function(exports) {
 			const apply = (events) => {
 				near.hp = Math.max(0, near.hp - damage);
 				near.wasHit = true;
+				const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+				near.react = {
+					plan: reactionPlan(event.reaction ?? 0),
+					i: 0,
+					dx: (near.x - u.x) / away,
+					dy: (near.y - u.y) / away
+				};
+				near.intent = void 0;
 				near.rage = (near.rage ?? 0) + (special ? 10 : 1);
 				const atkIndex = curveIndexOf(attack, 2);
 				const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
@@ -14605,6 +14732,7 @@ var ChampCore = (function(exports) {
 	exports.RANK_UP = RANK_UP;
 	exports.RANK_UP_MAIL = RANK_UP_MAIL;
 	exports.RARE_WEIGHT = RARE_WEIGHT;
+	exports.REACTION_ANIM_FRAMES = REACTION_ANIM_FRAMES;
 	exports.REMOVED_CAGES = REMOVED_CAGES;
 	exports.RESIST_CURVE = RESIST_CURVE;
 	exports.RESIST_KEYS = RESIST_KEYS;
@@ -14853,6 +14981,7 @@ var ChampCore = (function(exports) {
 	exports.range = range;
 	exports.rankName = rankName;
 	exports.rankUpMails = rankUpMails;
+	exports.reactionPlan = reactionPlan;
 	exports.rebirthPercent = rebirthPercent;
 	exports.release = release;
 	exports.relocate = relocate;
