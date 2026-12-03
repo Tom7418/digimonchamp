@@ -3478,26 +3478,44 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(after.digimon.every((d) => !d.jogress && !d.pendingEgg)).toBe(true);
     expect(after.digimon.map((d) => d.eggs)).toEqual([1, 31]); // 각자 횟수에서 1 오름
   });
-  it('파일드라몬 → 황제드라몬: 파이터 모드 (용100+백신60+성50+배틀20+에그2, 형규 지정), 사이버드라몬 갈래는 없앰', () => {
+  it('파일드라몬 → 황제드라몬: 파이터 모드 (용100+백신60+성50+배틀20+승률60+에그2, 형규 지정), 사이버드라몬은 황제드라몬 대신 파워드라몬', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
-    expect(getSpecies('사이버드라몬').evos.map((e) => e.to)).toEqual(['블랙워그레이몬']);
+    expect(getSpecies('사이버드라몬').evos.map((e) => e.to)).toEqual(['블랙워그레이몬', '파워드라몬']);
     const grow = (set: (d: Digimon) => void) => {
       const rng = seeded(3);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, '파일드라몬', rng)], champion: true };
       const d = save.digimon[0];
       d.stageAge = 60;
       Object.assign(d.ap, { 용: 100, 백신: 60, 성: 50 });
-      d.battles = 20; d.wins = 0; d.eggs = 2;
+      d.battles = 20; d.wins = 12; d.eggs = 2;
       set(d);
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
-    expect(grow(() => {})).toBe('황제드라몬'); // 승률 조건 없음
+    expect(grow(() => {})).toBe('황제드라몬');
+    expect(grow((d) => { d.wins = 11; })).toBeUndefined(); // 승률 55% < 60%
     expect(grow((d) => { d.ap.용 = 99; })).toBeUndefined();
     expect(grow((d) => { d.ap.백신 = 59; })).toBeUndefined();
     expect(grow((d) => { d.ap.성 = 49; })).toBeUndefined();
     expect(grow((d) => { d.battles = 19; })).toBeUndefined();
     expect(grow((d) => { d.eggs = 1; })).toBeUndefined();
+    // 사이버드라몬 → 파워드라몬: 기계60+바이러스60+배틀18+에그1+승률50 (형규 지정 2026-12-03)
+    const cyber = (set: (d: Digimon) => void) => {
+      const rng = seeded(4);
+      const save = { ...freshEggSave(0), digimon: [newDigimon(1, '사이버드라몬', rng)], champion: true };
+      const d = save.digimon[0];
+      d.stageAge = 60;
+      Object.assign(d.ap, { 기계: 60, 바이러스: 60 });
+      d.battles = 18; d.wins = 9; d.eggs = 1;
+      set(d);
+      const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
+      return e && 'to' in e ? e.to : undefined;
+    };
+    expect(cyber(() => {})).toBe('파워드라몬');
+    expect(cyber((d) => { d.wins = 8; })).toBeUndefined();
+    expect(cyber((d) => { d.eggs = 0; })).toBeUndefined();
+    expect(cyber((d) => { d.ap.기계 = 59; })).toBeUndefined();
+    expect(cyber((d) => { d.ap.용 = 50; })).toBe('블랙워그레이몬'); // 원작 갈래가 먼저
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
   });
   it('실피드몬 = 아큐라몬 + 가트몬 (완전체·새·데이터), 실피드몬 → 발키리몬 (새50+배틀12)', () => {
