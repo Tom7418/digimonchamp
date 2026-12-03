@@ -268,7 +268,7 @@ export interface Unit {
   koBy?: number;
 }
 
-type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true };
+type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true; reaction?: number };
 export type BattleEvent =
   | BattleHit
   | { type: 'heal'; from: number; to: number; amount: number; support?: SupportSkill }
@@ -396,7 +396,7 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
 
 /** 백신 > 바이러스 > 데이터 > 백신 */
 // ---------- 원본 피해 계산 (overlay19 0x2118218~0x21184EC, 표는 tools/extract_battle_formula.py) ----------
-const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
+const FORMULA_RAW = formula as { statusChance: number[]; downChance: number[]; statusFrames: number[]; rageLimit: number[]; fearAction: number[]; records: Record<string, { power: number; kind: number; element: number; time: number[]; effect?: number; hit?: number }>; terrain: number[][]; critTable: number[]; critRoll: number; habitat: Record<string, number>; critLevel: Record<string, number>; tactics: number[][]; tpBudget: number[][] };
 // 웹판 추가 디지몬의 지형 적성·크리티컬 등급(src/data/added-digimon.json)을 원본 표에 붙인다
 const FORMULA = { ...FORMULA_RAW, habitat: { ...FORMULA_RAW.habitat, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.habitat])) }, critLevel: { ...FORMULA_RAW.critLevel, ...Object.fromEntries(Object.entries(ADDED_DIGIMON).map(([n, a]) => [n, a.critLevel])) } };
 /** 공격 기록의 위력(+0x4A). 일반 공격 100, 필살기 280~500 등 */
@@ -429,6 +429,19 @@ const EFFECT_STATUS: Record<number, StatusId> = { 1: 5, 2: 7, 3: 10, 4: 9, 5: 11
 /** 효과별로 걸리기 어렵게 하는 쪽 (0x2118AB8): 'guard' = 이번 피해에 쓴 방어·내성 곡선 번호, 내성 이름 = 그 내성, null = 걸리지 않음 */
 const EFFECT_BLOCK: Record<number, 'guard' | ResistKey | null> = { 1: 'guard', 2: '어둠', 3: '천둥', 4: 'guard', 5: '빛', 6: null, 7: 'guard', 8: 'guard', 9: '어둠', 10: '어둠', 11: null, 12: null, 13: '빛' };
 /** 공격 기록의 상태이상 효과 번호 (없으면 0) */
+/**
+ * 맞은 쪽 반응 번호 (원본 overlay19 0x02118904 → 배우 +0x84, 반응 상태 0x02116890이 이 번호로 동작을 고른다).
+ * 피해 0이면 13. 기술 기록 +0x14가 3→8, 4→9, 5→10, 10→3, 11→4, 12→6, 6→(쓰러지면 5, 아니면 7).
+ * 그 밖은 쓰러지면 5, 아니면 0(원본은 난수로 1 또는 2 — 그림만 다르므로 화면이 고른다).
+ */
+export function hitReaction(record: number | null | undefined, damage: number, knockedOut: boolean): number {
+  if (damage <= 0) return 13;
+  const kind = record == null ? 0 : FORMULA.records[String(record)]?.hit ?? 0;
+  const fixed: Record<number, number> = { 3: 8, 4: 9, 5: 10, 10: 3, 11: 4, 12: 6 };
+  if (fixed[kind]) return fixed[kind];
+  if (knockedOut) return 5;
+  return kind === 6 ? 7 : 0;
+}
 export const attackEffect = (record: number | null | undefined) => (record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0);
 /** 내성 값이 놓인 곡선 칸 번호 */
 const resistIndexOf = (value: number) => { let i = 0; while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++; return i; };
@@ -706,8 +719,9 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     // 행동 시간(민첩) + 다음 행동까지 기다림(지능). 형규가 정한 대담·제멋대로 0.9배 유지
     u.cd = (actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) + thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1)) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
     if (u.personality === '성급한') u.retreat = 0.8;
+    const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
     const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,
-      ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
+      ...(reaction ? { reaction } : {}), ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
     events.push(event);
     const apply = (events: BattleEvent[]) => {
       near.hp = Math.max(0, near.hp - damage);

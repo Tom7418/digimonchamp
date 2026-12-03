@@ -1,0 +1,34 @@
+# 사냥터 계절 날씨 (원본 arm9 0x020C9FBC, tools/extract_hunt_weather.py가 만든다 — 직접 고치지 않는다)
+# 지도 번호|밤(0/1)|봄|여름|가을|겨울. 칸 = 날씨 이름,확률(0~102 난수가 이보다 작으면),3D 빛 색(RGB555 16진). 이름이 비면 날씨 없음
+01|0|wind,30,7fff|wind,50,7fff|rain,20,7fff|rain,30,7fff
+01|1|rain,30,7e54|wind,50,7e54|rain,20,7e54|mist,50,7e54
+02|0|wind,30,7fff|wind,30,7fff|wind,30,7fff|mist,20,7fff
+02|1|wind,30,7e54|wind,30,7e54|wind,30,7e54|mist,20,7e54
+03|0|rain,30,7fff|rain,30,7fff|rain,30,7fff|rain,30,7fff
+03|1|rain,50,7e54|rain,50,7e54|mist,50,7e54|mist,70,7e54
+04|0|rain,30,7fff|rain,10,7fff|rain,30,7fff|rain,70,7fff
+04|1|rain,50,7e54|rain,10,7e54|rain,50,7e54|mist,30,7e54
+05|0|mist,90,7fff|mist,90,7fff|rain,70,7fff|mist,30,7fff
+05|1|mist,90,7e54|mist,90,7e54|mist,70,7e54|mist,90,7e54
+08|0|sandstome,30,7fff|sandstome,30,7fff|rain,30,7fff|mist,70,7fff
+08|1|sandstome,50,7e54|sandstome,50,7e54|rain,50,7e54|mist,70,7e54
+06|0|wind,30,7fff|wind,10,7fff|wind,30,7fff|rain,90,7fff
+06|1|wind,30,7e54|rain,10,7e54|wind,50,7e54|rain,90,7e54
+09|0|sandstome,10,7fff|sandstome,10,7fff|mist,10,7fff|mist,50,7fff
+09|1|sandstome,10,7e54|sandstome,10,7e54|mist,30,7e54|mist,90,7e54
+10|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,70,7fff
+10|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|mist,70,7e54
+11|0|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff
+11|1|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54
+13|0|snowstome,70,7fff|wind,50,7fff|snowstome,70,7fff|snowstome,100,7fff
+13|1|snowstome,90,7e54|snowstome,70,7e54|snowstome,100,7e54|snowstome,100,7e54
+14|0|wind,70,7fff|wind,50,7fff|wind,70,7fff|wind,90,7fff
+14|1|wind,70,7e54|rain,30,7e54|wind,90,7e54|mist,50,7e54
+15|0|spark,50,7fff|spark,90,7fff|spark,70,7fff|spark,30,7fff
+15|1|mist,50,7e54|mist,90,7e54|mist,70,7e54|mist,50,7e54
+16|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,40,7fff
+16|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|sandstome,40,7e54
+17|0|rain,40,7fff|sandstome,40,7fff|rain,40,7fff|rain,40,7fff
+17|1|rain,40,7e54|sandstome,40,7e54|rain,40,7e54|mist,40,7e54
+18|0|sandstome,90,7fff|sandstome,50,7fff|mist,90,7fff|sandstome,90,7fff
+18|1|mist,90,7e54|sandstome,50,7e54|sandstome,90,7e54|rain,90,7e54

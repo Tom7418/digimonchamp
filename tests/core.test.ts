@@ -16,10 +16,11 @@ import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorn
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { hitReaction, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
+import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
 
 it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하지 않고 완료한 개체만 즉시 훈련시킨다',()=>{
  const d={...newDigimon(1,'아구몬',()=>.5),cage:'미니 화산',cageInstance:'volcano',trainMinutes:14};
@@ -3360,5 +3361,48 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
   it('파일드라몬 → 황제드라몬: 파이터 모드 일반 진화 길 (용50+배틀16+승률50)', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
+  });
+});
+
+describe('사냥터 계절 날씨 (원본 arm9 0x020C9FBC)', () => {
+  it('사냥터·밤낮·계절 칸을 원본 표에서 읽는다', () => {
+    expect(huntWeatherCell('다이나 초원', 0, false)).toEqual({ kind: 'wind', chance: 30, light: 0x7fff });
+    expect(huntWeatherCell('다이나 초원', 3, true)).toEqual({ kind: 'mist', chance: 50, light: 0x7e54 });
+    expect(huntWeatherCell('눈의 왕국', 3, false)?.kind).toBe('snowstome');
+    expect(huntWeatherCell('용암지대', 1, false)).toMatchObject({ kind: 'spark', chance: 90 });
+    // 실내 사냥터도 밤 기록이 따로 있다 (지도 그림은 낮과 같음)
+    expect(huntWeatherCell('기계 공장', 3, true)?.kind).toBe('mist');
+    expect(huntWeatherCell('없는 곳', 0, false)).toBeNull();
+  });
+  it('0~102 난수가 확률보다 작을 때만 날씨가 생긴다', () => {
+    expect(HUNT_WEATHER_ROLL).toBe(103);
+    expect(rollHuntWeather('다이나 초원', 0, false, () => 29.5 / 103)).toBe('wind');
+    expect(rollHuntWeather('다이나 초원', 0, false, () => 30.5 / 103)).toBeNull();
+    // 확률 100이어도 난수 100~102면 생기지 않는다
+    expect(rollHuntWeather('눈의 왕국', 3, false, () => 101.5 / 103)).toBeNull();
+    expect(rollHuntWeather('눈의 왕국', 3, false, () => 99 / 103)).toBe('snowstome');
+  });
+});
+
+describe('배틀 맞은 쪽 반응 번호 (원본 overlay19 0x02118904)', () => {
+  it('피해 0이면 13, 기술 기록 +0x14로 날려 보내기 종류를 고른다', () => {
+    expect(hitReaction(59, 0, false)).toBe(13); // 아구몬 일반 공격이 막힘
+    expect(hitReaction(59, 30, false)).toBe(0); // 보통 피격(원본 난수 1·2 = 화면이 5·6번 동작 중 고름)
+    expect(hitReaction(59, 30, true)).toBe(5); // 쓰러지면 날아감
+    expect(hitReaction(60, 30, false)).toBe(7); // 헤비 플레임(+0x14 = 6): 띄우기
+    expect(hitReaction(60, 30, true)).toBe(5);
+    expect(hitReaction(72, 30, true)).toBe(8); // +0x14 = 3
+    expect(hitReaction(192, 30, false)).toBe(9); // 4
+    expect(hitReaction(136, 30, false)).toBe(3); // 10
+    expect(hitReaction(479, 30, false)).toBe(4); // 11
+    expect(hitReaction(1, 30, false)).toBe(6); // 12
+  });
+  it('배틀 명중 이벤트에 반응 번호가 실린다', () => {
+    const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:100,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'특수' as const };
+    const state = createBattle([{ ...entrant, stats: { ...entrant.stats, tp: 0 } }], [entrant]);
+    state.units[0].x = state.units[1].x; state.units[0].cd = 0;
+    const hit = stepBattle(state, () => 0).find(e => e.type === 'hit' && e.from === 0) as Extract<BattleEvent, { type: 'hit' }>;
+    expect(hit).toBeTruthy();
+    expect(hit.reaction ?? 0).toBe(hitReaction(hit.skill ? hit.skill.record : 59, hit.damage, false));
   });
 });

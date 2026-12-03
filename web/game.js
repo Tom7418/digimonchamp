@@ -1453,6 +1453,26 @@
     };
   }
   function battleTick(dt) {
+    // 맞은 쪽 반응 동작 (원본 반응 상태 overlay19 0x02116890, 반응 번호는 core hitReaction = 배우 +0x84).
+    // 동작 번호는 원본 그대로: 보통 5·6(난수), 막음 36, 띄우기 38, 날아감 37, 감전 26, 쓰러져 누움 15.
+    // 시간·높이는 원본 속도 표를 다 옮기지 않은 웹판 근사(흔들림 36·24프레임과 막음 뒤 30프레임은 원본 값).
+    // 원본의 날아가며 밀려나는 거리(속도 0x2800~0x8000, 감속 0.8~0.89)는 엔진 위치에 넣지 않았다.
+    function battleHitPhases(id,reaction,alive) {
+      const d=state=>animations.duration(id,state);
+      const fly={state:'ko',dur:.5,hop:12};
+      const after=alive?[]:[{state:'sleep2',dur:.3}];
+      switch(reaction){
+        case 13: return [{state:'seq_36',dur:30/60,hop:4}]; // 막음: 작게 뜬 뒤 30프레임 (0x2116B48·0x2116F20)
+        case 8: return [{state:'seq_36',dur:30/60,hop:4},...after];
+        case 7: return [{state:'jumpHit',dur:Math.max(.45,d('jumpHit')),hop:18}]; // 띄우기 (0x21169E0)
+        case 9: return [{state:'hurtAlt',dur:36/60,shake:true},fly,...after]; // 흔들림 36프레임 → 날아감 (0x2116AC4·0x2116D18)
+        case 10: return [{state:'hurtAlt',dur:24/60,shake:true},{state:'zapped',dur:Math.max(.4,d('zapped'))}]; // 흔들림 24프레임 → 감전 (0x2116CDC)
+        case 3: return [{state:'hurtAlt',dur:d('hurtAlt')}];
+        case 4: case 5: return [fly,...after]; // 날아감 (0x2116920·0x2116960)
+        case 6: return [{state:'ko',dur:.4,hop:14},{state:'sleep2',dur:.35}]; // 돌며 날아가 누운 뒤 일어남 (0x21169A0·0x2116C28)
+        default: { const state=Math.random()<0.5?'hurt':'hurtAlt'; return [{state,dur:d(state)}]; } // 원본 난수 1·2 → 5·6번
+      }
+    }
     // 공격 자세 또는 투사체 도착에 맞춰 엔진 HP와 화면 피격을 함께 반영한다.
     function battleHitVisual(b,e) {
       const impact=e.deferred?C.resolveBattleHit(b.state,e):[];
@@ -1460,13 +1480,14 @@
       const attacker=b.state.units.find(u=>u.id===e.from);
       const target=b.state.units.find(u=>u.id===e.to);
       const id=SPRITE_BY_NAME[C.getSpecies(target.speciesId).id];
-      const state=e.damage===0?'guard2':Math.random()<0.5?'hurt':'hurtAlt';
+      const phases=battleHitPhases(id,e.damage===0?13:e.reaction??0,target.alive);
+      const state=phases[0].state;
       // 피해음은 엔진 판정 순간이 아니라 화면의 피격·방어 전환과 함께 난다.
       // 원작 명중음은 기술 레코드 +0x64(overlay9_19 0x02118540), 막기·회피는 BATTLE_SE_067_2
       globalThis.ChampSound?.play(e.damage===0?'guard':e.critical?'critical':'hit',{record:e.skill?.record??(attacker&&C.basicRecordOf?C.basicRecordOf(attacker.speciesId):null)});
-      const duration=animations.duration(id,state);
+      const duration=phases.reduce((n,p)=>n+p.dur,0);
       // 원작 overlay19 0x02118a88: 명중하면 기존 행동을 끝내고 반응 상태로 바로 전환한다.
-      b.actions.set(e.to,{kind:'hit',left:duration,duration,state,event:e});
+      b.actions.set(e.to,{kind:'hit',left:duration,duration,state,phases,event:e});
       const text=e.damage===0?'막음':`-${e.damage}${e.critical?' 크리티컬!':e.special?'!':''}`;
       b.flashes.push({id:e.to,text,until:b.visualTime+700,color:e.critical?'#ff9a6a':e.special?'#ffd36a':'#fff'});
       const attack=e.skill?.name ?? (e.special ? '필살기' : '일반 공격');
@@ -1817,13 +1838,20 @@
       const pose=animations.movement(s.units[u.id],spriteId,m.dx,m.dy,reacting&&statusPose?0:dt,!u.alive||!!statusPose,statusPose);
       // 피격 시 해당 종의 원본 셀을 원본 유지 시간으로 재생한다. 인위적 흔들림/점멸 없음.
       const actionAge=action?Math.max(0,action.duration-action.left-(action.leadIn??0))/(action.playback??1):0;
-      const actionFrame=action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
-      const frame=!u.alive?animations.sample(spriteId,'ko',0):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
+      // 반응 동작은 여러 단계(흔들림 → 날아감 → 누움)로 이어진다
+      let phase=null,phaseAge=actionAge;
+      if(reacting&&action.phases){for(const p of action.phases){phase=p;if(phaseAge<p.dur)break;phaseAge-=p.dur;}}
+      const actionFrame=phase?animations.sample(spriteId,phase.state,Math.min(phaseAge,phase.dur)):action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
+      // 원본: 쓰러진 디지몬은 누운 동작 15번(배우 상태 0x12 = 0x02117088, HP 0 대기 0x02116558)
+      const frame=!u.alive?(reacting&&phase?actionFrame:animations.sample(spriteId,'sleep2',now/1000)):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
+      // 흔들림: 2프레임마다 좌우 1단위 (0x2116C94), 뜸: 단계 안에서 포물선
+      const p01=phase?Math.min(1,phaseAge/phase.dur):0;
+      const reactDx=phase?.shake?((Math.floor(phaseAge*60)>>1)&1?1:-1):0, reactDy=phase?.hop?-4*phase.hop*p01*(1-p01):0;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
       // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
       if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
       battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'back');
-      body(ctx,u.speciesId,false,u.x,u.y+14,scale,frame,action?.flip??pose.flip);
+      body(ctx,u.speciesId,false,u.x+reactDx,u.y+14+reactDy,scale,frame,action?.flip??pose.flip);
       battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'front');
       if(!u.alive) ctx.globalAlpha = 1;
       if(battle.statusEffects){
@@ -2553,6 +2581,8 @@
     window.resetHuntItemHud($('#hunt-item-hud'));
     hunt.map = huntMapImage(field);
     hunt.mapKey = huntMapKey(field);
+    // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
+    hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
     for (let i = 0; i < C.HUNT_WILD_COUNT; i++) {
       const w = spawnWild(field);
       if (w) hunt.wilds.push(w);
@@ -3425,6 +3455,8 @@
     useGearAt(huntToWorld(screen));
   }
 
+  // 날씨 이름(원작에는 글자가 없고 웹판 안내)
+  const HUNT_WEATHER_NAME = { wind: '바람', rain: '비', mist: '안개', sandstome: '모래바람', snowstome: '눈보라', spark: '불티' };
   function drawHunt(t, dt) {
     hunt.health?.begin();
     window.HDText?.begin(ctx);
@@ -3548,6 +3580,8 @@
 
     }
     ctx.restore();
+    // 날씨는 원작처럼 사냥 화면 맨 앞(지도·디지몬 위, 미니맵·정보 아래)에 덮는다
+    if (hunt.weather) window.HuntWeather?.draw(ctx, { kind: hunt.weather, t, cam: hunt.cam, zoom: hunt.zoom, night: hunt.night });
     drawHuntMinimap();
     const analyzer=$('#hunt-analyzer');
     analyzer.hidden=!hunt.plug?.species;
@@ -3566,7 +3600,7 @@
     ctx.fillStyle = '#e6f2f5';
     ctx.font = '13px "Noto Sans KR",sans-serif';
     const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard):null;
-    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료) · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
+    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
     const now = performance.now();
     hunt.notes = hunt.notes.filter((n) => n.until > now);
     ctx.textAlign = 'left';

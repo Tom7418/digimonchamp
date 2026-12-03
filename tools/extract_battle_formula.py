@@ -29,8 +29,12 @@ for i in range(600):
     element = struct.unpack_from('<I', rec, 0x58)[0]
     base, var = struct.unpack_from('<HH', rec, 0x4C)
     effect = struct.unpack_from('<I', rec, 0x5C)[0]  # 공격: 상태이상 1~13, 지원: 효과 번호
+    # 맞은 쪽 반응 종류 (overlay19 0x02118918: 3·4·5·6·10·11·12면 날려 보내기·감전 등, 그 밖은 보통 피격)
+    hit = struct.unpack_from('<I', rec, 0x14)[0]
     if power or kind or element:
         records[str(i)] = {'power': power, 'kind': kind, 'element': element, 'time': [base, var], 'effect': effect}
+        if 0 < hit <= 12:
+            records[str(i)]['hit'] = hit
 terrain = [list(struct.unpack_from('<11b', ov19, 0x021339DC - OV + r * 11)) for r in range(12)]
 crit = list(struct.unpack_from('<4I', ov19, 0x021337C4 - OV))
 habitat = [struct.unpack_from('<I', arm9, 0xC0CB0 + i * 132 + 72)[0] for i in range(216)]
