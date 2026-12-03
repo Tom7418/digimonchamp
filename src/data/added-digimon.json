@@ -1080,5 +1080,110 @@
         "대담"
       ]
     }
+  },
+  "실피드몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 336,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Dual Sonic",
+          "name": "듀얼 소닉",
+          "rangeClass": 1,
+          "record": 397,
+          "sequence": 7,
+          "tpCost": 20
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Top Gun",
+          "name": "탑건",
+          "rangeClass": 2,
+          "record": 332,
+          "sequence": 8,
+          "tpCost": 30
+        }
+      ]
+    },
+    "sources": [
+      "Wikimon Silphymon: 아큐라몬과 가트몬이 조그레스한 완전체(데이터). 기술 탑건(공기 덩어리를 쏘아 빛의 폭발을 일으킴)·듀얼 소닉(하늘에서 초고속으로 내려와 충격파를 부딪침)",
+      "docs/jogress.md: 조그레스 종 능력치 범위는 파일드라몬과 같은 틀(곡선 13~15칸, span 7)",
+      "종족 새는 다음 진화 발키리몬(원작 새 종족)과 재료 아큐라몬에 맞춤. 능력치 곡선은 가루다몬·엔젤우몬 사이에서 민첩이 가장 높게, 내성은 두 종과 같은 빛 15. 기술 그림·위력은 원작 기록을 빌림: 탑건 = 332(엔젤우몬 헤븐즈 참, 위력 420·원거리·빛), 듀얼 소닉 = 397(홀리엔젤몬 엑스칼리버, 위력 300×여러 번·근접·빛)",
+      "웹판 임시 수치 (원작에 없는 조그레스 종)"
+    ],
+    "species": {
+      "attr": "데이터",
+      "awake": [
+        1200,
+        1320
+      ],
+      "english": "SILPHYMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1,
+        3,
+        3
+      ],
+      "kind": 0,
+      "life": 24480,
+      "price": 60000,
+      "resist": [
+        12,
+        12,
+        15,
+        10,
+        12
+      ],
+      "ropePower": 2,
+      "ropeSize": 3,
+      "size": 18,
+      "sleep": [
+        60,
+        180
+      ],
+      "span": 7,
+      "speed": 1.1,
+      "stage": 5,
+      "stats": [
+        13,
+        13,
+        14,
+        13,
+        14,
+        15
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          25,
+          4
+        ],
+        [
+          24,
+          4
+        ],
+        [
+          24,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
   }
 }

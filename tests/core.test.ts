@@ -3482,6 +3482,20 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
   });
+  it('실피드몬 = 아큐라몬 + 가트몬 (완전체·새·데이터), 실피드몬 → 발키리몬 (새50+배틀12)', () => {
+    expect(jogressResult('가트몬', '아큐라몬')).toBe('실피드몬');
+    expect(getSpecies('실피드몬')).toMatchObject({ stage: 5, family: '새', attr: '데이터' });
+    expect(statBounds('실피드몬', 'spd').max).toBeGreaterThan(statBounds('가루다몬', 'spd').max);
+    expect(getSpecies('실피드몬').evos.map((e) => e.to)).toEqual(['발키리몬']);
+    expect(battleSkills('실피드몬').map((k) => [k.name, k.rangeType])).toEqual([['듀얼 소닉', 'melee'], ['탑건', 'ranged']]);
+    const base = freshEggSave(0);
+    const aq = { ...newDigimon(10, '아큐라몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const tail = { ...newDigimon(11, '가트몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [aq, tail], nextUid: 20 };
+    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '실피드몬' }]);
+    const r = jogress(save, 10, 11, () => 0.5);
+    expect(r.ok && r.save.digimon[0].speciesId).toBe('실피드몬');
+  });
 });
 
 describe('사냥터 계절 날씨 (원본 arm9 0x020C9FBC)', () => {
