@@ -1,0 +1,115 @@
+'use strict';
+// 상점 상품 그림·설명 (형규 지정 2026-12-03: 원작 상점처럼 상품을 누르면 그 물건 그림이 보이게).
+// 원작 상점(overlay9_17)은 shop/ 폴더의 큰 아이템 그림 itemiconL·케이지 그림 itemcage를 쓴다(문자열 확인).
+// 그 원본 그림을 아직 변환하지 못해(형규 PC의 root/shop), 지금은 이미 원본에서 변환해 둔 사육·사냥 아이콘과
+// 케이지 그림을 크게 보여 준다. SHOP_ART[상품 id]가 있으면(원본 itemiconL 변환 후) 그것을 먼저 쓴다.
+// 설명 글은 원작 글을 옮기지 않고 웹판 규칙으로 새로 썼다.
+(function (root) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const FOOD = {
+    meat: { src: 'assets/items/meat.png', text: '사육장에 놓아 주는 기본 먹이. 디지몬이 다가와 먹으면 배가 차고 HP도 조금 회복된다.' },
+    bigmeat: { src: 'assets/items/big_0.png', text: '고기 2개분의 큰 고기. 도구 줄의 ‘큰 고기’로 사육장에 놓는다.' },
+    pill: { src: 'assets/items/pill.png', text: '알약(프로틴). 먹은 디지몬은 다음 배틀을 분노 상태로 시작한다. 대신 부상 위험이 조금 쌓인다.' },
+    medicine: { src: 'assets/ui/tool_shot.png', text: '병에 걸린 디지몬에게 놓는 약. 병을 고치고 스트레스도 풀린다.' },
+    salve: { src: 'assets/ui/tool_heal.png', text: '다친 디지몬에게 바르는 상처약. 부상을 고친다.' },
+    wire: { icon: 'wire2', text: '사냥터에 쳐서 디지몬이 지나가지 못하게 막는 와이어.' },
+  };
+  const GEAR_TEXT = {
+    shot: (g) => `사냥에서 쏘는 샷. 맞은 디지몬은 잠시 멈춘다${g.effect ? `. ${g.effect} 효과가 있다` : ''}${g.spread ? '. 한 번에 여러 발이 퍼진다' : ''}${g.rapid ? '. 누르고 있으면 연사한다' : ''}.`,
+    wire: (g) => `사냥터에 쳐서 디지몬의 길을 막는 와이어(길이 ${g.length}).${g.sticky ? ' 닿은 디지몬을 붙잡아 둔다.' : ''}${g.power ? ' 닿으면 전기로 체력을 깎는다.' : ''}`,
+    bait: (g) => `사냥터에 놓으면 근처 디지몬이 모여드는 고기.${g.effect ? ` 먹은 디지몬은 ${g.effect}에 걸리기도 한다.` : ''}`,
+    toy: () => '움직이는 미끼. 근처 디지몬이 따라다닌다.',
+    light: () => '밤 사냥에서 근처 디지몬을 불러 모으는 라이트. 밤에만 쓸 수 있다.',
+    bomb: (g) => `던지면 터져 둘레 디지몬의 체력을 깎는 폭탄.${g.effect ? ` ${g.effect} 효과도 있다.` : ''}`,
+    mine: () => '설치해 두면 밟은 디지몬 둘레가 터지는 마인.',
+    trap: () => '설치해 두면 지나가는 디지몬을 잠시 가두는 함정.',
+  };
+  const PLUGIN_TEXT = {
+    1: '사냥 중 디지몬을 조사하면 정보를 알려 주는 플러그인. 사면 빈 장비 칸에 바로 꽂힌다.',
+    2: '사냥 중 장비의 남은 수를 보여 주는 플러그인. 사면 빈 장비 칸에 바로 꽂힌다.',
+    3: '사냥터에서 디지몬의 위치를 미니맵에 보여 주는 플러그인. 사면 빈 장비 칸에 바로 꽂힌다.',
+    4: '메모리 카드의 남은 용량을 보여 주는 플러그인. 사면 빈 장비 칸에 바로 꽂힌다.',
+  };
+  /** 케이지 그림: 케이지 편집과 같은 시설 그림 */
+  function cageArt(L, name) {
+    const k = Object.keys(L?.types ?? {}).find((key) => L.types[key].name === name || L.types[key].core === name);
+    return k ? `<img src="assets/facilities/${L.types[k].img || k}.png" alt="">` : '';
+  }
+  /** 사냥 아이콘 묶음 그림에서 한 칸을 잘라 쓴다 (fitShopArt가 잘라 키움) */
+  function sheetIcon(id) {
+    const a = root.HUNT_ITEM_UI?.icons?.[id];
+    return a ? `<img src="assets/hunt/item-icons.png" data-crop="${a.x},${a.y},${a.width},${a.height}" alt="">` : '';
+  }
+  /** 상품 그림(HTML)과 설명 */
+  root.shopItemInfo = function (C, save, item) {
+    const [kind, key] = item.id.includes(':') ? item.id.split(/:(.*)/s) : [item.id, ''];
+    const custom = root.SHOP_ART?.[item.id];
+    let art = custom ? `<img src="${esc(custom)}" alt="">` : '', text = '';
+    if (FOOD[kind]) {
+      const f = FOOD[kind];
+      art ||= f.src ? `<img src="${f.src}" alt="">` : sheetIcon(f.icon);
+      text = f.text;
+    } else if (kind === 'gear') {
+      const g = C.shotOf(key) ?? C.baitOf(key) ?? C.gearOf(key);
+      art ||= sheetIcon(key);
+      text = g ? (GEAR_TEXT[C.shotOf(key) ? 'shot' : C.baitOf(key) ? 'bait' : g.kind]?.(g) ?? '') : '';
+    } else if (kind === 'rope') {
+      const r = C.ROPES.find((x) => x.id === key);
+      text = r ? `디지몬을 둘러 감아 붙잡는 로프. 내구력 ${r.durability}. 높을수록 잘 끊어지지 않는다. 사면 가진 것 가운데 가장 좋은 로프를 든다.` : '';
+    } else if (kind === 'plugin') {
+      const p = C.PLUGINS.find((x) => x.id === key);
+      text = p ? PLUGIN_TEXT[p.category] : '';
+    } else if (kind === 'card') {
+      const c = C.MEMORY_CARDS.find((x) => x.id === key);
+      text = c ? `사냥에서 잡은 디지몬을 담아 오는 메모리 카드. 용량 ${c.size}G까지 담을 수 있다.` : '';
+    } else if (kind === 'cage' || kind === 'cagelv') {
+      art ||= cageArt(root.CageLayout, key);
+      text = kind === 'cage' ? '새 케이지. 사육장 아래 ‘케이지 편집’에서 설치하고 디지몬을 넣으면 이 시설의 훈련을 한다.' : '가진 케이지의 레벨을 올린다. 레벨이 오를수록 훈련 효과가 커진다.';
+    }
+    // 아직 그림이 없는 상품(로프·플러그인·메모리 카드): 원본 itemiconL을 변환하기 전까지 종류 글자만
+    const tag = { rope: 'ROPE', plugin: 'PLUG-IN', card: 'MEMORY' }[kind] ?? 'ITEM';
+    return { art: art || `<span class="shop-art-none" aria-hidden="true">${tag}</span>`, text };
+  };
+  /** 그림의 투명한 여백을 잘라 내고 칸에 맞게 정수 배로 키운다 (작은 아이콘도 또렷하게) */
+  root.fitShopArt = function (box) {
+    const img = box?.querySelector('.shop-art img');
+    if (!img) return;
+    const fit = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return;
+      const crop = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];
+      const src = document.createElement('canvas');
+      src.width = crop[2]; src.height = crop[3];
+      const sx = src.getContext('2d');
+      sx.drawImage(img, crop[0], crop[1], crop[2], crop[3], 0, 0, crop[2], crop[3]);
+      const W = crop[2], H = crop[3];
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      try {
+        const a = sx.getImageData(0, 0, W, H).data;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      } catch { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+      if (x1 < 0) return;
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, max = box.querySelector('.shop-art').clientWidth > 100 ? [112, 100] : [84, 84];
+      const k = Math.max(1, Math.floor(Math.min(max[0] / cw, max[1] / ch)));
+      const out = document.createElement('canvas');
+      out.width = cw * k; out.height = ch * k; out.className = 'shop-art-canvas';
+      const ox = out.getContext('2d');
+      ox.imageSmoothingEnabled = false;
+      ox.drawImage(src, x0, y0, cw, ch, 0, 0, cw * k, ch * k);
+      img.replaceWith(out);
+    };
+    if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+  };
+  /** 고른 상품의 그림·설명·값·구매 버튼 */
+  root.shopDetailHtml = function (C, save, items, selected) {
+    const sel = items[selected];
+    if (!sel) return '<p class="hint">상품을 누르면 그림과 설명이 나옵니다.</p>';
+    const info = root.shopItemInfo(C, save, sel), short = save.bits < sel.price;
+    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p><p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿</p><button type="button" class="primary" data-shop-buy="${selected}"${short ? ' disabled' : ''}>${short ? 'bit가 모자랍니다' : '구매'}</button></div>`;
+  };
+  /** 상점 창 본문 */
+  root.shopViewHtml = function (C, save, items, selected) {
+    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${esc(it.name)}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
+    return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
+  };
+})(globalThis);

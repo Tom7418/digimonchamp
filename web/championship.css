@@ -688,3 +688,17 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .jogress-ask b{font-size:22px;color:#9fd8ff}
 .jogress-ask .dex-portrait,.jogress-ask .dex-unknown{flex-shrink:0}
 .evo-row.jogress small{color:#b9a2ff}
+/* 상점: 고른 상품의 그림·설명 (원작 상점처럼 고르면 그림이 나온다, 형규 지정 2026-12-03) */
+.shop-detail{display:grid;grid-template-columns:136px 1fr;gap:12px;align-items:center;min-height:136px;margin:6px 0 10px;padding:10px;border:1px solid #3d6276;border-radius:8px;background:#0d2230}
+.shop-detail>.hint{grid-column:1/-1;margin:0;text-align:center}
+.shop-art{display:grid;place-items:center;width:136px;height:116px;border-radius:6px;background:radial-gradient(circle at 50% 45%,#2c5770,#10293a 70%);overflow:hidden}
+.shop-art img{max-width:120px;max-height:104px;min-width:48px;min-height:48px;object-fit:contain;image-rendering:pixelated}
+.shop-art-canvas{image-rendering:pixelated;max-width:100%;max-height:100%}
+.shop-art-none{font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffd36a;opacity:.7;border:2px dashed #ffd36a80;border-radius:6px;padding:14px 10px}
+.shop-copy b{font-size:16px;color:#ffe9a8}
+.shop-copy p{margin:6px 0;font-size:13px;line-height:1.5;color:#d6e6ee}
+.shop-copy .shop-price{font-weight:700;color:#ffd36a}
+.shop-list{max-height:42vh;overflow:auto}
+.shop-list button[aria-pressed="true"]{border-color:#ffd36a;background:#1f4258}
+.shop-list button.short b{opacity:.6}
+@media (max-width:560px){.shop-detail{grid-template-columns:96px 1fr}.shop-art{width:96px;height:96px}.shop-art img{max-width:88px;max-height:88px}}

@@ -1,0 +1,34 @@
+'use strict';
+// 상점 상품 그림·설명 (형규 지정 2026-12-03)
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), vm = require('vm');
+const ctx = { globalThis: null, HUNT_ITEM_UI: { icons: { hand1: { x: 192, y: 0, width: 16, height: 16 } } }, CageLayout: { types: { gym: { name: '미니 체육관', img: 'polished/C34-fence3' } } } };
+ctx.globalThis = ctx;
+vm.runInNewContext(fs.readFileSync('web/shop-view.js', 'utf8'), ctx);
+const C = {
+  shotOf: (id) => (id === 'hand1' ? { id, name: '핸드 건α', effect: undefined } : undefined), baitOf: () => undefined, gearOf: () => undefined,
+  ROPES: [{ id: 'digi2', durability: 15 }], PLUGINS: [{ id: 'an_stage', category: 1 }], MEMORY_CARDS: [{ id: 'card64', size: 64 }],
+};
+test('상품마다 그림과 설명이 나온다 (그림이 없는 종류는 종류 글자)', () => {
+  const info = (id) => ctx.shopItemInfo(C, { bits: 0 }, { id, name: id, price: 10 });
+  assert.match(info('meat').art, /assets\/items\/meat\.png/);
+  assert.match(info('gear:hand1').art, /item-icons\.png" data-crop="192,0,16,16"/);
+  assert.match(info('cage:미니 체육관').art, /polished\/C34-fence3\.png/);
+  assert.match(info('rope:digi2').art, /ROPE/);
+  assert.match(info('rope:digi2').text, /내구력 15/);
+  assert.match(info('card:card64').text, /64G/);
+  for (const id of ['meat', 'bigmeat', 'pill', 'medicine', 'salve', 'gear:hand1', 'plugin:an_stage', 'cagelv:미니 체육관']) assert.ok(info(id).text.length > 5, id);
+});
+test('고르기 전에는 안내, 고르면 그림·값·구매 버튼, bit가 모자라면 막는다', () => {
+  const items = [{ id: 'meat', name: '고기 ×5', price: 50 }];
+  assert.match(ctx.shopViewHtml(C, { bits: 100 }, items, -1), /상품을 누르면 그림과 설명이 나옵니다/);
+  const html = ctx.shopViewHtml(C, { bits: 100 }, items, 0);
+  assert.match(html, /data-shop-buy="0"/);
+  assert.match(html, /aria-pressed="true"/);
+  assert.match(ctx.shopDetailHtml(C, { bits: 10 }, items, 0), /disabled>bit가 모자랍니다/);
+});
+test('상점 창은 고른 상품 그림을 보여 주고 구매 버튼으로 산다 (game.js)', () => {
+  const src = fs.readFileSync('web/game.js', 'utf8');
+  assert.match(src, /shopViewHtml\(C, save, items, shopPick\)/);
+  assert.match(src, /data-shop-buy/);
+  assert.match(fs.readFileSync('web/index.html', 'utf8'), /shop-view\.js/);
+});

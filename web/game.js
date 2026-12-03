@@ -1326,34 +1326,47 @@
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }
 
-  function shopMenu() {
+  // 상점: 상품을 누르면 위에 그 물건 그림·설명·값이 나오고 '구매'로 산다 (원작 상점 overlay9_17처럼, 형규 지정 2026-12-03)
+  let shopPick = -1;
+  function shopMenu(keepId) {
     const items = C.shopItems(save).filter((item) => item.id !== 'rotten');
-    showModal(
-      '상점',
-      `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="menu-list">${items
-        .map(
-          (it, i) =>
-            `<button data-buy="${i}"${save.bits < it.price ? ' disabled' : ''}><b>${esc(it.name)}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`,
-        )
-        .join('')}</div><p class="hint">케이지를 사면 사육장 아래 ‘케이지 편집’에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`,
-      'SHOP',
-    );
-    $('#modal-body')
-      .querySelectorAll('[data-buy]')
-      .forEach((b) => {
-        b.onclick = () => {
-          const r = C.buy(save, items[+b.dataset.buy]);
-          if (r.ok) {
-            save = r.save;
-            globalThis.ChampSound?.play('buy'); // 원작: 값을 치르면 MENU_SE_078 (overlay9_17 0x02111A60·0x0211222C)
-            log(r.message);
-            render();
-            persist();
-            toast(r.message);
-            shopMenu();
-          } else toast(r.message);
-        };
-      });
+    if (keepId !== undefined) shopPick = items.findIndex((it) => it.id === keepId);
+    if (!(shopPick < items.length)) shopPick = -1;
+    const listTop = $('#modal-body .shop-list')?.scrollTop ?? 0, pageTop = $('#modal-body')?.scrollTop ?? 0;
+    showModal('상점', globalThis.shopViewHtml(C, save, items, shopPick), 'SHOP');
+    const body = $('#modal-body');
+    globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+    // 다시 그려도 목록 스크롤 위치를 지킨다
+    if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
+    const wireBuy = () => {
+      const buyButton = body.querySelector('[data-shop-buy]');
+      if (!buyButton) return;
+      buyButton.onclick = () => {
+        const item = items[+buyButton.dataset.shopBuy];
+        const r = C.buy(save, item);
+        if (r.ok) {
+          save = r.save;
+          globalThis.ChampSound?.play('buy'); // 원작: 값을 치르면 MENU_SE_078 (overlay9_17 0x02111A60·0x0211222C)
+          log(r.message);
+          render();
+          persist();
+          toast(r.message);
+          shopMenu(item.id); // 산 뒤에도 같은 상품을 계속 보여 준다(다 팔려 사라지면 선택 해제)
+        } else toast(r.message);
+      };
+    };
+    body.querySelectorAll('[data-shop-pick]').forEach((b) => {
+      b.onclick = () => {
+        // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
+        shopPick = +b.dataset.shopPick;
+        body.querySelectorAll('[data-shop-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick);
+        globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+        globalThis.ChampSound?.play('menu');
+        wireBuy();
+      };
+    });
+    wireBuy();
   }
 
   function releaseMenu() {
