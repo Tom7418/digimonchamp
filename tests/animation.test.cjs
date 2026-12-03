@@ -452,3 +452,18 @@ test('맞은 쪽 반응은 엔진의 원본 반응 계획을 재생한다: 막�
   if(reaction===7){const id=c.window.SPRITES.find(s=>s.name==='토이아구몬').id;/* 끝난 프레임 뒤 바닥 한 프레임 */assert.equal(action.plan.length,Math.round(player.duration(id,'seq_26')*60)+1);}
  }
 });
+
+test('배틀 1.5배속 옵션은 배틀 진행 시간 전체를 1.5배로 흐르게 한다',()=>{
+ const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function battleTick('),b=source.indexOf('  function battleLog(',a);
+ const ticks=[];
+ for(const speed of [1,1.5]){
+  const c=vm.createContext({window:{},performance:{now:()=>0},drawArena(){},finishBattle(){},battleLog(){}});
+  c.ChampBattleSpeed=speed;
+  vm.runInContext(`const C={BATTLE_STEP_SECONDS:.1,stepBattle:s=>{s.t+=.1;return [];}};const animations={duration:()=>.5};
+   const battle={done:false,acc:0,state:{over:false,t:0,units:[]},actions:new Map(),motion:new Map(),flashes:[],effects:{tick(){},add(){}}};globalThis.b=battle;`+source.slice(a,b),c);
+  for(let i=0;i<20;i++)c.battleTick(.05);
+  ticks.push(Math.round(c.b.state.t*10)/10);
+ }
+ assert.deepEqual(ticks,[1,1.5]);
+ assert.match(source,/id="battle-speed"[^>]*>1\.5배속</);
+});

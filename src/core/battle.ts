@@ -1,3 +1,4 @@
+import reactionFrames from '../data/reaction-frames.json';
 import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
@@ -445,9 +446,15 @@ export function hitReaction(record: number | null | undefined, damage: number, k
   return kind === 6 ? 7 : 0;
 }
 /** 반응 한 프레임(1/60초): 동작 번호, 높이(원본 단위, 위가 +), 좌우 흔들림(±1), 이번 프레임에 밀려나는 거리(원본 단위) */
-export interface ReactionFrame { seq: number; h: number; shake: number; move: number }
-/** 반응 7(감전·불탐 26번)이 끝나기를 기다리는 프레임. 원본은 그 종의 26번 동작이 끝날 때(0x020470DC)라 화면은 종별 길이를 넘긴다 */
+export interface ReactionFrame { seq: number; h: number; shake: number; move: number; rot?: number }
+/** 반응 7(불탐·감전 26번)은 그 종의 26번 동작이 끝날 때(0x020470DC) 바닥으로 돌아간다. 원작 종은 모두 27프레임 */
 export const REACTION_ANIM_FRAMES = 27;
+const REACTION_SPECIES = reactionFrames as Record<string, { burn: number; spinHeight: number }>;
+/** 종별 반응 값: 26번 동작 길이, 38번 첫 셀 높이 (tools/extract_reaction_frames.py → src/data/reaction-frames.json) */
+export function reactionSpecies(speciesId: string) {
+  const r = REACTION_SPECIES[speciesId];
+  return { burn: r?.burn ?? REACTION_ANIM_FRAMES, spinHeight: r?.spinHeight ?? 32 };
+}
 const FX = (v: number) => v / 4096;
 /**
  * 반응 상태 0x02116890을 프레임 단위로 그대로 돌린 계획.
@@ -458,22 +465,24 @@ const FX = (v: number) => v / 4096;
  * 매 프레임: 속도만큼 맞은 방향 반대로 밀림(0x02116D60) → 바닥이면 속도가 0x19A 넘을 때 감속, 아니면 끝
  * → 공중이면 속도2 += 가속, 높이 += 속도2, 가속 += 가가속(0x02047630·0x02047740), 땅에 닿으면 15번으로 누워 바닥 미끄러짐.
  */
-export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_ANIM_FRAMES): ReactionFrame[] {
-  let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0;
+export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_ANIM_FRAMES, cellHeight = 32): ReactionFrame[] {
+  let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0, rot = 0;
+  // 반응 6 회전: 매 프레임 (48 − ⌊min(셀 높이, 48) × 16 ÷ 24⌋) × 256 (0x02116BC0, 65536 = 한 바퀴)
+  const spin = (48 - Math.floor(Math.min(cellHeight, 48) * 16 / 24)) * 256;
   const knock = (sp: number, dc: number, va: number, vj: number) => { seq = 37; ground = false; speed = FX(sp); decel = FX(dc); v = 0; a = FX(va); j = FX(vj); };
   const burn = () => { t = 7; seq = 26; ground = false; speed = 0; v = 0; a = FX(0xb33); j = FX(-0x214); anim = animFrames; };
   if (t <= 2) { seq = t === 1 ? 5 : t === 2 ? 6 : hurtSeq; speed = FX(0x8000); decel = FX(0xd9a); }
   else if (t === 3) knock(0x2800, 0xccd, 0x10cd, -0x35c);
   else if (t === 4) knock(0x4ccd, 0xe3d, 0x666, -0x148);
   else if (t === 5) knock(0x2ccd, 0xccd, 0xccd, -0x19a);
-  else if (t === 6) { seq = 38; speed = FX(0x4800); decel = FX(0xf5c); }
+  else if (t === 6) { seq = 38; speed = FX(0x4800); decel = FX(0xf5c); h = Math.round(cellHeight / 3); } // 셀 높이 ÷ 3만큼 띄움 (0x02116A20)
   else if (t === 7) burn();
   else if (t >= 8 && t <= 10) { seq = 6; ground = false; h = 2; shake = t === 10 ? 24 : 36; }
   else { t = 13; seq = 34; speed = FX(0x8000); decel = FX(0x8cd); }
   const frames: ReactionFrame[] = [];
   for (let c = 0; c < 600; c++) {
     let dx = 0;
-    if (t === 6 && speed < FX(0x1333)) { seq = 15; h = 0; decel = FX(0xe66); t = 3; }
+    if (t === 6) { rot = (rot + spin) & 0xffff; if (speed < FX(0x1333)) { seq = 15; h = 0; decel = FX(0xe66); t = 3; rot = 0; } }
     else if (t >= 8 && t <= 10 && shake > 0) {
       shake--; dx = shake & 2 ? 1 : -1;
       if (shake === 0) { if (t === 10) burn(); else { t = 3; knock(0x2800, 0xccd, 0x1000, -0x35c); } }
@@ -481,13 +490,13 @@ export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_AN
     const move = speed;
     if (ground) {
       if (speed > FX(0x19a)) speed *= decel;
-      else if (!(t === 13 && c <= 30)) { frames.push({ seq, h, shake: dx, move }); break; }
+      else if (!(t === 13 && c <= 30)) { frames.push({ seq, h, shake: dx, move, ...(rot ? { rot } : {}) }); break; }
     } else {
       v += a; h += v; a += j;
       if (t === 7) { if (h <= 0) h = 0; if (--anim <= 0) ground = true; }
       else if (h <= 0) { h = 0; seq = 15; ground = true; }
     }
-    frames.push({ seq, h, shake: dx, move });
+    frames.push({ seq, h, shake: dx, move, ...(rot ? { rot } : {}) });
   }
   return frames;
 }
@@ -789,7 +798,8 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       near.wasHit = true;
       // 맞은 쪽 반응(배우 상태 15): 공격한 쪽 반대 방향으로 밀리고 반응이 끝날 때까지 행동하지 않는다
       const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
-      near.react = { plan: reactionPlan(event.reaction ?? 0), i: 0, dx: (near.x - u.x) / away, dy: (near.y - u.y) / away };
+      const rs = reactionSpecies(near.speciesId);
+      near.react = { plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight), i: 0, dx: (near.x - u.x) / away, dy: (near.y - u.y) / away };
       near.intent = undefined;
       // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
       near.rage = (near.rage ?? 0) + (special ? 10 : 1);

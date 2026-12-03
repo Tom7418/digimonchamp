@@ -351,6 +351,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .battle-controls button{min-width:72px;padding:3px 8px;border:1px solid #45617a;border-radius:4px;background:#182f43;color:#e5f7ff;font:inherit;line-height:1.3}
 .battle-controls button:focus-visible{outline:2px solid #ffd96c;outline-offset:2px}
 .battle-controls button:disabled{opacity:.5}
+.battle-controls button.on{background:#7a5a12;border-color:#ffd96c;color:#fff3c4}
 
 .battle-side{min-width:0;padding-top:28px}
 .battle-modal .battle-health{display:flex;flex-direction:column;gap:12px}

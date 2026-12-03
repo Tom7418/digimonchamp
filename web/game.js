@@ -1413,12 +1413,17 @@
     log(`${setup.title} 출전: ${team.map(nameOf).join(', ')}`);
     showModal(
       setup.title,
-      '<div class="battle-layout"><div class="battle-stage"><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button></div></div><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas></div><div class="battle-side"><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      '<div class="battle-layout"><div class="battle-stage"><div class="battle-map-info"><b id="battle-map-name"></b><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button></div></div><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas></div><div class="battle-side"><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
     $('#modal').classList?.add('battle-modal');
     bindBattleLogControls($('#battle-log'), $('#battle-log-filter'), $('#battle-log-latest'));
+    // 배틀 속도(웹판 편의): 1배 ↔ 1.5배. 이 브라우저에 기억하고 저장 데이터에는 넣지 않는다
+    const speedButton = $('#battle-speed');
+    const showSpeed = () => { const fast = battleSpeed() > 1; speedButton.setAttribute?.('aria-pressed', String(fast)); speedButton.classList?.toggle?.('on', fast); speedButton.textContent = fast ? '1.5배속 ON' : '1.5배속'; };
+    showSpeed();
+    speedButton.onclick = () => { setBattleSpeed(battleSpeed() > 1 ? 1 : 1.5); showSpeed(); };
     const pauseButton = $('#battle-pause');
     pauseButton.onclick = () => {
       if (!battle || battle.done || battle.state.over) return;
@@ -1428,6 +1433,15 @@
     $('#modal-ok').disabled = true;
     $('#close-modal').disabled = true;
     render();
+  }
+  const BATTLE_SPEED_KEY = 'champion-web-battle-speed';
+  function battleSpeed() {
+    if (globalThis.ChampBattleSpeed == null) { try { globalThis.ChampBattleSpeed = Number(localStorage.getItem(BATTLE_SPEED_KEY)) === 1.5 ? 1.5 : 1; } catch { globalThis.ChampBattleSpeed = 1; } }
+    return globalThis.ChampBattleSpeed;
+  }
+  function setBattleSpeed(v) {
+    globalThis.ChampBattleSpeed = v;
+    try { localStorage.setItem(BATTLE_SPEED_KEY, String(v)); } catch {}
   }
   function prepareBattle(setup) {
     // 대진의 원본 홀더·도전장·프리 배틀 조회 방식을 공유한다.
@@ -1453,11 +1467,13 @@
     };
   }
   function battleTick(dt) {
+    // 배틀 속도 옵션: 이동·공격·피격·연출·제한 시간을 모두 같은 배율로 빠르게 (웹판 편의, 기본 1배)
+    dt *= globalThis.ChampBattleSpeed ?? 1;
     // 맞은 쪽 반응 동작: 엔진의 원본 반응 계획(core reactionPlan = overlay19 0x02116890을 프레임마다 돌린 결과)을 그대로 재생한다.
     // 보통 피격의 5·6번은 원본처럼 난수로 고르고, 감전·불탐(26번)은 그 종의 26번 동작이 끝날 때까지.
-    function battleHitPlan(id,reaction) {
-      const hurt=Math.random()<0.5?5:6;
-      return C.reactionPlan(reaction,hurt,Math.max(1,Math.round(animations.duration(id,'seq_26')*60)));
+    function battleHitPlan(id,reaction,speciesId) {
+      const hurt=Math.random()<0.5?5:6,rs=C.reactionSpecies?.(speciesId)??{burn:Math.round(animations.duration(id,'seq_26')*60),spinHeight:32};
+      return C.reactionPlan(reaction,hurt,rs.burn,rs.spinHeight);
     }
     function battleHitVisual(b,e) {
       const impact=e.deferred?C.resolveBattleHit(b.state,e):[];
@@ -1465,7 +1481,7 @@
       const attacker=b.state.units.find(u=>u.id===e.from);
       const target=b.state.units.find(u=>u.id===e.to);
       const id=SPRITE_BY_NAME[C.getSpecies(target.speciesId).id];
-      const plan=battleHitPlan(id,e.damage===0?13:e.reaction??0);
+      const plan=battleHitPlan(id,e.damage===0?13:e.reaction??0,target.speciesId);
       const state=`seq_${plan[0].seq}`;
       // 피해음은 엔진 판정 순간이 아니라 화면의 피격·방어 전환과 함께 난다.
       // 원작 명중음은 기술 레코드 +0x64(overlay9_19 0x02118540), 막기·회피는 BATTLE_SE_067_2
@@ -1839,7 +1855,10 @@
       // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
       if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
       battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'back');
-      body(ctx,u.speciesId,false,u.x+reactDx,u.y+14+reactDy,scale,frame,action?.flip??pose.flip);
+      // 반응 6은 발 기준으로 돈다(원본 회전값 0x90, 65536 = 한 바퀴, 보는 방향이면 반대로)
+      const flip=action?.flip??pose.flip;
+      if(phase?.rot){ctx.save();ctx.translate(u.x+reactDx,u.y+14+reactDy);ctx.rotate((flip?-1:1)*phase.rot/65536*Math.PI*2);body(ctx,u.speciesId,false,0,0,scale,frame,flip);ctx.restore();}
+      else body(ctx,u.speciesId,false,u.x+reactDx,u.y+14+reactDy,scale,frame,flip);
       battle.effects.drawBuff?.(ctx,u,1/viewport.scale,now/1000,s.t,'front');
       if(!u.alive) ctx.globalAlpha = 1;
       if(battle.statusEffects){

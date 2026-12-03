@@ -6777,6 +6777,900 @@ var ChampCore = (function(exports) {
 			}
 		};
 	}
+	var reaction_frames_default = {
+		가드로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가루다몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가르고몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가비지몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		가오가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가오몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		가지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		가트몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		개굴몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		거북몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		고래몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		고부리몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		고스몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		구루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		구미호몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그라우몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그라운드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		그랜쿠가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		그리폰몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		기가시드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		기자몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		길몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		깜몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		꼬끼몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		나쁜퍼펫몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		나이트몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		니드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		다르크몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		다이버몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		다이아나몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		다크티라노몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		데드메라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		데롱몬: {
+			"burn": 27,
+			"spinHeight": 20
+		},
+		데블드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		둥실몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		듀크몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		드라고몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		드라코몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		라이즈그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		래비드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레드꼬끼몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		레드베지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레어몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레이디데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		레키스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		로제몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		루나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		릴리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		링스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		마하가오가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		맘모스몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		머슈몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		메가드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메가시드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메탈가루몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		"메탈가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		메탈그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"메탈그레이몬(청)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		메탈시드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		메탈에테몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		메탈티라노몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모노크로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모크몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		모털몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		모티몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		문몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		미러지가오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		바이킹몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		반쵸레오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		발키리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		번개콩알몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베비도몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베이더몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		베지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		브레이크드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		브이드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		브이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙구미호몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙래비드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		블랙워그레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		블루메라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		빅토리그레이몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		뽀글몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		뽈뽈몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		뿌띠몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		뿔몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		쁘띠메라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		사이버드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		사이케몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		산몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		새싹몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		샤벨레오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		샤잉레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		세인트가르고몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		쉘몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쉬라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		슈퍼스타몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스노우아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		스카몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스컬그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스컬맘모스몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스콜피온몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		스타몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		스팅몬: {
+			"burn": 27,
+			"spinHeight": 29
+		},
+		슬레이어드라몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		시드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		시드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		아르마몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아이스데블몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		아이스몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		아트라캅테리몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		아폴로몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		안드로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		야옹몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		야타가라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		어니몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		에렉몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		에어드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		에테몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		엑스브이몬: {
+			"burn": 27,
+			"spinHeight": 31
+		},
+		엔젤몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		엔젤우몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		연체몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		옐로우워매몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		오로라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		오쿠와몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		올챙몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		왕개굴몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		왕콩알몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		우가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		우드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		울퉁몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		워가루몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"워가루몬(흑)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		워그레이몬: {
+			"burn": 27,
+			"spinHeight": 56
+		},
+		워매몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		원뿔몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		위자몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		윙드라몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		유니몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		유라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		이글몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		잎새몬: {
+			"burn": 27,
+			"spinHeight": 18
+		},
+		주엘비몬: {
+			"burn": 27,
+			"spinHeight": 34
+		},
+		쥬드몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쥬레이몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		즈루몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		지드가루몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		지오그레이몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		추추몬: {
+			"burn": 27,
+			"spinHeight": 18
+		},
+		츄카이몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		카프리몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		캅테리몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		캔들몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		켄터스몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		코로나몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		코로몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"코어드라몬(녹)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		"코어드라몬(청)": {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		콩알몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		쿠가몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		쿠네몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		크레세몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		크로아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		키위몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		타임몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		테리어몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		테이파몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		텐타몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		토이아구몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		토코몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		토타몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		톱니몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		트리세라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		티라노몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		파닥몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		파라오몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파워드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		},
+		파이라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파일드라몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		파피몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		팔몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		팔코몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		패롯몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		팬더몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		팬텀몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		퍼그몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		퍼펫몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		페닉스몬: {
+			"burn": 27,
+			"spinHeight": 48
+		},
+		페크몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		포요몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		푸니몬: {
+			"burn": 27,
+			"spinHeight": 16
+		},
+		푸치몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		푸쿠몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		프레시오몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		프리지몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		프린스콩알몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		플레어몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		플로라몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		플롯트몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피노키몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피에몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		피요몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		피치몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		피코데블몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		피콜몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		하얀몬: {
+			"burn": 27,
+			"spinHeight": 24
+		},
+		하이안드로몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		헤라크레스캅테리몬: {
+			"burn": 27,
+			"spinHeight": 40
+		},
+		홀리엔젤몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		화이트위자몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		황금아르마몬: {
+			"burn": 27,
+			"spinHeight": 32
+		},
+		황제드라몬: {
+			"burn": 27,
+			"spinHeight": 64
+		}
+	};
 	// src/core/battle-skills.ts
 	var TABLE$2 = {
 		즈루몬: {
@@ -12869,8 +13763,17 @@ var ChampCore = (function(exports) {
 		if (knockedOut) return 5;
 		return kind === 6 ? 7 : 0;
 	}
-	/** 반응 7(감전·불탐 26번)이 끝나기를 기다리는 프레임. 원본은 그 종의 26번 동작이 끝날 때(0x020470DC)라 화면은 종별 길이를 넘긴다 */
+	/** 반응 7(불탐·감전 26번)은 그 종의 26번 동작이 끝날 때(0x020470DC) 바닥으로 돌아간다. 원작 종은 모두 27프레임 */
 	var REACTION_ANIM_FRAMES = 27;
+	var REACTION_SPECIES = reaction_frames_default;
+	/** 종별 반응 값: 26번 동작 길이, 38번 첫 셀 높이 (tools/extract_reaction_frames.py → src/data/reaction-frames.json) */
+	function reactionSpecies(speciesId) {
+		const r = REACTION_SPECIES[speciesId];
+		return {
+			burn: r?.burn ?? 27,
+			spinHeight: r?.spinHeight ?? 32
+		};
+	}
 	var FX = (v) => v / 4096;
 	/**
 	* 반응 상태 0x02116890을 프레임 단위로 그대로 돌린 계획.
@@ -12881,8 +13784,9 @@ var ChampCore = (function(exports) {
 	* 매 프레임: 속도만큼 맞은 방향 반대로 밀림(0x02116D60) → 바닥이면 속도가 0x19A 넘을 때 감속, 아니면 끝
 	* → 공중이면 속도2 += 가속, 높이 += 속도2, 가속 += 가가속(0x02047630·0x02047740), 땅에 닿으면 15번으로 누워 바닥 미끄러짐.
 	*/
-	function reactionPlan(type, hurtSeq = 6, animFrames = 27) {
-		let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0;
+	function reactionPlan(type, hurtSeq = 6, animFrames = 27, cellHeight = 32) {
+		let t = type, seq = 0, ground = true, speed = 0, decel = 1, h = 0, v = 0, a = 0, j = 0, shake = 0, anim = 0, rot = 0;
+		const spin = (48 - Math.floor(Math.min(cellHeight, 48) * 16 / 24)) * 256;
 		const knock = (sp, dc, va, vj) => {
 			seq = 37;
 			ground = false;
@@ -12913,6 +13817,7 @@ var ChampCore = (function(exports) {
 			seq = 38;
 			speed = FX(18432);
 			decel = FX(3932);
+			h = Math.round(cellHeight / 3);
 		} else if (t === 7) burn();
 		else if (t >= 8 && t <= 10) {
 			seq = 6;
@@ -12928,11 +13833,15 @@ var ChampCore = (function(exports) {
 		const frames = [];
 		for (let c = 0; c < 600; c++) {
 			let dx = 0;
-			if (t === 6 && speed < FX(4915)) {
-				seq = 15;
-				h = 0;
-				decel = FX(3686);
-				t = 3;
+			if (t === 6) {
+				rot = rot + spin & 65535;
+				if (speed < FX(4915)) {
+					seq = 15;
+					h = 0;
+					decel = FX(3686);
+					t = 3;
+					rot = 0;
+				}
 			} else if (t >= 8 && t <= 10 && shake > 0) {
 				shake--;
 				dx = shake & 2 ? 1 : -1;
@@ -12952,7 +13861,8 @@ var ChampCore = (function(exports) {
 						seq,
 						h,
 						shake: dx,
-						move
+						move,
+						...rot ? { rot } : {}
 					});
 					break;
 				}
@@ -12973,7 +13883,8 @@ var ChampCore = (function(exports) {
 				seq,
 				h,
 				shake: dx,
-				move
+				move,
+				...rot ? { rot } : {}
 			});
 		}
 		return frames;
@@ -13321,8 +14232,9 @@ var ChampCore = (function(exports) {
 				near.hp = Math.max(0, near.hp - damage);
 				near.wasHit = true;
 				const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+				const rs = reactionSpecies(near.speciesId);
 				near.react = {
-					plan: reactionPlan(event.reaction ?? 0),
+					plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight),
 					i: 0,
 					dx: (near.x - u.x) / away,
 					dy: (near.y - u.y) / away
@@ -14982,6 +15894,7 @@ var ChampCore = (function(exports) {
 	exports.rankName = rankName;
 	exports.rankUpMails = rankUpMails;
 	exports.reactionPlan = reactionPlan;
+	exports.reactionSpecies = reactionSpecies;
 	exports.rebirthPercent = rebirthPercent;
 	exports.release = release;
 	exports.relocate = relocate;

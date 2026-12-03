@@ -16,7 +16,7 @@ import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorn
 import { EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -3422,6 +3422,15 @@ describe('배틀 맞은 쪽 반응 번호 (원본 overlay19 0x02118904)', () => 
     // 돌며 날아감: 38번 → 속도가 0x1333 아래로 떨어지면 15번
     const spin = reactionPlan(6);
     expect(spin[0].seq).toBe(38); expect(spin.at(-1)!.seq).toBe(15); expect(sum(spin)).toBeGreaterThan(80);
+    // 종별: 셀 높이 ÷ 3만큼 떠서 매 프레임 (48 − ⌊높이×2/3⌋)×256씩 돌고, 15번이 되면 회전 0
+    const agu = reactionSpecies('아구몬');
+    expect(agu).toEqual({ burn: 27, spinHeight: 24 });
+    const s24 = reactionPlan(6, 6, agu.burn, agu.spinHeight);
+    expect(s24[0]).toMatchObject({ seq: 38, h: 8, rot: (48 - 16) * 256 });
+    expect(s24[1].rot).toBe(2 * 32 * 256);
+    expect(s24.filter((f) => f.seq === 15).every((f) => !f.rot && f.h === 0)).toBe(true);
+    expect(reactionPlan(6, 6, 27, 64)[0]).toMatchObject({ h: 21, rot: (48 - 32) * 256 });
+    expect(reactionPlan(7, 6, reactionSpecies('황제드라몬').burn).length).toBe(28);
   });
   it('맞으면 공격한 쪽 반대로 밀리고 반응이 끝날 때까지 행동하지 않는다', () => {
     const entrant = { speciesId: '아구몬', stats: {hp:10000,tp:0,atk:10,def:10,int:10,spd:10}, personality:'솔직' as const, mode:'일반' as const };
