@@ -10,9 +10,9 @@
   const x=m.index%root.DEX_ART.columns*96,y=Math.floor(m.index/root.DEX_ART.columns)*80;
   return `<span class="${cls}" aria-hidden="true" style="background-position:-${x}px -${y}px"></span>`;
  };
- // fit=[너비, 높이, 최대 배율]: 칸의 빈 여백을 빼고 그림 영역만 그 상자 안에서 키운다(형규 지정 2026-12-03 '도감 디지몬을 더 크게').
- // 점이 고르게 보이게 정수 배율(2배 이상)을 쓰고, 2배도 안 들어가는 큰 그림만 상자에 맞춘 배율로 그린다. 발끝은 상자 아래 가운데
- root.dexFitScale=function(w,h,[W,H,max]){const f=Math.min(W/w,H/h),n=Math.min(max,Math.floor(f));return n>=2?n:Math.min(f,2);};
+ // fit=[너비, 높이, 배율]: 칸의 빈 여백을 빼고 그림 영역만 그 상자 안에서 키운다(형규 지정 2026-12-03 '도감 디지몬을 더 크게').
+ // 세대 사이 크기 차이가 남게 모든 종을 같은 정수 배율로 그리고(형규 지정), 그 배율로 상자를 넘는 큰 그림만 상자에 맞춰 줄인다. 발끝은 상자 아래 가운데
+ root.dexFitScale=function(w,h,[W,H,scale]){return Math.min(scale,W/w,H/h);};
  function fittedPortrait(id,cls,m,fit){
   let w,h,style;
   if(m){
@@ -28,8 +28,8 @@
  }
  root.dexViewHtml=function(C,save,selectedNo,esc){
   const entries=C.dexEntries(save),pick=entries.find(e=>e.no===selectedNo&&e.registered)||(!selectedNo?entries.find(e=>e.registered):null);
-  // 목록 칸 96×80 안 최대 3배, 위 큰 화면은 제목 띠 아래 236×122 안 최대 4배
-  const GRID=[96,80,3],STAGE=[236,122,4];
+  // 목록 칸은 96×80 안 2배, 위 큰 화면은 제목 띠 아래 236×122 안 3배 (예전 원본 배치는 1배·2배)
+  const GRID=[96,80,2],STAGE=[236,122,3];
   const portrait=(e,large=false)=>root.dexPortraitHtml(e.id,{fit:large?STAGE:GRID});
   const detail=pick?`<div class="dex-detail"><div class="dex-original-stage"><b class="dex-stage-title">${esc(pick.name)}</b>${portrait(pick,true)}</div><div><small>No.${String(pick.no).padStart(3,'0')}</small><h3>${esc(pick.name)}</h3><p>${esc(pick.stage)} · ${esc(pick.attr)} · ${esc(pick.family)}</p><p>용량 ${pick.size}G${C.eraLabel(pick.id)?' · '+esc(C.eraLabel(pick.id)):''}</p><h4>필살기</h4><p>${pick.skills.map(esc).join(' · ')||'없음'}</p></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
   return `<section class="dex-browser"><p class="dex-count">등록 ${C.dexCount(save)} / ${entries.length}</p>${detail}<div class="dex-grid">${entries.map(e=>`<button type="button" data-dex="${e.no}" class="${pick?.no===e.no?'active':''}"${e.registered?'':' disabled'} aria-pressed="${pick?.no===e.no}"><small>No.${String(e.no).padStart(3,'0')}</small>${e.registered?portrait(e):root.dexPortraitHtml(e.id,e.met?{met:true,fit:GRID}:{silhouette:true,fit:GRID})}<span>${e.registered||e.met?esc(e.name):'???'}</span></button>`).join('')}</div></section>`;

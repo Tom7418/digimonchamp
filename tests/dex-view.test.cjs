@@ -25,8 +25,8 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
  assert.match(html,/X 레이저/);assert.match(html,/assets\/x001_xvmon\.png/);
- // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 4배, 목록 칸 2배 (형규 지정 2026-12-03)
- assert.match(html,/width:26px;height:27px;[^"]*zoom:4"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
+ // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 3배, 목록 칸 2배 (형규 지정 2026-12-03)
+ assert.match(html,/width:26px;height:27px;[^"]*zoom:3"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
  assert.match(fitted,/^width:26px;height:27px;/);
@@ -81,9 +81,9 @@ test('만나기만 한 디지몬은 어둡게 이름과 함께, 등록하면 원
  assert.equal(s.C.dexEntries(next).find(e=>e.id==='그레이몬').met,false);
 });
 
-test('도감 그림 배율: 정수 2배 이상이면 정수, 2배도 안 들어가는 큰 그림만 상자에 맞춤, 원본 칸마다 실제 그림 영역',()=>{
+test('도감 그림 배율: 모든 종 같은 배율(세대 크기 차이 유지), 상자를 넘는 큰 그림만 줄임, 원본 칸마다 실제 그림 영역',()=>{
  const s=setup(),f=s.c.window.dexFitScale;
- assert.equal(f(24,16,[96,80,3]),3);assert.equal(f(40,40,[96,80,3]),2);assert.equal(f(80,64,[96,80,3]),1.2);assert.equal(f(24,24,[236,122,4]),4);
+ assert.equal(f(16,16,[96,80,2]),2);assert.equal(f(40,40,[96,80,2]),2);assert.equal(f(80,64,[96,80,2]),1.2);assert.equal(f(24,24,[236,122,3]),3);assert.equal(f(40,61,[236,122,3]),2);
  for(const [id,m] of Object.entries(s.c.window.DEX_ART.entries)){const [x,y,w,h]=m.box;assert.ok(w>0&&h>0&&x+w<=96&&y+h<=80,id);}
  s.save.seen=s.C.dexEntries(s.save).map(e=>e.id);assert.match(s.render(150),/class="dex-fit" style="width:236px;height:122px"/);
 });
