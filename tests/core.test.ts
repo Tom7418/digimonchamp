@@ -3589,6 +3589,25 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(after.digimon.every((d) => !d.jogress && !d.pendingEgg)).toBe(true);
     expect(after.digimon.map((d) => d.eggs)).toEqual([1, 31]); // 각자 횟수에서 1 오름
   });
+  it('수명 끝 알 2개: 짝 알도 몸처럼 조그레스 전 자기 모습을 기억한다 (조그레스 종은 적지 않음)', () => {
+    const r = jogress(pairSave(), 10, 11, () => 0.5);
+    if (!r.ok) throw new Error(r.reason);
+    const p = r.save.digimon[0];
+    const after = tickFarm({ ...r.save, digimon: [{ ...p, stageAge: 10 ** 7, bond: 0 }] }, () => 0.5).save;
+    expect(after.digimon.map((d) => d.memory?.first[4])).toEqual(['엑스브이몬', '스팅몬']);
+    expect(JSON.stringify(after.digimon.map((d) => d.memory))).not.toContain('파일드라몬');
+    // 궁극체 조그레스: 두 알 모두 궁극체 칸에 각자 재료(워그레이몬·메탈가루몬)를 기억
+    const base = freshEggSave(0);
+    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1', memory: { first: { 6: '피에몬' }, second: {} } };
+    const omega = jogress({ ...base, titles: rankUp(7), cages: [...base.cages, '조그레스 케이지'], digimon: [war, metal], nextUid: 20 }, 10, 11, () => 0.5);
+    if (!omega.ok) throw new Error(omega.reason);
+    const o = omega.save.digimon[0];
+    const eggs = tickFarm({ ...omega.save, digimon: [{ ...o, stageAge: 10 ** 7, bond: 0 }] }, () => 0.5).save.digimon;
+    expect(eggs.map((d) => [d.isEgg, d.memory?.first[6]])).toEqual([[true, '워그레이몬'], [true, '메탈가루몬']]);
+    expect(eggs[1].memory?.second[6]).toBe('피에몬'); // 짝이 전에 기억하던 모습은 둘째 칸으로 밀림 (원작 기억 규칙)
+    expect(JSON.stringify(eggs.map((d) => d.memory))).not.toContain('오메가몬');
+  });
   it('파일드라몬 → 황제드라몬: 파이터 모드 (용100+백신60+성50+배틀20+승률60+에그2, 형규 지정), 사이버드라몬은 황제드라몬 대신 파워드라몬', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
     expect(getSpecies('사이버드라몬').evos.map((e) => e.to)).toEqual(['블랙워그레이몬', '파워드라몬']);

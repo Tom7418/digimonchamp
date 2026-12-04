@@ -718,11 +718,13 @@ function makeSick(d: Digimon, events: FarmEvent[], stress = STRESS.sick, bond = 
  */
 function toEgg(d: Digimon, rng: Rng): Digimon {
   // 조그레스 몸 (웹판, docs/jogress.md): 몸과 짝이 각자 원래 알로. 알 내부 능력치는 함께 산 몸에서,
-  // 기억·성격·디지에그 횟수(=디지에그화 보너스)·유대는 각자 것. 짝 알은 tickFarm이 새 uid로 넣는다
+  // 기억·성격·디지에그 횟수(=디지에그화 보너스)·유대는 각자 것. 짝 알은 tickFarm이 새 uid로 넣는다.
+  // 짝도 몸처럼 조그레스 전 자기 모습을 기억에 적는다(몸은 jogress()에서 remember(body)). 알이 될 때 적어
+  // 이미 조그레스한 기존 저장에도 그대로 적용된다(형규 지정 2026-12-05)
   if (d.jogress) {
     const { partner } = d.jogress;
     const own = toEgg({ ...d, jogress: undefined }, rng);
-    const mate = toEgg({ ...partner, jogress: undefined, pendingEgg: undefined, speciesId: d.speciesId, stats: d.stats, resistance: d.resistance, cageInstance: null }, rng);
+    const mate = toEgg({ ...partner, memory: remember(partner), jogress: undefined, pendingEgg: undefined, speciesId: d.speciesId, stats: d.stats, resistance: d.resistance, cageInstance: null }, rng);
     return { ...own, jogress: undefined, pendingEgg: mate };
   }
   const eggs = Math.min(100, d.eggs + 1), kind = eggSpriteIndex(eggs);
