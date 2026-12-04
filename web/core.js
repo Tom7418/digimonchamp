@@ -3504,7 +3504,10 @@ var ChampCore = (function(exports) {
 	/** 오늘 도전할 수 있는 매치 */
 	function todaysMatches(save, { ignoreEntryHours = false } = {}) {
 		const d = dateOf(save.clock);
-		if (!ignoreEntryHours && (d.hour < 7 || d.hour >= 15)) return [];
+		if (!ignoreEntryHours && (d.hour < 7 || d.hour >= 15)) {
+			const champ = d.hour >= 15 && champRound(save) > 0 ? championshipToday(save) : null;
+			return champ ? [champ] : [];
+		}
 		const rank = tamerRank(save);
 		const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= t.minRank);
 		const champ = championshipToday(save);
