@@ -254,15 +254,21 @@
 
   // 화면용 목록(view.team)을 규칙 엔진의 디지몬 목록과 맞추고, 들어간 시설을 엔진의 케이지로 반영한다.
   // 새 디지몬은 사육장 가운데쯤에 나타난다 (월드 좌표, cage-editor.js)
-  function spawnPet(uid, i) {
+  // 새로 들어온 디지몬(첫 알·사냥 포획·저장에 위치가 없는 개체)은 기본 케이지 가운데에 바로 둔다 (형규 지정 2026-12-04).
+  // 예전에는 사육장 한가운데에 놓았다가 가까운 케이지로 튕겨 들어가 '떨어져 튕기는' 것처럼 보였다.
+  function spawnPet(uid, n) {
+    const home = board.homePoint?.(n);
+    if (home) return { uid, x: home.x, y: home.y, target: home.x, direction: 1, cageId: home.cageId, cage: home.cage, cagePosition: home.cagePosition };
     const r = board.roam, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-    const x = cx - 220 + ((i * 97) % 440), y = cy - 60 + ((i * 53) % 140);
+    const x = cx - 220 + ((n * 97) % 440), y = cy - 60 + ((n * 53) % 140);
     return { uid, x, y, target: x, direction: 1, cageId: null, cage: 'free' };
   }
   function syncTeam() {
     const old = new Map(view.team.map((p) => [p.uid, p]));
+    // 이미 있는 디지몬 수부터 세어 새 디지몬끼리 가운데에 겹치지 않게 둘레로 벌린다
+    let fresh = old.size;
     view.team = save.digimon.map(
-      (d, i) => old.get(d.uid) || spawnPet(d.uid, i),
+      (d) => old.get(d.uid) || spawnPet(d.uid, fresh++),
     );
     view.selected = clamp(view.selected, 0, view.team.length - 1);
     if (view.pickedUid != null && !view.team.some((p) => p.uid === view.pickedUid)) view.pickedUid = null;
@@ -1012,8 +1018,10 @@
     }
     const it = ITEMS.find((x) => x.kind === kind);
     if (!it || it.count() <= 0) return toast('사용 가능한 아이템이 없어요. 상점에서 사세요.');
-    const r = board.roam;
-    const item={ kind, x: Math.min(r.x1, Math.max(r.x0, pt.x)), y: Math.min(r.y1, Math.max(r.y0, pt.y)) };
+    // 먹이는 배치된 케이지 안에만 놓는다. 잠긴 칸·케이지가 없는 칸을 누르면 재고를 쓰지 않는다 (2026-12-04 버그 수정)
+    const cage = board.cageAt ? board.cageAt(pt) : true;
+    if (!cage) return toast('먹이는 케이지 안에 놓아 주세요.');
+    const item={ kind, x: pt.x, y: pt.y };
     if (kind === 'big') { // 큰 고기 재고 → 고기 2개분을 예약한 바닥 큰 고기
       const res = C.placeBigMeat(save);
       if (!res.ok) return toast(res.message);
@@ -3765,6 +3773,9 @@
   }
   // 카메라보다 큰 월드의 좌표를 옛 960x560 범위로 잘라내지 않는다.
   view.foods = C.restoreFloorFood(save, view.foods, board.roam);
+  // 예전 버그로 케이지 밖(잠긴 칸·빈 칸)에 놓인 먹이는 아무도 먹지 못하니 거둬서 재고로 돌린다 (바닥 먹이는 재고에서 예약된 몫)
+  const strayFood = view.foods.filter((f) => !board.cageAt(f)).length;
+  if (strayFood) { view.foods = view.foods.filter((f) => board.cageAt(f)); log(`케이지 밖에 놓였던 먹이 ${strayFood}개를 가방으로 돌려놓았습니다.`); }
   syncTeam();
   board.centerLayout();
   // 도구 줄은 원작처럼 사육장 화면 안 아래쪽에 겹쳐 둔다 (휠이 확대·축소라 화면 밖 버튼은 쓰기 불편하다)
