@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>호크몬 계열 동작 검토</title>
+<title>호크몬 계열 · 로열 나이츠 동작 검토</title>
 <style>
   * { box-sizing:border-box }
   body { max-width:1080px; margin:40px auto; padding:0 18px; background:#17212c; color:#e9eff4; font:16px/1.5 system-ui,sans-serif }
@@ -14,7 +14,7 @@
   canvas { width:100%; height:auto; display:block; image-rendering:pixelated; background:#384959 }
   .portrait { display:block; width:96px; height:80px; image-rendering:pixelated; background-repeat:no-repeat; margin:4px 0 }
 </style>
-<h1>호크몬 계열 동작 검토</h1>
+<h1>호크몬 계열 · 로열 나이츠 동작 검토</h1>
 <div class="controls">
   <label>동작 <select id="state"></select></label>
   <label>시트 <select id="resolution"><option value="4">HD 4배</option><option value="1">판정용 1배</option></select></label>
@@ -37,12 +37,16 @@
     '포획 놀람','포획 도주','포획 눈 감고 이동','포획 수면','포획 식사','포획 수면 2','감전','그림자',
     '기쁨','화남','환호','방어','훈련','외침','방어 2','외침 2','쓰러짐','전투 불능','도약 피격','진화'];
   names.forEach((name, i) => state.add(new Option(name + ' (' + i + ')', 'seq_' + i)));
-  const ids = ['x008_pururumon','x009_poromon','x010_hawkmon','x011_aquilamon','x012_silphymon'];
+  const ids = ['x008_pururumon','x009_poromon','x010_hawkmon','x011_aquilamon','x012_silphymon',
+    'x013_omegamon','x014_examon'];
   const cards = ids.map(id => {
     const meta = window.SPRITES.find(m => m.id === id);
     const article = document.createElement('article');
     article.id = id;
     article.innerHTML = '<h2></h2><canvas width="256" height="208"></canvas><small>도감 초상</small><span class="portrait"></span>';
+    const canvas = article.querySelector('canvas');
+    canvas.width = Math.max(canvas.width, 4*meta.width);
+    canvas.height = Math.max(canvas.height, 4*meta.height);
     article.querySelector('h2').textContent = meta.name;
     article.querySelector('.portrait').style.cssText = window.addedPortraitStyle(meta.name);
     document.querySelector('main').append(article);
@@ -51,7 +55,7 @@
       images[scale] = new Image();
       images[scale].src = 'assets/' + (scale === 4 ? 'hd/' : '') + id + '.png';
     }
-    return { meta, images, ctx:article.querySelector('canvas').getContext('2d') };
+    return { meta, images, ctx:canvas.getContext('2d') };
   });
   let elapsed = 0, previous, paused = false;
   state.onchange = () => { elapsed = 0; };
@@ -66,10 +70,11 @@
       const clip = data.banks[data.sprites[meta.id]][data.states[state.value]];
       const time = clip.loop ? elapsed : elapsed % (duration + .5);
       const cell = player.sample(meta.id, state.value, time);
-      ctx.clearRect(0,0,256,208);
+      const { width, height } = ctx.canvas;
+      ctx.clearRect(0,0,width,height);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(sheet, cell*meta.width*scale,0,meta.width*scale,meta.height*scale,
-        128-meta.cx*4,172-meta.baseline*4,meta.width*4,meta.height*4);
+        width/2-meta.cx*4,Math.max(0,172-meta.baseline*4),meta.width*4,meta.height*4);
     }
     requestAnimationFrame(render);
   }

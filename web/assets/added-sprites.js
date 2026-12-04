@@ -43,6 +43,9 @@
   const silphymonClips = hawkmonLineClips.slice();
   silphymonClips[2] = clip([[1, 8], [20, 6], [19, 8], [21, 6]], true);
   silphymonClips[3] = clip([[1, 5], [20, 4], [19, 5], [21, 4]], true);
+  const royalKnightClips = hawkmonLineClips.slice();
+  // 기술 1은 검·창을 내지르는 프레임, 기술 2는 포신·창으로 조준하는 프레임.
+  royalKnightClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -72,6 +75,10 @@
       portrait: { x: 12, y: 16, width: 40, height: 25 }, clips: aquilamonClips },
     { meta: { id: 'x012_silphymon', width: 72, height: 56, frames: 22, baseline: 42, cx: 36, body: 17, name: '실피드몬' },
       portrait: { x: 23, y: 8, width: 30, height: 34 }, clips: silphymonClips },
+    { meta: { id: 'x013_omegamon', width: 96, height: 72, frames: 20, baseline: 59, cx: 48, body: 20, name: '오메가몬' },
+      portrait: { x: 35, y: 17, width: 37, height: 42 }, clips: royalKnightClips },
+    { meta: { id: 'x014_examon', width: 96, height: 72, frames: 20, baseline: 59, cx: 48, body: 25, name: '엑자몬' },
+      portrait: { x: 24, y: 12, width: 54, height: 47 }, clips: royalKnightClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
