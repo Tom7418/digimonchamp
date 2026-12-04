@@ -130,8 +130,10 @@ main{max-width:1400px;padding:12px 18px}
 .tbtn.small{font-size:clamp(14px,1.3vw,18px);padding:11px 16px;flex:1}
 .tbtn:disabled{filter:grayscale(.8) brightness(.7);cursor:default}
 .tbtn-row{display:flex;gap:12px}
-.title-note{position:absolute;left:0;right:0;bottom:2vh;z-index:1;margin:0;text-align:center;color:#8fb6dc;font-size:11px;line-height:1.7}
-@media(max-width:820px){.title-screen{grid-template-columns:1fr;padding:2vh 6vw 12vh;align-content:start}.title-art{max-height:38vh}.title-logo{width:min(90%,420px)}.title-menu,.title-confirm{margin-top:6px}}
+.title-note{position:absolute;left:0;right:0;bottom:2vh;z-index:0;margin:0;text-align:center;color:#8fb6dc;font-size:11px;line-height:1.7;pointer-events:none}
+@media(max-width:820px){.title-screen{grid-template-columns:1fr;padding:2vh 6vw 12vh;align-content:start}.title-art{max-height:38vh}.title-logo{width:min(90%,420px)}.title-menu,.title-confirm{margin-top:6px}
+ /* 좁은 화면에서는 안내 글을 버튼 아래 흐름에 두어 버튼과 겹쳐 눌리지 않게 한다 (형규 제보 2026-12-04) */
+ .title-screen{padding-bottom:4vh}.title-note{position:static;margin-top:10px;padding:0 2vw}}
 .world-panel>.tray{margin:0;border-radius:0;border:0;border-top:2px solid #5fb7ee;background:#0a2457;padding:6px 10px;flex-wrap:nowrap;overflow-x:auto}
 .world-panel>.tray .tray-hint{font-size:11px;color:#9fc4e8;white-space:nowrap}
 
