@@ -5569,7 +5569,62 @@ var ChampCore = (function(exports) {
 			poopTimer: 0
 		};
 		d.resistance = initialResistance(speciesId, rng);
+		const memory = seedMemory(speciesId, rng);
+		if (memory) d.memory = memory;
 		return d;
+	}
+	/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들 (원본은 arm9 0x20DF528 표를 실행 시 진화표에서 만든다. 원본 종은 같음을 확인, 웹판 추가 갈래도 포함) */
+	var PRE = null;
+	function preEvolutions(id) {
+		if (!PRE) {
+			PRE = /* @__PURE__ */ new Map();
+			for (const sp of Object.values(SPECIES)) for (const e of sp.evos) {
+				const list = PRE.get(e.to) ?? [];
+				if (!list.includes(sp.id)) list.push(sp.id);
+				PRE.set(e.to, list);
+			}
+		}
+		return PRE.get(id) ?? [];
+	}
+	/** 진화 전 종을 고를 때 피하는 종 (원본 0x20621E8~0x2062218: 종 번호 19·31·63·123·124). 만들어지는 종이 이 안에 있으면 피하지 않는다 */
+	var MEMORY_SEED_AVOID = [
+		"푸치몬",
+		"베비도몬",
+		"드라코몬",
+		"코어드라몬(청)",
+		"코어드라몬(녹)"
+	];
+	/**
+	* 유년기Ⅱ 이상으로 바로 만들어진 디지몬의 기억 칸 채우기 (원본 arm9 0x20620D8, 사냥 야생 생성 overlay9_0 0x211DDE4 등에서 부름).
+	* 지금 세대에서 한 세대씩 내려가며 진화 전 목록에서 무작위로 하나 골라 그 세대의 첫째 기억에 적는다(유년기Ⅰ까지).
+	* 고른 종이 MEMORY_SEED_AVOID이면 10번까지 다시 고르고, 그래도 걸리면 마지막 것을 쓴다. 목록이 비면 거기서 멈춘다.
+	* 궁극체는 채우지 않는다(빅토리그레이몬만 라이즈그레이몬에서 시작해 성숙기 칸부터). 그래서 사냥한 올챙몬은 베비도몬·푸치몬 기억을 갖고,
+	* 디지에그에서 푸치몬으로 태어난다(형규 원작 플레이 확인 2026-12-04).
+	*/
+	function seedMemory(speciesId, rng) {
+		let id = speciesId, stage = getSpecies(id).stage;
+		if (isJogressSpecies(id)) return void 0;
+		if (stage === 6) {
+			if (id !== "빅토리그레이몬") return void 0;
+			id = "라이즈그레이몬";
+			stage = 5;
+		}
+		if (stage <= 1) return void 0;
+		const first = {};
+		const self = MEMORY_SEED_AVOID.includes(speciesId);
+		while (stage > 1) {
+			const list = preEvolutions(id);
+			if (!list.length) break;
+			let pick = list[Math.floor(rng() * list.length)];
+			for (let tries = 0; tries < 10 && !self && MEMORY_SEED_AVOID.includes(pick); tries++) pick = list[Math.floor(rng() * list.length)];
+			first[stage - 1] = pick;
+			id = pick;
+			stage -= 1;
+		}
+		return Object.keys(first).length ? {
+			first,
+			second: {}
+		} : void 0;
 	}
 	/** 사용자 지정 균형값. 원작 수치가 아니다. 깨어 있는5시간마다 기본 배설, 하루 최대4회. */
 	var POOP_INTERVAL = {
@@ -5746,6 +5801,21 @@ var ChampCore = (function(exports) {
 		} : d);
 		if (s.cageLevels && Object.keys(s.cageLevels).some((c) => c in REMOVED_CAGES)) s.cageLevels = Object.fromEntries(Object.entries(s.cageLevels).filter(([c]) => !(c in REMOVED_CAGES)));
 		if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
+		if (Array.isArray(s.digimon) && s.digimon.some((d) => !d.isEgg && !d.memory?.first?.[1] && getSpecies(d.speciesId).stage >= 2)) s.digimon = s.digimon.map((d) => {
+			if (d.isEgg || d.memory?.first?.[1] || getSpecies(d.speciesId).stage < 2) return d;
+			const seed = seedMemory(d.speciesId, defaultRng);
+			if (!seed) return d;
+			return {
+				...d,
+				memory: {
+					first: {
+						...seed.first,
+						...d.memory?.first ?? {}
+					},
+					second: { ...d.memory?.second ?? {} }
+				}
+			};
+		});
 		if (s.medicine == null) {
 			s.medicine = s.pills ?? 0;
 			s.salve = 1;
@@ -16421,6 +16491,7 @@ var ChampCore = (function(exports) {
 	exports.MEAT_REACH = MEAT_REACH;
 	exports.MEAT_UNIT = MEAT_UNIT;
 	exports.MEMORY_CARDS = MEMORY_CARDS;
+	exports.MEMORY_SEED_AVOID = MEMORY_SEED_AVOID;
 	exports.MINE_BOX = MINE_BOX;
 	exports.MINE_MAX = MINE_MAX;
 	exports.MINUTES_PER_SECOND = MINUTES_PER_SECOND;
@@ -16719,6 +16790,7 @@ var ChampCore = (function(exports) {
 	exports.pluginView = pluginView;
 	exports.poisonSeconds = poisonSeconds;
 	exports.poopInterval = poopInterval;
+	exports.preEvolutions = preEvolutions;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;
 	exports.randomFoeTactic = randomFoeTactic;
@@ -16753,6 +16825,7 @@ var ChampCore = (function(exports) {
 	exports.ropeTick = ropeTick;
 	exports.runBattle = runBattle;
 	exports.scheduleMealPoop = scheduleMealPoop;
+	exports.seedMemory = seedMemory;
 	exports.seeded = seeded;
 	exports.setCage = setCage;
 	exports.settleMates = settleMates;

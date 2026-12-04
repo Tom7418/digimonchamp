@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
+import { seedMemory, preEvolutions, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -1080,6 +1080,37 @@ describe('illness', () => {
     // 부화: 기억한 유년기I
     const egg = { ...young, digimon: [{ ...newDigimon(1, '깜몬'), isEgg: true, stageAge: EGG_MINUTES - 1, memory: mem }, newDigimon(2, '깜몬')] };
     expect(tickFarm(egg, () => 0.2).save.digimon[0].speciesId).toBe('푸니몬');
+  });
+  it('사냥한 올챙몬은 베비도몬·푸치몬 기억을 갖고 태어나 디지에그에서 푸치몬으로 부화한다 (원본 arm9 0x20620D8, 형규 원작 확인)', () => {
+    expect(preEvolutions('올챙몬')).toEqual(['베비도몬']);
+    expect(preEvolutions('베비도몬')).toEqual(['푸치몬']);
+    expect(seedMemory('올챙몬', () => 0.3)).toEqual({ first: { 2: '베비도몬', 1: '푸치몬' }, second: {} });
+    const otama = newDigimon(5, '올챙몬', () => 0.3, true);
+    expect(otama.memory?.first[1]).toBe('푸치몬');
+    // 베이더몬·푸쿠몬까지 키운 뒤 디지에그가 되어도 유년기I 기억은 푸치몬
+    const egg = { ...freshSave(0), digimon: [{ ...otama, speciesId: '푸쿠몬', isEgg: true, stageAge: EGG_MINUTES - 1 }, newDigimon(2, '깜몬')] };
+    expect(tickFarm(egg, () => 0.2).save.digimon[0].speciesId).toBe('푸치몬');
+  });
+  it('기억 채우기: 진화 전 목록에서 무작위, 특수 종은 피하고, 궁극체·유년기I은 채우지 않는다', () => {
+    // 코로몬 진화 전 = 새싹몬·깜몬·모크몬·유라몬 (원본 목록과 같음)
+    expect([...preEvolutions('코로몬')].sort()).toEqual(['깜몬', '모크몬', '새싹몬', '유라몬'].sort());
+    const firsts = new Set(Array.from({ length: 40 }, (_, i) => seedMemory('아구몬', seeded(i + 1))?.first[1]));
+    expect([...firsts].every((b) => preEvolutions('코로몬').includes(b!))).toBe(true);
+    expect(firsts.size).toBeGreaterThan(1);
+    // 유년기I이 되는 종은 유년기I 12종 중 하나 (유년기II가 섞이지 않음)
+    for (let i = 0; i < 30; i++) for (const id of ['아구몬', '가오몬', '올챙몬', '그레이몬']) expect(getSpecies(seedMemory(id, seeded(i + 7))!.first[1]!).stage).toBe(1);
+    expect(seedMemory('깜몬', () => 0.5)).toBeUndefined();
+    expect(seedMemory('워그레이몬', () => 0.5)).toBeUndefined();
+    expect(seedMemory('빅토리그레이몬', () => 0)?.first[5]).toBeUndefined();
+    expect(seedMemory('빅토리그레이몬', () => 0)?.first[4]).toBe(preEvolutions('라이즈그레이몬')[0]);
+  });
+  it('예전 저장의 잡은 디지몬은 빈 기억 칸만 채우고, 이미 적힌 기억은 그대로 둔다', () => {
+    const base = freshSave(0);
+    const { memory: _m, ...plain } = newDigimon(3, '올챙몬', () => 0.3);
+    const kept = { ...newDigimon(4, '아구몬', () => 0.3), memory: { first: { 1: '푸니몬', 2: '코로몬' }, second: {} } };
+    const up = upgradeSave({ ...base, digimon: [plain, kept] });
+    expect(up.digimon[0].memory?.first[1]).toBe('푸치몬');
+    expect(up.digimon[1].memory?.first).toEqual({ 1: '푸니몬', 2: '코로몬' });
   });
   it('뿔몬→사이케몬은 롬 진화표 값(데이터10, 페널티 없음), 나머지는 위키 목록', () => {
     const tuno = { ...newDigimon(1, '뿔몬'), ap: { ...newDigimon(1, '뿔몬').ap, 데이터: 10 } };
