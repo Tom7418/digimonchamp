@@ -6430,6 +6430,7 @@ var ChampCore = (function(exports) {
 			}, rng);
 			const mate = toEgg({
 				...partner,
+				memory: remember(partner),
 				jogress: void 0,
 				pendingEgg: void 0,
 				speciesId: d.speciesId,
