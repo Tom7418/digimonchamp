@@ -1445,7 +1445,7 @@
     showModal(
       setup.title,
       // 위에 낮은 띠로 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게(메인). 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
-      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><canvas id="battle-hud-l" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><canvas id="battle-hud-r" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
@@ -1975,13 +1975,18 @@
   }
 
   // 배틀 윗화면: 원작 발판 위에 팀 디지몬(쓰러지면 누운 동작 15)과 HP/TP 막대 (battle-hud.js)
+  /** 가로 폰 배치 조건 — championship.css의 '가로 폰' 블록과 같아야 한다 */
+  const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 540px)';
   function drawBattleHud(units, shownHp, now) {
     const el = $('#battle-hud');
     if (!el?.getContext || !window.BattleHud || !battle) return;
     const hud = el.getContext('2d');
     const view = (u) => ({ hp: shownHp.get(u.id) ?? u.hp, maxHp: u.maxHp, tp: u.tp, maxTp: u.maxTp, alive: u.alive, speciesId: u.speciesId, id: u.id });
+    // 가로 폰(높이 540px 이하)은 띠를 반으로 나눠 배틀 화면 양옆에 둔다 — 배틀 화면을 화면 높이만큼 크게 (형규 지정 2026-12-04)
+    const split = !!window.matchMedia?.(LANDSCAPE_PHONE).matches;
     window.BattleHud.draw(hud, {
       seconds: C.TIME_LIMIT - battle.state.t,
+      noTimer: split,
       teams: [0, 1].map((t) => units.filter((u) => u.team === t).map(view)),
       drawUnit(c, u, x, y, scale, flip, maxHeight) {
         const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
@@ -1991,6 +1996,13 @@
         body(c, u.speciesId, false, x, y, tall ? Math.min(scale, maxHeight / tall) : scale, frame, flip);
       },
     });
+    if (split) for (const [id, sx] of [['#battle-hud-l', 0], ['#battle-hud-r', el.width / 2]]) {
+      const half = $(id)?.getContext?.('2d');
+      if (!half) continue;
+      half.imageSmoothingEnabled = false;
+      half.clearRect(0, 0, el.width / 2, el.height);
+      half.drawImage(el, sx, 0, el.width / 2, el.height, 0, 0, el.width / 2, el.height);
+    }
   }
 
   // ---------- 그리기 (캔버스) ----------

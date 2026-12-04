@@ -729,3 +729,113 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .dex-fit{display:flex;align-items:flex-end;justify-content:center;flex-shrink:0;overflow:hidden}
 .dex-fit>.dex-portrait{flex-shrink:0}
 .dex-original-stage>.dex-fit{position:absolute;left:10px;bottom:8px}
+/* ===== 가로 폰 (형규 지정 2026-12-04: 모바일은 가로 화면 기준) =====
+   높이 540px 이하 가로 화면: 머리말·꼬리말을 감추고 한 화면에 사육장 + 오른쪽 좁은 패널. 세로 폰은 돌리기 안내(#rotate-hint) */
+@media (orientation:landscape) and (max-height:540px){
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ header,footer{display:none!important}
+ main{flex:1;min-height:0;max-width:none!important;width:100%;padding:4px 6px 2px!important;display:flex;flex-direction:column}
+ .layout{flex:1;min-height:0;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(190px,27vw,260px)!important;gap:6px!important}
+ .world-panel{display:flex;flex-direction:column;min-height:0;border-width:2px!important}
+ .world-top{flex:none;min-height:0!important;padding:2px 6px!important;gap:4px!important;flex-wrap:nowrap!important;overflow-x:auto}
+ .world-top>div:first-child{display:none}
+ .world-top .band{flex-wrap:nowrap!important;gap:3px!important}
+ .world-top .band>*{font-size:10px!important;padding:1px 6px!important;white-space:nowrap}
+ .world-top .wallet{padding:0 8px!important}.world-top .wallet strong{font-size:14px!important}
+ .canvas-wrap{flex:1;min-height:120px;container-type:size;align-items:center;border-width:0!important}
+ #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh!important}
+ .canvas-wrap>.tray{position:absolute!important;padding:2px 4px!important;gap:3px!important}
+ .canvas-wrap>.tray .tray-item.tool{min-width:38px!important;height:34px!important;padding:1px 3px!important}
+ .canvas-wrap>.tray .tray-item.tool img{width:18px!important;height:18px!important}
+ .canvas-wrap>.tray .tray-item.tool b{font-size:8px!important}
+ .cage-toolbar,.dock{flex:none}
+ .cage-toolbar{padding:3px 6px!important}
+ .cage-toolbar:not(.editing) #cage-instruction{display:none}
+ /* 케이지 편집 버튼은 사육장 왼쪽 위에 겹쳐 둬 사육장 높이를 아낀다 */
+ .world-panel{position:relative}
+ .cage-toolbar:not(.editing){position:absolute;top:30px;left:6px;z-index:4;background:transparent!important;border:0!important;padding:0!important}
+ .cage-toolbar:not(.editing) button{font-size:10px!important;padding:2px 6px!important}
+ .dock .actions{grid-template-columns:repeat(6,1fr)!important;gap:3px!important;padding:3px 4px!important}
+ .dock .actions button{padding:3px 2px!important;flex-direction:row!important;gap:3px;font-size:11px}
+ .dock .actions .action-icon{width:18px!important;height:18px!important;font-size:12px!important;margin:0!important}
+ .dock .actions small{display:none}
+ .world-bottom{font-size:9px!important;padding:1px 6px!important}
+ .world-bottom #inventory{display:none}
+ aside{display:flex!important;flex-direction:column;min-height:0}
+ .side-tabs{flex:none;padding:2px!important;gap:2px!important;border-width:2px!important}
+ .side-tabs button{padding:3px 0!important;font-size:11px!important}
+ .side-body{flex:1;min-height:0;overflow:auto;max-height:none!important;font-size:11px}
+ .side-body>.partner{padding:6px 8px!important;display:block!important;border-width:2px!important}
+ .partner .portrait{height:64px!important}
+ .partner-name h2{font-size:15px!important}
+ .vital{margin:4px 0!important}
+ .card{padding:8px!important}
+ /* 타이틀: 왼쪽 그림·오른쪽 메뉴를 한 화면에 */
+ .title-screen{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important;padding:2vh 4vw 3vh!important;align-content:center!important;align-items:center}
+ .title-art{max-height:78vh!important}
+ .title-side{gap:6px!important}
+ .title-kicker{font-size:9px!important}
+ .title-logo{width:min(100%,340px)!important;max-height:34vh;object-fit:contain}
+ .title-pill{padding:3px 14px!important;font-size:12px}
+ .title-online{font-size:11px!important}
+ .title-menu,.title-confirm{gap:7px!important;margin-top:2px!important;width:min(100%,400px)!important}
+ .title-confirm>p{margin:0;padding:8px!important;font-size:13px}
+ .tbtn{font-size:16px!important;padding:8px 12px!important;border-radius:10px}
+ .tbtn.small{font-size:13px!important;padding:6px 10px!important}
+ .title-note{position:static!important;grid-column:1/-1;font-size:9px!important;line-height:1.4!important;margin:0!important}
+}
+/* 가로 폰: 일반 창(상점·도감·사냥·배틀 신청 등)은 화면 높이를 넘지 않게 여백·제목을 줄인다 */
+@media (orientation:landscape) and (max-height:540px){
+ dialog#modal{max-height:calc(100dvh - 8px)!important;padding:8px 14px!important;width:min(calc(100vw - 16px),980px)!important;max-width:none!important;overflow:auto}
+ dialog#modal .modal-head{margin:0}
+ dialog#modal .modal-head .eyebrow{font-size:9px}
+ dialog#modal h2{font-size:16px!important;margin:2px 0 6px!important;padding:2px 12px!important}
+ dialog#modal p{margin:4px 0}
+ #evolution-dialog{max-height:calc(100dvh - 8px);padding:8px}
+ #evolution-canvas{max-height:calc(100dvh - 90px);width:auto}
+}
+/* 가로 폰 사냥: 오른쪽 패널·아래 버튼 줄을 감추고 사냥터를 넓게. 장비 칸은 한 줄로 얇게 */
+@media (orientation:landscape) and (max-height:540px){
+ .hunting .layout{grid-template-columns:minmax(0,1fr)!important}
+ .hunting aside,.hunting .dock .actions{display:none!important}
+ .hunting .world-top .band{display:none!important}
+ .hunting .hunt-tools{flex:none;gap:3px}
+ .hunting .hunt-tools button{white-space:nowrap;font-size:11px;padding:2px 8px}
+ .hunting .hunt-item-hud{flex-direction:row!important;gap:6px!important;padding:2px 6px!important}
+ .hunting .hunt-hud-rack{gap:3px!important;max-width:none!important}
+ .hunting .hunt-hud-slot{grid-template-columns:36px minmax(0,1fr)!important;padding:1px 3px!important}
+ .hunting .hunt-hud-icon{height:32px!important;overflow:hidden}
+ .hunting .hunt-hud-name,.hunting .hunt-hud-slot small{font-size:9px!important}
+ .hunting .hunt-hud-help{display:none}
+}
+/* 배틀 화면 가로 띠를 반으로 나눈 칸은 가로 폰에서만 */
+.battle-hud-half{display:none}
+@media (orientation:landscape) and (max-height:540px){
+ #modal.battle-modal{width:100vw!important;max-width:none!important;height:100dvh;max-height:100dvh!important;margin:0;padding:3px 4px!important;border-radius:0;border-width:0}
+ .battle-modal .modal-head{position:absolute;right:6px;bottom:3px;z-index:5;margin:0;gap:4px}
+ .battle-modal .modal-head .eyebrow{display:none}
+ .battle-modal .modal-head button{font-size:11px;padding:2px 8px}
+ /* 왼쪽 띠 반 | 배틀 화면(화면 높이에 맞춤) | 오른쪽 띠 반, 아래 조작 줄 */
+ .battle-layout.ds{display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr) min(calc((100dvh - 38px) * 416 / 272),calc(100vw - 150px)) minmax(0,1fr);grid-template-rows:auto auto;column-gap:4px;align-items:center}
+ .battle-layout.ds #battle-hud{display:none}
+ .battle-layout.ds .battle-hud-half{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border-radius:6px}
+ .battle-layout.ds .battle-stage{grid-column:2;grid-row:1}
+ .battle-layout.ds #arena{border-radius:6px;width:100%;height:auto}
+ .battle-layout.ds .battle-map-info{grid-column:1/-1;margin-top:2px;font-size:11px;padding-right:140px}
+ .battle-layout.ds #battle-time{display:inline}
+ .battle-layout.ds .battle-controls button{font-size:11px;padding:2px 8px}
+ .battle-layout.ds .battle-side{grid-column:1/-1}
+}
+/* 세로 폰: 가로로 돌리기 안내 (rotate-hint.js). 손가락으로 쓰는 좁은 화면만, '세로로 계속하기'를 누르면 숨김 */
+.rotate-hint{display:none}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){
+ html:not(.portrait-ok) .rotate-hint{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#e8f5ff;
+  background:radial-gradient(ellipse at 50% 40%,#2a8bd855,transparent 60%),linear-gradient(160deg,#0c3a8a,#050d27)}
+ .rotate-hint h2{margin:0;font-size:20px}
+ .rotate-hint p{margin:0;font-size:13px;color:#b9d6ee;line-height:1.6}
+ .rotate-hint .tbtn{width:min(100%,300px);flex:none}
+ .rotate-phone{width:56px;height:96px;border:5px solid #ffd84a;border-radius:12px;box-shadow:0 0 24px #ffcf3a66;animation:rotate-phone 2.4s ease-in-out infinite}
+ @keyframes rotate-phone{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+ @media (prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}
+}
