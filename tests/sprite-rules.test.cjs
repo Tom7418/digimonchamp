@@ -79,19 +79,49 @@ function addedSheets() {
   const src = fs.readFileSync(path.join(ASSETS, 'added-sprites.js'), 'utf8');
   vm.runInNewContext(src, { window });
   const portraits = [...src.matchAll(/image:\s*'([^']+\.png)'/g)].map((m) => m[1]);
-  return { metas, portraits };
+  return { metas, portraits, animations: window.DIGIMON_ANIMATIONS };
 }
 
-const { metas, portraits } = addedSheets();
+const { metas, portraits, animations } = addedSheets();
 
 test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', () => {
   assert.ok(metas.length >= 1);
   for (const m of metas) assert.ok(m.name && m.id && m.width && m.height && m.frames, JSON.stringify(m));
 });
 
+// Compare visible pixels as well as indices. A separately numbered copy of idle
+// used to pass validation even though nothing in the face or body moved.
+function checkMeals(meta, png, scale) {
+  const bank = animations.banks[animations.sprites[meta.id]];
+  const other = new Set(bank.flatMap((clip, i) => i === 14 || i === 24 ? [] : clip.frames.map(([f]) => f)));
+  const w = meta.width * scale, h = meta.height * scale;
+  const pixels = (cell) => {
+    const buf = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const rgba = png.rgba(cell * w + x, y);
+      if (rgba[3]) buf.set(rgba, (y * w + x) * 4);
+    }
+    assert.ok(buf.some(v => v), meta.id + ' empty cell ' + cell);
+    return buf;
+  };
+  const seen = [pixels(bank[0].frames[0][0]), pixels(bank[16].frames[0][0])];
+  for (const i of [14, 24]) {
+    const clip = bank[i];
+    assert.ok(clip.loop);
+    assert.deepEqual(Array.from(clip.frames, ([, ticks]) => ticks), [25, 31]);
+    for (const [cell] of clip.frames) {
+      assert.ok(cell >= 0 && cell < meta.frames && !other.has(cell), meta.id + ' shared meal cell ' + cell);
+      const pose = pixels(cell);
+      assert.ok(seen.every(old => !old.equals(pose)), meta.id + ' duplicate meal pose ' + cell);
+      seen.push(pose);
+    }
+  }
+}
+
 for (const meta of metas) {
   test(`추가 디지몬 시트: ${meta.name} — 칸 수만큼 그림이 있다`, () => {
     const png = readPng(path.join(ASSETS, `${meta.id}.png`));
+    checkMeals(meta, png, 1);
     assert.ok(png.width >= meta.width * meta.frames && png.height >= meta.height, `${meta.id}.png ${png.width}×${png.height}, 필요 ${meta.width * meta.frames}×${meta.height}`);
   });
 }
@@ -124,6 +154,7 @@ for (const [id, scale] of Object.entries(hdList())) {
     const file = path.join(ASSETS, 'hd', `${id}.png`);
     assert.ok(fs.existsSync(file), `web/assets/hd/${id}.png 없음`);
     const png = readPng(file);
+    if (Object.hasOwn(animations.sprites, id)) checkMeals(meta, png, scale);
     assert.equal(png.height, meta.height * scale, `${id}: 높이 ${png.height}, 필요 ${meta.height * scale}`);
     assert.ok(png.width >= meta.width * meta.frames * scale, `${id}: 너비 ${png.width}, 필요 ${meta.width * meta.frames * scale} 이상`);
   });

@@ -695,5 +695,705 @@
     },
     "habitat": 4,
     "critLevel": 1
+  },
+  "푸르르몬": {
+    "critLevel": 0,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": null,
+      "skills": []
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=pururumon",
+      "웹판 임시 수치 기준: 새싹몬(유년기Ⅰ 공통값)"
+    ],
+    "species": {
+      "attr": "없음",
+      "awake": [
+        360,
+        420
+      ],
+      "english": "PURURUMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "kind": 0,
+      "life": 1440,
+      "price": 1000,
+      "resist": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 6,
+      "sleep": [
+        30,
+        60
+      ],
+      "speed": 0.8,
+      "stage": 1,
+      "stats": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "포로몬": {
+    "critLevel": 0,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 45,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Pororo Breeze",
+          "name": "포로로 브리즈",
+          "rangeClass": 2,
+          "record": 32,
+          "sequence": 7,
+          "tpCost": 4
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=poromon",
+      "웹판 임시 수치 기준: 어니몬(피요몬·팔코몬으로 가는 유년기Ⅱ)",
+      "Wikimon Poromon: 진화 전 푸르르몬, 진화 후 호크몬·팔코몬·웜몬(추추몬) 등. 포로로 브리즈(날개로 모래바람을 일으켜 눈을 가림)는 원작 기록 32(카프리몬 하울링 헬츠, 위력 400·원거리·상태이상 9)를 빌려 씀"
+    ],
+    "species": {
+      "attr": "없음",
+      "awake": [
+        600,
+        660
+      ],
+      "english": "POROMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        3,
+        3,
+        1,
+        1
+      ],
+      "kind": 0,
+      "life": 5760,
+      "price": 2250,
+      "resist": [
+        0,
+        1,
+        1,
+        1,
+        3
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 8,
+      "sleep": [
+        30,
+        60
+      ],
+      "speed": 0.8,
+      "stage": 2,
+      "stats": [
+        2,
+        1,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "호크몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 117,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Beak Pecker",
+          "name": "비크 페커",
+          "rangeClass": 1,
+          "record": 118,
+          "sequence": 7,
+          "tpCost": 6
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Feather Slash",
+          "name": "페더 슬래시",
+          "rangeClass": 2,
+          "record": 120,
+          "sequence": 8,
+          "tpCost": 6
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=hawkmon",
+      "웹판 임시 수치 기준: 팔코몬(같은 새 종족 성장기). 속성은 프리(Wikimon·Cyber Sleuth)",
+      "Wikimon Hawkmon 기술 표: 비크 페커(부리로 쪼기)·페더 슬래시(머리 깃털을 부메랑처럼 던짐). 비크 페커는 원작 기록 118(팔코몬 스크래치 스매시, 위력 400·근접), 페더 슬래시는 120(팔코몬 수리검, 위력 300·원거리)을 빌려 씀",
+      "Wikimon Hawkmon 진화 목록: 아큐라몬·버드라몬·키위몬 등"
+    ],
+    "species": {
+      "attr": "프리",
+      "awake": [
+        960,
+        1020
+      ],
+      "english": "HAWKMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        2,
+        2,
+        2,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        2,
+        3,
+        1
+      ],
+      "kind": 0,
+      "life": 11520,
+      "price": 4800,
+      "resist": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "ropePower": 1,
+      "ropeSize": 1,
+      "size": 10,
+      "sleep": [
+        60,
+        120
+      ],
+      "speed": 1.0,
+      "stage": 3,
+      "stats": [
+        4,
+        5,
+        5,
+        4,
+        5,
+        6
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          1,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "아큐라몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 246,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Glide Horn",
+          "name": "글라이드 혼",
+          "rangeClass": 1,
+          "record": 195,
+          "sequence": 7,
+          "tpCost": 16
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Blast Laser",
+          "name": "블래스트 레이저",
+          "rangeClass": 2,
+          "record": 167,
+          "sequence": 8,
+          "tpCost": 18
+        }
+      ]
+    },
+    "sources": [
+      "https://digimon.net/reference_ko/detail.php?directory_name=aquilamon",
+      "웹판 임시 수치 기준: 버드라몬(같은 새 종족 성숙기). 마하 속도로 나는 거조형이라 민첩·공격을 1씩 올리고 TP·지능을 1씩 내림(합계 같음)",
+      "Wikimon Aquilamon 기술 표: 글라이드 혼(하늘에서 뿔로 돌진)·블래스트 레이저(고리 모양 광선). 글라이드 혼은 원작 기록 195(그레이몬 혼 임펄스, 위력 400·근접), 블래스트 레이저는 167(에어드라몬 회오리, 위력 500·원거리)을 빌려 씀",
+      "Wikimon Aquilamon 진화 목록: 가루다몬·패롯몬·야타가라몬(2006 애니)·실피드몬(가트몬과 조그레스) 등"
+    ],
+    "species": {
+      "attr": "프리",
+      "awake": [
+        1200,
+        1320
+      ],
+      "english": "AQUILAMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        2,
+        2,
+        3,
+        2,
+        3,
+        2,
+        2,
+        3,
+        1,
+        2,
+        3,
+        1
+      ],
+      "kind": 0,
+      "life": 17280,
+      "price": 13200,
+      "resist": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "ropePower": 2,
+      "ropeSize": 2,
+      "size": 14,
+      "sleep": [
+        60,
+        180
+      ],
+      "speed": 1.0,
+      "stage": 4,
+      "stats": [
+        9,
+        7,
+        9,
+        8,
+        7,
+        10
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          10,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          14,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "실피드몬": {
+    "critLevel": 1,
+    "habitat": 0,
+    "skills": {
+      "basicRecord": 336,
+      "skills": [
+        {
+          "dbTextIndex": -1,
+          "englishName": "Dual Sonic",
+          "name": "듀얼 소닉",
+          "rangeClass": 1,
+          "record": 397,
+          "sequence": 7,
+          "tpCost": 20
+        },
+        {
+          "dbTextIndex": -1,
+          "englishName": "Top Gun",
+          "name": "탑건",
+          "rangeClass": 2,
+          "record": 332,
+          "sequence": 8,
+          "tpCost": 30
+        }
+      ]
+    },
+    "sources": [
+      "Wikimon Silphymon: 아큐라몬과 가트몬이 조그레스한 완전체(데이터). 기술 탑건(공기 덩어리를 쏘아 빛의 폭발을 일으킴)·듀얼 소닉(하늘에서 초고속으로 내려와 충격파를 부딪침)",
+      "docs/jogress.md: 조그레스 종 능력치 범위는 파일드라몬과 같은 틀(곡선 13~15칸, span 7)",
+      "종족 새는 다음 진화 발키리몬(원작 새 종족)과 재료 아큐라몬에 맞춤. 능력치 곡선은 가루다몬·엔젤우몬 사이에서 민첩이 가장 높게, 내성은 두 종과 같은 빛 15. 기술 그림·위력은 원작 기록을 빌림: 탑건 = 332(엔젤우몬 헤븐즈 참, 위력 420·원거리·빛), 듀얼 소닉 = 397(홀리엔젤몬 엑스칼리버, 위력 300×여러 번·근접·빛)",
+      "웹판 임시 수치 (원작에 없는 조그레스 종)"
+    ],
+    "species": {
+      "attr": "데이터",
+      "awake": [
+        1200,
+        1320
+      ],
+      "english": "SILPHYMON",
+      "era": 0,
+      "family": "새",
+      "itemResist": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1,
+        3,
+        3
+      ],
+      "kind": 0,
+      "life": 24480,
+      "price": 60000,
+      "resist": [
+        12,
+        12,
+        15,
+        10,
+        12
+      ],
+      "ropePower": 2,
+      "ropeSize": 3,
+      "size": 18,
+      "sleep": [
+        60,
+        180
+      ],
+      "span": 7,
+      "speed": 1.1,
+      "stage": 5,
+      "stats": [
+        13,
+        13,
+        14,
+        13,
+        14,
+        15
+      ]
+    },
+    "support": {
+      "pairs": [
+        [
+          25,
+          4
+        ],
+        [
+          24,
+          4
+        ],
+        [
+          24,
+          0
+        ]
+      ],
+      "personalities": [
+        "쿨",
+        "대담"
+      ]
+    }
+  },
+  "오메가몬": {
+    "sources": [
+      "Wikimon Omegamon: 워그레이몬과 메탈가루몬이 조그레스한 궁극체(백신)·성기사. 기술 그레이 소드(왼팔 워그레이몬 머리의 검으로 벰)·가루루 캐논(오른팔 메탈가루몬 머리의 포에서 절대영도 냉기탄을 쏨)",
+      "docs/jogress.md: 궁극체 조그레스 종은 최저값을 원작 궁극체 상위 종과 비슷하게(곡선 21~22칸), 최고값만 곡선 끝 3칸 위(25~27번 칸, span 6 → 27번에서 막힘)",
+      "종족 성은 원작 성기사 듀크몬(성)에 맞춤. 내성은 워그레이몬(열·천둥 20)과 메탈가루몬(추위 17)을 섞고 성기사라 빛 20. 기술 그림·위력은 원작 기록을 빌림: 그레이 소드 = 594(듀크몬 로얄 세이버, 위력 280·근접), 가루루 캐논 = 555(메탈가루몬 코퀴터스 브레스, 위력 350·원거리·추위). 일반 공격은 워그레이몬 기록 483",
+      "웹판 임시 수치 (원작에 없는 조그레스 종)"
+    ],
+    "species": {
+      "attr": "백신",
+      "family": "성",
+      "stage": 6,
+      "english": "OMEGAMON",
+      "size": 24,
+      "life": 30240,
+      "stats": [
+        22,
+        21,
+        22,
+        22,
+        21,
+        22
+      ],
+      "span": 6,
+      "speed": 1.0,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 0,
+      "ropeSize": 0,
+      "ropePower": 0,
+      "resist": [
+        20,
+        17,
+        20,
+        14,
+        20
+      ],
+      "era": 0,
+      "price": 324000,
+      "itemResist": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "skills": {
+      "basicRecord": 483,
+      "skills": [
+        {
+          "record": 594,
+          "name": "그레이 소드",
+          "englishName": "Grey Sword",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 30,
+          "rangeClass": 1
+        },
+        {
+          "record": 555,
+          "name": "가루루 캐논",
+          "englishName": "Garuru Cannon",
+          "dbTextIndex": -1,
+          "sequence": 8,
+          "tpCost": 40,
+          "rangeClass": 2
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          11,
+          19
+        ],
+        [
+          15,
+          29
+        ],
+        [
+          11,
+          15
+        ]
+      ]
+    },
+    "habitat": 7,
+    "critLevel": 1
+  },
+  "엑자몬": {
+    "sources": [
+      "Wikimon Examon: 성기사형 궁극체(데이터), 용형 디지몬의 정점. 기술 아발론즈 게이트(창 암브로지우스로 꿰뚫고 특수탄을 모두 터뜨림)·펜드라건즈 글로리(외기권까지 올라가 고출력 레이저를 쏨). 조그레스 재료는 docs/jogress.md 후보 표(슬레이어드라몬 + 브레이크드라몬)",
+      "docs/jogress.md: 궁극체 조그레스 종은 최저값을 원작 궁극체 상위 종과 비슷하게(곡선 20~23칸), 최고값만 곡선 끝 3칸 위(25~27번 칸, span 6 → 27번에서 막힘)",
+      "속성 데이터는 Wikimon, 종족 용은 재료 두 종(용)에 맞춤. 능력치는 공격형(브레이크드라몬처럼 공격 높고 지능 낮음), 내성은 슬레이어드라몬·브레이크드라몬처럼 열 20에 나머지 고르게. 기술 그림·위력은 원작 기록을 빌림: 아발론즈 게이트 = 576(슬레이어드라몬 승룡참파, 위력 320·근접·빛), 펜드라건즈 글로리 = 592(황제드라몬 기가데스, 위력 380·원거리·열). 일반 공격은 슬레이어드라몬 기록 574",
+      "웹판 임시 수치 (원작에 없는 조그레스 종)"
+    ],
+    "species": {
+      "attr": "데이터",
+      "family": "용",
+      "stage": 6,
+      "english": "EXAMON",
+      "size": 24,
+      "life": 30240,
+      "stats": [
+        23,
+        21,
+        23,
+        22,
+        20,
+        21
+      ],
+      "span": 6,
+      "speed": 1.0,
+      "awake": [
+        1200,
+        1320
+      ],
+      "sleep": [
+        60,
+        180
+      ],
+      "kind": 0,
+      "ropeSize": 0,
+      "ropePower": 0,
+      "resist": [
+        20,
+        17,
+        17,
+        17,
+        17
+      ],
+      "era": 0,
+      "price": 324000,
+      "itemResist": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "skills": {
+      "basicRecord": 574,
+      "skills": [
+        {
+          "record": 576,
+          "name": "아발론즈 게이트",
+          "englishName": "Avalon's Gate",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 30,
+          "rangeClass": 1
+        },
+        {
+          "record": 592,
+          "name": "펜드라건즈 글로리",
+          "englishName": "Pendragon's Glory",
+          "dbTextIndex": -1,
+          "sequence": 8,
+          "tpCost": 60,
+          "rangeClass": 2
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          17,
+          23
+        ],
+        [
+          13,
+          29
+        ],
+        [
+          17,
+          13
+        ]
+      ]
+    },
+    "habitat": 2,
+    "critLevel": 2
   }
 }

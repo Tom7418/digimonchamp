@@ -4,7 +4,7 @@
 // 종 자료(진화·능력치·기술)는 src/data/added-digimon.json. name은 종 ID(ChampCore 종 이름)와 같아야 한다.
 // assets/sprites.js·animations.js는 원본 변환 도구가 다시 만드는 파일이라 여기서 뒤에 붙인다.
 (function () {
-  // 추추몬 계열: 0~4 기본 동작, 5~9 식사·수면·준비·환호·기술,
+  // 추추몬 계열: 0~4 기본 동작, 5~9 눈 감기·수면·준비·환호·기술,
   // 10~12 상태 색·실루엣, 13~17 포획 상태.
   const clip = (frames, loop = false) => ({ frames, loop, start: 0 });
   const idle = clip([[0, 31]], true);
@@ -17,10 +17,10 @@
   const wormmonLineClips = [
     idle, clip([[5, 37]]), walk, run, clip([[3, 37]]), hurt, clip([[3, 7]]), skill, skill, skill,
     attack, clip([[3, 5], [1, 6]], true), clip([[5, 15], [1, 12]], true),
-    clip([[6, 37]]), clip([[0, 25], [5, 31]], true), clip([[6, 31]]),
+    clip([[6, 37]]), null, clip([[6, 31]]),
     clip([[13, 31]], true), clip([[17, 37]]), clip([[13, 15], [14, 12]], true), clip([[13, 7], [14, 7]], true),
     clip([[15, 37]]), clip([[15, 5], [14, 6]], true), clip([[17, 15], [14, 12]], true), clip([[16, 37]]),
-    clip([[13, 25], [17, 31]], true), clip([[16, 31]]),
+    null, clip([[16, 31]]),
     clip([[10, 6], [3, 3], [10, 9], [11, 9]]), clip([[11, 2]]),
     clip([[0, 15], [8, 21]], true), clip([[0, 11], [7, 16]], true),
     clip([[8, 10], [0, 37]], true), clip([[7, 37]]), clip([[7, 12], [2, 7], [0, 12]]),
@@ -32,6 +32,20 @@
   // 스팅 스트라이크(팔 찌르기)와 데스퍼라도 블래스터(허리 쌍포).
   paildramonClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
   paildramonClips[8] = { ...clip([[7, 15], [9, 8], [19, 6], [0, 11]]), hitCell: 9, hitTick: 15 };
+  // 18번은 숨을 내쉬는 대기 자세, 19번은 다음 발디딤·날갯짓으로 넘어가는 자세.
+  const hawkmonLineClips = wormmonLineClips.slice();
+  hawkmonLineClips[0] = clip([[0, 27], [18, 19]], true);
+  hawkmonLineClips[2] = clip([[0, 7], [1, 9], [18, 6], [19, 8]], true);
+  hawkmonLineClips[3] = clip([[0, 4], [1, 6], [18, 4], [19, 5]], true);
+  const aquilamonClips = hawkmonLineClips.slice();
+  aquilamonClips[0] = clip([[0, 20], [1, 14], [0, 12], [18, 14]], true);
+  aquilamonClips[7] = { ...clip([[1, 12], [2, 9], [0, 10]]), hitCell: 2, hitTick: 12 };
+  const silphymonClips = hawkmonLineClips.slice();
+  silphymonClips[2] = clip([[1, 8], [20, 6], [19, 8], [21, 6]], true);
+  silphymonClips[3] = clip([[1, 5], [20, 4], [19, 5], [21, 4]], true);
+  const royalKnightClips = hawkmonLineClips.slice();
+  // 기술 1은 검·창을 내지르는 프레임, 기술 2는 포신·창으로 조준하는 프레임.
+  royalKnightClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -39,25 +53,47 @@
       clips: [{"frames":[[0,31],[1,22]],"loop":true,"start":0},{"frames":[[2,37],[3,28]],"loop":true,"start":0},{"frames":[[4,8],[5,7],[59,8],[60,7]],"loop":true,"start":0},{"frames":[[4,5],[5,4],[59,5],[60,4]],"loop":true,"start":0},{"frames":[[6,37]],"loop":false,"start":0},{"frames":[[7,7]],"loop":false,"start":0},{"frames":[[8,7]],"loop":false,"start":0},{"frames":[[16,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[11,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[13,3],[12,3],[14,3],[15,3],[14,3],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":3},{"frames":[[9,12],[10,7],[15,12]],"loop":false,"start":0,"hitCell":10,"hitTick":12},{"frames":[[17,5],[18,6]],"loop":true,"start":0},{"frames":[[19,37],[20,37]],"loop":true,"start":0},{"frames":[[21,37]],"loop":false,"start":0},{"frames":[[22,25],[23,31]],"loop":true,"start":0},{"frames":[[24,31]],"loop":false,"start":0},{"frames":[[25,31],[26,22]],"loop":true,"start":0},{"frames":[[27,37],[28,28]],"loop":true,"start":0},{"frames":[[29,15],[30,12]],"loop":true,"start":0},{"frames":[[29,7],[30,7]],"loop":true,"start":0},{"frames":[[31,37]],"loop":false,"start":0},{"frames":[[32,5],[33,6]],"loop":true,"start":0},{"frames":[[34,37],[35,37]],"loop":true,"start":0},{"frames":[[36,37]],"loop":false,"start":0},{"frames":[[37,25],[38,31]],"loop":true,"start":0},{"frames":[[39,31]],"loop":false,"start":0},{"frames":[[40,6],[6,3],[40,9],[41,9]],"loop":false,"start":0},{"frames":[[42,2]],"loop":false,"start":0},{"frames":[[43,15],[44,21]],"loop":true,"start":0},{"frames":[[45,11],[46,16]],"loop":true,"start":0},{"frames":[[47,10],[48,37]],"loop":true,"start":0},{"frames":[[49,37]],"loop":false,"start":0},{"frames":[[50,7]],"loop":false,"start":0},{"frames":[[51,31],[52,37]],"loop":false,"start":0},{"frames":[[53,37]],"loop":false,"start":0},{"frames":[[54,37]],"loop":false,"start":0},{"frames":[[55,37]],"loop":false,"start":0},{"frames":[[56,37]],"loop":false,"start":0},{"frames":[[57,7]],"loop":false,"start":0},{"frames":[[58,2]],"loop":false,"start":0}] },
   ];
   ADDED.push(
-    { meta: { id: 'x002_leafmon', width: 48, height: 42, frames: 18, baseline: 29, cx: 17, body: 12, name: '잎새몬' },
+    { meta: { id: 'x002_leafmon', width: 48, height: 42, frames: 22, baseline: 29, cx: 17, body: 12, name: '잎새몬' },
       portrait: { x: 9, y: 13, width: 16, height: 16 }, clips: wormmonLineClips },
-    { meta: { id: 'x003_minomon', width: 48, height: 42, frames: 18, baseline: 29, cx: 23.5, body: 12, name: '데롱몬' },
+    { meta: { id: 'x003_minomon', width: 48, height: 42, frames: 22, baseline: 29, cx: 23.5, body: 12, name: '데롱몬' },
       portrait: { x: 17, y: 7, width: 13, height: 22 }, clips: wormmonLineClips },
-    { meta: { id: 'x004_wormmon', width: 48, height: 42, frames: 18, baseline: 30, cx: 24, body: 12, name: '추추몬' },
+    { meta: { id: 'x004_wormmon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 12, name: '추추몬' },
       portrait: { x: 13, y: 12, width: 22, height: 18 }, clips: wormmonLineClips },
-    { meta: { id: 'x005_stingmon', width: 64, height: 45, frames: 18, baseline: 31, cx: 32, body: 16, name: '스팅몬' },
+    { meta: { id: 'x005_stingmon', width: 64, height: 45, frames: 22, baseline: 31, cx: 32, body: 16, name: '스팅몬' },
       portrait: { x: 21, y: 1, width: 24, height: 30 }, clips: wormmonLineClips },
-    { meta: { id: 'x006_jewelbeemon', width: 72, height: 56, frames: 18, baseline: 42, cx: 36, body: 17, name: '주엘비몬' },
+    { meta: { id: 'x006_jewelbeemon', width: 72, height: 56, frames: 22, baseline: 42, cx: 36, body: 17, name: '주엘비몬' },
       portrait: { x: 23, y: 7, width: 23, height: 35 }, clips: wormmonLineClips },
-    { meta: { id: 'x007_paildramon', width: 72, height: 56, frames: 20, baseline: 42, cx: 36, body: 17, name: '파일드라몬' },
+    { meta: { id: 'x007_paildramon', width: 72, height: 56, frames: 24, baseline: 42, cx: 36, body: 17, name: '파일드라몬' },
       portrait: { x: 21, y: 9, width: 34, height: 33 }, clips: paildramonClips },
+    { meta: { id: 'x008_pururumon', width: 48, height: 42, frames: 24, baseline: 29, cx: 24, body: 10, name: '푸르르몬' },
+      portrait: { x: 16, y: 18, width: 16, height: 11 }, clips: hawkmonLineClips },
+    { meta: { id: 'x009_poromon', width: 48, height: 42, frames: 24, baseline: 30, cx: 24, body: 12, name: '포로몬' },
+      portrait: { x: 16, y: 11, width: 16, height: 19 }, clips: hawkmonLineClips },
+    { meta: { id: 'x010_hawkmon', width: 48, height: 42, frames: 24, baseline: 31, cx: 24, body: 14, name: '호크몬' },
+      portrait: { x: 14, y: 6, width: 21, height: 25 }, clips: hawkmonLineClips },
+    { meta: { id: 'x011_aquilamon', width: 64, height: 52, frames: 24, baseline: 41, cx: 32, body: 21, name: '아큐라몬' },
+      portrait: { x: 12, y: 16, width: 40, height: 25 }, clips: aquilamonClips },
+    { meta: { id: 'x012_silphymon', width: 72, height: 56, frames: 26, baseline: 42, cx: 36, body: 17, name: '실피드몬' },
+      portrait: { x: 23, y: 8, width: 30, height: 34 }, clips: silphymonClips },
+    { meta: { id: 'x013_omegamon', width: 96, height: 72, frames: 24, baseline: 59, cx: 48, body: 20, name: '오메가몬' },
+      portrait: { x: 35, y: 17, width: 37, height: 42 }, clips: royalKnightClips },
+    { meta: { id: 'x014_examon', width: 96, height: 72, frames: 24, baseline: 59, cx: 48, body: 25, name: '엑자몬' },
+      portrait: { x: 24, y: 12, width: 54, height: 47 }, clips: royalKnightClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
     if (window.SPRITES.some((m) => m.id === meta.id)) continue;
     window.SPRITES.push(meta);
     A.sprites[meta.id] = A.banks.length;
-    A.banks.push(clips);
+    const bank = clips.slice();
+    // 식사 전용 두 자세와 같은 자세의 포획 버전은 시트 끝에 붙인다.
+    // 엑스브이몬은 원래 전용 칸(22·23, 37·38)을 쓴다.
+    if (!bank[14]) {
+      const bite = meta.frames - 4;
+      bank[14] = clip([[bite, 25], [bite + 1, 31]], true);
+      bank[24] = clip([[bite + 2, 25], [bite + 3, 31]], true);
+    }
+    A.banks.push(bank);
   }
   // 원본 도감 초상과 같은 칸 아래 4px 여백. 첫 프레임의 그림 영역만 보여 준다.
   window.addedPortraitStyle = (name, fitted = false) => {
