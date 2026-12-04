@@ -1,7 +1,7 @@
 """Build the HD review bank and matching 1x collision sheet from the approved five poses."""
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "web" / "assets"
@@ -41,7 +41,59 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
     return result
 
 
-def feeding_pose(standing, *, biting):
+def open_bite(standing, open_mouth):
+    image = standing.copy()
+    # Relax the angle of the actual painted lid. Sample the iris, whites
+    # and the blue transition above it together to keep their pixel texture.
+    box = (119, 19, 142, 33)
+    eye = standing.crop(box)
+    w, h = eye.size
+    shifted = eye.transform((w, h), Image.Transform.AFFINE,
+                            (1, 0, 0, -0.16, 1.22, 0.4), Image.Resampling.BICUBIC)
+    blend = Image.new("L", (w, h))
+    ImageDraw.Draw(blend).ellipse((1, 0, w-2, h-1), fill=255)
+    image.paste(shifted, box[:2], blend.filter(ImageFilter.GaussianBlur(1)))
+
+    # Split along the muzzle's own lip crease. The shading and navy edge
+    # of the chin travel with the jaw as it drops around the cheek joint.
+    cut = Image.new("L", CELL)
+    ImageDraw.Draw(cut).polygon([
+        (102, 31), (108, 32), (113, 34), (117, 34), (122, 33), (127, 34),
+        (131, 35), (132, 38), (129, 40), (125, 41), (122, 42),
+        (117, 43), (108, 40), (102, 36),
+    ], fill=255)
+    jaw = Image.new("RGBA", CELL)
+    jaw.paste(standing, mask=cut)
+    # Only the front of the lower lip moves. The closed lip crease belongs
+    # to the upper muzzle; remove it from this flap before opening the jaw.
+    lip = ImageDraw.Draw(jaw)
+    lip.rectangle((100, 30, 108, 43), fill=(0, 0, 0, 0))
+    lip.polygon([(109, 30), (128, 30), (129, 36), (126, 36),
+                 (123, 35), (115, 35), (110, 34)], fill=(0, 0, 0, 0))
+    image.paste((0, 0, 0, 0), mask=cut)
+
+    # Back the joint with the unbroken cheek before laying the oral cavity
+    # under the upper lip. This prevents pinholes along the moving seam.
+    lining = Image.new("RGBA", CELL)
+    pen = ImageDraw.Draw(lining)
+    lining.paste(standing.crop((120, 30, 135, 41)), (120, 30))
+    pen.polygon([(107, 31), (114, 32), (121, 32), (126, 33),
+                 (128, 35), (125, 38), (122, 40), (117, 41),
+                 (112, 39), (110, 35)], fill="#252035")
+    # Reuse the deep reds and the tongue highlight from the approved
+    # painting. Only the interior is sampled, without the teeth or contour.
+    tongue = open_mouth.crop((103, 61, 110, 67)).resize((14, 6), Image.Resampling.BILINEAR)
+    aperture = Image.new("L", (14, 6))
+    ImageDraw.Draw(aperture).polygon([(0, 1), (6, 0), (13, 0), (12, 2),
+                                     (7, 5), (2, 5)], fill=255)
+    lining.paste(tongue, (112, 34), aperture)
+    image = Image.alpha_composite(lining, image)
+    jaw = jaw.rotate(16, Image.Resampling.BICUBIC, center=(130, 35))
+    image.alpha_composite(jaw, (1, 0))
+    return image
+
+
+def chewing_pose(standing):
     # Use the relaxed standing drawing. Both hands hang below the chest while
     # the head leads the bite, as in the original V-mon meal.
     mask = Image.new("L", CELL)
@@ -72,57 +124,18 @@ def feeding_pose(standing, *, biting):
     # The original frown crosses the cheek; repaint up to its lower rim.
     shape([(109, 32), (115, 31), (130, 31), (132, 34), (130, 37),
            (124, 38), (117, 37), (112, 35)], "#dfe2eb")
-    if biting:
-        # Slightly hooded upper lid and a low gaze. Leave the iris red
-        # with a small dark pupil, as in the approved standing artwork.
-        shape([(123, 26), (124, 24), (127, 22.8), (131, 22.6), (134, 23.4),
-               (136, 25), (135, 27), (132, 29), (127, 29.3),
-               (124, 28)], "#223552")
-        shape([(124, 26.5), (126, 25), (129, 24.7), (132, 24.8),
-               (134.7, 25.6), (134, 27), (131.5, 28.8), (127, 29),
-               (125, 28)], "#f0f0ed")
-        shape([(125, 25.5), (127, 24.9), (129.5, 25), (130.4, 26.5),
-               (129.5, 28.8), (127, 29.2), (125.4, 28.2)], "#8e3947")
-        shape([(125.5, 25.5), (127, 25), (128.7, 25), (128, 28.2),
-               (126.3, 28.3)], "#462938")
-        shape([(125.5, 25.4), (126.8, 25), (127.1, 26.2),
-               (125.6, 26.7)], "#fdf0df")
-        # The upper muzzle holds its shape while the bottom jaw opens at
-        # the front. The dark corner stays anchored beneath the cheek.
-        shape([(106, 32), (112, 34), (117, 38), (117, 42),
-               (112, 41), (106, 37)], (0, 0, 0, 0))
-        shape([(106, 31.5), (111, 32.5), (117, 33), (123, 32),
-               (126, 32.5), (127, 34), (126, 37), (123, 40.5),
-               (120, 43), (116.5, 44), (113.5, 43), (111, 40.5),
-               (111.5, 37), (109, 34.5)], "#192037")
-        shape([(108, 32.5), (113, 34), (118, 34), (123, 33),
-               (125, 33.5), (125, 35.5), (122, 39),
-               (118, 41), (114, 41), (113, 38)], "#422839")
-        shape([(113.5, 38), (116, 37), (120, 37), (122.5, 36),
-               (121.5, 38.5), (118, 40.5), (115, 40.8)], "#a65b69")
-        shape([(115, 39), (118, 38.3), (120, 38.5), (118, 40),
-               (115.5, 40.5)], "#c88185")
-        shape([(112, 39.5), (114.5, 40.5), (118, 40.5), (122, 38.5),
-               (125, 36), (127, 34), (126.5, 37), (123.5, 40.5),
-               (120, 43), (116.5, 43.3), (114, 42.5)], "#959db9")
-        shape([(113, 40), (116, 41), (119, 40), (124.5, 37.8),
-               (122, 40.5), (119, 42), (116.5, 42.5), (114.5, 42)], "#dce1ec")
-    else:
-        # Relax the eyelid to a single arch, then lift the full cheek into it.
-        shape([(122, 27), (124, 24.5), (127, 23), (130, 22.5),
-               (133, 23), (135.5, 25), (136, 26.5), (132, 25),
-               (129, 25), (126, 25.7), (123, 28)], "#22365a")
-        shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
-               (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
-               (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
-        shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
-               (122, 37), (119, 37.5)], "#c7cede")
+    # Relax the eyelid to a single arch, then lift the full cheek into it.
+    shape([(122, 27), (124, 24.5), (127, 23), (130, 22.5),
+           (133, 23), (135.5, 25), (136, 26.5), (132, 25),
+           (129, 25), (126, 25.7), (123, 28)], "#22365a")
+    shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
+           (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
+           (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
+    shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
+           (122, 37), (119, 37.5)], "#c7cede")
     head.paste(patch.resize((40, 28), Image.Resampling.BOX), box[:2])
-    if not biting:
-        # Rotate the entire skull about the nape; the jaw doesn't slide
-        # across the face and the feet keep their original baseline.
-        head = head.rotate(6, Image.Resampling.BICUBIC, center=(135, 41))
-    body.alpha_composite(head, (0, 0) if biting else (-1, 3))
+    head = head.rotate(6, Image.Resampling.BICUBIC, center=(135, 41))
+    body.alpha_composite(head, (-1, 3))
     return body
 
 
@@ -165,8 +178,8 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
-    cells[22] = feeding_pose(tall, biting=True)
-    cells[23] = feeding_pose(tall, biting=False)
+    cells[22] = open_bite(tall, punch)
+    cells[23] = chewing_pose(tall)
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
     assert len(cells) == 61
     hd = Image.new("RGBA", (len(cells) * 256, 180))
