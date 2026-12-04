@@ -3,7 +3,9 @@
 // 웹판 재구성: 떨어지는 경로·속도, 빛 구슬이 칸으로 날아가는 시간, 장면 사이 쉬는 시간 (docs/design.md '타이틀 메달 획득 연출').
 (function (root) {
   const ART = 'assets/day-result/';
-  const W = 256, H = 384, TOP = 192, K = 3; // 위 화면 + 아래 화면, 글자를 또렷하게 쓰려고 3배로 그린다
+  // 웹판 배치 (형규 지정 2026-12-04: DS처럼 위아래로 나누지 않음): 가로 한 화면.
+  // 왼쪽 SX칸 = WIN·상금, 오른쪽 256×192 = 원작 아래 화면(금색 창, 좌표는 원본 장면 그대로). 랭크 띠는 화면 끝까지 잇는다.
+  const SX = 192, SW = 256, W = SX + SW, H = 192, K = 3; // 글자를 또렷하게 쓰려고 3배로 그린다
   const T = { fall: 46, land: 46, textIn: 54, phaseB: 140, orb: 160, fly: 24, rankUp: 40, rankScreen: 80, end: 40 };
   const images = {};
   const img = (name) => {
@@ -35,12 +37,12 @@
     canvas.width = W * K; canvas.height = H * K;
     const L = fx.layout, slots = o.slots || { need: 0, filled: 0, counts: false };
     const atlas = img('medal-fx.png'), medal = img(o.medal), screens = { get: img('medal-screen.png'), up: img('rankup-screen.png') };
-    const top = { bg: img('result-win-bg.png'), win: img('win.png') };
+    const side = { bg: img('result-win-bg.png'), win: img('win.png') };
     const rankUp = slots.rankAfter > slots.rankBefore;
     const ownedImgs = (o.ownedMedals || []).map((name) => img(name)); // 이미 채운 칸의 메달 그림 (o.ownedMedals[i] = i번 칸)
     // 칸 자리: 원본 40칸 간격을 가운데 맞춤, 7칸이면 화면에 들어가게 간격을 줄인다
-    const step = Math.min(L.caseStep, (W - 8) / Math.max(1, slots.need));
-    const caseX = (i) => Math.round(W / 2 - (step * slots.need) / 2 + i * step + (step - 40) / 2);
+    const step = Math.min(L.caseStep, (SW - 8) / Math.max(1, slots.need));
+    const caseX = (i) => Math.round(SW / 2 - (step * slots.need) / 2 + i * step + (step - 40) / 2);
     const target = slots.counts ? slots.filled : -1;
     const tl = {};
     tl.land = T.fall; tl.text = tl.land + 8; tl.b = tl.land + T.phaseB;
@@ -69,22 +71,29 @@
       ctx.fillStyle = shadow; ctx.fillText(s, (x + 1) * K, (y + 1) * K);
       ctx.fillStyle = color; ctx.fillText(s, x * K, y * K);
     };
-    const medalPos = { x: L.medal[0], y: TOP + L.medal[1] };
-    const slotCenter = (i) => ({ x: caseX(i) + 20, y: TOP + L.caseY + 20 });
+    const medalPos = { x: L.medal[0], y: L.medal[1] };
+    const slotCenter = (i) => ({ x: caseX(i) + 20, y: L.caseY + 20 });
 
-    function drawTop() {
-      if (ready(top.bg)) ctx.drawImage(top.bg, 0, 0, W * K, TOP * K); else { ctx.fillStyle = '#a20019'; ctx.fillRect(0, 0, W * K, TOP * K); }
-      if (ready(top.win)) ctx.drawImage(top.win, (W - 200) / 2 * K, 46 * K, 200 * K, 56 * K); // 원작 화면 사진: WIN은 원래 크기로 위 화면 회로 한가운데
-      // 처음에는 위 화면이 어둡고 메달이 위에서 내려온다 (원작 화면 사진). 메달이 닿으면 WIN이 밝아진다.
-      const dark = t < tl.land ? 1 : Math.max(0, 1 - (t - tl.land) / 24);
-      if (dark > 0) { ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(0, 0, W * K, TOP * K); }
+    function drawSide() {
+      // 회로 배경을 오른쪽 창 배경과 이어지게 SX에서 한 장이 시작하도록 깐다
+      for (let x = SX - SW; x < W; x += SW) {
+        if (ready(side.bg)) ctx.drawImage(side.bg, x * K, 0, SW * K, H * K);
+        else { ctx.fillStyle = '#a20019'; ctx.fillRect(x * K, 0, SW * K, H * K); }
+      }
+      if (ready(side.win)) ctx.drawImage(side.win, (SX - 176) / 2 * K, 34 * K, 176 * K, 49 * K);
+      if (o.prize > 0) text(`상금 ${o.prize.toLocaleString('ko-KR')} ฿`, SX / 2, 100, { size: 12, color: '#ffe9a8', shadow: '#5a0010' });
+    }
+    function darken() {
+      // 처음에는 화면이 어둡고 메달이 위에서 내려온다 (원작 화면 사진). 메달이 닿으면 밝아진다.
+      const dark = t < tl.land ? 0.85 : Math.max(0, 0.85 - (t - tl.land) / 24);
+      if (dark > 0) { ctx.fillStyle = `rgba(0,0,0,${dark})`; ctx.fillRect(0, 0, W * K, H * K); }
     }
     function drawRankBar(number) {
-      piece('rank-label', L.rankLabel[0], TOP + L.rankLabel[1]);
-      piece('rank-' + Math.min(10, number), L.rankNum[0], TOP + L.rankNum[1]);
-      for (let x = 0; x < W; x += L.barStep) piece('bar', x, TOP + L.barY);
+      piece('rank-label', L.rankLabel[0], L.rankLabel[1]);
+      piece('rank-' + Math.min(10, number), L.rankNum[0], L.rankNum[1]);
+      for (let x = -SX; x < SW; x += L.barStep) piece('bar', x, L.barY); // 왼쪽 칸까지 잇는다
       for (let i = 0; i < slots.need; i++) {
-        piece('case', caseX(i), TOP + L.caseY);
+        piece('case', caseX(i), L.caseY);
         // 이미 채운 칸은 그 칸을 채운 타이틀의 메달, 새 칸만 이번 메달
         const c = slotCenter(i);
         if (i < slots.filled) drawMedal(c.x - 16, c.y - 16, 32, ownedImgs[i]);
@@ -94,22 +103,25 @@
     function draw() {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, W * K, H * K);
-      drawTop();
+      drawSide();
       const upScreen = rankUp && t >= tl.upScreen;
       const scr = upScreen ? screens.up : screens.get;
-      if (ready(scr)) ctx.drawImage(scr, 0, TOP * K, W * K, TOP * K);
+      if (ready(scr)) ctx.drawImage(scr, SX * K, 0, SW * K, H * K);
+      if (t < tl.land) darken();
+      ctx.save();
+      ctx.translate(SX * K, 0); // 여기부터 원작 아래 화면 좌표
       if (upScreen) {
-        piece('rank-name-' + slots.rankAfter, L.rankName[0], TOP + L.rankName[1]);
-        piece('rank-up', L.rankUp[0], TOP + L.rankUp[1]);
-        (o.rankText || []).forEach((line, i) => text(line, L.rankText[0], TOP + L.rankText[1] + 8 + i * 16, { size: 10, align: 'left' }));
+        piece('rank-name-' + slots.rankAfter, L.rankName[0], L.rankName[1]);
+        piece('rank-up', L.rankUp[0], L.rankUp[1]);
+        (o.rankText || []).forEach((line, i) => text(line, L.rankText[0], L.rankText[1] + 8 + i * 16, { size: 10, align: 'left' }));
       } else {
-        if (t >= tl.land) text(o.title, L.titleName[0], TOP + L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
+        if (t >= tl.land) text(o.title, L.titleName[0], L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
         // 떨어지는 메달
         if (t < tl.land) {
           const p = ease(t / T.fall), y = -40 + (medalPos.y + 40) * p;
           drawMedal(medalPos.x, y);
         } else if (t < tl.orb || target < 0) drawMedal(medalPos.x, medalPos.y);
-        if (t >= tl.text && t < tl.b) piece('medal-get', L.medalGet[0], TOP + L.medalGet[1]);
+        if (t >= tl.text && t < tl.b) piece('medal-get', L.medalGet[0], L.medalGet[1]);
         if (t >= tl.b && slots.need) drawRankBar(rankUp && t >= tl.newNum ? slots.rankAfter : slots.rankBefore);
         // 메달이 빛 구슬이 되어 칸으로 날아간다
         if (target >= 0 && t >= tl.orb && t < tl.hit) {
@@ -117,10 +129,12 @@
           anim('orb', 'orb-', a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, t - tl.orb, true);
         }
         if (target >= 0) { const c = slotCenter(target); anim('burst', 'burst-', c.x, c.y, t - tl.hit, false); }
-        if (rankUp) anim('break', 'break-', L.numberBreak[0], TOP + L.numberBreak[1], t - tl.break, false);
+        if (rankUp) anim('break', 'break-', L.numberBreak[0], L.numberBreak[1], t - tl.break, false);
         anim('burst', 'burst-', medalPos.x + 16, medalPos.y + 16, t - tl.land, false);
       }
       for (const s of sparks) anim('spark', 'spark-', s.x, s.y, t - s.t, false);
+      ctx.restore();
+      if (t >= tl.land) darken();
     }
     function spawn() {
       // 떨어지는 메달과 날아가는 구슬 뒤에 반짝임을 남긴다 (원본 result_medallight)
@@ -146,7 +160,7 @@
       else { draw(); o.onDone?.(); }
     }
     raf = requestAnimationFrame(frame);
-    for (const im of [atlas, medal, screens.get, screens.up, top.bg, top.win, ...ownedImgs]) im.onload = () => { if (t >= tl.end) draw(); };
+    for (const im of [atlas, medal, screens.get, screens.up, side.bg, side.win, ...ownedImgs]) im.onload = () => { if (t >= tl.end) draw(); };
     return {
       skip() { if (t < tl.end) { t = tl.end; sparks.length = 0; } },
       stop() { stopped = true; cancelAnimationFrame(raf); },

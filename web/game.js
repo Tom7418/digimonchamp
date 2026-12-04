@@ -1811,7 +1811,7 @@
         const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
         const rankText = after > before ? [`최대 용량 ${C.capacityOf(save)}G · 케이지 공간 ${C.cageSpaceOf(save)}칸`, `${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`] : [];
         const medalFile = (id) => window.titleMedalSrc({ id }).replace('assets/day-result/', '');
-        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText });
+        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText, prize: gained });
         fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');
         fxCanvas.addEventListener?.('click', () => player.skip());
       }

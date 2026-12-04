@@ -6,10 +6,10 @@
  root.titleMedalHtml=function(match,esc,{firstWin=true,prize=0}={}){
   const src=root.titleMedalSrc(match);if(!src)return '';
   // 첫 우승만 메달을 보여 준다. 재우승은 상금만 받고 같은 세로 결과 화면으로 확인한다.
-  // 첫 우승은 원작처럼 메달이 내려와 랭크 칸에 들어가는 연출(medal-fx-view.js)을 canvas에 그리고, 아래 정지 화면은 연출을 못 그릴 때 쓴다.
+  // 첫 우승은 원작처럼 메달이 내려와 랭크 칸에 들어가는 연출(medal-fx-view.js)을 가로 한 화면 canvas에 그리고, 정지 화면은 연출을 못 그릴 때 쓴다.
   const medal=firstWin?`<div class="medal-reveal"><img class="title-medal" src="${src}" alt="${esc(match.name)} 메달"></div>`:'';
-  const fx=firstWin?`<canvas class="medal-fx" width="768" height="1152" role="img" aria-label="${esc(match.name)} 타이틀 메달 획득 연출 (누르면 건너뜀)"></canvas>`:'';
-  return `<section class="title-medal-result" aria-label="${firstWin?'타이틀 메달 획득':'타이틀 매치 승리'}">${fx}<div class="result-win"><img src="${art}win.png" alt="WIN!"></div><div class="medal-panel"><h3>${esc(match.name)}</h3>${medal}<p${firstWin?' class="medal-award-message"':''}>${firstWin?'타이틀 메달을 획득!':'타이틀 방어 성공!'}</p>${prize>0?`<small>상금 ${prize.toLocaleString('ko-KR')} ฿</small>`:''}</div>${prize>0&&firstWin?`<small class="medal-fx-prize">상금 ${prize.toLocaleString('ko-KR')} ฿</small>`:''}</section>`;
+  const fx=firstWin?`<canvas class="medal-fx" width="1344" height="576" role="img" aria-label="${esc(match.name)} 타이틀 메달 획득 연출 (누르면 건너뜀)"></canvas>`:'';
+  return `<section class="title-medal-result" aria-label="${firstWin?'타이틀 메달 획득':'타이틀 매치 승리'}">${fx}<div class="result-win"><img src="${art}win.png" alt="WIN!"></div><div class="medal-panel"><h3>${esc(match.name)}</h3>${medal}<p${firstWin?' class="medal-award-message"':''}>${firstWin?'타이틀 메달을 획득!':'타이틀 방어 성공!'}</p>${prize>0?`<small>상금 ${prize.toLocaleString('ko-KR')} ฿</small>`:''}</div></section>`;
  };
  root.dayResultCalendarHtml=function(C,morning,marks,esc){
   const seasons=['spring','summer','autumn','winter'],names=['봄','여름','가을','겨울'];

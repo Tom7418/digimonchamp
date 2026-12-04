@@ -839,9 +839,14 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  @keyframes rotate-phone{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
  @media (prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}
 }
-/* 타이틀 메달 획득 연출 (medal-fx-view.js): 위·아래 두 화면을 이은 256×384 canvas. 연출이 켜지면 정지 화면은 숨긴다 */
-.medal-fx{display:none;margin:0 auto;height:min(780px,calc(100dvh - 150px));width:auto;max-width:100%;aspect-ratio:2/3;image-rendering:pixelated;cursor:pointer;background:#000}
+/* 타이틀 메달 결과 (웹판 배치, 형규 지정 2026-12-04): DS처럼 위아래로 쌓지 않고 가로 한 화면.
+   첫 메달 = medal-fx-view.js 가로 canvas(448×192: 왼쪽 WIN·상금, 오른쪽 원작 금색 창). 재우승 = WIN과 창을 나란히 */
+#modal.title-result-modal{max-width:820px}
+.title-result-modal .title-medal-result{grid-template-columns:minmax(0,3fr) minmax(0,4fr);align-items:stretch}
+.title-result-modal .title-medal-result>.result-win{aspect-ratio:auto;min-height:220px}
+.title-result-modal .title-medal-result>.medal-panel{aspect-ratio:auto;min-height:220px}
+.medal-fx{display:none;margin:0 auto;width:min(100%,calc((100dvh - 140px) * 7 / 3));height:auto;aspect-ratio:7/3;image-rendering:pixelated;cursor:pointer;background:#000}
+.title-medal-result.has-fx{display:block}
 .title-medal-result.has-fx .medal-fx{display:block}
 .title-medal-result.has-fx>.result-win,.title-medal-result.has-fx>.medal-panel{display:none}
-.medal-fx-prize{display:none}
-.title-medal-result.has-fx .medal-fx-prize{display:block;text-align:center;color:#e8dba5;padding:6px 0;background:#a20019;font-family:var(--game-display-font)}
+@media (max-width:520px) and (orientation:portrait){.title-result-modal .title-medal-result{grid-template-columns:1fr}}
