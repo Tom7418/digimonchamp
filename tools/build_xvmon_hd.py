@@ -41,70 +41,61 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
     return result
 
 
-def feeding_pose(ready, punch, *, biting):
-    # Work at HD cell coordinates. The supporting hand comes up to the muzzle;
-    # the spine, shoulder, near arm, wings, tail and legs stay on model.
-    image = ready.copy()
-    pen = ImageDraw.Draw(image)
-    hand_mask = Image.new("L", CELL)
-    ImageDraw.Draw(hand_mask).polygon([
-        (90, 66), (105, 66), (111, 71), (110, 78), (107, 82),
-        (104, 85), (102, 87), (92, 87), (90, 82),
+def feeding_pose(crouch, *, biting):
+    # The full crouched pose already has the far wrist supported below the
+    # chin. Lift and settle the head at the neck while both arms bear weight.
+    mask = Image.new("L", CELL)
+    ImageDraw.Draw(mask).polygon([
+        (71, 30), (136, 30), (138, 48), (142, 52), (141, 57),
+        (138, 61), (134, 64), (132, 66), (130, 68), (128, 70),
+        (124, 73), (121, 76), (117, 79), (115, 81), (112, 83),
+        (109, 85), (102, 87), (99, 89), (94, 89), (89, 87),
+        (76, 85),
     ], fill=255)
-    hand = Image.new("RGBA", CELL)
-    hand.paste(ready, mask=hand_mask)
-    # Clear the old far arm up to the contour of the breastplate.
-    pen.polygon([(88, 66), (112, 66), (112, 69), (115, 71),
-                 (117, 74), (120, 77), (113, 82), (110, 85),
-                 (104, 87), (88, 87)], fill=(0, 0, 0, 0))
-    wrist = 69 if biting else 73
-    # Bent elbow under the palm. Paint the overlap and the inside elbow
-    # crease explicitly so that raising the hand never scales the forearm.
-    pen.polygon([(96, wrist), (103, wrist-4), (110, wrist+1),
-                 (113, 70), (118, 74), (120, 78), (115, 82),
-                 (109, 84), (103, 83), (99, 79)], fill="#10152e")
-    pen.polygon([(100, wrist+1), (105, wrist-2), (110, wrist+3),
-                 (114, 73), (118, 76), (115, 79), (110, 82),
-                 (105, 81), (102, 78)], fill="#103776")
-    pen.polygon([(104, wrist+1), (108, wrist+2), (111, 76),
-                 (114, 74), (116, 75), (112, 79), (108, 80)], fill="#2056a1")
-    image.alpha_composite(hand, (2, wrist-79))
-    # Uncurl the two upper claws toward the lip. Preserve the curled last
-    # finger and the shading across the back of the original hand.
-    finger_y = wrist - 12
-    pen.polygon([(98, finger_y+6), (99, finger_y+2), (102, finger_y),
-                 (105, finger_y), (104, finger_y+3), (101, finger_y+6)],
-                fill="#1e2546")
-    pen.polygon([(100, finger_y+4), (101, finger_y+2), (104, finger_y+1),
-                 (102, finger_y+4)], fill="#dae5f7")
-    pen.point((103, finger_y+1), fill="#f7f8fb")
-    pen.line([(105, finger_y+7), (107, finger_y+4), (108, finger_y+3)],
-             fill="#b8cbe8", width=2)
+    head = Image.new("RGBA", CELL)
+    head.paste(crouch, mask=mask)
+    body = crouch.copy()
+    body.paste((0, 0, 0, 0), mask=mask)
+
+    # The nape recedes behind the cheek, in front of the far shoulder.
+    # Lay this under the original torso to preserve the wing and chest edges.
+    neck = Image.new("RGBA", CELL)
+    shade = ImageDraw.Draw(neck)
+    shade.polygon([(100, 84), (107, 77), (112, 70), (125, 63), (136, 62),
+                   (139, 67), (127, 80), (114, 86), (100, 89)], fill="#101830")
+    shade.polygon([(105, 84), (112, 77), (118, 70), (128, 66), (135, 65),
+                   (131, 70), (120, 80), (110, 85)], fill="#163667")
+    shade.polygon([(116, 75), (124, 68), (132, 65), (128, 70), (119, 77)],
+                  fill="#204883")
+    body = Image.alpha_composite(neck, body)
+
     if biting:
-        # The inside of the muzzle and its teeth come from the approved
-        # open-mouth pose. Trace its free edge to exclude the striking arm.
-        jaw_mask = Image.new("L", CELL)
-        ImageDraw.Draw(jaw_mask).polygon([
-            (87, 55), (100, 54), (111, 53), (120, 53), (124, 56),
-            (124, 59), (120, 62), (117, 65), (114, 67), (110, 71),
-            (103, 72), (101, 71), (101, 67), (103, 62),
-            (100, 62), (99, 64), (96, 64), (92, 61), (89, 59),
-        ], fill=255)
-        jaw = Image.new("RGBA", CELL)
-        jaw.paste(punch, mask=jaw_mask)
-        jaw = jaw.crop((86, 53, 126, 74)).resize((40, 16), Image.Resampling.BOX)
-        # Under the upper lip this pocket is open air or the raised hand.
-        pen.polygon([(96, 53), (115, 53), (115, 58), (112, 61),
-                     (103, 61), (98, 56)], fill=(0, 0, 0, 0))
-        image.alpha_composite(jaw, (93, 49))
-    else:
-        # A full cheek and a short lip crease read as a closed bite at 1x.
-        pen.polygon([(101, 54), (109, 54), (114, 52), (119, 52),
-                     (119, 55), (114, 58), (106, 59), (102, 57)], fill="#dde0f0")
-        pen.line([(101, 54), (105, 56), (109, 56), (114, 54)],
-                 fill="#7d819d", width=2)
-        pen.line([(106, 58), (111, 58), (116, 56)], fill="#a5acc8", width=1)
-    return image
+        # Paint the opening into this muzzle. The lower rim of the cheek,
+        # tongue and corner of the mouth share one continuous contour.
+        pen = ImageDraw.Draw(head)
+        # Short upper fang, dark oral cavity, tongue set back behind the
+        # lower lip. The pale chin stays wide enough for the 1x sheet.
+        pen.polygon([(86, 81), (90, 82), (96, 81), (103, 78), (107, 78),
+                     (108, 79), (108, 82), (105, 85), (99, 89), (95, 91),
+                     (92, 91), (89, 89), (88, 85)], fill="#14172e")
+        pen.polygon([(88, 82), (93, 83), (99, 80), (105, 79), (106, 80),
+                     (103, 84), (97, 87), (94, 88), (91, 87)], fill="#371e30")
+        pen.polygon([(93, 85), (98, 83), (104, 81), (101, 84),
+                     (96, 87), (93, 87)], fill="#8c3f4d")
+        pen.polygon([(95, 86), (98, 84), (101, 83), (99, 85),
+                     (96, 87)], fill="#c56771")
+        pen.polygon([(90, 87), (94, 88), (99, 86), (104, 83), (107, 81),
+                     (106, 84), (101, 87), (96, 90), (92, 90)], fill="#9099b8")
+        pen.polygon([(91, 87), (94, 88), (98, 86), (104, 83),
+                     (101, 86), (96, 89), (93, 89)], fill="#d7dbeb")
+        pen.polygon([(90, 82), (94, 82), (93, 83), (92, 85)],
+                    fill="#dce0f0")
+    # Rotate the skull about its attachment to the shoulder. Keep the rear
+    # of the neck in place while the snout dips and comes back up.
+    angle = -1 if biting else -5
+    head = head.rotate(angle, Image.Resampling.BICUBIC, center=(132, 67))
+    body.alpha_composite(head, (-3, -1))
+    return body
 
 
 def bind_pose(source):
@@ -146,8 +137,8 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
-    cells[22] = feeding_pose(ready, punch, biting=True)
-    cells[23] = feeding_pose(ready, punch, biting=False)
+    cells[22] = feeding_pose(low, biting=True)
+    cells[23] = feeding_pose(low, biting=False)
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
     assert len(cells) == 61
     hd = Image.new("RGBA", (len(cells) * 256, 180))
