@@ -224,6 +224,15 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      if(!T.cells){T.cells=new Uint8Array(T.w*T.h);let at=0;for(let i=0;i<T.runs.length;i+=2){T.cells.fill(T.runs[i],at,at+T.runs[i+1]);at+=T.runs[i+1];}}
      return T.cells[v*T.w+u];},
    canMove,movePet,roamPet,attachFloorItem,
+   // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
+   cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},
+   // 새로 들어온 디지몬(첫 알·사냥으로 잡은 디지몬)은 기본 케이지 가운데에 둔다(형규 지정 2026-12-04). 여러 마리면 가운데 둘레로 조금씩 벌린다.
+   // 기본 케이지가 없으면 첫 케이지, 케이지가 하나도 없으면 null(예전처럼 가까운 케이지로 튕겨 들어감)
+   homePoint(i=0){const s=getState(),c=s.layout.find(c=>c.kind==='free')||s.layout[0];if(!c)return null;
+     const cells=L.cells(c).map(([q,r])=>center(q,r)),mid={x:cells.reduce((n,p)=>n+p.x,0)/cells.length,y:cells.reduce((n,p)=>n+p.y,0)/cells.length};
+     const o=i?{x:mid.x+Math.cos(i*2.4)*Math.min(70,22*Math.sqrt(i)),y:mid.y+Math.sin(i*2.4)*Math.min(50,16*Math.sqrt(i))}:mid;
+     const point=safeInCage(o,c)?o:safeInCage(mid,c)?mid:cells[0];
+     return {x:point.x,y:point.y,cageId:c.id,cage:c.kind,cagePosition:localPoint(point,c)};},
    isBouncing(uid){return bounces.has(uid)||throws.has(uid);},
    advance(dt){
      // 집힌 동안 손끝 속도와 던진 뒤 떨어짐은 원작처럼 1/60초 프레임 단위로 진행한다
