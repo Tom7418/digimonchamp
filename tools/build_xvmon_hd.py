@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
+from feeding_poses import feeding_cells
+
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "web" / "assets"
 CELL = (256, 180)
@@ -41,6 +43,16 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
     return result
 
 
+def bind_pose(source):
+    image = source.copy()
+    belt = Image.new("RGBA", CELL)
+    pen = ImageDraw.Draw(belt)
+    pen.line((107, 86, 142, 97), fill="#483659", width=5)
+    pen.line((107, 85, 142, 96), fill="#dfb976", width=2)
+    image.paste(Image.composite(belt, image, belt.getchannel("A")), mask=image.getchannel("A"))
+    return image
+
+
 def main():
     master = Image.open(HERE / "xvmon-hd-poses.png").convert("RGBA")
     tall, ready, low, stride, punch = [
@@ -59,15 +71,7 @@ def main():
         tall, recoil, stagger, low, punch, low, punch, ready, punch, ready, low,
         step, recoil, step, breathe, rest, low, ready, rest,
     ]
-    bound = []
-    for src in [0, 1, 2, 3, 4, 5, 6, 17, 18, 19, 20, 21, 22, 23, 24]:
-        image = ordinary[src].copy()
-        belt = Image.new("RGBA", CELL)
-        pen = ImageDraw.Draw(belt)
-        pen.line((107, 86, 142, 97), fill="#483659", width=5)
-        pen.line((107, 85, 142, 96), fill="#dfb976", width=2)
-        image.paste(Image.composite(belt, image, belt.getchannel("A")), mask=image.getchannel("A"))
-        bound.append(image)
+    bound = [bind_pose(ordinary[i]) for i in [0, 1, 2, 3, 4, 5, 6, 17, 18, 19, 20, 21, 22, 23, 24]]
     flash = ImageOps.colorize(ImageOps.grayscale(recoil), "#6b2539", "#ffe4b4").convert("RGBA")
     flash.putalpha(recoil.getchannel("A"))
     shadow = Image.new("RGBA", CELL, "#202737")
@@ -78,6 +82,7 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
+    cells[22], cells[23], cells[37], cells[38] = feeding_cells('x001_xvmon', ready, bind_pose)
     assert len(cells) == 61
     hd = Image.new("RGBA", (len(cells) * 256, 180))
     base = Image.new("RGBA", (len(cells) * 64, 45))

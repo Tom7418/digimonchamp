@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
+from feeding_poses import feeding_cells
+
 TOOLS = Path(__file__).resolve().parent
 ASSETS = TOOLS.parent / "web" / "assets"
 CELL = (192, 168)
@@ -62,6 +64,7 @@ def build(name, species, fall_angle, scale=1):
 
 
 def save_sheets(name, cells, portrait_file):
+    cells = [*cells, *feeding_cells(name, cells[0], bound)]
     w, h = cells[0].size
     bw, bh = w // 4, h // 4
     hd = Image.new("RGBA", (w * len(cells), h))
