@@ -7680,7 +7680,7 @@ var ChampCore = (function(exports) {
 		},
 		실피드몬: {
 			"burn": 27,
-			"spinHeight": 34
+			"spinHeight": 31
 		},
 		아구몬: {
 			"burn": 27,
