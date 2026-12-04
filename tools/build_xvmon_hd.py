@@ -41,60 +41,88 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
     return result
 
 
-def feeding_pose(crouch, *, biting):
-    # The full crouched pose already has the far wrist supported below the
-    # chin. Lift and settle the head at the neck while both arms bear weight.
+def feeding_pose(standing, *, biting):
+    # Use the relaxed standing drawing. Both hands hang below the chest while
+    # the head leads the bite, as in the original V-mon meal.
     mask = Image.new("L", CELL)
     ImageDraw.Draw(mask).polygon([
-        (71, 30), (136, 30), (138, 48), (142, 52), (141, 57),
-        (138, 61), (134, 64), (132, 66), (130, 68), (128, 70),
-        (124, 73), (121, 76), (117, 79), (115, 81), (112, 83),
-        (109, 85), (102, 87), (99, 89), (94, 89), (89, 87),
-        (76, 85),
+        (100, 0), (176, 0), (176, 30), (156, 31), (154, 35),
+        (151, 39), (152, 45), (140, 45), (137, 43), (118, 43),
+        (111, 41), (100, 36),
     ], fill=255)
     head = Image.new("RGBA", CELL)
-    head.paste(crouch, mask=mask)
-    body = crouch.copy()
+    head.paste(standing, mask=mask)
+    body = standing.copy()
     body.paste((0, 0, 0, 0), mask=mask)
 
-    # The nape recedes behind the cheek, in front of the far shoulder.
-    # Lay this under the original torso to preserve the wing and chest edges.
-    neck = Image.new("RGBA", CELL)
-    shade = ImageDraw.Draw(neck)
-    shade.polygon([(100, 84), (107, 77), (112, 70), (125, 63), (136, 62),
-                   (139, 67), (127, 80), (114, 86), (100, 89)], fill="#101830")
-    shade.polygon([(105, 84), (112, 77), (118, 70), (128, 66), (135, 65),
-                   (131, 70), (120, 80), (110, 85)], fill="#163667")
-    shade.polygon([(116, 75), (124, 68), (132, 65), (128, 70), (119, 77)],
-                  fill="#204883")
-    body = Image.alpha_composite(neck, body)
+    # Work in one facial patch. The pale muzzle, eye and lower lip share
+    # their silhouette and shading across both drawings.
+    box = (102, 19, 142, 47)
+    patch = head.crop(box).resize((160, 112), Image.Resampling.NEAREST)
+    pen = ImageDraw.Draw(patch)
 
+    def shape(points, colour):
+        pen.polygon([((x - box[0]) * 4, (y - box[1]) * 4) for x, y in points], fill=colour)
+
+    # Remove the sloping battle brow before drawing the new expression.
+    shape([(122, 21), (128, 20), (137, 20), (140, 22), (140, 27),
+           (135, 30), (129, 31), (121, 28)], "#2466c3")
+    shape([(122, 26), (127, 27), (132, 26), (137, 26), (137, 28),
+           (134, 31), (128, 33), (120, 31)], "#dfe2ed")
+    # The original frown crosses the cheek; repaint up to its lower rim.
+    shape([(109, 32), (115, 31), (130, 31), (132, 34), (130, 37),
+           (124, 38), (117, 37), (112, 35)], "#dfe2eb")
     if biting:
-        # Paint the opening into this muzzle. The lower rim of the cheek,
-        # tongue and corner of the mouth share one continuous contour.
-        pen = ImageDraw.Draw(head)
-        # Short upper fang, dark oral cavity, tongue set back behind the
-        # lower lip. The pale chin stays wide enough for the 1x sheet.
-        pen.polygon([(86, 81), (90, 82), (96, 81), (103, 78), (107, 78),
-                     (108, 79), (108, 82), (105, 85), (99, 89), (95, 91),
-                     (92, 91), (89, 89), (88, 85)], fill="#14172e")
-        pen.polygon([(88, 82), (93, 83), (99, 80), (105, 79), (106, 80),
-                     (103, 84), (97, 87), (94, 88), (91, 87)], fill="#371e30")
-        pen.polygon([(93, 85), (98, 83), (104, 81), (101, 84),
-                     (96, 87), (93, 87)], fill="#8c3f4d")
-        pen.polygon([(95, 86), (98, 84), (101, 83), (99, 85),
-                     (96, 87)], fill="#c56771")
-        pen.polygon([(90, 87), (94, 88), (99, 86), (104, 83), (107, 81),
-                     (106, 84), (101, 87), (96, 90), (92, 90)], fill="#9099b8")
-        pen.polygon([(91, 87), (94, 88), (98, 86), (104, 83),
-                     (101, 86), (96, 89), (93, 89)], fill="#d7dbeb")
-        pen.polygon([(90, 82), (94, 82), (93, 83), (92, 85)],
-                    fill="#dce0f0")
-    # Rotate the skull about its attachment to the shoulder. Keep the rear
-    # of the neck in place while the snout dips and comes back up.
-    angle = -1 if biting else -5
-    head = head.rotate(angle, Image.Resampling.BICUBIC, center=(132, 67))
-    body.alpha_composite(head, (-3, -1))
+        # Slightly hooded upper lid and a low gaze. Leave the iris red
+        # with a small dark pupil, as in the approved standing artwork.
+        shape([(123, 26), (124, 24), (127, 22.8), (131, 22.6), (134, 23.4),
+               (136, 25), (135, 27), (132, 29), (127, 29.3),
+               (124, 28)], "#223552")
+        shape([(124, 26.5), (126, 25), (129, 24.7), (132, 24.8),
+               (134.7, 25.6), (134, 27), (131.5, 28.8), (127, 29),
+               (125, 28)], "#f0f0ed")
+        shape([(125, 25.5), (127, 24.9), (129.5, 25), (130.4, 26.5),
+               (129.5, 28.8), (127, 29.2), (125.4, 28.2)], "#8e3947")
+        shape([(125.5, 25.5), (127, 25), (128.7, 25), (128, 28.2),
+               (126.3, 28.3)], "#462938")
+        shape([(125.5, 25.4), (126.8, 25), (127.1, 26.2),
+               (125.6, 26.7)], "#fdf0df")
+        # The upper muzzle holds its shape while the bottom jaw opens at
+        # the front. The dark corner stays anchored beneath the cheek.
+        shape([(106, 32), (112, 34), (117, 38), (117, 42),
+               (112, 41), (106, 37)], (0, 0, 0, 0))
+        shape([(106, 31.5), (111, 32.5), (117, 33), (123, 32),
+               (126, 32.5), (127, 34), (126, 37), (123, 40.5),
+               (120, 43), (116.5, 44), (113.5, 43), (111, 40.5),
+               (111.5, 37), (109, 34.5)], "#192037")
+        shape([(108, 32.5), (113, 34), (118, 34), (123, 33),
+               (125, 33.5), (125, 35.5), (122, 39),
+               (118, 41), (114, 41), (113, 38)], "#422839")
+        shape([(113.5, 38), (116, 37), (120, 37), (122.5, 36),
+               (121.5, 38.5), (118, 40.5), (115, 40.8)], "#a65b69")
+        shape([(115, 39), (118, 38.3), (120, 38.5), (118, 40),
+               (115.5, 40.5)], "#c88185")
+        shape([(112, 39.5), (114.5, 40.5), (118, 40.5), (122, 38.5),
+               (125, 36), (127, 34), (126.5, 37), (123.5, 40.5),
+               (120, 43), (116.5, 43.3), (114, 42.5)], "#959db9")
+        shape([(113, 40), (116, 41), (119, 40), (124.5, 37.8),
+               (122, 40.5), (119, 42), (116.5, 42.5), (114.5, 42)], "#dce1ec")
+    else:
+        # Relax the eyelid to a single arch, then lift the full cheek into it.
+        shape([(122, 27), (124, 24.5), (127, 23), (130, 22.5),
+               (133, 23), (135.5, 25), (136, 26.5), (132, 25),
+               (129, 25), (126, 25.7), (123, 28)], "#22365a")
+        shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
+               (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
+               (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
+        shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
+               (122, 37), (119, 37.5)], "#c7cede")
+    head.paste(patch.resize((40, 28), Image.Resampling.BOX), box[:2])
+    if not biting:
+        # Rotate the entire skull about the nape; the jaw doesn't slide
+        # across the face and the feet keep their original baseline.
+        head = head.rotate(6, Image.Resampling.BICUBIC, center=(135, 41))
+    body.alpha_composite(head, (0, 0) if biting else (-1, 3))
     return body
 
 
@@ -137,8 +165,8 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
-    cells[22] = feeding_pose(low, biting=True)
-    cells[23] = feeding_pose(low, biting=False)
+    cells[22] = feeding_pose(tall, biting=True)
+    cells[23] = feeding_pose(tall, biting=False)
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
     assert len(cells) == 61
     hd = Image.new("RGBA", (len(cells) * 256, 180))
