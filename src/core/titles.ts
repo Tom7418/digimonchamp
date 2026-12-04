@@ -221,7 +221,12 @@ export const ENTRY_CLOSE_HOUR = 15;
 /** 오늘 도전할 수 있는 매치 */
 export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {}): Match[] {
   const d = dateOf(save.clock);
-  if (!ignoreEntryHours && (d.hour < ENTRY_OPEN_HOUR || d.hour >= ENTRY_CLOSE_HOUR)) return [];
+  if (!ignoreEntryHours && (d.hour < ENTRY_OPEN_HOUR || d.hour >= ENTRY_CLOSE_HOUR)) {
+    // 이미 시작한 챔피언십 연속전(2라운드부터)은 엔트리 마감 뒤에도 이어서 치른다 — 배틀 중에도 게임 시간이 흐르게 바꾸며(2026-12-04)
+    // 15시 직전에 시작한 연속전이 중간에 끊기지 않게 한 웹판 규칙
+    const champ = d.hour >= ENTRY_CLOSE_HOUR && champRound(save) > 0 ? championshipToday(save) : null;
+    return champ ? [champ] : [];
+  }
   const rank = tamerRank(save);
   const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= t.minRank);
   const champ = championshipToday(save);

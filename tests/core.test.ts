@@ -1217,6 +1217,14 @@ describe('championship (원본: 가을 5일, 예선 ×3·4년마다 본선 ×5)'
     expect(championshipTeam('prelim', 0, () => 0.99)).toBe(76);
   });
 
+  it('이미 시작한 연속전은 15시 엔트리 마감 뒤에도 이어서 (배틀 중 시간이 흐르게 바꾼 웹판 규칙, 2026-12-04)', () => {
+    const s = applyMatch(bronze(at(1, 5)), champ(bronze(at(1, 5)))!, true); // 1회전 승리 → 2회전 대기
+    const late = { ...s, clock: s.clock + 6 * 60 + 30 }; // 15:30
+    expect(champ(late)?.name).toBe('챔피언십 예선 2회전');
+    expect(todaysMatches(late).length).toBe(1); // 타이틀 매치 새 엔트리는 마감
+    expect(champ({ ...bronze(at(1, 5)), clock: at(1, 5) + 6 * 60 + 30 })).toBeUndefined(); // 시작 안 했으면 마감
+  });
+
   it('예선은 가을 5일에만, 브론즈 테이머부터 (참가권 1)', () => {
     expect(champ({ ...bronze(at(1, 5)), titles: rankUp(4) })).toBeUndefined();
     expect(champ(bronze(at(1, 4)))).toBeUndefined();
