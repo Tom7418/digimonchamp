@@ -41,6 +41,54 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
     return result
 
 
+# Contours meet the neck below the jaw. Keep the wings, chest and limbs on
+# the stationary layer so that changing the gaze cannot swing the body.
+STANDING_HEAD = [
+    (100, 0), (176, 0), (176, 30), (156, 31), (154, 35),
+    (153, 40), (151, 44), (143, 45), (140, 45), (136, 42), (125, 43),
+    (118, 46), (106, 45), (100, 36),
+]
+READY_HEAD = [
+    (84, 7), (158, 7), (158, 27), (152, 30), (149, 34),
+    (149, 43), (147, 47), (146, 50), (143, 53), (132, 56),
+    (124, 59), (116, 61), (102, 61), (89, 52),
+]
+
+
+def incline_head(pose, contour, joint, degrees, offset):
+    mask = Image.new("L", CELL)
+    ImageDraw.Draw(mask).polygon(contour, fill=255)
+    head = Image.new("RGBA", CELL)
+    head.paste(pose, mask=mask)
+    body = pose.copy()
+    body.paste((0, 0, 0, 0), mask=mask)
+    head = head.rotate(degrees, Image.Resampling.BICUBIC, center=joint, translate=offset)
+    body.alpha_composite(head)
+    return body
+
+
+def lower_iris(pose, aperture, center):
+    # Paint inside the existing lid. A continuous strip of shaded white
+    # above the dark pupil carries the gaze at the logical 1x resolution.
+    x, y = center
+    origin_x = min(px for px, _ in aperture) - 2
+    origin_y = min(py for _, py in aperture) - 2
+    layer = Image.new("RGBA", (80, 64))
+    pen = ImageDraw.Draw(layer)
+
+    def points(coords):
+        return [(round((px - origin_x) * 4), round((py - origin_y) * 4)) for px, py in coords]
+
+    pen.polygon(points(aperture), fill="#dee1ec")
+    pen.ellipse(points([(x-2.9, y-3.1), (x+2.2, y+1.9)]), fill="#502530")
+    pen.ellipse(points([(x-2.1, y-1.5), (x+1.7, y+1.7)]), fill="#b33838")
+    pen.ellipse(points([(x-2.0, y-1.3), (x-0.2, y+0.9)]), fill="#4a2229")
+    pen.ellipse(points([(x-1.5, y-1.8), (x-0.5, y-0.9)]), fill="#efc8c5")
+    image = pose.copy()
+    image.alpha_composite(layer.resize((20, 16), Image.Resampling.BOX), (origin_x, origin_y))
+    return image
+
+
 def open_bite(standing, open_mouth):
     image = standing.copy()
     # Relax the angle of the actual painted lid. Sample the iris, whites
@@ -90,22 +138,15 @@ def open_bite(standing, open_mouth):
     image = Image.alpha_composite(lining, image)
     jaw = jaw.rotate(16, Image.Resampling.BICUBIC, center=(130, 35))
     image.alpha_composite(jaw, (1, 0))
-    return image
+    image = lower_iris(image, [(124, 25), (129, 23), (133, 24), (134, 26),
+                               (131, 30), (124, 29)], (126.5, 28))
+    return incline_head(image, STANDING_HEAD, (135, 41), 36, (-4, 6))
 
 
 def chewing_pose(standing):
     # Use the relaxed standing drawing. Both hands hang below the chest while
     # the head leads the bite, as in the original V-mon meal.
-    mask = Image.new("L", CELL)
-    ImageDraw.Draw(mask).polygon([
-        (100, 0), (176, 0), (176, 30), (156, 31), (154, 35),
-        (151, 39), (152, 45), (140, 45), (137, 43), (118, 43),
-        (111, 41), (100, 36),
-    ], fill=255)
-    head = Image.new("RGBA", CELL)
-    head.paste(standing, mask=mask)
-    body = standing.copy()
-    body.paste((0, 0, 0, 0), mask=mask)
+    head = standing.copy()
 
     # Work in one facial patch. The pale muzzle, eye and lower lip share
     # their silhouette and shading across both drawings.
@@ -134,9 +175,7 @@ def chewing_pose(standing):
     shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
            (122, 37), (119, 37.5)], "#c7cede")
     head.paste(patch.resize((40, 28), Image.Resampling.BOX), box[:2])
-    head = head.rotate(6, Image.Resampling.BICUBIC, center=(135, 41))
-    body.alpha_composite(head, (-1, 3))
-    return body
+    return incline_head(head, STANDING_HEAD, (135, 41), 28, (-3, 5))
 
 
 def bind_pose(source):
@@ -154,6 +193,9 @@ def main():
     tall, ready, low, stride, punch = [
         pose_cell(master.crop((i * 256, 0, (i + 1) * 256, 180))) for i in range(5)
     ]
+    ready = lower_iris(ready, [(113, 45), (118, 41), (122, 40), (124, 41),
+                               (122, 47), (118, 49), (113, 48)], (116, 46.5))
+    ready = incline_head(ready, READY_HEAD, (128, 55), 8, (2, 2))
     step = bend_step(stride)
     breathe = pose_cell(ready, height=.98)
     recoil = pose_cell(tall, angle=-11, dx=3)
