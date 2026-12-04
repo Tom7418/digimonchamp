@@ -1,0 +1,93 @@
+{
+  "source_sha256": {
+    "battle_result/result_sub_titleget.nxr": "0d40e38036bb8196be2ab697bf9b6d2eaa0dea376b6c94649c77517c56abade1",
+    "battle_result/result_win_palette.ncgr": "3c3862d29fd85e1514b949a7b50e3fd16b187755f3b7c351d0320968561cdfc8",
+    "battle_result/result_win_palette.nclr": "79a937295b5baf3ff96a37a2627aad16fd83052c2552e4ba4b928d24518184c5",
+    "battle_result/result_win_palette.nscr": "5bebc8cda018ad4c81a58f26a2ecad9bf88db9e60c1e8c2cdc76b595e0d8ed9e",
+    "battle_result/result_sub_rankup_scene.nxr": "c9cf69f1a8707154f22157dda0a423de30c156272dc238cac90ceb2255ec9a66",
+    "battle_result/result_obj_main.ncer": "4eda93b0663e1c1f7a660d67e8bbac03b1a6a7dc8c437b3d664acbcefe30b9d9",
+    "battle_result/result_obj_main.ncbr": "caf59d07c51d222434fed35e73beb09deeb9381d34f7a128516d94f1f81e5087",
+    "battle_result/result_obj_main.nclr": "4f6d15ac7842bb2bfc1a3ee93aba58e3343dc8b278f1824c70d7c319aef3eba4",
+    "battle_result/result_obj_main.nanr": "de543572c2b2ce6b218c786a042ab1b860dee91ec554e67709b83d4caa1a1e1d",
+    "battle_result/result_medal_eff.ncer": "5bce16f58a9da4ce0247644e38d7f0cf8cc7eefdda908069804fb7df9c868fea",
+    "battle_result/result_medal_eff.ncbr": "662045c3f8721ed742d5b53361b8119cd8d1a2e6db7de34ea76de1745c05ffa2",
+    "battle_result/result_medal_eff.nclr": "d485ee9bff5896d58b34ba461974448f3ed8a9b8adbe82a85cfc78b8c458e392",
+    "battle_result/result_medal_eff.nanr": "379fb7e21ac087ec18d7143c2f406af164ba39d50612ce484a6b153f8b4bc756",
+    "battle_result/result_medallight.ncer": "c12064aa7f6de0fd58995400f84964e607b209ca8f71810a68b42b81141a97eb",
+    "battle_result/result_medallight.ncbr": "4a3c4da5d47aa85545db17a745e6572145a34d3239c4065f44fea240a11e0424",
+    "battle_result/result_medallight.nclr": "c78179f44e4e1e4873fa7568fb5902424fc109e30ed68efa4e6f85bad04eaf63",
+    "battle_result/result_medallight.nanr": "a7570e96f720165bbd3ff11ddee8cd1ebf7415a5b412cf883c352da6ea3c1443"
+  },
+  "layout": {
+    "titleName": [
+      128,
+      32
+    ],
+    "medal": [
+      120,
+      52
+    ],
+    "medalGet": [
+      56,
+      88
+    ],
+    "rankLabel": [
+      0,
+      90
+    ],
+    "rankNum": [
+      87,
+      93
+    ],
+    "numberBreak": [
+      96,
+      101
+    ],
+    "barY": 113,
+    "caseY": 115,
+    "caseStep": 40,
+    "barStep": 32,
+    "rankName": [
+      40,
+      18
+    ],
+    "rankUp": [
+      64,
+      48
+    ],
+    "rankText": [
+      30,
+      77
+    ]
+  },
+  "ticks": {
+    "burst": [
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "orb": [
+      5,
+      2
+    ],
+    "spark": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "break": [
+      7,
+      7,
+      7
+    ]
+  },
+  "policy": "Original pixels, scene coordinates and NANR ticks. Fall path, orb flight, phase order and durations between phases are web reconstruction."
+}

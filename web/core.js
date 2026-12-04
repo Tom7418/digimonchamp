@@ -4052,6 +4052,42 @@ var ChampCore = (function(exports) {
 		while (rank < 8 && byGrade[RANK_UP[rank - 1][0]] >= RANK_UP[rank - 1][1]) rank += 1;
 		return rank;
 	}
+	/**
+	* 타이틀 메달 획득 화면의 '테이머 랭크' 칸 (원본 result_sub_titleget.nxr: 메달 칸 최대 7개 = RANK_UP 필요 수 최대 7).
+	* 지금 랭크에서 다음 랭크로 오르는 데 필요한 등급의 타이틀 수만큼 칸을 놓고, 이미 딴 그 등급 타이틀 수만큼 채운다.
+	* counts = 이번에 처음 딴 타이틀이 그 칸을 하나 채우는지. 랭크 8 이상(챔피언십으로만 오름)은 칸이 없다.
+	*/
+	function medalSlots(titlesBefore, matchId, champion = false) {
+		const titlesAfter = titlesBefore.includes(matchId) ? [...titlesBefore] : [...titlesBefore, matchId];
+		const rankBefore = tamerRank({
+			titles: [...titlesBefore],
+			champion
+		});
+		const rankAfter = tamerRank({
+			titles: titlesAfter,
+			champion
+		});
+		const step = champion ? void 0 : RANK_UP[rankBefore - 1];
+		if (!step) return {
+			rankBefore,
+			rankAfter,
+			grade: -1,
+			need: 0,
+			filled: 0,
+			counts: false
+		};
+		const [grade, need] = step;
+		const filled = Math.min(need, TITLES.filter((t) => titlesBefore.includes(t.id) && (t.grade ?? 0) === grade).length);
+		const title = TITLES.find((t) => t.id === matchId);
+		return {
+			rankBefore,
+			rankAfter,
+			grade,
+			need,
+			filled,
+			counts: !!title && (title.grade ?? 0) === grade && !titlesBefore.includes(matchId) && filled < need
+		};
+	}
 	/** 타이틀 매치 엔트리 시간 (원작 텍스트 txt_list #634: 7:00~15:00) */
 	var ENTRY_OPEN_HOUR = 7;
 	var ENTRY_CLOSE_HOUR = 15;
@@ -16644,6 +16680,7 @@ var ChampCore = (function(exports) {
 	exports.mateBond = mateBond;
 	exports.maxStageForRank = maxStageForRank;
 	exports.meatBite = meatBite;
+	exports.medalSlots = medalSlots;
 	exports.meets = meets;
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;

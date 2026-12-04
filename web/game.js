@@ -1752,6 +1752,7 @@
     globalThis.ChampSound?.setMusic?.(resultSong);
     // 타이틀은 이겼을 때만, 챔피언십 예선·본선은 진 것도 기록한다
     const bitsBefore = save.bits;
+    const titlesBefore = save.titles;
     if (m) save = C.applyMatch(save, m, won);
     else if (won) save = C.addBits(save, b.setup.prize);
     if (won && b.setup.rival) save = C.rivalBeaten(save, b.setup.rival);
@@ -1803,6 +1804,15 @@
         summary.textContent = '전투 기록 보기';
         details.append(summary, recordPanel);
         modalBody.append(details);
+      }
+      // 첫 메달: 원작처럼 위 화면에서 메달이 내려오고, 빛 구슬이 되어 '테이머 랭크' 칸에 들어간다 (medal-fx-view.js)
+      const fxCanvas = firstTitleWin ? modalBody.querySelector?.('.medal-fx') : null;
+      if (fxCanvas && window.playTitleMedalFx && window.MEDAL_FX) {
+        const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
+        const rankText = after > before ? [`최대 용량 ${C.capacityOf(save)}G · 케이지 공간 ${C.cageSpaceOf(save)}칸`, `${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`] : [];
+        const player = window.playTitleMedalFx(fxCanvas, { medal: window.titleMedalSrc(m).replace('assets/day-result/', ''), title: m.name, slots, rankText });
+        fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');
+        fxCanvas.addEventListener?.('click', () => player.skip());
       }
       $('#modal').classList?.remove('battle-modal');
       $('#modal').classList?.add('title-result-modal');

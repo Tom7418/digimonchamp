@@ -21,3 +21,30 @@ test('재우승 화면은 메달을 다시 획득했다고 표시하지 않는�
  const html=c.window.titleMedalHtml({id:'m0',name:'봄의 시작'},esc,{firstWin:false,prize:5300});
  assert.doesNotMatch(html,/medal-01.png|메달을 획득/);assert.match(html,/타이틀 방어 성공/);assert.match(html,/5,300/);
 });
+
+test('첫 메달은 원작 낙하·랭크 칸 연출 canvas를 붙이고, 재우승은 붙이지 않는다',()=>{
+ assert.match(c.window.titleMedalHtml({id:'m0',name:'봄의 시작'},esc,{prize:100}),/class="medal-fx"[^>]*aria-label="봄의 시작 타이틀 메달 획득 연출/);
+ assert.doesNotMatch(c.window.titleMedalHtml({id:'m0',name:'봄의 시작'},esc,{firstWin:false}),/medal-fx/);
+ assert.equal(c.window.titleMedalSrc({id:'m55'}),'assets/day-result/medal-56.png');
+});
+test('메달 연출 부품은 원본 장면 배치(result_sub_titleget)와 랭크 숫자·이름을 모두 가진다',()=>{
+ const f=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('web/assets/day-result/medal-fx.js','utf8'),f);
+ const {frames,layout,ticks}=f.window.MEDAL_FX;
+ assert.deepEqual([...layout.titleName,...layout.medal,...layout.rankLabel,...layout.rankNum],[128,32,120,52,0,90,87,93]);
+ assert.equal(layout.barY,113);assert.equal(layout.caseY,115);assert.equal(layout.caseStep,40);
+ for(let n=1;n<=10;n++)assert.ok(frames['rank-'+n],'rank-'+n);
+ for(let n=2;n<=10;n++)assert.ok(frames['rank-name-'+n],'rank-name-'+n);
+ assert.equal(JSON.stringify(ticks.burst),'[3,3,3,2,2,2,2]');assert.equal(JSON.stringify(ticks.orb),'[5,2]');
+ for(const name of ['medal-screen.png','rankup-screen.png','medal-fx.png']){const b=fs.readFileSync('web/assets/day-result/'+name);if(name!=='medal-fx.png'){assert.equal(b.readUInt32BE(16),256);assert.equal(b.readUInt32BE(20),192);}}
+});
+test('메달 연출은 처음부터 끝까지 그리고, 누르면 끝 장면으로 건너뛴다',()=>{
+ const calls=[];const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>calls.push(k),set:(o,k,v)=>(o[k]=v,true)});
+ let rafs=[];const w={MEDAL_FX:null,matchMedia:()=>({matches:false})};
+ const g=vm.createContext({window:w,Image:class{constructor(){this.complete=true;this.naturalWidth=1;}},requestAnimationFrame:f=>rafs.push(f),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>''})});
+ vm.runInContext(fs.readFileSync('web/assets/day-result/medal-fx.js','utf8'),g);vm.runInContext(fs.readFileSync('web/medal-fx-view.js','utf8'),g);
+ const canvas={getContext:()=>ctx,isConnected:true};let done=0;
+ const p=w.playTitleMedalFx(canvas,{medal:'medal-01.png',title:'봄의 시작',slots:{rankBefore:1,rankAfter:2,need:2,filled:1,counts:true},rankText:['a'],onDone:()=>done++});
+ assert.equal(canvas.width,768);assert.equal(canvas.height,1152);assert.equal(p.done,false);
+ const tl=p.timeline;assert.ok(tl.land<tl.b&&tl.b<tl.orb&&tl.orb<tl.hit&&tl.hit<tl.break&&tl.break<tl.upScreen&&tl.upScreen<tl.end);
+ p.skip();assert.equal(p.done,true);const f=rafs.shift();f(0);f&&rafs.length===0;assert.equal(done,1);assert.ok(calls.includes('drawImage'));
+});

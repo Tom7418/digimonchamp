@@ -17,7 +17,7 @@ import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, ge
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, upcoming, matchEntryNotice } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -2452,6 +2452,22 @@ describe('배고픔 타이머 (원본 overlay9_18 0x02118058)', () => {
     let p = { save: s, foods: [{ kind: 'pill', x: 1, y: 1 }] as readonly FloorFood[] };
     for (let i = 0; i < 4; i++) { const r = biteFloorFood(p.save, p.foods, 1, 0); p = { save: r.save, foods: r.foods }; }
     expect(p.save.digimon[0]).toMatchObject({ hungerGrace: 0, hungerStep: 0, protein: 1 });
+  });
+});
+
+describe('타이틀 메달 획득 화면의 랭크 칸 (원본 result_sub_titleget.nxr)', () => {
+  const g0 = TITLES.filter((t) => (t.grade ?? 0) === 0), g1 = TITLES.filter((t) => t.grade === 1);
+  it('그린 테이머는 등급 0 타이틀 2칸, 첫 메달은 빈 칸 0번을 채우고 두 번째 메달로 블루가 된다', () => {
+    expect(medalSlots([], g0[0].id)).toEqual({ rankBefore: 1, rankAfter: 1, grade: 0, need: 2, filled: 0, counts: true });
+    expect(medalSlots([g0[0].id], g0[1].id)).toEqual({ rankBefore: 1, rankAfter: 2, grade: 0, need: 2, filled: 1, counts: true });
+  });
+  it('다음 랭크와 등급이 다른 타이틀이나 이미 딴 타이틀은 칸을 채우지 않는다', () => {
+    expect(medalSlots([], g1[0].id)).toMatchObject({ need: 2, filled: 0, counts: false, rankAfter: 1 });
+    expect(medalSlots([g0[0].id], g0[0].id)).toMatchObject({ filled: 1, counts: false });
+  });
+  it('칸 수는 원본 장면의 메달 자리 7개를 넘지 않고, 랭크 8부터는 칸이 없다', () => {
+    expect(Math.max(...RANK_UP.map(([, n]) => n))).toBeLessThanOrEqual(7);
+    expect(medalSlots([], g0[0].id, true)).toMatchObject({ need: 0, counts: false });
   });
 });
 

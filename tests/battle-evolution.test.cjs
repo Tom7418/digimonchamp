@@ -59,7 +59,7 @@ test('최초 타이틀 승리만 메달을 안내하고 재우승은 상금과 �
   assert.equal(nodes['#modal-ok'].disabled,false);
   assert.equal(resultDetails.length,1);assert.equal(resultDetails[0].tag,'details');
   assert.equal(resultDetails[0].children[1],recordPanel);
-  assert.equal(classes.has('title-result-modal'),true);assert.equal(classes.has('battle-modal'),false);assert.doesNotMatch(html,/<canvas|battle-layout/);
+  assert.equal(classes.has('title-result-modal'),true);assert.equal(classes.has('battle-modal'),false);assert.doesNotMatch(html,/battle-layout|id="arena"/);assert.equal(html.includes('class="medal-fx"'),!repeat);
  }
 });
 
