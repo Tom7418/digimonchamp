@@ -223,11 +223,13 @@ export function medalSlots(titlesBefore: readonly string[], matchId: string, cha
   const rankBefore = tamerRank({ titles: [...titlesBefore], champion });
   const rankAfter = tamerRank({ titles: titlesAfter, champion });
   const step = champion ? undefined : RANK_UP[rankBefore - 1];
-  if (!step) return { rankBefore, rankAfter, grade: -1, need: 0, filled: 0, counts: false };
+  if (!step) return { rankBefore, rankAfter, grade: -1, need: 0, filled: 0, owned: [] as string[], counts: false };
   const [grade, need] = step;
-  const filled = Math.min(need, TITLES.filter((t) => titlesBefore.includes(t.id) && (t.grade ?? 0) === grade).length);
+  // 이미 채운 칸에는 그 칸을 채운 타이틀의 메달을 딴 순서대로 놓는다 (같은 메달을 두 번 그리지 않게)
+  const owned = titlesBefore.filter((id, i) => titlesBefore.indexOf(id) === i && (TITLES.find((t) => t.id === id)?.grade ?? -1) === grade).slice(0, need);
+  const filled = owned.length;
   const title = TITLES.find((t) => t.id === matchId);
-  return { rankBefore, rankAfter, grade, need, filled, counts: !!title && (title.grade ?? 0) === grade && !titlesBefore.includes(matchId) && filled < need };
+  return { rankBefore, rankAfter, grade, need, filled, owned, counts: !!title && (title.grade ?? 0) === grade && !titlesBefore.includes(matchId) && filled < need };
 }
 
 /** 타이틀 매치 엔트리 시간 (원작 텍스트 txt_list #634: 7:00~15:00) */

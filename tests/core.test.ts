@@ -2458,8 +2458,13 @@ describe('배고픔 타이머 (원본 overlay9_18 0x02118058)', () => {
 describe('타이틀 메달 획득 화면의 랭크 칸 (원본 result_sub_titleget.nxr)', () => {
   const g0 = TITLES.filter((t) => (t.grade ?? 0) === 0), g1 = TITLES.filter((t) => t.grade === 1);
   it('그린 테이머는 등급 0 타이틀 2칸, 첫 메달은 빈 칸 0번을 채우고 두 번째 메달로 블루가 된다', () => {
-    expect(medalSlots([], g0[0].id)).toEqual({ rankBefore: 1, rankAfter: 1, grade: 0, need: 2, filled: 0, counts: true });
-    expect(medalSlots([g0[0].id], g0[1].id)).toEqual({ rankBefore: 1, rankAfter: 2, grade: 0, need: 2, filled: 1, counts: true });
+    expect(medalSlots([], g0[0].id)).toEqual({ rankBefore: 1, rankAfter: 1, grade: 0, need: 2, filled: 0, owned: [], counts: true });
+    expect(medalSlots([g0[0].id], g0[1].id)).toEqual({ rankBefore: 1, rankAfter: 2, grade: 0, need: 2, filled: 1, owned: [g0[0].id], counts: true });
+  });
+  it('이미 채운 칸은 그 칸을 채운 타이틀 메달(딴 순서)이고, 이번 메달과 겹치지 않는다', () => {
+    const s = medalSlots([g1[0].id, g0[3].id, g0[1].id], g0[2].id);
+    expect(s.owned).toEqual([g0[3].id, g0[1].id]);
+    expect(s.owned).not.toContain(g0[2].id);
   });
   it('다음 랭크와 등급이 다른 타이틀이나 이미 딴 타이틀은 칸을 채우지 않는다', () => {
     expect(medalSlots([], g1[0].id)).toMatchObject({ need: 2, filled: 0, counts: false, rankAfter: 1 });

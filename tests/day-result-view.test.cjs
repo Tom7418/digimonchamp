@@ -39,11 +39,13 @@ test('메달 연출 부품은 원본 장면 배치(result_sub_titleget)와 랭�
 });
 test('메달 연출은 처음부터 끝까지 그리고, 누르면 끝 장면으로 건너뛴다',()=>{
  const calls=[];const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>calls.push(k),set:(o,k,v)=>(o[k]=v,true)});
- let rafs=[];const w={MEDAL_FX:null,matchMedia:()=>({matches:false})};
- const g=vm.createContext({window:w,Image:class{constructor(){this.complete=true;this.naturalWidth=1;}},requestAnimationFrame:f=>rafs.push(f),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>''})});
+ let rafs=[];const made=[];const w={MEDAL_FX:null,matchMedia:()=>({matches:false})};
+ const g=vm.createContext({window:w,Image:class{constructor(){this.complete=true;this.naturalWidth=1;made.push(this);}},requestAnimationFrame:f=>rafs.push(f),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>''})});
  vm.runInContext(fs.readFileSync('web/assets/day-result/medal-fx.js','utf8'),g);vm.runInContext(fs.readFileSync('web/medal-fx-view.js','utf8'),g);
  const canvas={getContext:()=>ctx,isConnected:true};let done=0;
- const p=w.playTitleMedalFx(canvas,{medal:'medal-01.png',title:'봄의 시작',slots:{rankBefore:1,rankAfter:2,need:2,filled:1,counts:true},rankText:['a'],onDone:()=>done++});
+ const p=w.playTitleMedalFx(canvas,{medal:'medal-01.png',ownedMedals:['medal-05.png'],title:'봄의 시작',slots:{rankBefore:1,rankAfter:2,need:2,filled:1,counts:true},rankText:['a'],onDone:()=>done++});
+ // 이미 채운 칸은 그 타이틀의 메달(medal-05), 이번 메달(medal-01)과 따로 불러 같은 메달을 두 번 그리지 않는다
+ assert.ok(made.some(i=>/medal-05\.png$/.test(i.src)));assert.equal(made.filter(i=>/medal-01\.png$/.test(i.src)).length,1);
  assert.equal(canvas.width,768);assert.equal(canvas.height,1152);assert.equal(p.done,false);
  const tl=p.timeline;assert.ok(tl.land<tl.b&&tl.b<tl.orb&&tl.orb<tl.hit&&tl.hit<tl.break&&tl.break<tl.upScreen&&tl.upScreen<tl.end);
  p.skip();assert.equal(p.done,true);const f=rafs.shift();f(0);f&&rafs.length===0;assert.equal(done,1);assert.ok(calls.includes('drawImage'));

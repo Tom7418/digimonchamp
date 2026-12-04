@@ -4074,10 +4074,12 @@ var ChampCore = (function(exports) {
 			grade: -1,
 			need: 0,
 			filled: 0,
+			owned: [],
 			counts: false
 		};
 		const [grade, need] = step;
-		const filled = Math.min(need, TITLES.filter((t) => titlesBefore.includes(t.id) && (t.grade ?? 0) === grade).length);
+		const owned = titlesBefore.filter((id, i) => titlesBefore.indexOf(id) === i && (TITLES.find((t) => t.id === id)?.grade ?? -1) === grade).slice(0, need);
+		const filled = owned.length;
 		const title = TITLES.find((t) => t.id === matchId);
 		return {
 			rankBefore,
@@ -4085,6 +4087,7 @@ var ChampCore = (function(exports) {
 			grade,
 			need,
 			filled,
+			owned,
 			counts: !!title && (title.grade ?? 0) === grade && !titlesBefore.includes(matchId) && filled < need
 		};
 	}

@@ -37,6 +37,7 @@
     const atlas = img('medal-fx.png'), medal = img(o.medal), screens = { get: img('medal-screen.png'), up: img('rankup-screen.png') };
     const top = { bg: img('result-win-bg.png'), win: img('win.png') };
     const rankUp = slots.rankAfter > slots.rankBefore;
+    const ownedImgs = (o.ownedMedals || []).map((name) => img(name)); // 이미 채운 칸의 메달 그림 (o.ownedMedals[i] = i번 칸)
     // 칸 자리: 원본 40칸 간격을 가운데 맞춤, 7칸이면 화면에 들어가게 간격을 줄인다
     const step = Math.min(L.caseStep, (W - 8) / Math.max(1, slots.need));
     const caseX = (i) => Math.round(W / 2 - (step * slots.need) / 2 + i * step + (step - 40) / 2);
@@ -61,7 +62,7 @@
       if (i >= 0) piece(prefix + i, x, y);
       return i >= 0;
     };
-    const drawMedal = (x, y, size = 32) => { if (ready(medal)) ctx.drawImage(medal, x * K, y * K, size * K, size * K); };
+    const drawMedal = (x, y, size = 32, im = medal) => { if (ready(im)) ctx.drawImage(im, x * K, y * K, size * K, size * K); };
     const text = (s, x, y, { size = 13, color = '#fff', align = 'center', shadow = '#000' } = {}) => {
       ctx.font = `${size * K}px ${getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif"}`;
       ctx.textAlign = align; ctx.textBaseline = 'middle';
@@ -84,8 +85,10 @@
       for (let x = 0; x < W; x += L.barStep) piece('bar', x, TOP + L.barY);
       for (let i = 0; i < slots.need; i++) {
         piece('case', caseX(i), TOP + L.caseY);
-        const filled = i < slots.filled || (i === target && t >= tl.hit);
-        if (filled) { const c = slotCenter(i); drawMedal(c.x - 16, c.y - 16); }
+        // 이미 채운 칸은 그 칸을 채운 타이틀의 메달, 새 칸만 이번 메달
+        const c = slotCenter(i);
+        if (i < slots.filled) drawMedal(c.x - 16, c.y - 16, 32, ownedImgs[i]);
+        else if (i === target && t >= tl.hit) drawMedal(c.x - 16, c.y - 16);
       }
     }
     function draw() {
@@ -143,7 +146,7 @@
       else { draw(); o.onDone?.(); }
     }
     raf = requestAnimationFrame(frame);
-    for (const im of [atlas, medal, screens.get, screens.up, top.bg, top.win]) im.onload = () => { if (t >= tl.end) draw(); };
+    for (const im of [atlas, medal, screens.get, screens.up, top.bg, top.win, ...ownedImgs]) im.onload = () => { if (t >= tl.end) draw(); };
     return {
       skip() { if (t < tl.end) { t = tl.end; sparks.length = 0; } },
       stop() { stopped = true; cancelAnimationFrame(raf); },
