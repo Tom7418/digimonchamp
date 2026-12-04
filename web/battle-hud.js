@@ -47,7 +47,7 @@
   }
 
   /**
-   * o: { seconds, teams:[[unit...],[unit...]], drawUnit(ctx, unit, x, y, scale, flip, maxHeight) }
+   * o: { seconds, noTimer?, teams:[[unit...],[unit...]], drawUnit(ctx, unit, x, y, scale, flip, maxHeight) }
    * unit: { hp, maxHp, tp, maxTp, alive } — 캔버스 너비가 원작 256의 몇 배인지(k)로 그린다
    */
   function draw(ctx, o) {
@@ -63,7 +63,8 @@
     else { ctx.fillStyle = '#1265c8'; ctx.fillRect(0, 0, W, SRC_H * k); }
     // 남은 시간: 원작 빨간 숫자(16×24)를 가운데 맞춤
     const digits = image('digits'), sec = String(Math.max(0, Math.min(999, Math.ceil(o.seconds ?? 0))));
-    if (digits) {
+    // noTimer: 가로 폰에서 띠를 좌우로 나눠 그릴 때는 가운데 숫자가 잘리므로 시간은 조작 줄 글로만 보인다
+    if (o.noTimer) { /* 그리지 않음 */ } else if (digits) {
       const step = 15, x0 = LAYOUT.timer.x - (sec.length * step + 1) / 2;
       [...sec].forEach((d, i) => ctx.drawImage(digits, +d * 16, 0, 16, 24, (x0 + i * step) * k, (LAYOUT.timer.y - 12) * k, 16 * k, 24 * k));
     } else text(ctx, sec, LAYOUT.timer.x, LAYOUT.timer.y, k, { size: 18, color: '#e02020', stroke: '#fff' });
