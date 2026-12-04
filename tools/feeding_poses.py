@@ -10,7 +10,6 @@ from PIL import Image, ImageDraw
 
 # Spine pivot, head pitch in degrees, vertical dip in logical pixels.
 BOW = {
-    'x001_xvmon': ((34, 24), 17, 2),
     'x002_leafmon': ((19, 28), 15, 1),
     'x003_minomon': ((24, 23), 19, 1),
     'x004_wormmon': ((25, 27), 21, 1),
@@ -29,7 +28,6 @@ BOW = {
 # Left tip, right hinge, depth of lower lip, opening. Keep original lower
 # jaw pixels and move them down around the hinge, exposing the inner colour.
 JAWS = {
-    'x001_xvmon': ((24.4, 12.3), (29.2, 12.7), 1.4, 2.0),
     'x008_pururumon': ((17.1, 26.4), (20.0, 25.6), 1.2, 1.4),
     'x009_poromon': ((20.4, 24.2), (22.8, 24.0), 1.4, 1.8),
     'x010_hawkmon': ((20.4, 19.7), (24.8, 19.2), 1.1, 2.0),
