@@ -2827,7 +2827,15 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   it('추추몬 계열은 사냥 포획·도감·저장 복원·배틀을 거쳐 그랜쿠가몬까지 진화한다', () => {
     const line = ['잎새몬', '데롱몬', '추추몬', '스팅몬', '주엘비몬', '그랜쿠가몬'];
     const meadow = FIELDS.find((field) => field.id === '다이나 초원')!;
-    expect(meadow.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 3)));
+    expect(meadow.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 2)));
+    // 추추몬·스팅몬은 부츠 정글 봄·여름 저녁(밤)에만 드물게, 주엘비몬은 여름 드묾 (형규 지정 2026-12-04)
+    const jungle = new Map(FIELDS.find((field) => field.id === '부츠 정글')!.spawns);
+    expect(jungle.get('추추몬')).toBe('봄여밤드묾');
+    expect(jungle.get('스팅몬')).toBe('봄여밤드묾');
+    expect(jungle.get('주엘비몬')).toBe('여드묾');
+    expect(meadow.spawns.map(([name]) => name)).not.toContain('추추몬');
+    // 잎새몬은 벌레풀 20이면 시드몬, 아니면 시간에 데롱몬
+    expect(findEvolution({ ...newDigimon(7, '잎새몬'), ap: { ...newDigimon(7, '잎새몬').ap, 벌레풀: 20 } }, 9, 999)).toMatchObject({ to: '시드몬' });
     const rng = seeded(29);
     const caught = capture({ ...freshEggSave(0), digimon: [], champion: true }, line[0], rng);
     expect(caught.ok).toBe(true);
@@ -2843,8 +2851,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
-      // 데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
-      d.ap.벌레풀 = ['데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
+      // 잎새몬(시드몬)·데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
+      d.ap.벌레풀 = ['잎새몬', '데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
       d.ap.바이러스 = 40;
       d.battles = 20;
       d.wins = 10;
@@ -2913,9 +2921,13 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
 
   it('호크몬 계열은 사냥 포획·도감·저장 복원·배틀을 거쳐 가루다몬까지 진화한다', () => {
     const line = ['푸르르몬', '포로몬', '호크몬', '아큐라몬', '가루다몬'];
-    const rocks = FIELDS.find((field) => field.id === '바위산')!;
-    expect(rocks.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 3)));
-    expect(FIELDS.find((field) => field.id === '이글이글 사막')!.spawns.map(([name]) => name)).toContain('아큐라몬');
+    // 사냥터 (형규 지정 2026-12-04): 푸르르몬·포로몬 모쥬라의 숲, 호크몬 바위산, 아큐라몬 암반 계곡
+    const names = (id: string) => FIELDS.find((field) => field.id === id)!.spawns.map(([name]) => name);
+    expect(names('모쥬라의 숲')).toEqual(expect.arrayContaining(line.slice(0, 2)));
+    expect(names('바위산')).toContain('호크몬');
+    expect(names('바위산')).not.toContain('포로몬');
+    expect(names('암반 계곡')).toContain('아큐라몬');
+    expect(names('이글이글 사막')).not.toContain('아큐라몬');
     const rng = seeded(31);
     const caught = capture({ ...freshEggSave(0), digimon: [], champion: true }, line[0], rng);
     expect(caught.ok).toBe(true);
@@ -2984,6 +2996,13 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const s of [...battleSkills('포로몬'), ...battleSkills('호크몬'), ...battleSkills('아큐라몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
   });
 
+  it('엑스브이몬 → 메탈그레이몬은 용40+기계20+배틀10 (형규 지정 2026-12-04)', () => {
+    const xv = newDigimon(8, '엑스브이몬');
+    const at = (용: number, 기계: number, battles: number) => findEvolution({ ...xv, ap: { ...xv.ap, 용, 기계 }, battles, wins: 0 }, 9, 999);
+    expect(at(40, 20, 10)).toMatchObject({ to: '메탈그레이몬' });
+    expect(at(40, 0, 10)).not.toMatchObject({ to: '메탈그레이몬' });
+    expect(at(40, 20, 9)).not.toMatchObject({ to: '메탈그레이몬' });
+  });
   it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
