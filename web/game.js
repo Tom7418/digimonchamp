@@ -2195,7 +2195,7 @@
       if (animDt > 0) p.motion = Math.hypot(p.x - oldX, p.y - oldY) > 0.01 ? (trainingMove?'run':'walk') : feeding.has(d.uid) ? 'eat' : 'idle';
       // 원작에서 집힌 개체는 육성 상태 6의 시퀀스 11로 매달린 동안 버둥거린다.
       const state=carryingUid===d.uid && !d.isEgg ? 'runScared' : (!d.isEgg && board.throwPose?.(d.uid)) || (bouncing ? 'hurtAlt' : d.dying ? (d.hunger<=0&&['walk','eat'].includes(p.motion)?p.motion:'ko') : sleeping ? 'seq_13' : reactionState || p.motion || 'idle');
-      if (d.isEgg) asset(SPRITE_BY_NAME[C.getSpecies(d.originBaby || d.speciesId).id]); // 부화 전에 미리 불러 둔다
+      if (d.isEgg) asset(SPRITE_BY_NAME[C.getSpecies(d.memory?.first?.[1] || d.originBaby || d.speciesId).id]); // 부화 전에 미리 불러 둔다 (기억 없는 알은 부화 때 무작위)
       // 안내 편지/다른 창 때문에 연출이 대기 중이어도 진화 후 모습을 먼저 보여 주지 않는다.
       const evolutionFrom=window.evolutionScene?.appearance(d.uid);
       if (hatching.has(d.uid)) {

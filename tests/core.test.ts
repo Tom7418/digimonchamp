@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -612,13 +612,27 @@ describe('evolution', () => {
     expect(only(s).sick).toBe(true);
     expect(only(s).penalties).toBe(1);
   });
-  it('a final-stage Digimon reverts to an egg and hatches as its origin baby', () => {
-    let s = withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFESPAN[6] - 1, hunger: 100 });
+  it('a final-stage Digimon reverts to an egg; with no Baby I memory it hatches as a random original Baby I', () => {
+    let s = withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFESPAN[6] - 1, hunger: 100, memory: undefined });
     s = tickFarm(s, seeded(1)).save;
     expect(only(s).isEgg).toBe(true);
     expect(only(s).eggs).toBe(1);
     s = advance(s, EGG_MINUTES, seeded(1)).save;
-    expect(only(s).speciesId).toBe('깜몬');
+    expect(ORIGINAL_BABY_I).toContain(only(s).speciesId);
+    // 여러 번 해 보면 여러 종이 나온다 (예전엔 늘 깜몬)
+    const babies = new Set([1, 2, 3, 4, 5, 6].map((n) => only(advance(tickFarm(withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFESPAN[6] - 1, hunger: 100, memory: undefined }), seeded(n)).save, EGG_MINUTES, seeded(n * 7)).save).speciesId));
+    expect(babies.size).toBeGreaterThan(1);
+    expect(randomBabyI(() => 0.999)).toBe('푸치몬');
+  });
+  it('시작 알은 깜몬으로 부화하고, 예전 저장의 한 번도 살지 않은 알도 원래 유년기로 태어난다', () => {
+    const fresh = freshEggSave(0);
+    expect(fresh.digimon[0].memory?.first[1]).toBe('깜몬');
+    const { memory: _m, ...oldEgg } = fresh.digimon[0];
+    const up = upgradeSave({ ...fresh, digimon: [{ ...oldEgg, originBaby: '푸니몬' }] });
+    expect(up.digimon[0].memory?.first[1]).toBe('푸니몬');
+    // 디지에그화를 거친 기억 없는 알은 그대로 (부화 때 무작위)
+    const again = upgradeSave({ ...fresh, digimon: [{ ...oldEgg, eggs: 2 }] });
+    expect(again.digimon[0].memory?.first?.[1]).toBeUndefined();
   });
   it('the last Digimon is never lost', () => {
     const s = withMon(freshSave(0), { speciesId: '아구몬', stageAge: LIFESPAN[3] + 1439, hunger: 100, battles: 0 });

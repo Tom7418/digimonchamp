@@ -63,6 +63,10 @@ export function newDigimon(uid: number, speciesId: string, rng: Rng = defaultRng
   return d;
 }
 
+/** 원작 유년기I 12종 (원본 디지몬 표 번호 8~19). 기억 없는 디지에그가 부화할 때 이 중 하나 */
+export const ORIGINAL_BABY_I = ['즈루몬', '뽈뽈몬', '새싹몬', '뽀글몬', '피치몬', '푸니몬', '깜몬', '포요몬', '모크몬', '하얀몬', '유라몬', '푸치몬'];
+export const randomBabyI = (rng: Rng) => ORIGINAL_BABY_I[Math.min(ORIGINAL_BABY_I.length - 1, Math.floor(rng() * ORIGINAL_BABY_I.length))];
+
 /** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들 (원본은 arm9 0x20DF528 표를 실행 시 진화표에서 만든다. 원본 종은 같음을 확인, 웹판 추가 갈래도 포함) */
 let PRE: Map<string, string[]> | null = null;
 export function preEvolutions(id: string): string[] {
@@ -247,6 +251,10 @@ export function upgradeSave(save: SaveData): SaveData {
   if (s.cageLevels && Object.keys(s.cageLevels).some((c) => c in REMOVED_CAGES))
     s.cageLevels = Object.fromEntries(Object.entries(s.cageLevels).filter(([c]) => !(c in REMOVED_CAGES)));
   if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
+  // 기억 없는 알은 이제 무작위 유년기I로 부화한다. 한 번도 살지 않은 예전 시작 알(디지에그화 0번)은 원래대로 originBaby(깜몬)로 태어나게 기억을 적는다
+  if (Array.isArray(s.digimon) && s.digimon.some((d) => d.isEgg && !d.memory?.first?.[1] && !d.eggs && d.originBaby)) {
+    s.digimon = s.digimon.map((d) => (d.isEgg && !d.memory?.first?.[1] && !d.eggs && d.originBaby ? { ...d, memory: { first: { ...(d.memory?.first ?? {}), 1: d.originBaby }, second: { ...(d.memory?.second ?? {}) } } } : d));
+  }
   // 2026-12-04 이전에 잡은 디지몬은 아래 세대 기억이 비어 있다. 원본처럼 진화 전 목록에서 빈 칸만 채운다(이미 적힌 기억은 그대로)
   if (Array.isArray(s.digimon) && s.digimon.some((d) => !d.isEgg && !d.memory?.first?.[1] && (SPECIES[d.speciesId]?.stage ?? 0) >= 2)) {
     s.digimon = s.digimon.map((d) => {
@@ -318,6 +326,8 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
     // 원작처럼 디지에그에서 시작한다 (30분 뒤 깜몬 부화)
     digimon: [{
       ...newDigimon(1, '깜몬', rng), isEgg: true,
+      // 시작 알은 깜몬으로 부화하도록 유년기I 기억을 깜몬으로 둔다 (기억 없는 알은 무작위 유년기I)
+      memory: { first: { 1: '깜몬' }, second: {} },
       stats: { hp: 0, tp: 0, atk: 0, def: 0, int: 0, spd: 0 },
       eggTraining: { kind: 0, stats: initialStats(0, rng), resistance: initialResistance(0, rng) },
     }],
@@ -802,7 +812,8 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     if (d.stageAge >= EGG_MINUTES || (d.eggTaps ?? 0) >= EGG_TAPS) {
       // 원본 overlay18 0x211A400: 유년기I 기억이 두 칸이면 1/2씩, 한 칸이면 그 종으로 태어난다
       const first = d.memory?.first[1], second = d.memory?.second[1];
-      const baby = first && second ? (ctx.rng() < 0.5 ? second : first) : first ?? d.originBaby;
+      // 유년기I 기억이 비었으면 무작위 유년기I (원본은 8 + 난수 % 20이라 유년기II 8종도 섞이지만, 웹판은 원작 유년기I 12종만 — 형규 지정 2026-12-04)
+      const baby = first && second ? (ctx.rng() < 0.5 ? second : first) : first ?? randomBabyI(ctx.rng);
       events.push({ type: 'hatched', uid: d.uid, from: '디지에그', to: baby });
       const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
       // 옛 저장의 알에 남아 있던 이전 개체의 HP도 부화 시 새 최대 HP로 교체한다.

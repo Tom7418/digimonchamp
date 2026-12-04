@@ -5573,6 +5573,22 @@ var ChampCore = (function(exports) {
 		if (memory) d.memory = memory;
 		return d;
 	}
+	/** 원작 유년기I 12종 (원본 디지몬 표 번호 8~19). 기억 없는 디지에그가 부화할 때 이 중 하나 */
+	var ORIGINAL_BABY_I = [
+		"즈루몬",
+		"뽈뽈몬",
+		"새싹몬",
+		"뽀글몬",
+		"피치몬",
+		"푸니몬",
+		"깜몬",
+		"포요몬",
+		"모크몬",
+		"하얀몬",
+		"유라몬",
+		"푸치몬"
+	];
+	var randomBabyI = (rng) => ORIGINAL_BABY_I[Math.min(ORIGINAL_BABY_I.length - 1, Math.floor(rng() * ORIGINAL_BABY_I.length))];
 	/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들 (원본은 arm9 0x20DF528 표를 실행 시 진화표에서 만든다. 원본 종은 같음을 확인, 웹판 추가 갈래도 포함) */
 	var PRE = null;
 	function preEvolutions(id) {
@@ -5801,8 +5817,18 @@ var ChampCore = (function(exports) {
 		} : d);
 		if (s.cageLevels && Object.keys(s.cageLevels).some((c) => c in REMOVED_CAGES)) s.cageLevels = Object.fromEntries(Object.entries(s.cageLevels).filter(([c]) => !(c in REMOVED_CAGES)));
 		if (!s.memoryCard) s.memoryCard = MEMORY_CARDS[0].size;
-		if (Array.isArray(s.digimon) && s.digimon.some((d) => !d.isEgg && !d.memory?.first?.[1] && getSpecies(d.speciesId).stage >= 2)) s.digimon = s.digimon.map((d) => {
-			if (d.isEgg || d.memory?.first?.[1] || getSpecies(d.speciesId).stage < 2) return d;
+		if (Array.isArray(s.digimon) && s.digimon.some((d) => d.isEgg && !d.memory?.first?.[1] && !d.eggs && d.originBaby)) s.digimon = s.digimon.map((d) => d.isEgg && !d.memory?.first?.[1] && !d.eggs && d.originBaby ? {
+			...d,
+			memory: {
+				first: {
+					...d.memory?.first ?? {},
+					1: d.originBaby
+				},
+				second: { ...d.memory?.second ?? {} }
+			}
+		} : d);
+		if (Array.isArray(s.digimon) && s.digimon.some((d) => !d.isEgg && !d.memory?.first?.[1] && (SPECIES[d.speciesId]?.stage ?? 0) >= 2)) s.digimon = s.digimon.map((d) => {
+			if (d.isEgg || d.memory?.first?.[1] || (SPECIES[d.speciesId]?.stage ?? 0) < 2) return d;
 			const seed = seedMemory(d.speciesId, defaultRng);
 			if (!seed) return d;
 			return {
@@ -5885,6 +5911,10 @@ var ChampCore = (function(exports) {
 			digimon: [{
 				...newDigimon(1, "깜몬", rng),
 				isEgg: true,
+				memory: {
+					first: { 1: "깜몬" },
+					second: {}
+				},
 				stats: {
 					hp: 0,
 					tp: 0,
@@ -6519,7 +6549,7 @@ var ChampCore = (function(exports) {
 		if (d.isEgg) {
 			if (d.stageAge >= 60 || (d.eggTaps ?? 0) >= 3) {
 				const first = d.memory?.first[1], second = d.memory?.second[1];
-				const baby = first && second ? ctx.rng() < .5 ? second : first : first ?? d.originBaby;
+				const baby = first && second ? ctx.rng() < .5 ? second : first : first ?? randomBabyI(ctx.rng);
 				events.push({
 					type: "hatched",
 					uid: d.uid,
@@ -16503,6 +16533,7 @@ var ChampCore = (function(exports) {
 	exports.OFFICIAL_NAMES = OFFICIAL_NAMES;
 	exports.OFFLINE_CAP_MINUTES = OFFLINE_CAP_MINUTES;
 	exports.OLD_TITLE_IDS = OLD_TITLE_IDS;
+	exports.ORIGINAL_BABY_I = ORIGINAL_BABY_I;
 	exports.ORIGINAL_CURVE_TOP = ORIGINAL_CURVE_TOP;
 	exports.ORIGINAL_INITIAL_STAT_SPREAD = ORIGINAL_INITIAL_STAT_SPREAD;
 	exports.ORIGINAL_ITEMS = ORIGINAL_ITEMS;
@@ -16793,6 +16824,7 @@ var ChampCore = (function(exports) {
 	exports.preEvolutions = preEvolutions;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;
+	exports.randomBabyI = randomBabyI;
 	exports.randomFoeTactic = randomFoeTactic;
 	exports.range = range;
 	exports.rankName = rankName;
