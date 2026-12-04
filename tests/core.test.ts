@@ -3558,6 +3558,33 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('실피드몬');
   });
+  it('궁극체 조그레스: 오메가몬 = 워그레이몬 + 메탈가루몬, 엑자몬 = 슬레이어드라몬 + 브레이크드라몬 (곡선 27번 칸까지)', () => {
+    expect(jogressResult('메탈가루몬', '워그레이몬')).toBe('오메가몬');
+    expect(jogressResult('브레이크드라몬', '슬레이어드라몬')).toBe('엑자몬');
+    expect(jogressResult('메탈가루몬(흑)', '워그레이몬')).toBeNull();
+    expect(getSpecies('오메가몬')).toMatchObject({ stage: 6, family: '성', attr: '백신' });
+    expect(getSpecies('엑자몬')).toMatchObject({ stage: 6, family: '용', attr: '데이터' });
+    for (const id of ['오메가몬', '엑자몬']) {
+      expect(getSpecies(id).evos).toEqual([]);
+      // 최고값은 조그레스 확장 끝(공격 370, HP 7400) 바로 아래, 원작 궁극체 최고(슬레이어드라몬)보다 위
+      expect(statBounds(id, 'atk').max).toBe(369);
+      expect(statBounds(id, 'hp').max).toBe(7390);
+      expect(statBounds(id, 'atk').max).toBeGreaterThan(statBounds('슬레이어드라몬', 'atk').max);
+      expect(statBounds(id, 'atk').min).toBeLessThanOrEqual(statBounds('슬레이어드라몬', 'atk').min);
+    }
+    expect(battleSkills('오메가몬').map((k) => [k.name, k.rangeType])).toEqual([['그레이 소드', 'melee'], ['가루루 캐논', 'ranged']]);
+    expect(battleSkills('엑자몬').map((k) => [k.name, k.rangeType])).toEqual([['아발론즈 게이트', 'melee'], ['펜드라건즈 글로리', 'ranged']]);
+    const base = freshEggSave(0);
+    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [war, metal], nextUid: 20 };
+    // 궁극체는 랭크 7부터 (원작 랭크 표)
+    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '오메가몬', blocked: 'rank' }]);
+    save.titles = rankUp(7);
+    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '오메가몬' }]);
+    const r = jogress(save, 10, 11, () => 0.5);
+    expect(r.ok && r.save.digimon[0].speciesId).toBe('오메가몬');
+  });
 });
 
 describe('사냥터 계절 날씨 (원본 arm9 0x020C9FBC)', () => {

@@ -81,11 +81,11 @@ test('만나기만 한 디지몬은 어둡게 이름과 함께, 등록하면 원
  assert.equal(s.C.dexEntries(next).find(e=>e.id==='그레이몬').met,false);
 });
 
-test('호크몬 계열 다섯 종(실피드몬 포함)은 도감 224번부터 도트 초상·40개 동작으로 나온다',()=>{
+test('호크몬 계열 다섯 종(실피드몬 포함)과 오메가몬·엑자몬은 도감 224번부터 도트 초상·40개 동작으로 나온다',()=>{
  const c=vm.createContext({window:{SPRITES:[],DIGIMON_ANIMATIONS:{sprites:{},banks:[]}}});
  for(const f of ['core.js','assets/dex/portraits.js','assets/added-sprites.js','assets/hd/hd-sprites.js','dex-view.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
  const C=c.ChampCore,save=C.freshSave(0);
- for(const [i,name] of ['푸르르몬','포로몬','호크몬','아큐라몬','실피드몬'].entries()){
+ for(const [i,name] of ['푸르르몬','포로몬','호크몬','아큐라몬','실피드몬','오메가몬','엑자몬'].entries()){
    save.seen.push(name);
    const row=C.dexEntries(save).find(e=>e.id===name);
    assert.equal(row.no,224+i,name);assert.ok(C.isAddedDigimon(name));

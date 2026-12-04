@@ -527,6 +527,10 @@
   "burn": 27,
   "spinHeight": 31
  },
+ "엑자몬": {
+  "burn": 27,
+  "spinHeight": 45
+ },
  "엔젤몬": {
   "burn": 27,
   "spinHeight": 32
@@ -546,6 +550,10 @@
  "오로라몬": {
   "burn": 27,
   "spinHeight": 24
+ },
+ "오메가몬": {
+  "burn": 27,
+  "spinHeight": 40
  },
  "오쿠와몬": {
   "burn": 27,
