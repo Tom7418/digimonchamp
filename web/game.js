@@ -1141,29 +1141,12 @@
   const eatGap=d=>Math.max(26,(window.SPRITES.find(x=>x.id===animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
   function eatSpot(d,f,side){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*eatGap(d),y:f.y+row*EAT_ROW_DY,side};}
   // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
+  // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   function foodSide(p,d,f,preferred){
     if(!board.canMove(p,f))return null;
     const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
     return EAT_SLOTS.filter(s=>!occupied.has(s.side)).map(s=>eatSpot(d,f,s.side))
       .filter(spot=>board.canMove(p,spot)).sort((a,b)=>(a.side===preferred?-100000:0)+Math.hypot(a.x-p.x,a.y-p.y)-(b.side===preferred?-100000:0)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
-  }
-  // 식사 줄을 정할 크기: 원본 1배 칸 첫 프레임의 실제 그림 높이·너비(투명 여백 제외).
-  // 둘 중 하나라도 그림을 아직 못 읽었으면 둘 다 칸 정보(발끝 높이 baseline·몸 너비 body)로 비교한다.
-  function eatSizeCmp(a,b){
-    const box=d=>spriteFrameGeometry(spriteOf(d.speciesId,d.isEgg),0),ga=box(a),gb=box(b);
-    if(ga&&gb&&!ga.empty&&!gb.empty)return (ga.height-gb.height)||(ga.width-gb.width);
-    const meta=d=>window.SPRITES.find(x=>x.id===animationId(d))??{},ma=meta(a),mb=meta(b);
-    return ((ma.baseline??24)-(mb.baseline??24))||((ma.body??24)-(mb.body??24));
-  }
-  // 같은 쪽 두 마리 중 큰 쪽이 뒤 줄, 작은 쪽이 앞 줄에 선다(형규 지정 2026-12-05). 새로 자리를 잡을 때 맞추며,
-  // 크기가 같으면 먼저 선 자리를 지킨다. 바꾼 자리로 갈 수 없으면(울타리) 바꾸지 않는다. 자리가 바뀐 개체는 걸어가 다시 씹는다.
-  function backBySize(f,dir){
-    const at=side=>[...feeding].find(([,e])=>e.food===f&&e.side===side),back=at(dir*2-1),front=at(dir*2+1);
-    if(!back||!front)return;
-    const db=digi(back[0]),df=digi(front[0]),pb=view.team.find(p=>p.uid===back[0]),pf=view.team.find(p=>p.uid===front[0]);
-    if(!db||!df||!pb||!pf||eatSizeCmp(df,db)<=0)return;
-    if(!board.canMove(pf,eatSpot(df,f,dir*2-1))||!board.canMove(pb,eatSpot(db,f,dir*2+1)))return;
-    back[1].side=dir*2+1;front[1].side=dir*2-1;
   }
   function approachFood(p,f,spot,dt){
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,34*Math.max(0,dt));
@@ -1228,9 +1211,7 @@
     const {f,spot}=best;
     // 접근할 때부터 자리를 예약해 다섯째 개체가 같은 자리에 겹쳐 들어오지 않게 한다.
     feeding.set(d.uid,{food:f,elapsed:0,species:d.speciesId,cageId:p.cageId,side:spot.side});
-    backBySize(f,spot.side<0?-1:1);
-    const mine=feeding.get(d.uid);
-    approachFood(p,f,mine.side===spot.side?spot:eatSpot(d,f,mine.side),dt);
+    approachFood(p,f,spot,dt);
     return true;
   }
   // 머리 위 상태 말풍선
