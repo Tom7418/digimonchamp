@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // 옵션 창 소리 종류별 음량(형규 지정 2026-12-05): 종류별 음량(bus) → 전체 음량(master) → 스피커.
-// 배경음 music · 효과음 sfx · 시스템음 ui · 발소리 steps. 단추·막대는 옵션 창처럼 나중에 그려져도 문서에서 받는다.
+// 배경음 music · 효과음 sfx · 시스템음 ui. 발소리는 켜짐/꺼짐(켜면 효과음 음량). 단추·막대는 옵션 창처럼 나중에 그려져도 문서에서 받는다.
 function setup(saved){
  const node=(kind)=>({kind,outs:[],gain:{value:1,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}},connect(n){this.outs.push(n);return n;},disconnect(){}});
  const sources=[];
@@ -31,33 +31,36 @@ function setup(saved){
  const unlock=()=>{for(const f of listeners.pointerdown??[])f({});};
  const flush=async()=>{for(let i=0;i<4;i++)await new Promise(r=>setImmediate(r));};
  // 옵션 창을 그린 것처럼 막대·글자·단추를 만들고 지금 설정을 채운다
- const panel=()=>{const p={};for(const k of ['volume','music','sfx','ui','steps']){p[k]=el({'volume':k});p[k+'Out']=el({'volume-out':k});}
-  p.toggle=el({'sound-toggle':''});p.reset=el({'sound-reset':''});S.refresh();return p;};
+ const panel=()=>{const p={};for(const k of ['volume','music','sfx','ui']){p[k]=el({'volume':k});p[k+'Out']=el({'volume-out':k});}
+  p.toggle=el({'sound-toggle':''});p.reset=el({'sound-reset':''});p.steps=el({'footstep-toggle':''});S.refresh();return p;};
  const started=()=>sources.filter(s=>s.started);
  return {S,store,unlock,flush,started,panel,fire,el};
 }
-const pct=(p)=>['volume','music','sfx','ui','steps'].map(k=>p[k].value);
-test('기본값과 예전 저장: 전체 40·배경음 50·효과음 100·시스템음 100·발소리 100, 예전 발소리 꺼짐은 0',()=>{
- assert.deepEqual(pct(setup().panel()),['40','50','100','100','100']);
- assert.deepEqual(pct(setup({enabled:true,volume:.4,footsteps:false}).panel()),['40','50','100','100','0']);
- assert.deepEqual(pct(setup({volume:.7,music:.2,sfx:.6,ui:.3,steps:.5,footsteps:false}).panel()),['70','20','60','30','50']);
+const pct=(p)=>[...['volume','music','sfx','ui'].map(k=>p[k].value),p.steps.textContent];
+test('기본값과 예전 저장: 전체 40·배경음 50·효과음 100·시스템음 100·발소리 켜짐',()=>{
+ assert.deepEqual(pct(setup().panel()),['40','50','100','100','발소리 켜짐']);
+ assert.deepEqual(pct(setup({enabled:true,volume:.4,footsteps:false}).panel()),['40','50','100','100','발소리 꺼짐']);
+ assert.deepEqual(pct(setup({volume:.7,music:.2,sfx:.6,ui:.3,footsteps:true}).panel()),['70','20','60','30','발소리 켜짐']);
+ // 잠깐 있던 발소리 음량(steps): 0이면 꺼짐, 그 밖은 켜짐
+ assert.deepEqual(pct(setup({volume:.4,music:.5,sfx:1,ui:1,steps:0}).panel()).at(-1),'발소리 꺼짐');
+ assert.deepEqual(pct(setup({volume:.4,music:.5,sfx:1,ui:1,steps:.5}).panel()).at(-1),'발소리 켜짐');
 });
 test('원작 소리 이름으로 종류를 나눈다',()=>{
  const {S}=setup();
  assert.equal(S.kindOf('SEQ_N_01'),'music');assert.equal(S.kindOf('STRM_JINGLE_ME_S_011'),'music');
  assert.equal(S.kindOf('UI_SE_005_1'),'ui');assert.equal(S.kindOf('MENU_SE_078'),'ui');assert.equal(S.kindOf('MENU_LOOP_SE_012_2'),'ui');
  assert.equal(S.kindOf('TRAINING_SE_027_4'),'sfx');assert.equal(S.kindOf('HUNT_LOOP_DRAW_LOOP'),'sfx');assert.equal(S.kindOf('STRM_BATTLE_001'),'sfx');assert.equal(S.kindOf('DIGI_SE_102'),'sfx');
- assert.equal(S.kindOf('DIGI_SE_036_3','footstep'),'steps');
+ assert.equal(S.kindOf('DIGI_SE_036_3','footstep'),'sfx'); // 발소리는 효과음 음량
  assert.equal(S.kindOf(null,'menu'),'ui');assert.equal(S.kindOf(null,'hit'),'sfx');
 });
 test('소리마다 자기 종류 음량을 거쳐 전체 음량으로 나간다',async()=>{
- const {S,unlock,flush,started}=setup({volume:.4,music:.5,sfx:.6,ui:.3,steps:.2});
+ const {S,unlock,flush,started}=setup({volume:.4,music:.5,sfx:.6,ui:.3});
  unlock();
  const via=async(go)=>{const before=started().length;go();await flush();const s=started()[before];assert.ok(s,'재생됨');const bus=s.outs[0];assert.equal(bus.outs[0].outs[0].kind,'destination');return bus.gain.value;};
  assert.equal(await via(()=>S.setBase('SEQ_N_01')),.5);
  assert.equal(await via(()=>S.play('feed')),.6);
  assert.equal(await via(()=>S.play('menu')),.3);
- assert.equal(await via(()=>S.play('footstep',{sound:'DIGI_SE_036_3'})),.2);
+ assert.equal(await via(()=>S.play('footstep',{sound:'DIGI_SE_036_3'})),.6,'발소리는 효과음 음량');
  assert.equal(await via(()=>S.play('medal')),.5,'징글은 배경음');
 });
 test('옵션 막대를 움직이면 같은 종류 막대·글자가 맞춰지고 저장되며, 0이면 그 종류는 울리지 않고, 기본값 단추로 되돌린다',async()=>{
@@ -73,17 +76,20 @@ test('옵션 막대를 움직이면 같은 종류 막대·글자가 맞춰지고
  a.music.value='0';fire('input',a.music);
  S.setBase('SEQ_N_01');await flush();
  assert.equal(started().length,0,'배경음 0이면 곡을 틀지 않음');
+ fire('click',a.steps);assert.equal(b.steps.textContent,'발소리 꺼짐');assert.equal(JSON.parse(store.get('champion-sound-v1')).footsteps,false);
+ const n=started().length;S.play('footstep',{sound:'DIGI_SE_036_3'});await flush();assert.equal(started().length,n,'발소리 꺼짐');
  fire('click',a.reset);await flush();
- assert.deepEqual(pct(b),['40','50','100','100','100']);
+ assert.deepEqual(pct(b),['40','50','100','100','발소리 켜짐']);
  assert.equal(started().length>=1,true,'기본값으로 돌아오면 곡이 다시 나온다');
  fire('click',a.toggle);assert.equal(a.toggle.textContent,'소리 꺼짐');assert.equal(JSON.parse(store.get('champion-sound-v1')).enabled,false);
 });
-test('옵션 창은 다섯 종류 음량과 소리 켜기·기본값·물결 효과를 그린다',()=>{
+test('옵션 창은 네 종류 음량과 소리 켜기·기본값·발소리 켜짐/꺼짐·물결 효과를 그린다',()=>{
  const game=fs.readFileSync('web/game.js','utf8'),html=fs.readFileSync('web/index.html','utf8');
  const a=game.indexOf('  function openOptions(){'),b=game.indexOf('\n  }\n',a);
  const src=game.slice(game.indexOf('  const OPTION_SOUNDS='),b);
- for(const k of ['volume','music','sfx','ui','steps'])assert.match(src,new RegExp(`\\['${k}',`));
- for(const attr of ['data-sound-toggle','data-sound-reset','data-liquid-toggle','data-volume=','data-volume-out='])assert.ok(src.includes(attr),attr);
+ for(const k of ['volume','music','sfx','ui'])assert.match(src,new RegExp(`\\['${k}',`));
+ assert.ok(!src.includes("['steps',"),'발소리는 막대가 아니라 켜짐/꺼짐');
+ for(const attr of ['data-sound-toggle','data-sound-reset','data-footstep-toggle','data-liquid-toggle','data-volume=','data-volume-out='])assert.ok(src.includes(attr),attr);
  // 화면에는 막대 대신 옵션 단추만 (타이틀·육성 화면 아래)
  assert.equal((html.match(/data-open-options/g)||[]).length,2);
  assert.ok(!/type="range"[^>]*data-(sound|music)-volume|data-(sound|music)-volume/.test(html));

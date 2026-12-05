@@ -3874,13 +3874,14 @@
   };
   // 옵션: 소리 종류별 음량·소리 켜기·화면 설정을 한 곳에서 (형규 지정 2026-12-05). 타이틀과 육성 화면 아래 ⚙ 옵션 단추로 연다.
   // 공용 창(#modal)으로 띄워, 창이 열린 동안에는 다른 메뉴 창처럼 시간·사냥·단축키가 멈춘다. 값은 game-audio.js가 저장·적용한다
-  const OPTION_SOUNDS=[['volume','전체','모든 소리'],['music','배경음','배경곡·징글'],['sfx','효과음','육성·사냥·배틀'],['ui','시스템음','메뉴·버튼'],['steps','발소리','사냥터 야생 디지몬']];
+  const OPTION_SOUNDS=[['volume','전체','모든 소리'],['music','배경음','배경곡·징글'],['sfx','효과음','육성·사냥·배틀'],['ui','시스템음','메뉴·버튼']];
   function openOptions(){
     const row=([key,name,hint])=>`<label class="opt-row"><span class="opt-name">${name}<small>${hint}</small></span><input type="range" min="0" max="100" step="1" data-volume="${key}" aria-label="${name} 음량"><output data-volume-out="${key}"></output></label>`;
     showModal('옵션',`<div class="options">
       <h3>소리</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-sound-toggle aria-label="게임 소리">소리 켜짐</button><button type="button" class="opt-btn" data-sound-reset>소리 기본값</button></div>
       ${OPTION_SOUNDS.map(row).join('')}
+      <div class="opt-line opt-steps"><button type="button" class="opt-btn" data-footstep-toggle aria-label="사냥 발소리"></button><span class="opt-note">사냥터 야생 디지몬 발소리 (켜면 효과음 음량을 따름)</span></div>
       <h3>화면</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
     </div>`,'OPTIONS','닫기');

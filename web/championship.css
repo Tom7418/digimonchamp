@@ -325,6 +325,7 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .options h3{margin:12px 0 4px;font-size:13px;color:#ffe59b;letter-spacing:.05em}
 .options h3:first-child{margin-top:0}
 .opt-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.opt-steps{margin-top:10px}
 .opt-btn{border:1px solid #6f9bb7;background:linear-gradient(#2f5b80,#1f3f5e);color:#e7f6ff;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:800;box-shadow:inset 0 -2px #142c44}
 .opt-btn[aria-pressed=false]{color:#9fb6c9;background:#1a2f45}
 .opt-note{font-size:11px;color:#9fc3e6}

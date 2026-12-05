@@ -43,22 +43,22 @@
   //   music 배경음: SEQ_ 배경곡, STRM_JINGLE_ 징글(메달·랭크업·포획·하루 결과의 짧은 음악), 사냥 합성 환경음
   //   sfx 효과음: TRAINING_·HUNT_·BATTLE_·DIGI_SE, STRM_BATTLE·STRM_TRAINING과 웹판 합성 효과음
   //   ui 시스템음: UI_SE_·MENU_SE_·MENU_LOOP_(메뉴·버튼·지구본)과 합성음 menu·cancel·buy·start·cursor
-  //   steps 발소리: 사냥터 야생 디지몬 발소리(원작에 있음. 많이 겹치면 시끄러워 따로 줄인다)
+  // footsteps: 사냥터 야생 디지몬 발소리 켜짐/꺼짐(원작에 있음. 많이 겹치면 시끄러워 끌 수 있다, 기본 켬). 켜면 효과음 음량을 따른다
   // 배경음 기본 50%: 타이틀 곡(SEQ_N_01, 약 -11.8 LUFS)이 육성 곡보다 4 dB쯤 커서 처음 소리가 크게 느껴진다
-  const VOLUMES = { volume: '전체', music: '배경음', sfx: '효과음', ui: '시스템음', steps: '발소리' };
-  const DEFAULTS = { volume: .4, music: .5, sfx: 1, ui: 1, steps: 1 };
-  const KINDS = ['music', 'sfx', 'ui', 'steps'];
+  const VOLUMES = { volume: '전체', music: '배경음', sfx: '효과음', ui: '시스템음' };
+  const DEFAULTS = { volume: .4, music: .5, sfx: 1, ui: 1, footsteps: true };
+  const KINDS = ['music', 'sfx', 'ui'];
   let preferences = { enabled: true, ...DEFAULTS };
   try {
     const saved = JSON.parse(root.localStorage.getItem(key));
     if (typeof saved?.enabled === 'boolean') preferences.enabled = saved.enabled;
-    // 값이 없는 종류(예전 저장)는 기본값. 예전 '발소리 꺼짐'(footsteps false)은 발소리 0으로 옮긴다
+    // 값이 없는 종류(예전 저장)는 기본값. 잠깐 있던 발소리 음량(steps)이 0이면 발소리 꺼짐으로 옮긴다
     for (const k of Object.keys(VOLUMES)) if (Number.isFinite(saved?.[k])) preferences[k] = Math.max(0, Math.min(1, saved[k]));
-    if (saved?.footsteps === false && !Number.isFinite(saved?.steps)) preferences.steps = 0;
+    if (typeof saved?.footsteps === 'boolean') preferences.footsteps = saved.footsteps;
+    else if (saved?.steps === 0) preferences.footsteps = false;
   } catch {} // 저장이 차단돼도 현재 페이지의 설정은 사용할 수 있다.
   const UI_SYNTH = new Set(['menu', 'cancel', 'buy', 'start', 'cursor']);
   function kindOf(file, name) {
-    if (name === 'footstep') return 'steps';
     if (file) return /^(SEQ_|STRM_JINGLE)/.test(file) ? 'music' : /^(UI_SE|MENU_SE|MENU_LOOP)/.test(file) ? 'ui' : 'sfx';
     return UI_SYNTH.has(name) ? 'ui' : 'sfx';
   }
@@ -193,6 +193,11 @@
       toggle.textContent = preferences.enabled ? '소리 켜짐' : '소리 꺼짐';
       toggle.setAttribute('aria-pressed', String(preferences.enabled));
     }
+    for (const toggle of all('[data-footstep-toggle]')) {
+      toggle.disabled = !Audio;
+      toggle.textContent = preferences.footsteps ? '발소리 켜짐' : '발소리 꺼짐';
+      toggle.setAttribute('aria-pressed', String(preferences.footsteps));
+    }
     for (const input of all('[data-volume]')) {
       const k = input.dataset.volume;
       if (!(k in VOLUMES)) continue;
@@ -279,6 +284,7 @@
     const original = originalOf(name, detail);
     const layers = sounds[name];
     if ((!layers && !hasFile(original)) || !preferences.enabled || preferences.volume === 0 || document.hidden) return;
+    if (name === 'footstep' && !preferences.footsteps) return;
     const kind = kindOf(hasFile(original) ? original : null, name);
     if (preferences[kind] === 0) return;
     if (opening) { opening.then(() => { if (context?.state === 'running') play(name, detail); }); return; }
@@ -315,9 +321,10 @@
   }
 
   document.addEventListener('click', (e) => {
-    const button = e.target?.closest?.('[data-sound-toggle],[data-sound-reset]');
+    const button = e.target?.closest?.('[data-sound-toggle],[data-sound-reset],[data-footstep-toggle]');
     if (!button || button.disabled) return;
     if (button.matches('[data-sound-reset]')) { Object.assign(preferences, DEFAULTS); save(); play('menu'); return; }
+    if (button.matches('[data-footstep-toggle]')) { preferences.footsteps = !preferences.footsteps; save(); play('menu'); return; }
     preferences.enabled = !preferences.enabled;
     save();
     if (preferences.enabled) { unlock(); play('menu'); }
@@ -332,8 +339,7 @@
   const PREVIEW = { volume: 'menu', ui: 'menu', sfx: 'feed' };
   document.addEventListener('change', (e) => {
     const k = e.target?.closest?.('[data-volume]')?.dataset.volume;
-    if (k === 'steps') play('footstep', { sound: 'DIGI_SE_036_3' }); // 보통 크기 디지몬 발소리 (hunt-sound.js)
-    else if (PREVIEW[k]) play(PREVIEW[k]);
+    if (PREVIEW[k]) play(PREVIEW[k]);
   });
   for (const event of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(event, unlock, true);
   document.addEventListener('visibilitychange', update);
