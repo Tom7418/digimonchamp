@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // 먹이 하나에 왼쪽 2·오른쪽 2, 최대 4마리가 함께 먹는다 (형규 지정 2026-12-05)
-// 뒤 줄은 예전 양옆 자리에서 위로만, 앞 줄은 아래로만 옮긴다. 먼저 자리 잡은 디지몬이 그 자리를 지킨다(크기 순서 없음).
+// 자리는 원작 먹이 자리(0x0210F2FC): 원작 px (±16, ±4) × 사육 배율 3 = 옆 ±48·위아래 ±12, 몸 크기와 상관없이 고정(형규 지정 2026-12-05).
+// 먼저 자리 잡은 디지몬이 그 자리를 지킨다(크기 순서 없음).
 function setup(species,around){
  const noop=()=>{},window={};
  const ctx=vm.createContext({window,Math,document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]})},Image:function(){},performance:{now:()=>0},
@@ -29,7 +30,7 @@ function setup(species,around){
  const meta=uid=>ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(uid)));
  return {ctx,food,step,walk,seats,meta};
 }
-test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 다섯째는 기다린다 (뒤 줄은 위로만, 앞 줄은 아래로만)',()=>{
+test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 다섯째는 기다린다 (원작 자리: 옆 ±48·위아래 ±12 고정)',()=>{
  const {ctx,food,step,walk,seats}=setup(['아구몬','가오몬','파닥몬','텐타몬','길몬']);
  const first=[...step(0.016)]; // vm 안 배열을 바깥 배열로
  assert.deepEqual(first,[true,true,true,true,false]);
@@ -38,11 +39,9 @@ test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 �
  const at=seats();
  assert.equal(Object.keys(at).length,4);
  assert.ok(at[-3].x<food.x&&at[-1].x<food.x&&at[1].x>food.x&&at[3].x>food.x);
- // 예전 양옆 자리(같은 높이)에서 위·아래로 27(9×3)만 옮긴다. 옆으로는 몸 크기만큼의 예전 간격 그대로
- // (도착 판정은 자리에서 1px 안쪽이다)
+ // 몸 크기가 다른 다섯 종이어도 자리는 같다 (도착 판정은 자리에서 1px 안쪽이다)
  const near=(a,b,what)=>assert.ok(Math.abs(a-b)<1,`${what}: ${a} ≠ ${b}`);
- for(const [side,dy] of [[-3,-27],[-1,27],[1,-27],[3,27]])near(at[side].y-food.y,dy,`자리 ${side} 높이`);
- for(const [side,p] of Object.entries(at)){const gap=Math.max(26,ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(p.uid))).body*3/2+18);near(Math.abs(p.x-food.x),gap,`자리 ${side} 옆 간격`);}
+ for(const [side,dx,dy] of [[-3,-48,-12],[-1,-48,12],[1,48,-12],[3,48,12]]){near(at[side].x-food.x,dx,`자리 ${side} 옆`);near(at[side].y-food.y,dy,`자리 ${side} 높이`);}
  // 모두 고기 쪽을 본다 (원본 도트는 왼쪽을 보므로 오른쪽을 볼 때 direction 1)
  assert.deepEqual([at[-3].direction,at[-1].direction,at[1].direction,at[3].direction],[1,1,-1,-1]);
  assert.equal(ctx.feeding.has(5),false);
@@ -70,4 +69,10 @@ test('자리를 잡은 뒤에는 그대로 있고, 한 마리가 떠나면 기�
  step(0.016);
  assert.equal(ctx.feeding.get(5)?.side,freed);
  assert.equal(new Set([...ctx.feeding.values()].map((e)=>e.side)).size,4);
+});
+test('배가 덜 찼으면 언제든 바로 먹으러 간다 (원작: 배 < 용량, 웹판은 매 프레임) · 가득 차면 가지 않는다',()=>{
+ const {ctx,step}=setup(['아구몬','아구몬']);
+ ctx.save.digimon[0].hunger=99;ctx.save.digimon[1].hunger=100;
+ assert.deepEqual([...step(0.016)],[true,false]);
+ assert.equal(ctx.feeding.has(1),true);assert.equal(ctx.feeding.has(2),false);
 });

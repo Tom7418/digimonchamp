@@ -123,11 +123,11 @@ test('빗자루 클릭·빠른 드래그로 경로의 똥을 한 번씩 모두 �
 });
 
 // 중앙을 거쳐 식사하지 않고 접근 방향에 가까운 옆자리를 사용한다.
-// 먹이 하나에 왼쪽 2·오른쪽 2 대각선 자리(형규 지정 2026-12-05): 옆자리는 먹이보다 위(뒤 줄) 또는 아래(앞 줄)로 9×CARE_SCALE 비켜 있다
+// 먹이 하나에 왼쪽 2·오른쪽 2 자리(원작 0x0210F2FC): 옆 ±48·위아래 ±12 (원작 px ±16·±4 × 3)
 for(const right of [false,true]) test((right?'오른쪽':'왼쪽')+' 옆에서 먹이를 바라보며 먹고 중앙에는 서지 않는다',()=>{
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];p.x=right?300:100;
  s.seekFood(p,s.ctx.save.digimon[0],10);
- assert.equal(Math.abs(p.y-300),27);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
+ assert.equal(Math.abs(p.y-300),12);assert.equal(Math.abs(p.x-200),48);assert.equal(p.direction,right?-1:1);
  s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 test('한쪽이 울타리에 막히면 다른 옆자리를 고르고 두 쪽 모두 막히면 먹지 않는다',()=>{

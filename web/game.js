@@ -1133,14 +1133,13 @@
   const hatching = new Map();
   const HATCH = { id: 'e000_digitama', state: 'seq_1' };
   // 먹이 하나에 왼쪽 2·오른쪽 2, 최대 4마리가 함께 먹는다(형규 지정 2026-12-05, 예전 좌/우 1자리씩 최대 2마리).
-  // 예전 양옆 자리에서 뒤 줄은 위로만, 앞 줄은 아래로만 옮긴 네 자리(옆으로는 비키지 않음). 네 마리가 함께 먹는 모습을 보이려는 배치다.
+  // 자리는 원작 먹이 자리(overlay9_18 0x0210F2FC, 표 0x02129A50·0x02129A60): 원작 px로 (−16,−4)·(16,−4)·(16,4)·(−16,4).
+  // 몸 크기와 상관없는 고정값이고(형규 지정 2026-12-05), 디지몬·용품을 원작의 3배(FARM_SCALE)로 그리므로 같은 배율을 곱해 옆 ±48·위아래 ±12.
   // side 값: 왼뒤 -3 · 왼앞 -1 · 오른뒤 1 · 오른앞 3 (dir 왼쪽 -1·오른쪽 1, row 뒤 -1·앞 1)
   const EAT_SLOTS=[-1,1].flatMap(dir=>[-1,1].map(row=>({dir,row,side:dir*2+row})));
-  const EAT_ROW_DY=9*CARE_SCALE; // 예전 양옆 자리에서 위·아래로 옮기는 거리(용품 도트 9px)
-  // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
-  const eatGap=d=>Math.max(26,(window.SPRITES.find(x=>x.id===animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
-  function eatSpot(d,f,side){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*eatGap(d),y:f.y+row*EAT_ROW_DY,side};}
-  // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
+  const EAT_SPOT={x:16*FARM_SCALE,y:4*FARM_SCALE};
+  function eatSpot(d,f,side){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*EAT_SPOT.x,y:f.y+row*EAT_SPOT.y,side};}
+  // 먹이 중앙을 밟지 않고 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   function foodSide(p,d,f,preferred){
     if(!board.canMove(p,f))return null;
@@ -1199,8 +1198,10 @@
     let best = null;
     for (const f of view.foods) {
       if(f.sweeping)continue; // 청소 중인 먹이는 새 식사 대상으로 고르지 않는다.
-      // 고기는 배고플 때만, 알약(프로틴)은 배와 상관없이 먹는다 (하루 5개까지)
-      if (f.kind === 'pill' ? (d.protein ?? 0) >= 5 : d.hunger >= 60) continue;
+      // 고기는 배가 덜 찼으면 언제든(원작: 먹이가 0.5초마다 0x95를 보내고 배 < 용량이면 찾아감, 0x0210F6F4·0x02118B40).
+      // 웹판은 매 프레임 살펴 바로 반응한다(형규 지정 2026-12-05, 예전 웹판 '포만감 60 미만' 기준은 원작에 없어 없앰).
+      // 알약(프로틴)은 배와 상관없이 먹는다 (하루 5개까지)
+      if (f.kind === 'pill' ? (d.protein ?? 0) >= 5 : d.hunger >= 100) continue;
       // 병든 디지몬은 썩은 먹이를 거부한다. 먹지 못하는 먹이 앞에서 계속 멈추지 않는다.
       if (f.kind === 'rotten' && d.sick) continue;
       const spot=foodSide(p,d,f);if(!spot)continue;
