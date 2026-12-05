@@ -123,10 +123,11 @@ test('빗자루 클릭·빠른 드래그로 경로의 똥을 한 번씩 모두 �
 });
 
 // 중앙을 거쳐 식사하지 않고 접근 방향에 가까운 옆자리를 사용한다.
+// 먹이 하나에 왼쪽 2·오른쪽 2 대각선 자리(형규 지정 2026-12-05): 옆자리는 먹이보다 위(뒤 줄) 또는 아래(앞 줄)로 9×CARE_SCALE 비켜 있다
 for(const right of [false,true]) test((right?'오른쪽':'왼쪽')+' 옆에서 먹이를 바라보며 먹고 중앙에는 서지 않는다',()=>{
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];p.x=right?300:100;
  s.seekFood(p,s.ctx.save.digimon[0],10);
- assert.equal(p.y,300);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
+ assert.equal(Math.abs(p.y-300),27);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
  s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 test('한쪽이 울타리에 막히면 다른 옆자리를 고르고 두 쪽 모두 막히면 먹지 않는다',()=>{
@@ -173,29 +174,34 @@ test('긴 빗자루 드래그 중 똥이 먼저 사라져도 겹친 먹이는 �
 });
 
 function sharedTable(s,remaining=100){
- s.ctx.save.digimon=[1,2,3].map(uid=>({...s.ctx.C.newDigimon(uid,'깜몬'),hunger:0}));
- s.ctx.view.team=[100,300,350].map((x,i)=>({uid:i+1,x,y:300,cageId:'cage',cage:'field'}));
+ const xs=[100,300,350,120,320];
+ s.ctx.save.digimon=xs.map((_,i)=>({...s.ctx.C.newDigimon(i+1,'깜몬'),hunger:0}));
+ s.ctx.view.team=xs.map((x,i)=>({uid:i+1,x,y:300,cageId:'cage',cage:'field'}));
  s.ctx.view.foods=[{kind:'meat',x:200,y:300,remaining}];
  return uid=>s.seekFood(s.ctx.view.team[uid-1],s.ctx.save.digimon.find(d=>d.uid===uid),10);
 }
-test('먹이 양옆을 두 마리까지 예약하고 서로 마주 보며 실제로 한 입씩 나누어 먹는다',()=>{
- const s=setup(),eat=sharedTable(s);eat(1);eat(2);
- assert.equal(eat(3),false);assert.equal(s.feeding.size,2);
- assert.equal(s.feeding.get(1).side,-1);assert.equal(s.feeding.get(2).side,1);
- assert.ok(s.ctx.view.team[0].x<200);assert.ok(s.ctx.view.team[1].x>200);
- assert.equal(s.ctx.view.team[0].direction,1);assert.equal(s.ctx.view.team[1].direction,-1);
- eat(1);const partner=s.feeding.get(2);assert.equal(partner.food,s.ctx.view.foods[0]);
- eat(2);assert.equal(s.ctx.view.foods[0].remaining,100-200/16);
- assert.equal(s.ctx.save.digimon[0].mealCarry,1);assert.equal(s.ctx.save.digimon[1].mealCarry,1);assert.equal(s.ctx.save.meat,2);
+test('먹이 둘레 네 자리(왼쪽 2·오른쪽 2)까지 예약하고 서로 마주 보며 실제로 한 입씩 나누어 먹는다',()=>{
+ const s=setup(),eat=sharedTable(s);for(const uid of [1,2,3,4])assert.equal(eat(uid),true);
+ assert.equal(eat(5),false);assert.equal(s.feeding.size,4);
+ // 왼뒤 -3 · 왼앞 -1 · 오른뒤 1 · 오른앞 3: 가까운 자리부터 차고, 뒤 줄은 먹이보다 위·앞 줄은 아래
+ assert.deepEqual([1,2,3,4].map(uid=>s.feeding.get(uid).side),[-3,1,3,-1]);
+ const t=s.ctx.view.team;
+ assert.ok(t[0].x<200&&t[3].x<200&&t[1].x>200&&t[2].x>200);
+ assert.ok(t[0].y<300&&t[1].y<300&&t[2].y>300&&t[3].y>300);
+ assert.deepEqual([0,1,2,3].map(i=>t[i].direction),[1,-1,-1,1]);
+ eat(1);for(const uid of [2,3,4])assert.equal(s.feeding.get(uid).food,s.ctx.view.foods[0]);
+ eat(2);eat(3);eat(4);assert.equal(s.ctx.view.foods[0].remaining,100-400/16);
+ assert.deepEqual([0,1,2,3].map(i=>s.ctx.save.digimon[i].mealCarry),[1,1,1,1]);assert.equal(s.ctx.save.meat,2);
 });
 test('마지막 한 조각은 한 번만 소비하고 양쪽 예약을 정리해 중복 재고 차감을 막는다',()=>{
  const s=setup(),eat=sharedTable(s,5);eat(1);eat(2);eat(1);
  assert.equal(s.ctx.view.foods.length,0);assert.equal(s.feeding.size,0);assert.equal(s.ctx.save.meat,1);
  assert.equal(eat(2),false);assert.equal(s.ctx.save.digimon[1].hunger,0);assert.equal(s.ctx.save.meat,1);
 });
-test('접근 중에도 두 자리만 예약하고 한 마리가 이동/수면으로 떠나면 빈 쪽을 다시 사용한다',()=>{
+test('접근 중에도 네 자리만 예약하고 한 마리가 이동/수면으로 떠나면 빈 자리를 다시 사용한다',()=>{
  const s=setup(),eat=sharedTable(s);const p=s.ctx.view.team;
- s.seekFood(p[0],s.ctx.save.digimon[0],.01);s.seekFood(p[1],s.ctx.save.digimon[1],.01);assert.equal(eat(3),false);
+ for(const i of [0,1,2,3])s.seekFood(p[i],s.ctx.save.digimon[i],.01);assert.equal(eat(5),false);
+ const freed=s.feeding.get(1).side;
  s.ctx.save.digimon[0].restCycle={species:'깜몬',sleepLeft:10};eat(1);assert.equal(s.feeding.has(1),false);
- eat(3);assert.equal(s.feeding.get(3).side,-1);assert.equal(s.feeding.size,2);
+ eat(5);assert.equal(s.feeding.get(5).side,freed);assert.equal(s.feeding.size,4);
 });

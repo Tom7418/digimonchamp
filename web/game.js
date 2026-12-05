@@ -1132,13 +1132,19 @@
   /** 부화 연출 중인 디지몬: uid → 지난 초 */
   const hatching = new Map();
   const HATCH = { id: 'e000_digitama', state: 'seq_1' };
-  // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 좌/우 식사 자리 중 도달 가능한 쪽을 고른다.
+  // 먹이 하나에 왼쪽 2·오른쪽 2, 최대 4마리가 함께 먹는다(형규 지정 2026-12-05, 예전 좌/우 1자리씩 최대 2마리).
+  // 예전 양옆 자리를 기준으로 뒤(위)·앞(아래)으로 살짝 대각선으로 벌린 네 자리. side 값: 왼뒤 -3 · 왼앞 -1 · 오른뒤 1 · 오른앞 3
+  const EAT_SLOTS=[-1,1].flatMap(dir=>[-1,1].map(row=>({dir,row,side:dir*2+row})));
+  const EAT_ROW={front:2,back:7,dy:9}; // 예전 양옆 자리에서 비키는 거리(용품 도트 px): 앞 줄은 아래로·바깥 front, 뒤 줄은 위로·바깥 back
+  const EAT_ROW_DY=EAT_ROW.dy*CARE_SCALE,EAT_ROW_OUT={'-1':EAT_ROW.back*CARE_SCALE,'1':EAT_ROW.front*CARE_SCALE};
+  // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   function foodSide(p,d,f,preferred){
     // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
     const body=window.SPRITES.find(x=>x.id===animationId(d))?.body??24,gap=Math.max(26,body*FARM_SCALE/2+6*CARE_SCALE);
     if(!board.canMove(p,f))return null;
     const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
-    return [-1,1].filter(side=>!occupied.has(side)).map(side=>({x:f.x+side*gap,y:f.y,side}))
+    // 뒤 줄을 앞 줄보다 더 바깥으로 비켜, 같은 쪽 두 마리가 대각선으로 늘어서고 뒤 개체가 덜 가려진다
+    return EAT_SLOTS.filter(s=>!occupied.has(s.side)).map(s=>({x:f.x+s.dir*(gap+EAT_ROW_OUT[s.row]),y:f.y+s.row*EAT_ROW_DY,side:s.side}))
       .filter(spot=>board.canMove(p,spot)).sort((a,b)=>(a.side===preferred?-100000:0)+Math.hypot(a.x-p.x,a.y-p.y)-(b.side===preferred?-100000:0)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
   }
   function approachFood(p,f,spot,dt){
