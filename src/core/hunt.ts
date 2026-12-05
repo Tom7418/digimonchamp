@@ -279,11 +279,10 @@ export const shotOf = (id: string) => SHOTS.find((s) => s.id === id);
 export const SHOT_PACK = 10;
 /**
  * 산탄(샷 건·스턴 샷): 한 번에 7발이 누른 곳 ±16px 사각형 안 아무 곳에 하나씩 떨어지고, 발마다 맞은 디지몬에게 멈춤을 더한다
- * (원본 overlay9_0 0x2125C54~0x2125C94: 0~31 난수 − 16, 7회). 화면 효과 반경은 그 사각형 크기.
+ * (원본 overlay9_0 0x2125C54~0x2125C94: 0~31 난수 − 16, 7회). 화면에는 탄마다 원본 탄 그림이 그 자리에 터진다(web/hunt-equipment.js).
  */
 export const SHOT_PELLETS = 7;
 export const SHOT_JITTER = 16;
-export const SHOT_SPREAD_RADIUS = 22;
 /**
  * 샷에 맞아 멈추는 초 (원본 overlay9_0 0x2111CBC): 샷 내성 등급(종 표 +118, 0은 1) × (위력 1이면 1초, 2면 2초).
  * 멈춰 있는 동안 또 맞으면 더해지고 15초(900프레임)를 넘지 않는다. 샷은 HP를 깎지 않는다(대미지 처리 없음).
@@ -373,6 +372,16 @@ export const GEARS: Gear[] = [
 export const gearOf = (id: string) => GEARS.find((g) => g.id === id);
 /** 원작 글의 길이 1이 사냥 지도에서 차지하는 px: 원본 와이어 표 +4의 최대 길이가 α 64px·β 128px(0x21270E4)라 24 → 64 */
 export const WIRE_UNIT = 64 / 24;
+/** 와이어를 놓을 수 있는 가장 짧은 거리: 끈 거리 제곱이 0x400(32px)보다 커야 놓는다 (원본 overlay9_0 0x2127334). 짧으면 그리는 동안 흐리게 보이고 놓지 않는다 */
+export const WIRE_MIN_LENGTH = 32;
+/**
+ * 와이어 끝: 끈 방향으로 그 와이어의 최대 길이(원작 길이 × WIRE_UNIT, 노멀 와이어α는 24)까지만 (원본 0x21270E4: 표 +4 길이 64·128px를 넘으면 잘라 냄).
+ * 그리는 중의 모습과 놓을 때 같은 끝을 쓴다
+ */
+export function wireEnd(a: { x: number; y: number }, b: { x: number; y: number }, gear?: { length?: number } | null): { x: number; y: number } {
+  const len = Math.hypot(b.x - a.x, b.y - a.y), k = Math.min(1, ((gear?.length ?? 24) * WIRE_UNIT) / (len || 1));
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
 
 // ---------- 사냥 아이템의 원본 효과 ----------
 /**

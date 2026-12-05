@@ -110,3 +110,46 @@ test('함정 해제·새 개체·새 설치는 이전 포획 동작을 남기지
  a.heldWild={};calls.length=0;r.drawTrap(ctx,a,0,'back');r.drawTrap(ctx,a,0,'front');assert.equal(JSON.stringify(calls),first);
  a.heldWild.gone=true;calls.length=0;r.drawTrap(ctx,a,0,'back');r.drawTrap(ctx,a,0,'front');assert.equal(calls.length,1);assert.equal(calls[0][1],idle);
 });
+
+function artSetup(){
+ const c=vm.createContext({window:{},Image:function(){this.complete=true;this.naturalWidth=4096;}});
+ for(const f of ['web/assets/hunt/equipment.js','web/hunt-equipment.js'])vm.runInContext(fs.readFileSync(f,'utf8'),c);
+ return {c,r:c.window.createHuntEquipmentRenderer()};
+}
+test('샷 12종은 원본 아이템 표 순서대로 탄 그림 3종을 쓴다 (2026-12-05)',()=>{
+ const {c,r}=artSetup();vm.runInContext(fs.readFileSync('web/core.js','utf8'),c);
+ // 원본 샷 표 0x20C90CC의 이름 칸: 보통×4, 수면×2, 마비×2, 보통×2, 마비×2
+ assert.deepEqual([...c.ChampCore.SHOTS.map(s=>r.shotArt(s))],['bullet_nomal','bullet_nomal','bullet_nomal','bullet_nomal','bullet_sleep','bullet_sleep','bullet_stun','bullet_stun','bullet_nomal','bullet_nomal','bullet_stun','bullet_stun']);
+ // 와이어 표 0x20C9498: 노멀 guidewire, 마그넷 magnetwire, 스파크 sparkwire
+ assert.deepEqual([...[null,...c.ChampCore.GEARS.filter(g=>g.kind==='wire')].map(g=>r.wireArt(g))],['guidewire','guidewire','magnetwire','magnetwire','sparkwire','sparkwire']);
+ const spark=r.shotSpark(10,20,{effect:'수면'});
+ assert.equal(spark.art,'bullet_sleep');assert.equal(spark.artSequence,0);assert.ok(Math.abs(spark.left-8/60)<1e-9);
+ // 맞은 디지몬 그림 넓이 > 0x240(=24×24)이면 큰 파편(공용 시트 16번), 아니면 작은 파편(17번)
+ assert.equal(r.shotHit(0,0,24*24+1).artSequence,0);assert.equal(r.shotHit(0,0,24*24).artSequence,1);
+ assert.equal(r.resource(r.shotHit(0,0,1)),'hit');
+ const shock=r.sparkShock(50,80);assert.equal(shock.art,'sparkwire');assert.equal(shock.artSequence,2);assert.equal(shock.y,70);
+ for(const key of ['bullet_nomal','bullet_sleep','bullet_stun','guidewire','magnetwire','sparkwire','hit'])assert.ok(c.window.HUNT_EQUIPMENT_ART[key],key);
+});
+test('와이어는 양 끝 말뚝과 가운데로 향한 줄 두 장으로 그린다',()=>{
+ const {r}=artSetup(),log=[];let alpha=1;
+ const ctx={get globalAlpha(){return alpha},set globalAlpha(v){alpha=v;log.push(['alpha',v])},save(){log.push(['save'])},restore(){log.push(['restore'])},translate(x,y){log.push(['translate',x,y])},rotate(a){log.push(['rotate',a])},drawImage(...v){log.push(['draw',...v.slice(1)])}};
+ assert.equal(r.drawWire(ctx,{x:0,y:0},{x:40,y:0},{sticky:true},0.5),true);
+ const draws=log.filter(x=>x[0]==='draw'),turns=log.filter(x=>x[0]==='rotate').map(x=>x[1]);
+ assert.equal(draws.length,4);
+ assert.deepEqual(turns,[0,Math.PI]);
+ // 줄: 1번 칸(가로 11)의 OAM (0,−4) 8×8을 길이 절반(20)으로 늘인다
+ assert.deepEqual(draws[0].slice(1,9),[11+3,0,8,8,0,-4,20,8]);
+ // 말뚝: 0번 칸 원점 (−3,−4)
+ assert.deepEqual(draws[2].slice(1,9),[0,0,11,8,-3,-4,11,8]);
+ assert.deepEqual(draws[3].slice(5,7),[37,-4]);
+ assert.equal(alpha,1);assert.ok(log.some(x=>x[0]==='alpha'&&x[1]===0.5));
+});
+test('사냥 화면: 샷은 탄마다 원본 불꽃·명중 파편, 와이어는 원본 그림으로 그린다 (game.js)',()=>{
+ const src=fs.readFileSync('web/game.js','utf8');
+ assert.match(src,/hunt\.fx\.push\(huntEquipmentArt\.shotSpark\(pt\.x, pt\.y, shot\)\)/);
+ assert.match(src,/huntEquipmentArt\.shotHit\(pt\.x, pt\.y, box\.width \* box\.height\)/);
+ assert.match(src,/huntEquipmentArt\.sparkShock\(w\.x, w\.y\)/);
+ assert.match(src,/for \(const l of hunt\.wires\) huntEquipmentArt\.drawWire\(ctx, l\.a, l\.b, l\.g\)/);
+ assert.doesNotMatch(src,/fillRect\(p\.x - 3, p\.y - 8, 6, 12\)/);
+ assert.match(src,/C\.WIRE_MIN_LENGTH \? 23 \/ 31 : 8 \/ 31/);
+});

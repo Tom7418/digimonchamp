@@ -2905,13 +2905,18 @@
     }
     hunt.shotReady = now + C.shotCooldown(shot);
     globalThis.ChampSound?.play(shot.spread ? 'spread' : 'shot');
-    hunt.fx.push({ x: p.x, y: p.y, r: shot.spread ? C.SHOT_SPREAD_RADIUS : 14, left: 0.25 });
     // 원본: 산탄은 누른 곳 ±16px 안에 7발이 떨어지고 발마다 따로 맞는다. 보통 샷은 한 발
     const points = shot.spread ? Array.from({ length: C.SHOT_PELLETS }, () => ({ x: p.x + Math.floor(Math.random() * 32) - C.SHOT_JITTER, y: p.y + Math.floor(Math.random() * 32) - C.SHOT_JITTER })) : [p];
     const pellets = [];
     for (const pt of points) {
+      // 원본 그림: 탄마다 그 자리에 탄 시트 0번 불꽃, 맞으면 같은 자리에 명중 파편(맞은 디지몬이 크면 큰 쪽)
+      hunt.fx.push(huntEquipmentArt.shotSpark(pt.x, pt.y, shot));
       const w = hunt.wilds.filter((x) => !x.gone && wildSpriteHit(x, pt)).sort((a, b) => Math.hypot(pt.x - a.x, pt.y - a.y) - Math.hypot(pt.x - b.x, pt.y - b.y))[0];
-      if (w) pellets.push(w);
+      if (w) {
+        pellets.push(w);
+        const box = spriteVisualBounds(spriteOf(w.id, false), wildSpritePose(w));
+        hunt.fx.push(huntEquipmentArt.shotHit(pt.x, pt.y, box.width * box.height));
+      }
     }
     const hits = [...new Set(pellets)];
     if (!hits.length) return huntNote('빗나갔다!');
@@ -3184,7 +3189,7 @@
           // 스파크는 HP 최대치의 %만큼 전격 후 0.5초 감전 → 마비
           w.wireCd = C.WIRE_COOLDOWN;
           if (wire.g.sticky && C.magnetSticks(w.id)) { w.stuckWire = wire; w.stun = 0.1; w.stunKind = '달라붙음'; w.flee = 0; w.vx = 0; w.vy = 0; }
-          else if (wire.g.power && itemHit(w, wire.g.id)) { if (w.ko) continue; w.stun = C.SPARK_SHOCK; w.stunKind = '감전'; w.spark = true; w.scatter = null; }
+          else if (wire.g.power && itemHit(w, wire.g.id)) { hunt.fx.push(huntEquipmentArt.sparkShock(w.x, w.y)); if (w.ko) continue; w.stun = C.SPARK_SHOCK; w.stunKind = '감전'; w.spark = true; w.scatter = null; }
         }
         continue;
       }
@@ -3442,12 +3447,9 @@
         const g = wireGear();
         if (t.length < 2) return;
         if (!g && save.wires <= 0) return huntNote('와이어가 없습니다. 상점에서 사세요.');
-        let b = t[t.length - 1];
-        const len = Math.hypot(b.x - t[0].x, b.y - t[0].y);
-        if (len < 20) return;
-        // 길이는 원작 수치(노멀α 24) × WIRE_UNIT
-        const k = Math.min(1, ((g ? g.length : 24) * C.WIRE_UNIT) / len);
-        b = { x: t[0].x + (b.x - t[0].x) * k, y: t[0].y + (b.y - t[0].y) * k };
+        // 원본: 끈 거리가 32px 이하면 놓지 않는다(0x2127334). 길이는 원작 수치(노멀α 24) × WIRE_UNIT까지
+        const b = C.wireEnd(t[0], t[t.length - 1], g);
+        if (!(Math.hypot(b.x - t[0].x, b.y - t[0].y) > C.WIRE_MIN_LENGTH)) return;
         if(!huntGroundClear(t[0])||!huntGroundClear(b)||!huntGroundLine(t[0],b))return huntNote('와이어는 이동 가능한 바닥에만 설치할 수 있습니다.');
         if (g) {
           const next = C.useGear(save, g.id);
@@ -3649,16 +3651,8 @@
       if(t.g.kind==='trap')huntEquipmentArt.drawTrap(ctx,t,dt,'back');
       else huntEquipmentArt.draw(ctx,t,dt);
     }
-    for (const l of hunt.wires) {
-      ctx.strokeStyle = !l.g ? '#d8dde0' : l.g.sticky ? '#e58bd8' : l.g.power ? '#ffe36a' : '#d8dde0';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(l.a.x, l.a.y);
-      ctx.lineTo(l.b.x, l.b.y);
-      ctx.stroke();
-      ctx.fillStyle = '#7a5532';
-      for (const p of [l.a, l.b]) ctx.fillRect(p.x - 3, p.y - 8, 6, 12);
-    }
+    // 와이어: 원본 말뚝·줄 그림(노멀 guidewire·마그넷 magnetwire·스파크 sparkwire)
+    for (const l of hunt.wires) huntEquipmentArt.drawWire(ctx, l.a, l.b, l.g);
     for (const b of hunt.baits) {
       huntEquipmentArt.draw(ctx,b,dt);
     }
@@ -3730,9 +3724,13 @@
       ctx.stroke();
       if (zone === 'slack') ctx.setLineDash?.([]);
     }
-    if (hunt.trail.length > 1) {
-      ctx.strokeStyle = wireMode() ? '#d8dde0' : ropeColor();
-      ctx.lineWidth = wireMode() ? 4 : 3;
+    if (hunt.trail.length > 1 && wireMode()) {
+      // 그리는 중인 와이어: 최대 길이까지만, 놓을 수 있는 길이가 되기 전엔 흐리게(원본 반투명 8/31 → 23/31, 0x2127334)
+      const a = hunt.trail[0], b = C.wireEnd(a, hunt.trail.at(-1), wireGear());
+      huntEquipmentArt.drawWire(ctx, a, b, wireGear(), Math.hypot(b.x - a.x, b.y - a.y) > C.WIRE_MIN_LENGTH ? 23 / 31 : 8 / 31);
+    } else if (hunt.trail.length > 1) {
+      ctx.strokeStyle = ropeColor();
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(hunt.trail[0].x, hunt.trail[0].y);
       for (const p of hunt.trail) ctx.lineTo(p.x, p.y);

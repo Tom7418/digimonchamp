@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -979,6 +979,12 @@ describe('사냥 장비', () => {
     expect(itemDmg('즈루몬', 'bomb4', 10)).toBe(0); // 플래시 폭탄은 대미지 없음
     expect(WIRE_UNIT * 24).toBeCloseTo(64);
     expect(WIRE_UNIT * 48).toBeCloseTo(128);
+    // 원본 0x21270E4·0x2127334: 끈 끝은 최대 길이에서 자르고, 32px 이하면 놓지 않는다
+    expect(WIRE_MIN_LENGTH).toBe(32);
+    const end = wireEnd({ x: 0, y: 0 }, { x: 300, y: 400 }, null);
+    expect(Math.hypot(end.x, end.y)).toBeCloseTo(64);
+    expect(Math.hypot(...Object.values(wireEnd({ x: 0, y: 0 }, { x: 300, y: 400 }, gearOf('wire2')!)) as [number, number])).toBeCloseTo(128);
+    expect(wireEnd({ x: 10, y: 10 }, { x: 40, y: 10 }, null)).toEqual({ x: 40, y: 10 });
     expect(BOMB_FUSE).toBeCloseTo(4.2, 1);
   });
   it('미끼·라이트·고기에 끌릴 확률 (원본 표)', () => {

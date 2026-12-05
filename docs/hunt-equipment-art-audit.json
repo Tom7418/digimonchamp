@@ -1,5 +1,5 @@
 {
-  "source": "common/e002_hunt_*",
+  "source": "common/e002_hunt_* + common/e002_hunt (hit: seq 16\u00b717)",
   "sha256": {
     "bom_nomal": {
       ".ncer": "ea7d025e3ebc6401217f2b189bba4140619b7518dd1653cfba8cabba04dea7c5",
@@ -102,7 +102,49 @@
       ".ncbr": "63a870de834ccfa578cccaf35bf12a96a67e25b40e5c68721fc1efcf374331e3",
       ".nclr": "4471bf96535521624b97a15c4f5b4c5ef62a69c3dd4f3d703094211d6c13fc93",
       ".nanr": "665b1e8cb368eeeaf8cc4a7f97c6cdd8e3d7d37f91ebbb06066beab384e595d6"
+    },
+    "bullet_nomal": {
+      ".ncer": "d78252ea33e1c1126a3f8c76d6513a281e1809cee734f7ed79ae20c1bb994d2e",
+      ".ncbr": "14bd8dcd491fad25b9288a08cc64690a1889aee6848d549c2e5a63c51c4cd60b",
+      ".nclr": "a9a28eed78d62156bfc132391789a10b1409a23b9c6f3079cc39b12532cef289",
+      ".nanr": "c90b22918f116bdfdd1345738b344aa49fe6b5c399e3d96f4802d26fc2c873aa"
+    },
+    "bullet_sleep": {
+      ".ncer": "d78252ea33e1c1126a3f8c76d6513a281e1809cee734f7ed79ae20c1bb994d2e",
+      ".ncbr": "14bd8dcd491fad25b9288a08cc64690a1889aee6848d549c2e5a63c51c4cd60b",
+      ".nclr": "8561709b96065502f787d9535dc5d746f4463ec21abfe336590e019dda26287c",
+      ".nanr": "c90b22918f116bdfdd1345738b344aa49fe6b5c399e3d96f4802d26fc2c873aa"
+    },
+    "bullet_stun": {
+      ".ncer": "d78252ea33e1c1126a3f8c76d6513a281e1809cee734f7ed79ae20c1bb994d2e",
+      ".ncbr": "14bd8dcd491fad25b9288a08cc64690a1889aee6848d549c2e5a63c51c4cd60b",
+      ".nclr": "344c5bbd0312c0cba5ea4dd6bac08b89d459a1bcfe3d22c61099b606ea55b831",
+      ".nanr": "c90b22918f116bdfdd1345738b344aa49fe6b5c399e3d96f4802d26fc2c873aa"
+    },
+    "guidewire": {
+      ".ncer": "50f59dacbf5fb24c39caf56742d0b4f5875143ada29854de7cbb411b2116e8f5",
+      ".ncbr": "da33648bb0e3a04606e6b678a85148dbe24621a429f1492c91ddcdcdcd917fa8",
+      ".nclr": "433a41c959ab559903d22631491c61b7d7abda3d0d5d3f12212e18162ca9482e",
+      ".nanr": "702bb52756c09847a00012a5d9fa9bfd546450bc360b636f13f59b79b35839e2"
+    },
+    "magnetwire": {
+      ".ncer": "50f59dacbf5fb24c39caf56742d0b4f5875143ada29854de7cbb411b2116e8f5",
+      ".ncbr": "d02bf21d4f1f941009dccefaa3d5afc0f2de5e87acf4dcd33c5c0788fa2126b0",
+      ".nclr": "93a38e51c88064fac3f01bdfe27d460c143e352adbdfce38e03045151199bb2b",
+      ".nanr": "702bb52756c09847a00012a5d9fa9bfd546450bc360b636f13f59b79b35839e2"
+    },
+    "sparkwire": {
+      ".ncer": "1aa0e8d54b272e06ae2a44ff03eb4fee37e52f0445178f0d793f2dfc4f7d2a0c",
+      ".ncbr": "2a98b3feae5f9c3e01d67fcfd829c161d3e106bee93c7bf0ee3bfcbf3b9725cd",
+      ".nclr": "04cf5e06dfb03e5abbe008967c900e9a8a84aabd317cd307cda05e6474815bb5",
+      ".nanr": "a21aea33dc64dc94c69f5a1bd65cd42edc1b03ef130eb40a560b6b1d94e11d60"
+    },
+    "hit": {
+      ".ncer": "e40cc706fb98580d0c48b46d3447502fc6b70dee9dd530c795cc72ff6714fd89",
+      ".ncbr": "eac3a1e0562237ec3ccc941bbbdfd3a16561db91124dad614a96df72e8a53837",
+      ".nclr": "59f9fc7d0d68cfd6cf86d1193c6a86bcfdaef127ea2a8edcca8617b6aafc273e",
+      ".nanr": "57aa3015136ffc821950ef93bf7e9385bd796baaf72e260e57a60899f0a5443c"
     }
   },
-  "policy": "Floor display uses sequence0. Source pixel/sequence extraction only. Explosion dispatch/pools and decoy removal are checked separately by check_hunt_explosion_sources.py and check_hunt_decoy_sources.py. Trap layer/held dispatch is checked by check_hunt_trap_sources.py."
+  "policy": "Floor display uses sequence0. Source pixel/sequence extraction only. Explosion dispatch/pools and decoy removal are checked separately by check_hunt_explosion_sources.py and check_hunt_decoy_sources.py. Trap layer/held dispatch is checked by check_hunt_trap_sources.py. Shots: bullet seq0 at each fired point (overlay9_0 0x212593C\u00b70x2125AD4), hit seq 16/17 by sprite area > 0x240. Wires: post seq0 at both ends, segment seq1 stretched from each post to the middle (0x2126120~0x2126158, 0x2127258~0x2127304). Spark wire shock: seq2 at the digimon 10px up (0x2115A90)."
 }

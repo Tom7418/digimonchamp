@@ -3,7 +3,11 @@
  root.createHuntEquipmentRenderer=function(data=root.HUNT_EQUIPMENT_ART){
   const images=new Map(),ages=new WeakMap();
   const variants={bomb1:'bom_nomal',bomb2:'bom_sleep',bomb3:'bom_stun',bomb4:'bom_flash',mine1:'smallmine',mine2:'hugemine',trap1:'digicach',trap2:'digiprison',toy1:'decoy',toy2:'decoy2',light1:'digilight',light2:'digilight2'};
-  function resource(a){return variants[a.g?.id||a.gearId]|| (a.kind==='toy'?'decoy':a.kind==='light'?(a.name?.startsWith('블루')?'digilight2':'digilight'):
+  // 샷·와이어 (원본 아이템 표: 샷 0x20C90CC 이름 칸, 와이어 0x20C9498 이름 칸). a.art가 있으면 그 시트를 바로 쓴다.
+  const SHOT_ART={수면:'bullet_sleep',마비:'bullet_stun'};
+  const shotArt=shot=>SHOT_ART[shot?.effect]||'bullet_nomal';
+  const wireArt=g=>g?.sticky?'magnetwire':g?.power?'sparkwire':'guidewire';
+  function resource(a){if(a.art)return a.art;return variants[a.g?.id||a.gearId]|| (a.kind==='toy'?'decoy':a.kind==='light'?(a.name?.startsWith('블루')?'digilight2':'digilight'):
    a.effect==='독'?'niku_poison':a.effect==='마비'?'niku_stun':a.effect==='수면'?'niku_sleep':a.big?'niku_big':'niku_nomal');}
   function duration(a,sequence=0){const m=data?.[resource(a)],s=m?.sequences[sequence];return s?s.frames.reduce((n,f)=>n+f[1],0)/60:0;}
   // 원본 overlay0 0x0212b754 → b688: 소멸1, 정지2, 20·18·…·2틱 깜빡임.
@@ -76,8 +80,7 @@
   }
   function draw(ctx,a,dt,sequence=0,playbackAge){
    const key=resource(a),meta=data?.[key];if(!meta)return false;
-   if(!images.has(key)){const im=new Image();im.src=`assets/hunt/${key}.png`;images.set(key,im);}
-   const image=images.get(key);let state=ages.get(a);if(!state||state.sequence!==sequence)state={sequence,age:0};else state.age+=Math.max(0,dt);ages.set(a,state);const age=playbackAge??state.age;
+   const image=imageOf(key);let state=ages.get(a);if(!state||state.sequence!==sequence)state={sequence,age:0};else state.age+=Math.max(0,dt);ages.set(a,state);const age=playbackAge??state.age;
    if(!image.complete||!image.naturalWidth)return false;
    // 원본 프레임/유지 시간. 이벤트→시퀀스 선택은 웹판 정책으로 분리한다.
    const seq=meta.sequences[sequence]||meta.sequences[0],total=seq.frames.reduce((n,f)=>n+f[1],0);
@@ -86,6 +89,30 @@
    ctx.drawImage(image,frame*meta.width,0,meta.width,meta.height,a.x+meta.left,a.y+meta.top,meta.width,meta.height);
    return true;
   }
-  return {draw,resource,duration,retirement,drawRetiring,retirementFrame,explosion,drawExplosion,flashAlpha,trapLayers,drawTrap};
+  function imageOf(key){if(!images.has(key)){const im=new Image();im.src=`assets/hunt/${key}.png`;images.set(key,im);}return images.get(key);}
+  // 샷: 쏜 자리마다 탄 시트 0번(불꽃), 맞으면 그 자리에 공용 시트 16·17번(맞은 디지몬 그림 넓이 > 0x240이면 큰 쪽)
+  // (원본 overlay9_0 0x212593C·0x2125AD4, 0x21259F4·0x2125A3C — 그림 넓이는 +0x508 = 높이×너비)
+  const HIT_BIG_AREA=0x240;
+  function shotSpark(x,y,shot){const art=shotArt(shot);return {x,y,art,artSequence:0,left:duration({art},0)};}
+  function shotHit(x,y,area){const sequence=area>HIT_BIG_AREA?0:1;return {x,y,art:'hit',artSequence:sequence,left:duration({art:'hit'},sequence)};}
+  // 스파크 와이어 감전: 디지몬 자리 10px 위에 스파크 시트 2번 (원본 0x2115A90)
+  function sparkShock(x,y){return {x,y:y-10,art:'sparkwire',artSequence:2,left:duration({art:'sparkwire'},2)};}
+  // 와이어: 양 끝에 말뚝(0번), 말뚝에서 가운데까지 줄(1번 칸의 8×8 OAM, 원점 (0,−4))을 늘여 회전해 그린다.
+  // 원본은 줄 그림 두 장을 각 말뚝에서 가운데로 향하게(각도와 각도+180°) 길이의 절반만큼 늘인다 (0x2126120~0x2126158, 0x2127258~0x2127304).
+  const SEGMENT={x:0,y:-4,w:8,h:8};
+  function drawWire(ctx,a,b,g,alpha=1){
+   const key=wireArt(g),meta=data?.[key];if(!meta)return false;
+   const image=imageOf(key);if(!image.complete||!image.naturalWidth)return false;
+   const len=Math.hypot(b.x-a.x,b.y-a.y),angle=Math.atan2(b.y-a.y,b.x-a.x),cell=f=>meta.sequences[f].frames[0][0]*meta.width;
+   const prev=ctx.globalAlpha;ctx.globalAlpha=prev*alpha;
+   if(len>0)for(const [p,turn] of [[a,angle],[b,angle+Math.PI]]){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(turn);
+    ctx.drawImage(image,cell(1)+SEGMENT.x-meta.left,SEGMENT.y-meta.top,SEGMENT.w,SEGMENT.h,0,SEGMENT.y,len/2,SEGMENT.h);
+    ctx.restore();
+   }
+   for(const p of [a,b])ctx.drawImage(image,cell(0),0,meta.width,meta.height,p.x+meta.left,p.y+meta.top,meta.width,meta.height);
+   ctx.globalAlpha=prev;return true;
+  }
+  return {draw,resource,duration,retirement,drawRetiring,retirementFrame,explosion,drawExplosion,flashAlpha,trapLayers,drawTrap,shotArt,wireArt,shotSpark,shotHit,sparkShock,drawWire,HIT_BIG_AREA};
  };
 })(typeof window!=='undefined'?window:globalThis);
