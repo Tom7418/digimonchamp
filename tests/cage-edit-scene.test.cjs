@@ -43,3 +43,49 @@ test('편집 화면에서는 메뉴·아이템·오른쪽 창·다음 날·일�
  assert.match(src,/board\.onEditChange = \(editing\) => \{ cageEditing = editing; clearItemTool\(\); render\(\); \};/);
  assert.match(src,/function act\(action\) \{\n    if \(battle \|\| board\.editing\) return;/);
 });
+// 해금할 칸 고르기(형규 지정 2026-12-05): 랭크가 올라 늘어난 칸 수만큼 잠긴 칸 중 유저가 고른 칸을 연다
+test('칸 규칙: 해금한 칸 목록이 있으면 그 칸만 열리고, 남은 해금 칸 = 랭크 칸 수 − 해금한 칸 수',()=>{
+ const ctx=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('web/cage-layout.js','utf8'),ctx);const L=ctx.window.CageLayout;
+ assert.equal(L.available(4,4),true); // 제한 없음(테스트 기본값)
+ L.space=()=>16;assert.equal(L.available(0,0),true);assert.equal(L.available(1,3),false); // 목록이 없으면 예전처럼 왼쪽 위부터 16칸
+ const open=L.firstCells(14);L.open=()=>open;
+ assert.equal(open.length,14);assert.equal(L.unlockCredits(),2);
+ assert.equal(L.available(1,3),false);open.push('1,3');assert.equal(L.available(1,3),true);assert.equal(L.unlockCredits(),1);
+ assert.equal(L.isBoardCell(1,3),true);assert.equal(L.isBoardCell(9,9),false);
+ // 시설은 해금한 칸에만 놓는다
+ assert.equal(L.valid([],{id:'n',kind:'cm01',q:1,r:3,rotation:0}),true);
+ assert.equal(L.valid([],{id:'n',kind:'cm01',q:2,r:3,rotation:0}),false);
+});
+test('편집 화면: 잠긴 칸을 누르면 고르고 "이 칸 해금"으로 연다. 해금할 칸이 없으면 열지 않고 안내한다',()=>{
+ const noop=()=>{},window={},nodes={},notes=[],el=()=>({classList:{toggle:noop},querySelector:k=>nodes[k]??=el(),querySelectorAll:()=>[],textContent:'',disabled:false,hidden:false,onclick:null,scrollIntoView:noop,after:noop,addEventListener:noop});
+ const ctx=vm.createContext({window,Math,document:{createElement:el},Image:function(){},performance:{now:()=>0},crypto:{randomUUID:()=>'id'}});
+ for(const f of ['cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
+ const L=window.CageLayout,view={layoutVersion:6,rankAreaVersion:1,layout:[{id:'b',kind:'free',q:0,r:0,rotation:0}],team:[],foods:[],poops:[],openCells:null};
+ let space=16;L.space=()=>space;view.openCells=L.firstCells(14);L.open=()=>view.openCells;
+ const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:560})};
+ const changes=[];const board=window.createCageEditor(canvas,()=>view,m=>changes.push(m),m=>notes.push(m),()=>false);
+ const tap=(q,r)=>{const c=board.center(q,r),e={pointerId:1,clientX:(c.x-board.cam.x)*board.zoom,clientY:(c.y-board.cam.y)*board.zoom};canvas.onpointerdown(e);canvas.onpointerup(e);};
+ board.open();
+ assert.equal(nodes['#unlock-cell'].hidden,false);assert.equal(nodes['#unlock-cell'].disabled,true);
+ // 보이는 잠긴 칸 하나(2,2)
+ assert.equal(L.available(2,2),false);
+ tap(2,2);assert.deepEqual({...board.pendingUnlock},{q:2,r:2});assert.equal(nodes['#unlock-cell'].disabled,false);
+ nodes['#unlock-cell'].onclick();
+ assert.ok(view.openCells.includes('2,2'));assert.equal(L.unlockCredits(),1);assert.equal(board.pendingUnlock,null);
+ assert.match(changes.at(-1),/해금했습니다\. 남은 해금 1칸/);
+ // 열린 칸을 누르면 고른 칸을 비운다
+ tap(3,2);assert.notEqual(board.pendingUnlock,null);tap(0,0);assert.equal(board.pendingUnlock,null);
+ // 남은 칸을 다 쓰면 잠긴 칸을 눌러도 고르지 않고 안내한다
+ tap(3,2);nodes['#unlock-cell'].onclick();assert.equal(L.unlockCredits(),0);
+ tap(4,2);assert.equal(board.pendingUnlock,null);assert.match(notes.at(-1),/랭크가 오르면 원하는 칸을 골라 해금/);
+ assert.equal(nodes['#unlock-cell'].hidden,true);
+ // 랭크가 오르면(칸 수 증가) 단추가 다시 보이고 편집 단추에 남은 칸 수
+ space=18;board.refresh();assert.equal(nodes['#unlock-cell'].hidden,false);
+ board.close();assert.equal(nodes['#edit-cages'].textContent,'케이지 편집 · 해금 2칸');
+});
+test('게임 쪽: 해금한 칸을 저장하고, 예전 저장은 지금 칸 수만큼 예전 순서로 채우며, 해금할 칸이 생기면 알린다',()=>{
+ const src=fs.readFileSync('web/game.js','utf8');
+ assert.ok(src.includes('            openCells: view.openCells,'));
+ assert.match(src,/L\.open = \(\) => \(Array\.isArray\(view\.openCells\) \? view\.openCells : \(view\.openCells = L\.firstCells\(C\.cageSpaceOf\(save\)\)\)\);/);
+ assert.match(src,/if \(lastUnlockCredits !== null && unlockCredits > lastUnlockCredits\)/);
+});

@@ -10,6 +10,7 @@
   const $ = (s) => document.querySelector(s);
   const KEY = 'champion-web-v2';
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
+  let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
   try { localStorage.removeItem('champion-battle-lob-files-v1'); } catch { /* 저장소를 쓸 수 없는 환경 */ }
   // 타이틀 화면의 '이어서'용: 페이지를 열 때 저장이 있었는가
@@ -139,6 +140,7 @@
             rankAreaVersion: view.rankAreaVersion,
             rankAreaBackup: view.rankAreaBackup,
             floorItems: view.floorItems,
+            openCells: view.openCells,
             team: view.team,
             selected: view.selected,
             logs: view.logs.slice(0, 40),
@@ -294,6 +296,9 @@
   // ---------- 케이지 규칙 연결 ----------
   // 케이지 공간은 테이머 랭크에 따라 늘어나고(레드 테이머 16칸), 새 시설은 상점에서 산 것만 한 개씩 설치할 수 있다.
   L.space = () => C.cageSpaceOf(save);
+  // 해금한 칸(형규 지정 2026-12-05): 랭크가 올라 늘어난 칸 수만큼 유저가 케이지 편집에서 잠긴 칸을 골라 연다.
+  // 목록이 없는 저장(예전 저장·새 게임·백업 복원)은 지금 랭크 칸 수만큼 예전 순서(왼쪽 위부터)로 채워 보이는 모습이 그대로다
+  L.open = () => (Array.isArray(view.openCells) ? view.openCells : (view.openCells = L.firstCells(C.cageSpaceOf(save))));
   // 정원 표시와 과밀 판정이 같은 엔진 값을 사용하도록 연결한다.
   for(const type of Object.values(L.types))type.capacity=C.getCage(type.core).capacity;
   L.canPlace = (item, items) => {
@@ -384,6 +389,14 @@
         .join(''),
     );
     $('#scene-title').textContent = battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장';
+    // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
+    const unlockCredits = L.unlockCredits();
+    if (lastUnlockCredits !== null && unlockCredits > lastUnlockCredits) {
+      log(`케이지 칸을 ${unlockCredits}칸 해금할 수 있습니다. 케이지 편집에서 원하는 잠긴 칸을 골라 해금하세요.`);
+      toast(`케이지 칸 ${unlockCredits}칸 해금 가능 · 케이지 편집에서 고르세요`);
+    }
+    lastUnlockCredits = unlockCredits;
+    boardRef?.refresh?.();
     $('#next-day').disabled = !!battle || titleOpen || dayEnding;
     if(hunt)refreshGear();
 
@@ -3788,6 +3801,7 @@
   // 케이지 편집 화면으로 넘어가고 돌아올 때(형규 지정 2026-12-05): 들고 있던 도구(고기 등)를 내려놓고 제목·화면을 다시 그린다.
   // 편집 화면에서는 아이템 칸·메뉴 단추·오른쪽 창이 감춰지고(championship.css .cage-editing) 육성 시간·진화 연출은 멈춘다
   board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); render(); };
+  boardRef = board;
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
   board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };

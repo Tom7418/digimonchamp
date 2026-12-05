@@ -58,7 +58,15 @@ window.CageLayout = {
   canPlace: null,
   // 랭크 한도는 설치 합계뿐 아니라 보이는 격자 해금에도 적용한다.
   boardCells(){const out=[];for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)out.push([q,r]);return out;},
-  available(q,r){if(this.space==null)return true;const n=typeof this.space==='function'?this.space():this.space;return this.boardCells().slice(0,n).some(p=>p[0]===q&&p[1]===r);},
+  isBoardCell(q,r){return Number.isInteger(q)&&Number.isInteger(r)&&r>=0&&r<5&&q>=-Math.floor(r/2)&&q<5+(r%2===0?1:0)-Math.floor(r/2);},
+  // 해금한 칸(형규 지정 2026-12-05): 테이머 랭크가 오를 때 늘어나는 칸 수만큼, 잠긴 칸 중에서 유저가 고른 칸을 연다.
+  // open: 게임이 채워 넣는 함수 → 해금한 칸 목록 ["q,r", ...]. 비워 두면 예전처럼 왼쪽 위부터 차례로 연다(테스트 기본값)
+  open: null,
+  firstCells(n){return this.boardCells().slice(0,Math.max(0,n)).map(([q,r])=>`${q},${r}`);},
+  spaceNow(){return this.space==null?Infinity:typeof this.space==='function'?this.space():this.space;},
+  // 아직 고르지 않은 해금 칸 수 = 랭크 칸 수 − 해금한 칸 수
+  unlockCredits(){if(this.space==null||!this.open)return 0;return Math.max(0,this.spaceNow()-this.open().length);},
+  available(q,r){if(this.space==null)return true;if(this.open)return this.open().includes(`${q},${r}`);const n=this.spaceNow();return this.boardCells().slice(0,n).some(p=>p[0]===q&&p[1]===r);},
   // 60도 회전: 축 좌표의 세 번째 축은 -q-r이다.
   cells(item){return this.types[item.kind].cells.map(([q,r])=>{for(let n=0;n<(item.rotation||0);n++)[q,r]=[-r,q+r];return [q+item.q,r+item.r];});},
   valid(items,item){
