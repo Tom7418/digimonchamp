@@ -4,6 +4,7 @@ Coordinates are in the logical 1x cell. The lower body stays planted. Beaks
 and jaws part along a species-specific seam; masked heads use a bow instead.
 """
 from math import cos, radians, sin
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
@@ -81,59 +82,15 @@ def bow(image, pivot, angle, dip):
     return image.transform(image.size, Image.Transform.MESH, mesh, Image.Resampling.NEAREST)
 
 
-def awake_face(resting, idle, patches):
-    # Replay the PixelLab eye placement against the approved HD pose sources.
-    face = resting.copy()
-    for box, position in patches:
-        face.paste(idle.crop(box), position)
-    return face
-
-
-def leafmon_meal(source, sucking):
-    # Coordinates in the approved 4x artwork. Flex the blade around the stem.
-    # The intact pink teat comes directly from the approved art.
-    frame = source.copy()
-    blade_bottom = 82 if sucking else 78
-    for x in range(35, 96):
-        blade = source.crop((x, 42, x + 1, blade_bottom))
-        shift = round((95 - x) / 59 * (3 if sucking else -4))
-        frame.paste((0, 0, 0, 0), (x, 42, x + 1, blade_bottom))
-        frame.alpha_composite(blade, (x, 42 + shift))
-    if sucking:
-        # Press the teat gently into the cheek. Use its existing outline and
-        # highlight; the teat covers the mouth throughout the cycle.
-        pixels = source.load()
-        for y in range(101, 116):
-            for x in range(46, 68):
-                inset = min(1, max(0, (66 - x) / 12))
-                pressure = max(0, 1 - ((y - 108) / 8) ** 2)
-                frame.putpixel((x, y), pixels[x - round(3 * inset * pressure), y])
-    return frame
-
-
-def minomon_meal(source, reaching):
-    # The feelers lead the reach. The head slides over the upper rim, and
-    # displacement tapers to zero above the feet so the case stays planted.
-    frame = source.copy()
-    for y in range(22, 82):
-        extent = min(1, (82 - y) / 24)
-        dx = round((-6 if reaching else 2) * extent)
-        row = source.crop((0, y, source.width, y + 1))
-        frame.paste((0, 0, 0, 0), (0, y, source.width, y + 1))
-        frame.paste(row, (dx, y))
-    return frame
-
-
-def feeding_cells(sprite_id, idle, resting, bind):
-    if sprite_id == 'x002_leafmon':
-        face = awake_face(resting, idle, [((63, 91, 76, 102), (62, 95))])
-        bite, chew = leafmon_meal(idle, False), leafmon_meal(face, True)
-    elif sprite_id == 'x003_minomon':
-        face = awake_face(resting, idle, [
-            ((73, 68, 81, 75), (71, 73)),
-            ((88, 68, 101, 76), (85, 73)),
-        ])
-        bite, chew = minomon_meal(idle, True), minomon_meal(face, False)
+def feeding_cells(sprite_id, idle, bind):
+    if sprite_id in ('x002_leafmon', 'x003_minomon'):
+        # Authored on the same HD grid as the original five poses.
+        species = sprite_id.split('_', 1)[1]
+        with Image.open(Path(__file__).with_name(f'{species}-hd-meal.png')) as poses:
+            w, h = idle.size
+            assert poses.size == (2 * w, h)
+            bite = poses.crop((0, 0, w, h))
+            chew = poses.crop((w, 0, 2 * w, h))
     else:
         pivot, angle, dip = BOW[sprite_id]
         bite = bow(opened_face(sprite_id, idle), pivot, angle, dip)
