@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, scheduleMealPoop, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -297,76 +297,59 @@ const freshSave = (now: number): SaveData => ({ ...freshEggSave(now), digimon: [
 const only = (s: SaveData): Digimon => s.digimon[0];
 const withMon = (s: SaveData, patch: Partial<Digimon>): SaveData => ({ ...s, digimon: [{ ...s.digimon[0], ...patch }] });
 
-describe('하루3~4회와 식사 후 배설',()=>{
-  const awake=():SaveData=>({...freshEggSave(0),clock:7*60,meat:20,rotten:3,
-    digimon:[{...newDigimon(1,'워그레이몬',()=>.5),personality:'솔직',hunger:100,
-      restCycle:{species:'워그레이몬',awakeLeft:5000,sleepLeft:0}}]});
-  it('배고픔과 수면에 방해받지 않는 하루에도 기본 배설은3~4회다',()=>{
-    const r=advance(awake(),17*60-1,()=>.5);
-    expect(r.events.filter(e=>e.type==='poop')).toHaveLength(3);
-    expect(only(r.save).bowel?.count).toBe(3);
+// 원본 배설(형규 지정 2026-12-05, overlay9_18 롬 확인): 세대별 간격만 쓰고 식사·하루 횟수와는 관계없다
+describe('원본 배설 간격',()=>{
+  const awake=(id='워그레이몬'):SaveData=>({...freshEggSave(0),clock:7*60,meat:20,rotten:3,
+    digimon:[{...newDigimon(1,id,()=>.5),personality:'솔직',hunger:100,
+      restCycle:{species:id,awakeLeft:5000,sleepLeft:0}}]});
+  const poops=(r:{events:{type:string}[]})=>r.events.filter(e=>e.type==='poop').length;
+  it('세대별 간격: 유년기Ⅰ 3시간·Ⅱ 6·성장기 10·성숙기 12·완전체 14·궁극체 14시간 (0x0212B2B8, 시간 단위 60분)',()=>{
+    expect([1,2,3,4,5,6].map(poopInterval)).toEqual([180,360,600,720,840,840]);
   });
-  it('첫 식사 후120~180분에 한 번 배설하고 직전 기본 타이머는 겹치지 않는다',()=>{
-    for(const [roll,delay] of [[0,120],[.999,180]]){
-      const s=awake();s.digimon=[scheduleMealPoop({...only(s),poopTimer:299},s.clock,()=>roll)];
-      const r=advance(s,delay-1,()=>.5);
-      expect(r.events.some(e=>e.type==='poop')).toBe(false);
-      const due=tickFarm(r.save,()=>.5);
-      expect(due.events.filter(e=>e.type==='poop')).toHaveLength(1);
-      expect(only(due.save)).toMatchObject({poop:1,poopTimer:0,bowel:{count:1}});
-      expect(only(due.save).bowel?.mealDueAt).toBeUndefined();
-      expect(advance(due.save,1,()=>.5).events.some(e=>e.type==='poop')).toBe(false);
-    }
+  it('타이머가 간격보다 커지는 분에 한 번 누고 0부터 다시 센다',()=>{
+    const s=awake();s.digimon[0].poopTimer=839;
+    const r1=tickFarm(s,()=>.5);expect(poops(r1)).toBe(0);expect(only(r1.save).poopTimer).toBe(840);
+    const r2=tickFarm(r1.save,()=>.5);expect(poops(r2)).toBe(1);expect(only(r2.save)).toMatchObject({poop:1,poopTimer:0});
   });
-  it('한 입씩 먹거나 고기를 더 먹어도 최초 예약이 늘거나 미뤄지지 않는다',()=>{
-    let s=awake();s.digimon[0]={...only(s),speciesId:'아구몬',hunger:0};const original=s;
-    const first=biteFloorFood(s,[{kind:'meat',x:0,y:0}],1,0);s=first.save;
-    const due=only(s).bowel!.mealDueAt!;
-    expect(due).toBeGreaterThanOrEqual(s.clock+120);expect(due).toBeLessThanOrEqual(s.clock+180);
-    const second=biteFloorFood({...s,clock:s.clock+10},first.foods,1,0);
-    expect(second.ok).toBe(true);
-    expect(only(second.save).bowel?.mealDueAt).toBe(due);
-    const more=feed({...second.save,clock:s.clock+20},1);
-    expect(more.ok).toBe(true);expect(only(more.save).bowel?.mealDueAt).toBe(due);
-    expect(only(original).bowel).toBeUndefined();
+  it('하루 종일 깨어 있으면 궁극체는 14시간 간격이라 하루(7~24시) 한 번',()=>{
+    expect(poops(advance(awake(),17*60-1,()=>.5))).toBe(1);
+    expect(poops(advance(awake('아구몬'),17*60-1,()=>.5))).toBe(1); // 성장기 10시간
   });
-  it('성공한 고기/상한 고기만 예약하며 알약과 실패한 급여는 예약하지 않는다',()=>{
-    const s=awake();s.digimon[0].hunger=30;
-    for(const result of [feed(s,1),feedRotten(s,1)])expect(only(result.save).bowel?.mealDueAt).toBeGreaterThan(s.clock);
-    expect(only(biteFloorFood({...s,pills:2},[{kind:'pill',x:0,y:0}],1,0).save).bowel).toBeUndefined();
-    expect(only(feed({...s,meat:0},1).save).bowel).toBeUndefined();
-    expect(only(feed({...s,digimon:[{...only(s),hunger:100}]},1).save).bowel).toBeUndefined();
-  });
-  it('청소/재접속을 해도 일일 한도4회를 넘기지 않고 예약을 보존한다',()=>{
+  it('하루 횟수 제한이 없다: 간격이 차면 같은 날에도 계속 눈다',()=>{
     let s=awake();
-    for(let i=0;i<4;i++){
-      s={...s,digimon:[scheduleMealPoop(only(s),s.clock,()=>0)]};
-      const r=advance(s,120,()=>.5);expect(r.events.filter(e=>e.type==='poop')).toHaveLength(1);
-      s=cleanOne(r.save,1).save;expect(only(s).bowel?.count).toBe(i+1);
+    for(let i=0;i<6;i++){
+      s={...s,digimon:[{...only(s),poopTimer:841}]};
+      const r=tickFarm(s,()=>.5);expect(poops(r)).toBe(1);
+      s=cleanOne(r.save,1).save;
     }
-    s={...s,digimon:[scheduleMealPoop(only(s),s.clock,()=>0)]};
-    const saved=upgradeSave(JSON.parse(JSON.stringify(s)));expect(only(saved).bowel).toEqual(only(s).bowel);
-    expect(advance(saved,180,()=>.5).events.some(e=>e.type==='poop')).toBe(false);
-    expect(only(upgradeSave(saved)).bowel?.count).toBe(4);
   });
-  it('수면/야간에는 배설하지 않고 다음 날에 횟수를 초기화한다',()=>{
-    let s=awake();s={...s,clock:23*60+59,digimon:[{...only(s),bowel:{day:0,count:4,mealDueAt:23*60},poopTimer:999}]};
-    const night=endDay(s,()=>.5);expect(night.events.some(e=>e.type==='poop')).toBe(false);
-    expect(only(night.save).bowel?.count).toBe(0);
-    const morning=tickFarm(night.save,()=>.5);expect(morning.events.filter(e=>e.type==='poop')).toHaveLength(1);
-    expect(only(morning.save).bowel?.count).toBe(1);
-    const sleeping=awake();sleeping.digimon[0]={...only(sleeping),restCycle:{species:'워그레이몬',awakeLeft:0,sleepLeft:10},bowel:{day:0,count:0,mealDueAt:sleeping.clock+1}};
-    const r=advance(sleeping,9,()=>.5);expect(r.events.some(e=>e.type==='poop')).toBe(false);
-    expect(tickFarm(r.save,()=>.5).events.filter(e=>e.type==='poop')).toHaveLength(1);
+  it('먹어도 배설 타이머는 그대로다 (식후 배설 없음)',()=>{
+    const s=awake('아구몬');s.digimon[0]={...only(s),hunger:30,poopTimer:123};
+    for(const r of [feed(s,1),feedRotten(s,1),biteFloorFood(s,[{kind:'meat',x:0,y:0}],1,0)]){
+      expect(r.ok).toBe(true);expect(only(r.save).poopTimer).toBe(123);expect('bowel' in only(r.save)).toBe(false);
+    }
   });
-  it('옛 저장과 자동 관리 시설을 처리하되 기존 배설물은 삭제하지 않는다',()=>{
-    const s=awake();s.digimon[0].poop=2;
+  it('낮잠 중에도 타이머는 세고 누지는 않으며, 깨면 바로 눈다 (원본 0x02118228)',()=>{
+    const s=awake();s.digimon[0]={...only(s),poopTimer:838,restCycle:{species:'워그레이몬',awakeLeft:0,sleepLeft:10}};
+    const r=advance(s,9,()=>.5);expect(poops(r)).toBe(0);expect(only(r.save).poopTimer).toBe(847);
+    const woke=advance(r.save,3,()=>.5);expect(poops(woke)).toBe(1);
+  });
+  it('밤에는 시계가 멈춰 타이머도 멈춘다',()=>{
+    const s=awake();s.clock=23*60+59;s.digimon[0].poopTimer=500;
+    const r=endDay(s,()=>.5);expect(poops(r)).toBe(0);expect(only(r.save).poopTimer).toBe(500);
+  });
+  it('바닥에 5개면 새로 못 누고 스트레스 +1·타이머 절반 (원본 0x0211ED74)',()=>{
+    const s=awake();s.digimon[0]={...only(s),poop:5,poopTimer:841,stress:10};
+    const r=tickFarm(s,()=>.5);expect(poops(r)).toBe(0);
+    expect(only(r.save).poop).toBe(5);expect(only(r.save).poopTimer).toBe(421);expect(only(r.save).stress).toBeGreaterThanOrEqual(11);
+  });
+  it('옛 저장은 식후 예약·하루 횟수(bowel)를 지우고 타이머·바닥 똥은 그대로, 자동 관리 시설은 배설 없음',()=>{
+    const s=awake();s.digimon[0]={...only(s),poop:2,poopTimer:77,bowel:{day:0,count:4,mealDueAt:9*60}} as Digimon;
     const loaded=upgradeSave(JSON.parse(JSON.stringify(s)));
-    expect(only(loaded)).toMatchObject({poop:2,bowel:{day:0,count:0}});
+    expect('bowel' in only(loaded)).toBe(false);expect(only(loaded)).toMatchObject({poop:2,poopTimer:77});
     for(const cage of ['동물원','목장']){
-      const next=tickFarm({...loaded,digimon:[{...only(loaded),cage,poopTimer:999,bowel:{day:0,count:2,mealDueAt:s.clock}}]},()=>.5);
-      expect(next.events.some(e=>e.type==='poop')).toBe(false);expect(only(next.save).poop).toBe(2);
-      expect(only(next.save).bowel?.mealDueAt).toBeUndefined();
+      const next=tickFarm({...loaded,digimon:[{...only(loaded),cage,poopTimer:999}]},()=>.5);
+      expect(poops(next)).toBe(0);expect(only(next.save).poop).toBe(2);expect(only(next.save).poopTimer).toBe(0);
     }
   });
 });
@@ -1384,9 +1367,6 @@ describe('day flow', () => {
     expect(only(r.save).stageAge).toBe(100 + 7 * 60 + 1);
     expect(isNight(r.save)).toBe(false);
   });
-  it('사용자 지정 기본 배설 간격은 세대와 관계없이5시간이다', () => {
-    for(const stage of [1,2,3,4,5,6])expect(poopInterval(stage)).toBe(300);
-  });
   it('training reports what changed, and poop is cleaned one at a time', () => {
     const base = freshSave(0);
     const s: SaveData = { ...base, clock: 9 * 60, digimon: [{ ...only(base), cage: '미니 운동장', trainMinutes: 14, hunger: 80, poop: 2 }] };
@@ -1595,11 +1575,11 @@ describe('종별 낮잠 주기', () => {
     expect(d.restCycle).toEqual(cycle(989));
     expect(only(s).restCycle).toBeUndefined();
   });
-  it('잠들면 훈련·섭취·배설 진행을 멈추고 정해진 시간 뒤 깬다', () => {
+  it('잠들면 훈련·섭취·배설을 멈추고 정해진 시간 뒤 깬다 (배설 타이머는 원본처럼 낮잠 중에도 센다)', () => {
     let s = withMon(freshSave(0), { speciesId: '아구몬', restCycle: cycle(1), hunger: 50, fatigue: 30, cage: '미니 운동장', trainMinutes: 14, poopTimer: 20 });
     s = tickFarm(s, () => 0).save;
     expect(isSleeping(only(s))).toBe(true);
-    expect(only(s)).toMatchObject({ hunger: 50, fatigue: 29.7, trainMinutes: 14, poopTimer: 20 });
+    expect(only(s)).toMatchObject({ hunger: 50, fatigue: 29.7, trainMinutes: 14, poopTimer: 21, poop: 0 });
     const saved = only(s).restCycle;
     s = tickFarm(s, () => 0.5).save;
     expect(saved?.sleepLeft).toBe(60); // 이전 저장 객체를 변경하지 않는다

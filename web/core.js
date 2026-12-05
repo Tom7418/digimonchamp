@@ -5642,28 +5642,28 @@ var ChampCore = (function(exports) {
 			second: {}
 		} : void 0;
 	}
-	/** 사용자 지정 균형값. 원작 수치가 아니다. 깨어 있는5시간마다 기본 배설, 하루 최대4회. */
-	var POOP_INTERVAL = {
-		baby: 300,
-		grown: 300
-	};
-	var POOP_LIMIT_PER_DAY = 4;
-	var MEAL_POOP_DELAY = {
-		min: 120,
-		max: 180
-	};
-	function poopInterval(_stage) {
-		return POOP_INTERVAL.baby;
+	/**
+	* 원본 배설(overlay9_18, 2026-12-05 롬 확인·형규 지정으로 적용):
+	*  - 개체 +0x190 타이머가 육성 시계가 도는 동안 게임 1분마다 +1(0x02118228). 낮잠 중에도 센다. 밤은 시계가 멈춰 세지 않는다.
+	*  - 쉬는 상태(상태 1) 판정 0x0211AD08~0x0211AD34: 타이머가 세대별 표(0x0212B9D4)보다 크면 똥 상태(14)로.
+	*    표는 초기화 0x0212B2B8이 시간 단위(arm9 0x020C7F78 = 60분) × [유년기Ⅰ 3, Ⅱ 6, 성장기 10, 성숙기 12, 완전체 14, 궁극체 14]로 채운다.
+	*  - 똥을 만들면 타이머 0(0x0211ED54), 못 만들면 스트레스 +1(100까지)·타이머 절반(0x0211ED74).
+	*  - 식사와는 관계없고 하루 횟수 제한도 없다. 예전 웹판 사용자 지정(5시간·식후 2~3시간·하루 4회, 2026-11-14)은 폐기.
+	* 웹판: 똥을 '못 만드는' 경우는 그 디지몬 몫 똥이 바닥에 5개 있을 때로 본다(웹판 상한, 원작 상한 미확인).
+	*/
+	var POOP_INTERVAL_BY_STAGE = [
+		0,
+		180,
+		360,
+		600,
+		720,
+		840,
+		840
+	];
+	function poopInterval(stage) {
+		return POOP_INTERVAL_BY_STAGE[stage] ?? POOP_INTERVAL_BY_STAGE[6];
 	}
-	function bowelAt(d, clock) {
-		const day = Math.floor(clock / MIN_PER_DAY), old = d.bowel;
-		return {
-			day,
-			count: old?.day === day && Number.isFinite(old.count) ? Math.max(0, Math.min(4, Math.floor(old.count))) : 0,
-			...Number.isFinite(old?.mealDueAt) ? { mealDueAt: old.mealDueAt } : {}
-		};
-	}
-	/** 한 입마다 늘리지 않고 첫 식사 예약을 유지한다. 이후 섭취로 기한을 미루지 않는다. */
+	var POOP_MAX = 5;
 	/**
 	* 원본 배고픔(overlay9_18 0x02118058, 육성 화면이 게임 시간마다 호출 0x0211478C):
 	*  - 먹을 때마다(한 입마다, 0x0211BC30) 두 카운터를 0으로 → 먹은 뒤 4시간(+0x174가 시간 단위 60분 × 4까지)은 배가 줄지 않는다.
@@ -5703,14 +5703,6 @@ var ChampCore = (function(exports) {
 		d.hungerStep = 0;
 		const unit = 100 / Math.max(1, getSpecies(d.speciesId).size);
 		d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
-	}
-	function scheduleMealPoop(d, clock, rng = defaultRng) {
-		const bowel = bowelAt(d, clock);
-		if (bowel.mealDueAt === void 0) bowel.mealDueAt = clock + MEAL_POOP_DELAY.min + Math.floor(rng() * (MEAL_POOP_DELAY.max - MEAL_POOP_DELAY.min + 1));
-		return {
-			...d,
-			bowel
-		};
 	}
 	/** 원본 표의 각성/수면 범위. 분 단위 진행과 야간 일괄 수면의 병합은 웹판 정책이다. */
 	var cycleMinutes = (range, rng) => range[0] + Math.floor(rng() * Math.max(1, range[1] - range[0]));
@@ -5866,12 +5858,14 @@ var ChampCore = (function(exports) {
 				jogress: { partner: rest.jogress.partner }
 			} : rest;
 		});
-		s.digimon = s.digimon.map((d) => ({
-			...upgradeStats(d),
-			bowel: bowelAt(d, s.clock),
-			poopTimer: Number.isFinite(d.poopTimer) ? Math.max(0, d.poopTimer) : 0,
-			...fixResistNames(d)
-		}));
+		s.digimon = s.digimon.map((d) => {
+			const { bowel: _old, ...rest } = upgradeStats(d);
+			return {
+				...rest,
+				poopTimer: Number.isFinite(d.poopTimer) ? Math.max(0, d.poopTimer) : 0,
+				...fixResistNames(d)
+			};
+		});
 		return s;
 	}
 	/** 예전 훈련 기록은 빛·어둠 내성 이름이 서로 바뀌어 있었다. 한 번만 맞바꾸고 resistVersion 1을 붙인다 */
@@ -6470,7 +6464,6 @@ var ChampCore = (function(exports) {
 			stressSick: false,
 			poop: 0,
 			poopTimer: 0,
-			bowel: void 0,
 			hunger: 70,
 			fatigue: 0,
 			cage: "기본 케이지",
@@ -6664,32 +6657,28 @@ var ChampCore = (function(exports) {
 			name: sp.name
 		});
 		d.hpNow = Math.min(maxHp, Math.max(0, hp));
-		d.bowel = bowelAt(d, ctx.clock);
 		if (sleeping) d.fatigue = Math.max(0, d.fatigue - .3);
-		else {
-			d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
-			if (d.bowel.count < 4) d.poopTimer += 1;
-		}
+		else d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
+		if (!ctx.sleep) d.poopTimer += 1;
 		if (!ctx.sleep) hungerTick(d, ctx.clock);
 		if (cage.autoCare) {
 			d.poopTimer = 0;
-			d.bowel.mealDueAt = void 0;
 			if (d.hunger < 50) Object.assign(d, ateMeal({
 				...d,
 				hunger: 100
 			}));
 		}
-		const poopDue = d.bowel.mealDueAt !== void 0 ? ctx.clock >= d.bowel.mealDueAt : d.poopTimer >= poopInterval(sp.stage);
-		if (!sleeping && !cage.autoCare && d.bowel.count < 4 && poopDue) {
-			d.poopTimer = 0;
-			d.bowel.mealDueAt = void 0;
+		if (!sleeping && !cage.autoCare && d.poopTimer > poopInterval(sp.stage)) {
 			if (d.poop < 5) {
-				d.bowel.count += 1;
+				d.poopTimer = 0;
 				d.poop += 1;
 				events.push({
 					type: "poop",
 					uid: d.uid
 				});
+			} else {
+				d.poopTimer = Math.floor(d.poopTimer / 2);
+				d.stress = Math.min(100, (d.stress ?? 0) + 1);
 			}
 		}
 		if (d.hunger < STRESS.hungerBelow) {
@@ -7026,10 +7015,10 @@ var ChampCore = (function(exports) {
 			ok: true,
 			message: "고기를 먹었다.",
 			save: {
-				...update(save, uid, (x) => scheduleMealPoop(ateMeal(eatHp({
+				...update(save, uid, (x) => ateMeal(eatHp({
 					...x,
 					hunger: Math.min(100, x.hunger + gain)
-				}, gain)), save.clock)),
+				}, gain))),
 				meat: save.meat - 1
 			}
 		};
@@ -7042,11 +7031,11 @@ var ChampCore = (function(exports) {
 		if (d.sick) return fail(save, "이미 병에 걸려 있어요.");
 		const events = [];
 		const s = update(save, uid, (x) => {
-			const y = scheduleMealPoop(ateMeal(eatHp({
+			const y = ateMeal(eatHp({
 				...x,
 				hunger: Math.min(100, x.hunger + 15),
 				rottenEaten: x.rottenEaten + 1
-			}, Math.min(100, x.hunger + 15) - x.hunger)), save.clock);
+			}, Math.min(100, x.hunger + 15) - x.hunger));
 			addStress(y, STRESS.rotten);
 			if (y.rottenEaten >= 2) {
 				y.rottenEaten = 0;
@@ -16048,12 +16037,12 @@ var ChampCore = (function(exports) {
 			save: {
 				...save,
 				meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
-				digimon: save.digimon.map((p) => p.uid === uid ? scheduleMealPoop(ateMeal(eatHp({
+				digimon: save.digimon.map((p) => p.uid === uid ? ateMeal(eatHp({
 					...p,
 					hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6),
 					mealCarry: carry % 4,
 					starvingMinutes: 0
-				}, gain)), save.clock) : p)
+				}, gain)) : p)
 			},
 			foods: rest <= 0 ? foods.filter((_, i) => i !== index) : foods.map((f, i) => i === index ? {
 				...f,
@@ -16516,7 +16505,6 @@ var ChampCore = (function(exports) {
 	exports.LINK_NAME_MAX = LINK_NAME_MAX;
 	exports.LINK_TEAM_SIZES = LINK_TEAM_SIZES;
 	exports.LURE_REACH = LURE_REACH;
-	exports.MEAL_POOP_DELAY = MEAL_POOP_DELAY;
 	exports.MEAT_AMOUNT = MEAT_AMOUNT;
 	exports.MEAT_MAX = MEAT_MAX;
 	exports.MEAT_REACH = MEAT_REACH;
@@ -16549,8 +16537,8 @@ var ChampCore = (function(exports) {
 	exports.POISON_DELAY = POISON_DELAY;
 	exports.POISON_TICK = POISON_TICK;
 	exports.POISON_TICK_PERCENT = POISON_TICK_PERCENT;
-	exports.POOP_INTERVAL = POOP_INTERVAL;
-	exports.POOP_LIMIT_PER_DAY = POOP_LIMIT_PER_DAY;
+	exports.POOP_INTERVAL_BY_STAGE = POOP_INTERVAL_BY_STAGE;
+	exports.POOP_MAX = POOP_MAX;
 	exports.PRELIM = PRELIM;
 	exports.PRELIM_MIN_RANK = PRELIM_MIN_RANK;
 	exports.PRELIM_PRIZE = PRELIM_PRIZE;
@@ -16857,7 +16845,6 @@ var ChampCore = (function(exports) {
 	exports.ropeSnapDistance = ropeSnapDistance;
 	exports.ropeTick = ropeTick;
 	exports.runBattle = runBattle;
-	exports.scheduleMealPoop = scheduleMealPoop;
 	exports.seedMemory = seedMemory;
 	exports.seeded = seeded;
 	exports.setCage = setCage;

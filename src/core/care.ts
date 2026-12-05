@@ -113,21 +113,21 @@ export function seedMemory(speciesId: string, rng: Rng): Digimon['memory'] | und
   return Object.keys(first).length ? { first, second: {} } : undefined;
 }
 
-/** 사용자 지정 균형값. 원작 수치가 아니다. 깨어 있는5시간마다 기본 배설, 하루 최대4회. */
-export const POOP_INTERVAL = { baby: 300, grown: 300 };
-export const POOP_LIMIT_PER_DAY = 4;
-export const MEAL_POOP_DELAY = { min: 120, max: 180 };
-export function poopInterval(_stage: number): number {
-  return POOP_INTERVAL.baby;
+/**
+ * 원본 배설(overlay9_18, 2026-12-05 롬 확인·형규 지정으로 적용):
+ *  - 개체 +0x190 타이머가 육성 시계가 도는 동안 게임 1분마다 +1(0x02118228). 낮잠 중에도 센다. 밤은 시계가 멈춰 세지 않는다.
+ *  - 쉬는 상태(상태 1) 판정 0x0211AD08~0x0211AD34: 타이머가 세대별 표(0x0212B9D4)보다 크면 똥 상태(14)로.
+ *    표는 초기화 0x0212B2B8이 시간 단위(arm9 0x020C7F78 = 60분) × [유년기Ⅰ 3, Ⅱ 6, 성장기 10, 성숙기 12, 완전체 14, 궁극체 14]로 채운다.
+ *  - 똥을 만들면 타이머 0(0x0211ED54), 못 만들면 스트레스 +1(100까지)·타이머 절반(0x0211ED74).
+ *  - 식사와는 관계없고 하루 횟수 제한도 없다. 예전 웹판 사용자 지정(5시간·식후 2~3시간·하루 4회, 2026-11-14)은 폐기.
+ * 웹판: 똥을 '못 만드는' 경우는 그 디지몬 몫 똥이 바닥에 5개 있을 때로 본다(웹판 상한, 원작 상한 미확인).
+ */
+export const POOP_INTERVAL_BY_STAGE = [0, 180, 360, 600, 720, 840, 840] as const;
+export function poopInterval(stage: number): number {
+  return POOP_INTERVAL_BY_STAGE[stage] ?? POOP_INTERVAL_BY_STAGE[6];
 }
+export const POOP_MAX = 5;
 
-function bowelAt(d: Digimon, clock: number): NonNullable<Digimon['bowel']> {
-  const day = Math.floor(clock / MIN_PER_DAY), old = d.bowel;
-  return { day, count: old?.day === day && Number.isFinite(old.count) ? Math.max(0,Math.min(POOP_LIMIT_PER_DAY,Math.floor(old.count))) : 0,
-    ...(Number.isFinite(old?.mealDueAt) ? {mealDueAt:old!.mealDueAt} : {}) };
-}
-
-/** 한 입마다 늘리지 않고 첫 식사 예약을 유지한다. 이후 섭취로 기한을 미루지 않는다. */
 /**
  * 원본 배고픔(overlay9_18 0x02118058, 육성 화면이 게임 시간마다 호출 0x0211478C):
  *  - 먹을 때마다(한 입마다, 0x0211BC30) 두 카운터를 0으로 → 먹은 뒤 4시간(+0x174가 시간 단위 60분 × 4까지)은 배가 줄지 않는다.
@@ -161,12 +161,6 @@ export function hungerTick(d: Digimon, clock: number, minutes = 1): void {
   d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
 }
 
-export function scheduleMealPoop(d: Digimon, clock: number, rng: Rng = defaultRng): Digimon {
-  const bowel = bowelAt(d, clock);
-  if (bowel.mealDueAt === undefined)
-    bowel.mealDueAt = clock + MEAL_POOP_DELAY.min + Math.floor(rng() * (MEAL_POOP_DELAY.max - MEAL_POOP_DELAY.min + 1));
-  return {...d,bowel};
-}
 
 /** 원본 표의 각성/수면 범위. 분 단위 진행과 야간 일괄 수면의 병합은 웹판 정책이다. */
 const cycleMinutes = (range: number[], rng: Rng) => range[0] + Math.floor(rng() * Math.max(1, range[1] - range[0]));
@@ -289,8 +283,9 @@ export function upgradeSave(save: SaveData): SaveData {
     const { ceilingBonus: _old, ...rest } = d;
     return rest.jogress ? { ...rest, jogress: { partner: rest.jogress.partner } } : rest;
   });
-  s.digimon = s.digimon.map(d => ({...upgradeStats(d),bowel:bowelAt(d,s.clock),
-    poopTimer:Number.isFinite(d.poopTimer)?Math.max(0,d.poopTimer):0, ...fixResistNames(d)}));
+  // 예전 식후 배설 예약·하루 횟수(bowel)는 원본 배설 규칙으로 바꾸며 없앤다(2026-12-05). 배설 타이머는 이어서 센다
+  s.digimon = s.digimon.map(d => { const { bowel: _old, ...rest } = upgradeStats(d) as Digimon & { bowel?: unknown };
+    return {...rest, poopTimer:Number.isFinite(d.poopTimer)?Math.max(0,d.poopTimer):0, ...fixResistNames(d)}; });
   return s;
 }
 
@@ -750,7 +745,6 @@ function toEgg(d: Digimon, rng: Rng): Digimon {
     stressSick: false,
     poop: 0,
     poopTimer: 0,
-    bowel: undefined,
     hunger: 70,
     fatigue: 0,
     cage: '기본 케이지',
@@ -901,30 +895,31 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   // 쓰다듬는 중이면 6분마다 유대 +1·스트레스 -1 (0x21185C0)
   if (ctx.petting && petMinute(d)) events.push({ type: 'petted', uid: d.uid, name: sp.name });
   d.hpNow = Math.min(maxHp, Math.max(0, hp));
-  d.bowel = bowelAt(d, ctx.clock);
   if (sleeping) {
-    // 밤과 종별 낮잠: 배고픔·똥·훈련 없이 피로만 풀린다. 병·부상은 계속 진행된다
+    // 밤과 종별 낮잠: 훈련 없이 피로만 풀리고 똥은 누지 않는다. 병·부상은 계속 진행된다
     d.fatigue = Math.max(0, d.fatigue - 0.3);
   } else {
     d.fatigue = Math.max(0, d.fatigue - (cage.rest ? 0.5 : cage.autoCare ? AUTO_CARE_REST : 0.04));
-    if (d.bowel.count < POOP_LIMIT_PER_DAY) d.poopTimer += 1;
   }
+  // 배설 타이머는 낮잠 중에도 센다(원본 0x02118228, 배고픔과 같은 함수). 밤은 원본도 시계가 멈춰 세지 않는다
+  if (!ctx.sleep) d.poopTimer += 1;
   // 배고픔은 낮잠 중에도 센다(원본 0x02118058은 먹는 중(배우 상태 5)만 건너뛰고 잠(상태 4)은 건너뛰지 않음). 밤은 원본도 시계가 멈춰 세지 않는다
   if (!ctx.sleep) hungerTick(d, ctx.clock);
   // 동물원·목장: 먹이와 배설물을 알아서 처리한다 (원작 설명). 고기는 쓰지 않는다 (임시)
   if (cage.autoCare) {
     d.poopTimer = 0;
-    d.bowel.mealDueAt = undefined;
     if (d.hunger < AUTO_FEED_BELOW) Object.assign(d, ateMeal({ ...d, hunger: 100 }));
   }
-  const poopDue = d.bowel.mealDueAt !== undefined ? ctx.clock >= d.bowel.mealDueAt : d.poopTimer >= poopInterval(sp.stage);
-  if (!sleeping && !cage.autoCare && d.bowel.count < POOP_LIMIT_PER_DAY && poopDue) {
-    d.poopTimer = 0;
-    d.bowel.mealDueAt = undefined;
-    if (d.poop < 5) {
-      d.bowel.count += 1;
+  // 깨어 있을 때 타이머가 세대별 간격보다 크면 똥(원본 쉬는 상태 판정). 잠에서 깨면 밀린 만큼 바로 눈다
+  if (!sleeping && !cage.autoCare && d.poopTimer > poopInterval(sp.stage)) {
+    if (d.poop < POOP_MAX) {
+      d.poopTimer = 0;
       d.poop += 1;
       events.push({ type: 'poop', uid: d.uid });
+    } else {
+      // 원본 0x0211ED74: 똥을 못 만들면 스트레스 +1(100까지)·타이머 절반
+      d.poopTimer = Math.floor(d.poopTimer / 2);
+      d.stress = Math.min(100, (d.stress ?? 0) + 1);
     }
   }
   // 배고픔 스트레스: 20 아래로 내려간 만큼만 한 번씩 더한다. 배가 차면 다음 배고픔 때 다시 센다
@@ -1183,7 +1178,7 @@ export function feed(save: SaveData, uid: number): ActionResult {
   if (d.hunger >= 100) return fail(save, '배가 불러서 안 먹어요.');
   // 끌어서 바로 주기(웹판 기능)도 바닥 고기 하나를 다 먹은 것과 같게: 원본 고기 16 = 배 4칸(포만감 400/종 용량)·HP 4%
   const gain = 400 / Math.max(1, getSpecies(d.speciesId).size);
-  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => scheduleMealPoop(ateMeal(eatHp({ ...x, hunger: Math.min(100, x.hunger + gain) }, gain)),save.clock)), meat: save.meat - 1 } };
+  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => ateMeal(eatHp({ ...x, hunger: Math.min(100, x.hunger + gain) }, gain))), meat: save.meat - 1 } };
 }
 
 /** 썩은 고기 두 개를 먹으면 병에 걸린다 (페널티 진화용) */
@@ -1194,7 +1189,7 @@ export function feedRotten(save: SaveData, uid: number): ActionResult {
   if (d.sick) return fail(save, '이미 병에 걸려 있어요.');
   const events: FarmEvent[] = [];
   const s = update(save, uid, (x) => {
-    const y = scheduleMealPoop(ateMeal(eatHp({ ...x, hunger: Math.min(100, x.hunger + 15), rottenEaten: x.rottenEaten + 1 }, Math.min(100, x.hunger + 15) - x.hunger)),save.clock);
+    const y = ateMeal(eatHp({ ...x, hunger: Math.min(100, x.hunger + 15), rottenEaten: x.rottenEaten + 1 }, Math.min(100, x.hunger + 15) - x.hunger));
     addStress(y, STRESS.rotten);
     if (y.rottenEaten >= 2) {
       y.rottenEaten = 0;
