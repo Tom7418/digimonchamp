@@ -1133,19 +1133,37 @@
   const hatching = new Map();
   const HATCH = { id: 'e000_digitama', state: 'seq_1' };
   // 먹이 하나에 왼쪽 2·오른쪽 2, 최대 4마리가 함께 먹는다(형규 지정 2026-12-05, 예전 좌/우 1자리씩 최대 2마리).
-  // 예전 양옆 자리를 기준으로 뒤(위)·앞(아래)으로 살짝 대각선으로 벌린 네 자리. side 값: 왼뒤 -3 · 왼앞 -1 · 오른뒤 1 · 오른앞 3
+  // 예전 양옆 자리에서 뒤 줄은 위로만, 앞 줄은 아래로만 옮긴 네 자리(옆으로는 비키지 않음). 네 마리가 함께 먹는 모습을 보이려는 배치다.
+  // side 값: 왼뒤 -3 · 왼앞 -1 · 오른뒤 1 · 오른앞 3 (dir 왼쪽 -1·오른쪽 1, row 뒤 -1·앞 1)
   const EAT_SLOTS=[-1,1].flatMap(dir=>[-1,1].map(row=>({dir,row,side:dir*2+row})));
-  const EAT_ROW={front:2,back:7,dy:9}; // 예전 양옆 자리에서 비키는 거리(용품 도트 px): 앞 줄은 아래로·바깥 front, 뒤 줄은 위로·바깥 back
-  const EAT_ROW_DY=EAT_ROW.dy*CARE_SCALE,EAT_ROW_OUT={'-1':EAT_ROW.back*CARE_SCALE,'1':EAT_ROW.front*CARE_SCALE};
+  const EAT_ROW_DY=9*CARE_SCALE; // 예전 양옆 자리에서 위·아래로 옮기는 거리(용품 도트 9px)
+  // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
+  const eatGap=d=>Math.max(26,(window.SPRITES.find(x=>x.id===animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
+  function eatSpot(d,f,side){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*eatGap(d),y:f.y+row*EAT_ROW_DY,side};}
   // 먹이 중앙을 밟지 않고 몸 크기에 맞춘 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   function foodSide(p,d,f,preferred){
-    // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
-    const body=window.SPRITES.find(x=>x.id===animationId(d))?.body??24,gap=Math.max(26,body*FARM_SCALE/2+6*CARE_SCALE);
     if(!board.canMove(p,f))return null;
     const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
-    // 뒤 줄을 앞 줄보다 더 바깥으로 비켜, 같은 쪽 두 마리가 대각선으로 늘어서고 뒤 개체가 덜 가려진다
-    return EAT_SLOTS.filter(s=>!occupied.has(s.side)).map(s=>({x:f.x+s.dir*(gap+EAT_ROW_OUT[s.row]),y:f.y+s.row*EAT_ROW_DY,side:s.side}))
+    return EAT_SLOTS.filter(s=>!occupied.has(s.side)).map(s=>eatSpot(d,f,s.side))
       .filter(spot=>board.canMove(p,spot)).sort((a,b)=>(a.side===preferred?-100000:0)+Math.hypot(a.x-p.x,a.y-p.y)-(b.side===preferred?-100000:0)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+  }
+  // 식사 줄을 정할 크기: 원본 1배 칸 첫 프레임의 실제 그림 높이·너비(투명 여백 제외).
+  // 둘 중 하나라도 그림을 아직 못 읽었으면 둘 다 칸 정보(발끝 높이 baseline·몸 너비 body)로 비교한다.
+  function eatSizeCmp(a,b){
+    const box=d=>spriteFrameGeometry(spriteOf(d.speciesId,d.isEgg),0),ga=box(a),gb=box(b);
+    if(ga&&gb&&!ga.empty&&!gb.empty)return (ga.height-gb.height)||(ga.width-gb.width);
+    const meta=d=>window.SPRITES.find(x=>x.id===animationId(d))??{},ma=meta(a),mb=meta(b);
+    return ((ma.baseline??24)-(mb.baseline??24))||((ma.body??24)-(mb.body??24));
+  }
+  // 같은 쪽 두 마리 중 큰 쪽이 뒤 줄, 작은 쪽이 앞 줄에 선다(형규 지정 2026-12-05). 새로 자리를 잡을 때 맞추며,
+  // 크기가 같으면 먼저 선 자리를 지킨다. 바꾼 자리로 갈 수 없으면(울타리) 바꾸지 않는다. 자리가 바뀐 개체는 걸어가 다시 씹는다.
+  function backBySize(f,dir){
+    const at=side=>[...feeding].find(([,e])=>e.food===f&&e.side===side),back=at(dir*2-1),front=at(dir*2+1);
+    if(!back||!front)return;
+    const db=digi(back[0]),df=digi(front[0]),pb=view.team.find(p=>p.uid===back[0]),pf=view.team.find(p=>p.uid===front[0]);
+    if(!db||!df||!pb||!pf||eatSizeCmp(df,db)<=0)return;
+    if(!board.canMove(pf,eatSpot(df,f,dir*2-1))||!board.canMove(pb,eatSpot(db,f,dir*2+1)))return;
+    back[1].side=dir*2+1;front[1].side=dir*2-1;
   }
   function approachFood(p,f,spot,dt){
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,34*Math.max(0,dt));
@@ -1208,9 +1226,11 @@
     }
     if(!best)return false;
     const {f,spot}=best;
-    // 접근할 때부터 자리를 예약해 세 번째 개체가 같은 쪽에 겹쳐 들어오지 않게 한다.
+    // 접근할 때부터 자리를 예약해 다섯째 개체가 같은 자리에 겹쳐 들어오지 않게 한다.
     feeding.set(d.uid,{food:f,elapsed:0,species:d.speciesId,cageId:p.cageId,side:spot.side});
-    approachFood(p,f,spot,dt);
+    backBySize(f,spot.side<0?-1:1);
+    const mine=feeding.get(d.uid);
+    approachFood(p,f,mine.side===spot.side?spot:eatSpot(d,f,mine.side),dt);
     return true;
   }
   // 머리 위 상태 말풍선
