@@ -274,6 +274,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 자유 활동 디지몬이 돌아다닐 수 있는 범위
    roam:{x0:OX-R*0.6,x1:OX+Math.sqrt(3)*R*7-R*0.4,y0:OY-R*0.5,y1:OY+R*6.5},
    open(){if(isBlocked())return;editing=true;status();toolbar.scrollIntoView({block:'nearest',behavior:'smooth'});},
+   // 배틀·사냥처럼 다른 장면으로 갈 때 편집을 끝낸다. 배치는 놓을 때마다 이미 저장돼 있다 (원작도 케이지 편집은 따로 나가는 장면, 형규 제보 2026-12-05)
+   close(){if(!editing)return;editing=false;tool=null;selected=null;drag=null;status();},
    get editing(){return editing;},
    draw(ctx){const s=getState();ctx.fillStyle='#214b50';ctx.fillRect(0,0,WORLD.w,WORLD.h);
      for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++){polygon(ctx,q,r);const open=L.available(q,r);ctx.fillStyle=open?'#407675':'#193a40';ctx.fill();ctx.strokeStyle=open?'#8eaaa1':'#35505a';ctx.lineWidth=1;ctx.stroke();if(!open){const c=center(q,r);ctx.fillStyle='#63818a';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('잠김',c.x,c.y+6);}}

@@ -1452,6 +1452,9 @@
     let tamer = ''; try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ }
     const foeName = prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
       || setup.link?.tamer || (setup.free && setup.free.label.replace(/^Lv\d+ /, '')) || '상대';
+    // 케이지 편집 중에 배틀을 열었으면 편집을 끝낸다. 편집 중에는 육성 시간과 진화 연출이 멈춰 있어서, 그대로 두면 배틀 뒤 시간이 흐르지 않고
+    // 배틀로 생긴 진화 연출이 끝나지 않아 화면이 멈췄다(형규 제보 2026-12-05). (board가 없는 화면 시험 환경에서도 돌도록 typeof로 확인)
+    if (typeof board !== 'undefined') board.close?.();
     battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
@@ -2685,6 +2688,7 @@
     Object.assign(AREA,{x0:24,y0:24,x1:W-24,y1:H-24});
     const spawnPoints=C.huntSpawnPoints(terrain,{x0:AREA.x0+24,y0:AREA.y0+24,x1:AREA.x1-24,y1:AREA.y1-24});
     if(!spawnPoints.length){toast('이 구역에 출현 가능한 바닥이 없습니다. 다시 선택해 주세요.');return false;}
+    if (typeof board !== 'undefined') board.close?.(); // 케이지 편집 중에 사냥을 나가면 편집을 끝낸다(편집 중에는 사냥 시간도 멈춘다)
     save = { ...save, bits: save.bits - field.fee };
     hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
@@ -4160,6 +4164,8 @@
           persist();
         }
       }
+      // 안전장치: 진화 연출이 기다리는데 케이지 편집이 켜져 있으면 연출이 끝나지 않으므로 편집을 끝낸다
+      if(window.evolutionScene?.busy&&board.editing&&!battle&&!$('#modal').open)board.close?.();
       if(window.evolutionScene?.busy&&!titleOpen&&!battle&&!hunt&&!mailOpen&&!dayEnding&&!board.editing&&!$('#modal').open)
         window.evolutionScene.update(paused?0:dt);
       if (hunt) {
