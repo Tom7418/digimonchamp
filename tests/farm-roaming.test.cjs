@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(){
- const noop=()=>{},texts=[],poses=[],orbits=[],nodes={},toolbar={classList:{toggle:noop},querySelector:k=>nodes[k]??={},querySelectorAll:()=>[]};
+ const noop=()=>{},texts=[],poses=[],orbits=[],nodes={},toolbar={classList:{toggle:noop},querySelector:k=>nodes[k]??={},querySelectorAll:()=>[],scrollIntoView:noop};
  const window={},math=Object.create(Math);math.random=()=>.25;
  const ctx=vm.createContext({farmHealth:undefined,window,Math:math,document:{createElement:()=>toolbar},Image:function(){},performance:{now:()=>0},eggName:()=>'디지에그',
   ctx:new Proxy({fillText(text){texts.push(text);},arc(x,y,r){if(r===2)orbits.push([x,y]);}}, {get:(t,k)=>k in t?t[k]:noop}),
@@ -160,4 +160,10 @@ test('빈사 표식은 몸에 붙어 돌며 일시 정지와 모션 감소 때 �
  assert.equal(large[0][1],fixed[0][1]-10);
  d.dying=undefined;assert.deepEqual(frame(.1),[]);
  assert.equal(s.p.dyingCueTime,0);
+});
+test('케이지 편집 화면에서는 디지몬(몸·HP 막대 포함)을 그리지 않고, 편집을 마치면 다시 그린다',()=>{
+ const {ctx}=setup(),board=ctx.board;let bodies=0;ctx.body=()=>bodies++;
+ ctx.drawFarm(0,.02);const shown=bodies;assert.ok(shown>0);
+ board.open();bodies=0;ctx.drawFarm(0,.02);ctx.drawFarm(0,.02);assert.equal(bodies,0);
+ board.close();bodies=0;ctx.drawFarm(0,.02);assert.equal(bodies,shown);
 });

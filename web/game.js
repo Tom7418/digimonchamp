@@ -2147,6 +2147,8 @@
     for (const { p, i } of order) {
       const d = digi(p.uid);
       if (!d) continue;
+      // 케이지 편집 화면에서는 디지몬(알 포함)과 HP 막대·말풍선·효과를 그리지 않는다(형규 지정 2026-12-05). 편집 중에는 시간도 멈춰 있다
+      if (board.editing) continue;
       const oldX = p.x, oldY = p.y;
       const dragging = board.isDragging(d.uid);
       const bouncing = board.isBouncing(d.uid);
@@ -2321,7 +2323,7 @@
         ctx.fillText(effect.text, p.x, petVisualBounds(p,d).top - 18 - (1500 - (effect.until - performance.now())) / 80);
       }
     }
-    drawCareFx(performance.now());
+    if (!board.editing) drawCareFx(performance.now());
     ctx.restore();
     // 사육장에는 미니맵을 표시하지 않는다.
     if (paused) {
