@@ -105,7 +105,7 @@ def eating_arm(standing, bent_arm=None):
     return body
 
 
-def feeding_pose(standing, open_mouth=None):
+def feeding_pose(standing, *, biting=False):
     # Both beats share the closed eyelid and cheek from the chewing frame.
     head = standing.copy()
 
@@ -130,37 +130,24 @@ def feeding_pose(standing, open_mouth=None):
     shape([(122, 27), (124, 24.5), (127, 23), (130, 22.5),
            (133, 23), (135.5, 25), (136, 26.5), (132, 25),
            (129, 25), (126, 25.7), (123, 28)], "#22365a")
-    if open_mouth is None:
-        shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
-               (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
-               (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
-        shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
-               (122, 37), (119, 37.5)], "#c7cede")
-    else:
-        shape([(110, 31.5), (121, 30.8), (129, 31.5), (132, 34),
-               (130, 37), (120, 37), (113, 35)], standing.getpixel((119, 31)))
-        # Only carve air under the tip; the cheek behind the hinge stays opaque.
-        shape([(103, 32), (107.5, 32), (112, 35), (114, 40),
-               (117, 42), (109, 42), (103, 37)], (0, 0, 0, 0))
-        shape([(108, 33), (114, 33.5), (119, 32.5), (123, 32), (126, 33),
-               (127, 35), (126, 38), (123, 40), (119, 42.5),
-               (114, 43), (110, 42), (109, 39.5), (110.3, 37)], "#1a1d35")
-        shape([(108.5, 33.5), (114, 34.5), (119, 33.3), (123, 33),
-               (125, 34), (124, 36), (120, 38.5), (116, 40),
-               (112, 39.5), (111, 37.5)], "#563040")
-        tongue = open_mouth.getpixel((106, 65))
-        shape([(111, 37.5), (113, 37), (117, 36), (120, 36), (121, 37),
-               (118, 38.8), (114, 40), (111, 39)], tongue)
-        shape([(109.5, 38.5), (111, 39), (115, 39.5), (120, 38),
-               (125, 35), (128, 34), (130, 35), (129, 38), (125, 40),
-               (119, 42.5), (114, 42.5), (110.5, 41)], "#929ab5")
-        shape([(110, 38.7), (112, 39), (116, 39), (121, 37.5), (126, 34.8),
-               (129, 34.5), (130, 36), (126, 38.5), (121, 40), (116, 41),
-               (112, 40.5)], "#dce0ec")
+    # Use the same closed-jaw drawing for both beats. A small opening
+    # under the upper lip is enough to read as a nibble at logical size.
+    shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
+           (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
+           (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
+    shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
+           (122, 37), (119, 37.5)], "#c7cede")
+    if biting:
+        jaw_alpha = patch.getchannel("A")
+        shape([(108.5, 31.9), (112, 32.3), (116, 32.7), (120, 32.4),
+               (123.5, 32), (122, 33.8), (119, 35.2), (116, 36),
+               (113.5, 35.8), (111.2, 34.4)], "#533244")
+        shape([(112.6, 34.4), (115.3, 34.3), (118.5, 34),
+               (120, 33.9), (118.2, 35.1), (115.6, 35.7),
+               (113.6, 35.4)], "#995661")
+        patch.putalpha(jaw_alpha)
     head.paste(patch.resize((40, 28), Image.Resampling.BOX), box[:2])
-    if open_mouth is None:
-        return incline_head(head, STANDING_HEAD, (135, 41), 28, (-3, 5))
-    return incline_head(head, STANDING_HEAD, (135, 41), 36, (-4, 6))
+    return incline_head(head, STANDING_HEAD, (135, 41), 33 if biting else 28, (-3, 5))
 
 
 def bind_pose(source):
@@ -203,7 +190,7 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
-    cells[22] = feeding_pose(eating_arm(tall), punch)
+    cells[22] = feeding_pose(eating_arm(tall), biting=True)
     cells[23] = feeding_pose(eating_arm(tall, ready))
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
     assert len(cells) == 61
