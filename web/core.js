@@ -5677,6 +5677,55 @@ var ChampCore = (function(exports) {
 	}
 	var POOP_MAX = 5;
 	/**
+	* 똥 누는 자리 (원본 overlay9_18, 2026-12-06 적용):
+	*  - 쉬는 상태(상태 1)에 들어갈 때마다 '똥 눌 기회'가 한 번 생긴다(진입 함수 0x0211B294가 +0x42C = 1).
+	*  - 쉬는 동안 타이머가 간격을 넘으면 발밑 바닥 깊이(field_cmNN_01.col, 8px 칸)를 본다(0x02119AC4).
+	*    2 이상이면 눈다(상태 0xE). 1 이하(벽·가장자리에 붙은 칸, 시설 밖)면 이번 기회를 버리고(+0x42C = 0) 다음 쉬기를 기다린다.
+	*    타이머는 그대로라 다음에 안쪽 칸에서 쉬면 바로 눈다.
+	*  - 걷기·먹기·훈련·잠·빈사 등 다른 상태에서는 누지 않는다.
+	* 웹판: 자리 판정은 화면(web/game.js)이 한다. tickFarm의 poopReady가 false를 돌려주면 이번 분에는 누지 않고 타이머를 그대로 둔다.
+	* 화면이 쉬는 디지몬을 매 프레임 보고 poopNow로 바로 누게 한다.
+	*/
+	/** 똥 시간이 됐는지: 깨어 있고, 빈사가 아니고, 자동 관리 케이지가 아니고, 타이머가 세대별 간격을 넘었다 (원본 0x0211AD08) */
+	function poopDue(d) {
+		if (d.isEgg || d.dying || isSleeping(d) || getCage(d.cage).autoCare) return false;
+		return d.poopTimer > poopInterval(getSpecies(d.speciesId).stage);
+	}
+	/** 똥 한 번: 바닥 상한이면 못 누고 스트레스 +1·타이머 절반 (원본 0x0211ED54·0x0211ED74) */
+	function poopOnce(d, events) {
+		if (d.poop < 5) {
+			d.poopTimer = 0;
+			d.poop += 1;
+			events.push({
+				type: "poop",
+				uid: d.uid
+			});
+		} else {
+			d.poopTimer = Math.floor(d.poopTimer / 2);
+			d.stress = Math.min(100, (d.stress ?? 0) + 1);
+		}
+	}
+	/** 화면이 '쉬는 중이고 발밑이 안쪽 칸'이라고 본 디지몬이 지금 똥을 눈다. 똥 시간이 아니면 그대로 */
+	function poopNow(save, uid) {
+		const events = [];
+		const at = save.digimon.findIndex((d) => d.uid === uid);
+		if (at < 0 || !poopDue(save.digimon[at])) return {
+			save,
+			events
+		};
+		const d = { ...save.digimon[at] };
+		poopOnce(d, events);
+		const digimon = save.digimon.slice();
+		digimon[at] = d;
+		return {
+			save: {
+				...save,
+				digimon
+			},
+			events
+		};
+	}
+	/**
 	* 원본 배고픔(overlay9_18 0x02118058, 육성 화면이 게임 시간마다 호출 0x0211478C):
 	*  - 먹을 때마다(한 입마다, 0x0211BC30) 두 카운터를 0으로 → 먹은 뒤 4시간(+0x174가 시간 단위 60분 × 4까지)은 배가 줄지 않는다.
 	*  - 그 뒤 +0x170이 2시간(60 × 2)에 닿을 때마다 배(+0x08) −1, 카운터 0. 배가 0이면 더 줄지 않는다.
@@ -6680,19 +6729,7 @@ var ChampCore = (function(exports) {
 				hunger: 100
 			}));
 		}
-		if (!sleeping && !cage.autoCare && d.poopTimer > poopInterval(sp.stage)) {
-			if (d.poop < 5) {
-				d.poopTimer = 0;
-				d.poop += 1;
-				events.push({
-					type: "poop",
-					uid: d.uid
-				});
-			} else {
-				d.poopTimer = Math.floor(d.poopTimer / 2);
-				d.stress = Math.min(100, (d.stress ?? 0) + 1);
-			}
-		}
+		if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
 		if (d.hunger < STRESS.hungerBelow) {
 			const due = (STRESS.hungerBelow - d.hunger) * STRESS.perHunger;
 			if (due > (d.hungerStress ?? 0)) {
@@ -6848,7 +6885,11 @@ var ChampCore = (function(exports) {
 	/** 사육장 전체의 게임 시간 1분 */
 	/** dirtyCages: 상한 먹이 한 개마다 그것이 놓인 설치 시설 ID(자유 활동 구역은 ''). 같은 ID가 여러 번 나오면 그 수만큼 센다 (바닥 먹이는 화면이 관리한다) */
 	/** petting: 이번 분에 손 도구로 누르고 있는 디지몬 uid (쓰다듬는 상태) */
-	function tickFarm(save, rng = defaultRng, sleep = false, dirtyCages = [], petting = /* @__PURE__ */ new Set(), training = "clock") {
+	/**
+	* poopReady: 똥 시간이 된 디지몬이 지금 그 자리에서 눌 수 있는지(웹판 화면이 쉬는 중·바닥 깊이 2 이상을 본다).
+	* 없으면 예전처럼 바로 눈다(테스트·advance).
+	*/
+	function tickFarm(save, rng = defaultRng, sleep = false, dirtyCages = [], petting = /* @__PURE__ */ new Set(), training = "clock", poopReady) {
 		const events = [];
 		const rank = tamerRank(save);
 		const season = dateOf(save.clock).season;
@@ -6901,7 +6942,8 @@ var ChampCore = (function(exports) {
 				caged: key !== null,
 				dirt,
 				over,
-				training
+				training,
+				poopReady
 			}, events);
 			if (!r) {
 				free += before;
@@ -16863,7 +16905,9 @@ var ChampCore = (function(exports) {
 	exports.pluginSlots = pluginSlots;
 	exports.pluginView = pluginView;
 	exports.poisonSeconds = poisonSeconds;
+	exports.poopDue = poopDue;
 	exports.poopInterval = poopInterval;
+	exports.poopNow = poopNow;
 	exports.preEvolutions = preEvolutions;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;

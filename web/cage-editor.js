@@ -136,6 +136,17 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    if(Math.abs(dx)>0.01)p.direction=dx>0?1:-1;
    roaming.set(p,walk);return step>0;
  }
+ // 원본 바닥 칸(8px)의 웹판 크기: 한 칸짜리 시설 자료가 가로 12칸이라 육각 너비/12
+ const DEPTH_TILE=Math.sqrt(3)*R/12;
+ // 케이지 안 위치 → 원본 8px 칸 (그림 칸 비율로 대응). 케이지·자료가 없으면 null, 그림 상자 밖이면 inside false
+ function terrainCell(p){const s=getState(),c=s.layout.find(c=>c.id===p.cageId);if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
+   const local=localPoint(p,c),cells=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
+   const left=Math.min(...cells.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...cells.map(p=>p.y))-R;
+   const width=Math.max(...cells.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...cells.map(p=>p.y))-top+R;
+   const u=Math.floor((local.x-left)/width*T.w),v=Math.floor((local.y-top)/height*T.h);
+   return {T,inside:u>=0&&v>=0&&u<T.w&&v<T.h,index:v*T.w+u};}
+ // [값, 개수, …]로 줄인 칸 값을 한 번만 펼쳐 둔다
+ function layer(T,key,cache){if(!T[cache]){T[cache]=new Uint8Array(T.w*T.h);let at=0;const runs=T[key];for(let i=0;i<runs.length;i+=2){T[cache].fill(runs[i],at,at+runs[i+1]);at+=runs[i+1];}}return T[cache];}
  // 케이지를 옮기거나 회전해도 같은 바닥 위치를 따라가도록 내부 좌표를 저장한다.
  const localPoint=(p,c)=>{const a=-(c.rotation||0)*Math.PI/3,o=center(c.q,c.r),x=p.x-o.x,y=p.y-o.y;return {id:c.id,x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)};};
  const worldPoint=(p,c)=>{const a=(c.rotation||0)*Math.PI/3,o=center(c.q,c.r);return {x:o.x+p.x*Math.cos(a)-p.y*Math.sin(a),y:o.y+p.x*Math.sin(a)+p.y*Math.cos(a)};};
@@ -226,13 +237,14 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 던져진 동안 자세: 원작 위로 던지면 5, 아니면 15 (0x0211CAE4)
    throwPose(uid){const t=throws.get(uid);return t?(t.up?'hurt':'seq_15'):null;},
    // 육성 시설 지형(원본 ATR, assets/facilities/terrain.js). 케이지 그림 칸 비율로 원본 칸에 대응한다. 없으면 0
-   terrainAt(p){const s=getState(),c=s.layout.find(c=>c.id===p.cageId);if(!c)return 0;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return 0;
-     const local=localPoint(p,c),cells=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
-     const left=Math.min(...cells.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...cells.map(p=>p.y))-R;
-     const width=Math.max(...cells.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...cells.map(p=>p.y))-top+R;
-     const u=Math.floor((local.x-left)/width*T.w),v=Math.floor((local.y-top)/height*T.h);if(u<0||v<0||u>=T.w||v>=T.h)return 1;
-     if(!T.cells){T.cells=new Uint8Array(T.w*T.h);let at=0;for(let i=0;i<T.runs.length;i+=2){T.cells.fill(T.runs[i],at,at+T.runs[i+1]);at+=T.runs[i+1];}}
-     return T.cells[v*T.w+u];},
+   terrainAt(p){const at=terrainCell(p);if(!at)return 0;if(!at.inside)return 1;return layer(at.T,'runs','cells')[at.index];},
+   // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 똥은 2 이상인 칸에서만 눈다(원본 0x02119AC4).
+   // 원본 자료가 없는 웹판 시설(기본 케이지·미니 양호실·미니 운동장·미니 체육관·조그레스 케이지)은 바깥 벽까지 거리로 같은 깊이를 셈한다
+   // (원본 칸 8px = 육각 한 칸 너비의 1/12 ≈ 20px). 케이지가 없는 자리는 null — 부르는 쪽이 막지 않는다
+   floorDepthAt(p){const at=terrainCell(p);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
+     const c=getState().layout.find(c=>c.id===p.cageId);if(!c)return null;if(!inCage(p,c))return 0;
+     const wall=Math.min(...edges(c).map(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y);}));
+     return Math.min(7,1+Math.floor(wall/DEPTH_TILE));},
    canMove,movePet,roamPet,attachFloorItem,
    // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},

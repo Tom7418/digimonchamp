@@ -717,15 +717,44 @@
 
   // ---------- 사육장 바닥: 똥·먹이 ----------
   // 똥과 남은 먹이는 빗자루 클릭·드래그로 치운다. 고기 도구를 선택하면 터치 위치에 바닥 먹이를 놓는다.
-  function dropPoop(uid) {
+  // 똥 누는 자리 (원본 쉬는 상태 + 바닥 깊이, 2026-12-06 — src/core/care.ts poopDue 설명).
+  // poopChance: 디지몬이 쉬기 시작할 때 얻는 기회(uid → true). 발밑이 가장자리라 못 누면 false로 바꿔 다음 쉬기까지 기다린다.
+  const poopChance = new Map();
+  const POOP_DEPTH = 2;
+  let farmLiveAt = -Infinity, skippingDay = false;
+  // 발밑 바닥 깊이 2 이상(원본 0x02119AC4). 시설 밖(자유 구역)·깊이 자료가 없는 시설은 막지 않는다
+  function poopSpotOk(p) {
+    const depth = typeof board === 'undefined' ? null : board.floorDepthAt?.(p);
+    return depth == null || depth >= POOP_DEPTH;
+  }
+  // 육성 화면이 돌고 있는지(이번 0.5초 안에 디지몬을 움직였는지). 다음 날로 넘기는 동안은 아니다
+  const farmLive = () => !skippingDay && performance.now() - farmLiveAt < 500;
+  // tickFarm에 넘기는 판정: 육성 화면이 돌면 화면이 매 프레임 쉬는 디지몬을 보고 누게 하므로 여기서는 누지 않는다.
+  // 사냥·배틀·다음 날로 넘기기처럼 화면이 멈춰 있을 때는 지금 서 있는 칸만 본다
+  function poopReady(uid) {
+    const p = view.team.find((x) => x.uid === uid);
+    if (!p) return true;
+    if (farmLive()) return false;
+    return poopSpotOk(p);
+  }
+  // 원본은 디지몬 발밑(1px 뒤)에 똥을 놓는다(0x0211ED54 → 0x02111944). 화면이 멈춰 있던 동안 눈 똥과
+  // 다시 불러온 똥은 겹치지 않게 발 근처의 안쪽 칸(깊이 2 이상)에 흩어 놓는다(웹판)
+  function dropPoop(uid, atFeet = farmLive()) {
     const p = view.team.find((x) => x.uid === uid);
     if (!p) return;
-    view.poops.push({ uid, cageId:p.cageId, x: p.x + (Math.random() - 0.5) * 50, y: p.y + 4 + Math.random() * 14 });
+    let spot = { x: p.x, y: p.y - 1 };
+    if (!atFeet) {
+      for (let i = 0; i < 8; i++) {
+        const near = { cageId: p.cageId, x: p.x + (Math.random() - 0.5) * 50, y: p.y + 4 + Math.random() * 14 };
+        if (poopSpotOk(near)) { spot = near; break; }
+      }
+    }
+    view.poops.push({ uid, cageId: p.cageId, x: spot.x, y: spot.y });
   }
   function syncPoops() {
     for (const d of save.digimon) {
       const mine = view.poops.filter((x) => x.uid === d.uid);
-      for (let k = mine.length; k < d.poop; k++) dropPoop(d.uid);
+      for (let k = mine.length; k < d.poop; k++) dropPoop(d.uid, false);
       if (mine.length > d.poop) {
         const extra = new Set(mine.slice(0, mine.length - d.poop));
         view.poops = view.poops.filter((x) => !extra.has(x));
@@ -2157,6 +2186,8 @@
     drawSweeps(performance.now());
     const carryingUid = board.carryingUid();
     const order = view.team.map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y);
+    const poopsNow = [];
+    if (animDt > 0) farmLiveAt = performance.now();
     for (const { p, i } of order) {
       const d = digi(p.uid);
       if (!d) continue;
@@ -2226,6 +2257,17 @@
       }
       // 행동별 원본 셀을 재생한다. 인위적인 상하 흔들림은 사용하지 않는다.
       if (animDt > 0) p.motion = Math.hypot(p.x - oldX, p.y - oldY) > 0.01 ? (trainingMove?'run':'walk') : feeding.has(d.uid) ? 'eat' : 'idle';
+      // 원작 똥: 쉬기 시작할 때 기회 한 번, 쉬는 동안 똥 시간이 되면 발밑이 안쪽 칸일 때만 눈다. 가장자리면 이번 쉬기는 넘긴다
+      if (animDt > 0) {
+        const resting = p.motion === 'idle' && !dragging && !bouncing && !sleeping && !reactionState && !trainingActive &&
+          !d.dying && !d.isEgg && !hatching.has(d.uid) && !feeding.has(d.uid) && carryingUid !== d.uid && !board.throwPose?.(d.uid);
+        if (!resting) poopChance.delete(d.uid);
+        else if (!poopChance.has(d.uid)) poopChance.set(d.uid, true);
+        if (resting && poopChance.get(d.uid) && C.poopDue(d)) {
+          if (poopSpotOk(p)) poopsNow.push(d.uid);
+          else poopChance.set(d.uid, false);
+        }
+      }
       // 원작에서 집힌 개체는 육성 상태 6의 시퀀스 11로 매달린 동안 버둥거린다.
       const state=carryingUid===d.uid && !d.isEgg ? 'runScared' : (!d.isEgg && board.throwPose?.(d.uid)) || (bouncing ? 'hurtAlt' : d.dying ? (d.hunger<=0&&['walk','eat'].includes(p.motion)?p.motion:'ko') : sleeping ? 'seq_13' : reactionState || p.motion || 'idle');
       if (d.isEgg) asset(SPRITE_BY_NAME[C.getSpecies(d.memory?.first?.[1] || d.originBaby || d.speciesId).id]); // 부화 전에 미리 불러 둔다 (기억 없는 알은 부화 때 무작위)
@@ -2338,6 +2380,12 @@
     }
     if (!board.editing) drawCareFx(performance.now());
     ctx.restore();
+    for (const uid of poopsNow) {
+      const r = C.poopNow(save, uid);
+      if (!r.events.length && r.save === save) continue;
+      save = r.save;
+      r.events.forEach(logEvent);
+    }
     // 사육장에는 미니맵을 표시하지 않는다.
     if (paused) {
       ctx.fillStyle = '#00000066';
@@ -3888,15 +3936,19 @@
   $('#next-day').onclick = () => {
     if (battle || titleOpen || dayEnding || board.editing) return;
     if (hunt) endHunt('다음 날로 넘김');
+    // 넘기는 동안은 디지몬이 움직이지 않으므로 똥 자리는 지금 서 있는 칸만 본다(poopReady)
+    skippingDay = true;
+    try {
     for (let i = 0; i < 2 * 1440 && !dayEnding; i++) {
       syncTeam();
       const dirtyCages = view.foods.filter((f) => f.kind === 'rotten').map((f) => f.cageId ?? '');
-      const r = C.tickFarm(save, undefined, false, dirtyCages, undefined, 'animation');
+      const r = C.tickFarm(save, undefined, false, dirtyCages, undefined, 'animation', poopReady);
       save = r.save;
       r.events.forEach(logEvent);
       spoilFoods();
       checkSchedule();
     }
+    } finally { skippingDay = false; }
     clock = 0;
     render();
     persist();
@@ -4168,7 +4220,7 @@
           syncTeam();
           // 상한 먹이 한 개마다 그 케이지 ID(자유 활동 구역은 ''): 더러움 스트레스(원본 0x211AE00)에 똥과 함께 센다
           const dirtyCages = view.foods.filter((f) => f.kind === 'rotten').map((f) => f.cageId ?? '');
-          const r = C.tickFarm(save, undefined, false, dirtyCages, pettingNow(), 'animation');
+          const r = C.tickFarm(save, undefined, false, dirtyCages, pettingNow(), 'animation', poopReady);
           save = r.save;
           r.events.forEach(logEvent);
           spoilFoods();

@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -298,6 +298,41 @@ const only = (s: SaveData): Digimon => s.digimon[0];
 const withMon = (s: SaveData, patch: Partial<Digimon>): SaveData => ({ ...s, digimon: [{ ...s.digimon[0], ...patch }] });
 
 // 원본 배설(형규 지정 2026-12-05, overlay9_18 롬 확인): 세대별 간격만 쓰고 식사·하루 횟수와는 관계없다
+describe('똥 누는 자리: 쉬는 중·바닥 깊이 2 이상일 때만 (원본 0x02119AC4, 2026-12-06)',()=>{
+  const awake=(id='아구몬'):SaveData=>({...freshEggSave(0),clock:7*60,
+    digimon:[{...newDigimon(1,id,()=>.5),personality:'솔직',hunger:100,poopTimer:700,
+      restCycle:{species:id,awakeLeft:5000,sleepLeft:0}}]});
+  const poops=(r:{events:{type:string}[]})=>r.events.filter(e=>e.type==='poop').length;
+  it('poopDue: 깨어 있고 빈사·알·자동 관리 케이지가 아니며 타이머가 간격(성장기 600분)을 넘었을 때만',()=>{
+    const d=only(awake());
+    expect(poopDue(d)).toBe(true);
+    expect(poopDue({...d,poopTimer:600})).toBe(false);
+    expect(poopDue({...d,dying:true})).toBe(false);
+    expect(poopDue({...d,isEgg:true})).toBe(false);
+    expect(poopDue({...d,restCycle:{species:d.speciesId,awakeLeft:0,sleepLeft:100}})).toBe(false);
+    expect(poopDue({...d,cage:'동물원'})).toBe(false);
+  });
+  it('tickFarm: 화면이 자리가 안 된다고 하면 누지 않고 타이머를 그대로 쌓는다. 되면 그 분에 눈다',()=>{
+    const asked:number[]=[];
+    const r1=tickFarm(awake(),()=>.5,false,[],new Set(),'clock',(uid)=>{asked.push(uid);return false;});
+    expect(poops(r1)).toBe(0);expect(asked).toEqual([1]);expect(only(r1.save)).toMatchObject({poop:0,poopTimer:701});
+    const r2=tickFarm(r1.save,()=>.5,false,[],new Set(),'clock',()=>true);
+    expect(poops(r2)).toBe(1);expect(only(r2.save)).toMatchObject({poop:1,poopTimer:0});
+    // 똥 시간이 아니면 묻지도 않는다
+    const s=awake();s.digimon[0].poopTimer=10;let called=false;
+    tickFarm(s,()=>.5,false,[],new Set(),'clock',()=>{called=true;return true;});expect(called).toBe(false);
+  });
+  it('poopNow: 화면이 쉬는 디지몬을 보고 바로 누게 한다. 시간이 아니면 그대로, 바닥 상한이면 스트레스 +1·타이머 절반',()=>{
+    const s=awake();
+    const r=poopNow(s,1);expect(r.events).toEqual([{type:'poop',uid:1}]);expect(only(r.save)).toMatchObject({poop:1,poopTimer:0});
+    expect(s.digimon[0].poop).toBe(0);
+    const not=poopNow(r.save,1);expect(not.events).toEqual([]);expect(not.save).toBe(r.save);
+    expect(poopNow(s,99).save).toBe(s);
+    const full=poopNow({...s,digimon:[{...only(s),poop:POOP_MAX,stress:10}]},1);
+    expect(full.events).toEqual([]);expect(only(full.save)).toMatchObject({poop:POOP_MAX,poopTimer:350,stress:11});
+  });
+});
+
 describe('원본 배설 간격',()=>{
   const awake=(id='워그레이몬'):SaveData=>({...freshEggSave(0),clock:7*60,meat:20,rotten:3,
     digimon:[{...newDigimon(1,id,()=>.5),personality:'솔직',hunger:100,

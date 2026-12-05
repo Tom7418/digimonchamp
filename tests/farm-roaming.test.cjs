@@ -5,7 +5,7 @@ function setup(){
  const ctx=vm.createContext({farmHealth:undefined,window,Math:math,document:{createElement:()=>toolbar},Image:function(){},performance:{now:()=>0},eggName:()=>'디지에그',
   ctx:new Proxy({fillText(text){texts.push(text);},arc(x,y,r){if(r===2)orbits.push([x,y]);}}, {get:(t,k)=>k in t?t[k]:noop}),
   FARM_SCALE:3,FARM_EGG_SCALE:2.4,titleOpen:false,battle:null,hunt:null,paused:false,mailOpen:false,dayEnding:false,feeding:new Map(),hatching:new Map(),trainingFloats:new Map(),cageReactions:new WeakMap(),spriteFrames:new WeakMap(),effect:null,log:noop,
-  drawFood:noop,drawPoop:noop,updateSweeps:noop,drawSweeps:noop,drawCareFx:noop,bubbleOf:()=>null,footprint:()=>20,body:noop,asset:()=>null,
+  drawFood:noop,drawPoop:noop,poopChance:new Map(),poopSpotOk:()=>true,farmLiveAt:-Infinity,updateSweeps:noop,drawSweeps:noop,drawCareFx:noop,bubbleOf:()=>null,footprint:()=>20,body:noop,asset:()=>null,
   $:()=>({open:false}),render:noop,persist:noop,animationId:()=> 'm201_agumon',SPRITE_BY_NAME:{},petVisualBounds:p=>({cx:p.x,top:p.y-40,width:36}),
  });
  for(const file of ['core.js','cage-layout.js','cage-editor.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),ctx);
@@ -166,4 +166,21 @@ test('케이지 편집 화면에서는 디지몬(몸·HP 막대 포함)을 그�
  ctx.drawFarm(0,.02);const shown=bodies;assert.ok(shown>0);
  board.open();bodies=0;ctx.drawFarm(0,.02);ctx.drawFarm(0,.02);assert.equal(bodies,0);
  board.close();bodies=0;ctx.drawFarm(0,.02);assert.equal(bodies,shown);
+});
+test('원작 똥 자리: 쉬기 시작할 때 기회 한 번, 가장자리면 그 쉬기는 넘기고 다시 걸었다 안쪽에서 쉬면 그 자리에 눈다 (2026-12-06)',()=>{
+ const {ctx,p}=setup(),events=[];let ok=false,walk=false;
+ ctx.logEvent=e=>events.push(e);ctx.poopSpotOk=()=>ok;
+ ctx.board.roamPet=(pet,dt)=>{if(!walk)return false;pet.x+=1;return true;};
+ vm.runInContext("save.digimon[0]={...save.digimon[0],poopTimer:9999,restCycle:{species:save.digimon[0].speciesId,awakeLeft:5000,sleepLeft:0}};",ctx);
+ ctx.drawFarm(0,.02);
+ assert.equal(p.motion,'idle');assert.equal(events.length,0);assert.equal(ctx.poopChance.get(p.uid),false);
+ // 같은 쉬기 안에서는 안쪽이 돼도 다시 보지 않는다
+ ok=true;ctx.drawFarm(0,.02);assert.equal(events.length,0);
+ // 걸었다가 다시 쉬면 새 기회
+ walk=true;ctx.drawFarm(0,.02);assert.equal(p.motion,'walk');assert.equal(ctx.poopChance.has(p.uid),false);
+ walk=false;ctx.drawFarm(0,.02);
+ assert.deepEqual(events.map(e=>e.type),['poop']);
+ assert.equal(vm.runInContext('save.digimon[0].poop',ctx),1);assert.equal(vm.runInContext('save.digimon[0].poopTimer',ctx),0);
+ // 일시 정지(시간 정지) 중에는 판정하지 않는다
+ vm.runInContext("save.digimon[0]={...save.digimon[0],poopTimer:9999}",ctx);ctx.paused=true;ctx.drawFarm(0,.02);assert.equal(events.length,1);
 });
