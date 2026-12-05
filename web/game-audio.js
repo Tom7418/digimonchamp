@@ -39,20 +39,27 @@
   const key = 'champion-sound-v1';
   const Audio = root.AudioContext || root.webkitAudioContext;
   // footsteps: 사냥 야생 발소리(원작에 있음). 많이 겹치면 시끄러워 따로 끌 수 있다(웹판 옵션, 기본 켬)
-  let preferences = { enabled: true, volume: .4, footsteps: true };
+  // music: 배경음(타이틀·육성·상점·배틀 곡과 사냥 환경음) 음량. 전체 음량(volume)에 한 번 더 곱한다.
+  // 타이틀 곡(SEQ_N_01, 약 -11.8 LUFS)이 육성 곡보다 4 dB쯤 커서 처음 소리가 크게 느껴지므로 기본 50% (형규 지정 2026-12-05)
+  const MUSIC_DEFAULT = .5;
+  let preferences = { enabled: true, volume: .4, music: MUSIC_DEFAULT, footsteps: true };
   try {
     const saved = JSON.parse(root.localStorage.getItem(key));
     if (typeof saved?.enabled === 'boolean') preferences.enabled = saved.enabled;
     if (Number.isFinite(saved?.volume)) preferences.volume = Math.max(0, Math.min(1, saved.volume));
+    // 예전 저장에는 music이 없다 → 기본 50%를 쓴다(이미 저장한 사람도 배경음이 줄어든다)
+    if (Number.isFinite(saved?.music)) preferences.music = Math.max(0, Math.min(1, saved.music));
     if (typeof saved?.footsteps === 'boolean') preferences.footsteps = saved.footsteps;
   } catch {} // 저장이 차단돼도 현재 페이지의 설정은 사용할 수 있다.
 
   const document = root.document;
   const toggles = [...document.querySelectorAll('[data-sound-toggle]')];
-  const volume = document.querySelector('#sound-volume');
+  // 음량 막대는 여러 곳(타이틀·육성 화면 아래)에 있을 수 있다. 하나를 움직이면 나머지도 같은 값으로 맞춘다
+  const volumes = [...document.querySelectorAll('[data-sound-volume]')];
+  const musicVolumes = [...document.querySelectorAll('[data-music-volume]')];
   const stepToggles = [...document.querySelectorAll('[data-footstep-toggle]')];
   const lastPlayed = new Map();
-  let context, master, noise, opening, ambience;
+  let context, master, musicBus, noise, opening, ambience;
   let huntField = null, huntNight = false, huntPaused = false;
   const buffers = new Map();
   let music = null, musicName = null, sceneMusic = null, menuMusic = null, baseMusic = null;
@@ -63,14 +70,14 @@
     if (!buffers.has(name)) buffers.set(name, fetch(infoOf(name).src).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => context.decodeAudioData(b)).catch(() => null));
     return buffers.get(name);
   }
-  // 원작 음원 하나를 master로 재생한다. 손잡이(stop)를 돌려주며, 읽기 전에 멈추면 재생하지 않는다.
+  // 원작 음원 하나를 master(배경곡은 musicBus)로 재생한다. 손잡이(stop)를 돌려주며, 읽기 전에 멈추면 재생하지 않는다.
   // loop=true: 원작 반복 구간이 있으면 그 구간을, 길이 정보만 있으면(반복 없는 곡·징글) 한 번만, 문자열 항목이면 파일 전체를 반복한다.
   // place: { volume 0~127(원작 플레이어 음량), pan −128~127(원작 트랙 좌우, 중앙 64에 더함) } — 사냥 위치 효과음
   function gainOf(volume) {
     const table = cues.decibel, v = Math.max(0, Math.min(127, Math.round(volume)));
     return table ? Math.pow(10, table[v] / 200) : (v / 127) ** 2;
   }
-  function playFile(name, loop = false, place = null) {
+  function playFile(name, loop = false, place = null, bus = master) {
     const pending = buffer(name);
     if (!pending) return null;
     const info = infoOf(name);
@@ -101,7 +108,7 @@
           out.connect(panner); out = panner;
         }
       }
-      out.connect(master);
+      out.connect(bus);
       source.onended = () => { source.disconnect(); if (out !== source) out.disconnect(); };
       source.start();
       handle.source = source;
@@ -111,13 +118,13 @@
   // 배경곡 우선순위: 장면(배틀·결과) → 메뉴 창(상점·도감·사냥터 선택·배틀 접수) → 사냥터 곡 → 기본 화면(육성·타이틀).
   // 사냥 중에는 기본 화면 곡을 틀지 않는다(사냥터 곡 음원이 없으면 합성 환경음). 음원이 없으면 아무것도 틀지 않는다.
   function syncMusic() {
-    const running = context?.state === 'running' && preferences.enabled;
+    const running = context?.state === 'running' && preferences.enabled && preferences.music > 0;
     const field = cues.huntBgm?.[huntField];
     const want = running ? (sceneMusic ?? menuMusic ?? (huntField ? (hasFile(field) ? field : null) : baseMusic)) : null;
     const name = hasFile(want) ? want : null;
     if (name === musicName) return;
     music?.stop();
-    music = name ? playFile(name, true) : null;
+    music = name ? playFile(name, true, null, musicBus) : null;
     musicName = name;
   }
   function setMusic(name) {
@@ -157,8 +164,8 @@
     syncLoops();
     // 사냥터 원작 배경곡 음원이 있으면 웹판 합성 환경음 대신 그 곡을 쓴다.
     const replaced = hasFile(cues.huntBgm?.[huntField]);
-    const field = preferences.enabled && preferences.volume > 0 && !document.hidden && !replaced && !huntPaused ? huntField : null;
-    if (field && !ambience) ambience = root.createHuntAmbience?.(context, master);
+    const field = preferences.enabled && preferences.volume > 0 && preferences.music > 0 && !document.hidden && !replaced && !huntPaused ? huntField : null;
+    if (field && !ambience) ambience = root.createHuntAmbience?.(context, musicBus); // 사냥터 곡 대신 트는 합성 환경음도 배경음
     ambience?.set(field, huntNight);
   }
 
@@ -182,13 +189,16 @@
       toggle.textContent = preferences.footsteps ? '발소리 켜짐' : '발소리 꺼짐';
       toggle.setAttribute('aria-pressed', String(preferences.footsteps));
     }
-    if (volume) {
-      volume.disabled = !Audio;
-      volume.value = String(Math.round(preferences.volume * 100));
+    for (const [inputs, value, what] of [[volumes, preferences.volume, '전체'], [musicVolumes, preferences.music, '배경음']]) for (const input of inputs) {
+      input.disabled = !Audio;
+      input.value = String(Math.round(value * 100));
+      input.title = `${what} 음량 ${Math.round(value * 100)}%`;
     }
     if (master) {
       master.gain.cancelScheduledValues(context.currentTime);
       master.gain.setTargetAtTime(preferences.enabled && !document.hidden ? preferences.volume : 0, context.currentTime, .012);
+      musicBus.gain.cancelScheduledValues(context.currentTime);
+      musicBus.gain.setTargetAtTime(preferences.music, context.currentTime, .012);
     }
     syncHunt();
   }
@@ -207,6 +217,9 @@
         master = context.createGain();
         master.gain.value = 0;
         master.connect(context.destination);
+        musicBus = context.createGain();
+        musicBus.gain.value = preferences.music;
+        musicBus.connect(master);
         context.addEventListener('statechange', syncHunt);
         update();
         // 짧은 효과음·징글(배경곡 SEQ_ 제외, 합쳐 약 1.3 MB)은 처음 울릴 때 늦지 않게 미리 읽는다.
@@ -299,8 +312,12 @@
     save();
     play('menu');
   });
-  volume?.addEventListener('input', () => { preferences.volume = Number(volume.value) / 100; save(); });
-  volume?.addEventListener('change', () => play('menu'));
+  for (const input of volumes) {
+    input.addEventListener('input', () => { preferences.volume = Number(input.value) / 100; save(); });
+    input.addEventListener('change', () => play('menu'));
+  }
+  // 배경음 막대는 곡이 바로 커지고 작아지는 것으로 확인하므로 효과음을 따로 내지 않는다
+  for (const input of musicVolumes) input.addEventListener('input', () => { preferences.music = Number(input.value) / 100; save(); });
   for (const event of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(event, unlock, true);
   document.addEventListener('visibilitychange', update);
   update();

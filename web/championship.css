@@ -318,7 +318,15 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .world-bottom #pause{padding:2px 8px;font-size:11px}
 .sound-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .world-bottom [data-sound-toggle]{padding:2px 8px;font-size:11px;white-space:nowrap}
-#sound-volume{width:clamp(46px,8vw,84px);margin:0;accent-color:#ffd164}
+#sound-volume,#music-volume{width:clamp(36px,4vw,50px);margin:0;accent-color:#ffd164}
+/* 음량 막대 이름표: 전체·배경음 (형규 지정 2026-12-05) */
+.vol{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.vol>span{font-size:10px;color:#9fc3e6}
+/* 타이틀 소리 설정: 메뉴 아래 한 줄. 처음 소리가 크면 게임에 들어가기 전에 줄일 수 있다 */
+.title-sound{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;margin-top:4px;padding:6px 12px;border-radius:12px;background:#0a245799;border:1px solid #5fb7ee55}
+.title-sound [data-sound-toggle]{padding:3px 10px;font-size:12px;white-space:nowrap}
+.title-sound .vol>span{font-size:12px;color:#d8f2ff;font-weight:800}
+.title-sound input[type=range]{width:clamp(70px,9vw,120px);margin:0;accent-color:#ffd164}
 .side-body>.partner>.section-label{display:none}
 .partner .portrait{height:140px}
 @media (min-width:1000px) and (min-height:560px){
