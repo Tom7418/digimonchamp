@@ -318,15 +318,21 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .world-bottom #pause{padding:2px 8px;font-size:11px}
 .sound-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .world-bottom [data-sound-toggle]{padding:2px 8px;font-size:11px;white-space:nowrap}
-#sound-volume,#music-volume{width:clamp(36px,4vw,50px);margin:0;accent-color:#ffd164}
-/* 음량 막대 이름표: 전체·배경음 (형규 지정 2026-12-05) */
-.vol{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.vol>span{font-size:10px;color:#9fc3e6}
-/* 타이틀 소리 설정: 메뉴 아래 한 줄. 처음 소리가 크면 게임에 들어가기 전에 줄일 수 있다 */
-.title-sound{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;margin-top:4px;padding:6px 12px;border-radius:12px;background:#0a245799;border:1px solid #5fb7ee55}
-.title-sound [data-sound-toggle]{padding:3px 10px;font-size:12px;white-space:nowrap}
-.title-sound .vol>span{font-size:12px;color:#d8f2ff;font-weight:800}
-.title-sound input[type=range]{width:clamp(70px,9vw,120px);margin:0;accent-color:#ffd164}
+[data-open-options].quiet{padding:2px 8px;font-size:11px;white-space:nowrap}
+/* 옵션 창: 소리 종류별 음량·화면 설정 (형규 지정 2026-12-05) */
+dialog#modal.options-modal{width:min(calc(100vw - 24px),480px)!important}
+dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 안에 같은 단추가 있다 */
+.options h3{margin:12px 0 4px;font-size:13px;color:#ffe59b;letter-spacing:.05em}
+.options h3:first-child{margin-top:0}
+.opt-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.opt-btn{border:1px solid #6f9bb7;background:linear-gradient(#2f5b80,#1f3f5e);color:#e7f6ff;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:800;box-shadow:inset 0 -2px #142c44}
+.opt-btn[aria-pressed=false]{color:#9fb6c9;background:#1a2f45}
+.opt-note{font-size:11px;color:#9fc3e6}
+.opt-row{display:grid;grid-template-columns:minmax(96px,auto) 1fr 44px;align-items:center;gap:12px;padding:7px 2px;border-bottom:1px solid #2f5674;cursor:pointer}
+.opt-name{display:flex;flex-direction:column;font-weight:800;color:#e7f6ff;font-size:13px;line-height:1.3}
+.opt-name small{font-weight:400;color:#9fc3e6;font-size:10px}
+.opt-row input[type=range]{width:100%;margin:0;accent-color:#ffd164}
+.opt-row output{text-align:right;font-family:monospace;font-size:13px;color:#ffe59b}
 .side-body>.partner>.section-label{display:none}
 .partner .portrait{height:140px}
 @media (min-width:1000px) and (min-height:560px){

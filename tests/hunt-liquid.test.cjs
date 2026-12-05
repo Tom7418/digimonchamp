@@ -68,5 +68,6 @@ test('화면 연결: 지도 바로 뒤에 그리고, 스크립트 순서·설정
   assert.match(game, /window\.HuntLiquid\?\.draw\(ctx, \{ key: hunt\.mapKey/);
   const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   assert.ok(html.indexOf('fields/liquid/liquid.js') < html.indexOf('hunt-liquid.js') && html.indexOf('hunt-liquid.js') < html.indexOf('game.js?'));
-  assert.match(html, /data-liquid-toggle/);
+  assert.match(game, /data-liquid-toggle/); // 물결 효과 단추는 옵션 창 안 (형규 지정 2026-12-05)
+  assert.match(html, /data-open-options/);
 });

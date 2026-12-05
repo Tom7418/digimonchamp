@@ -38,28 +38,37 @@
   const infoOf = (name) => { const e = files()[name]; return typeof e === 'string' ? { src: e } : e || null; };
   const key = 'champion-sound-v1';
   const Audio = root.AudioContext || root.webkitAudioContext;
-  // footsteps: 사냥 야생 발소리(원작에 있음). 많이 겹치면 시끄러워 따로 끌 수 있다(웹판 옵션, 기본 켬)
-  // music: 배경음(타이틀·육성·상점·배틀 곡과 사냥 환경음) 음량. 전체 음량(volume)에 한 번 더 곱한다.
-  // 타이틀 곡(SEQ_N_01, 약 -11.8 LUFS)이 육성 곡보다 4 dB쯤 커서 처음 소리가 크게 느껴지므로 기본 50% (형규 지정 2026-12-05)
-  const MUSIC_DEFAULT = .5;
-  let preferences = { enabled: true, volume: .4, music: MUSIC_DEFAULT, footsteps: true };
+  // 옵션 창의 소리 종류별 음량(웹판 옵션, 형규 지정 2026-12-05). 종류 음량은 전체 음량(volume)에 한 번 더 곱한다.
+  // 종류는 원작 소리 이름으로 나눈다(kindOf):
+  //   music 배경음: SEQ_ 배경곡, STRM_JINGLE_ 징글(메달·랭크업·포획·하루 결과의 짧은 음악), 사냥 합성 환경음
+  //   sfx 효과음: TRAINING_·HUNT_·BATTLE_·DIGI_SE, STRM_BATTLE·STRM_TRAINING과 웹판 합성 효과음
+  //   ui 시스템음: UI_SE_·MENU_SE_·MENU_LOOP_(메뉴·버튼·지구본)과 합성음 menu·cancel·buy·start·cursor
+  //   steps 발소리: 사냥터 야생 디지몬 발소리(원작에 있음. 많이 겹치면 시끄러워 따로 줄인다)
+  // 배경음 기본 50%: 타이틀 곡(SEQ_N_01, 약 -11.8 LUFS)이 육성 곡보다 4 dB쯤 커서 처음 소리가 크게 느껴진다
+  const VOLUMES = { volume: '전체', music: '배경음', sfx: '효과음', ui: '시스템음', steps: '발소리' };
+  const DEFAULTS = { volume: .4, music: .5, sfx: 1, ui: 1, steps: 1 };
+  const KINDS = ['music', 'sfx', 'ui', 'steps'];
+  let preferences = { enabled: true, ...DEFAULTS };
   try {
     const saved = JSON.parse(root.localStorage.getItem(key));
     if (typeof saved?.enabled === 'boolean') preferences.enabled = saved.enabled;
-    if (Number.isFinite(saved?.volume)) preferences.volume = Math.max(0, Math.min(1, saved.volume));
-    // 예전 저장에는 music이 없다 → 기본 50%를 쓴다(이미 저장한 사람도 배경음이 줄어든다)
-    if (Number.isFinite(saved?.music)) preferences.music = Math.max(0, Math.min(1, saved.music));
-    if (typeof saved?.footsteps === 'boolean') preferences.footsteps = saved.footsteps;
+    // 값이 없는 종류(예전 저장)는 기본값. 예전 '발소리 꺼짐'(footsteps false)은 발소리 0으로 옮긴다
+    for (const k of Object.keys(VOLUMES)) if (Number.isFinite(saved?.[k])) preferences[k] = Math.max(0, Math.min(1, saved[k]));
+    if (saved?.footsteps === false && !Number.isFinite(saved?.steps)) preferences.steps = 0;
   } catch {} // 저장이 차단돼도 현재 페이지의 설정은 사용할 수 있다.
+  const UI_SYNTH = new Set(['menu', 'cancel', 'buy', 'start', 'cursor']);
+  function kindOf(file, name) {
+    if (name === 'footstep') return 'steps';
+    if (file) return /^(SEQ_|STRM_JINGLE)/.test(file) ? 'music' : /^(UI_SE|MENU_SE|MENU_LOOP)/.test(file) ? 'ui' : 'sfx';
+    return UI_SYNTH.has(name) ? 'ui' : 'sfx';
+  }
 
   const document = root.document;
-  const toggles = [...document.querySelectorAll('[data-sound-toggle]')];
-  // 음량 막대는 여러 곳(타이틀·육성 화면 아래)에 있을 수 있다. 하나를 움직이면 나머지도 같은 값으로 맞춘다
-  const volumes = [...document.querySelectorAll('[data-sound-volume]')];
-  const musicVolumes = [...document.querySelectorAll('[data-music-volume]')];
-  const stepToggles = [...document.querySelectorAll('[data-footstep-toggle]')];
+  // 소리 단추·음량 막대는 옵션 창처럼 나중에 그려질 수 있어, 그릴 때마다 찾고(update) 누름·입력은 문서에서 한 번에 받는다
+  const all = (q) => [...(document.querySelectorAll(q) || [])];
   const lastPlayed = new Map();
-  let context, master, musicBus, noise, opening, ambience;
+  let context, master, noise, opening, ambience;
+  const buses = {}; // 종류별 음량(GainNode) → master
   let huntField = null, huntNight = false, huntPaused = false;
   const buffers = new Map();
   let music = null, musicName = null, sceneMusic = null, menuMusic = null, baseMusic = null;
@@ -70,14 +79,14 @@
     if (!buffers.has(name)) buffers.set(name, fetch(infoOf(name).src).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => context.decodeAudioData(b)).catch(() => null));
     return buffers.get(name);
   }
-  // 원작 음원 하나를 master(배경곡은 musicBus)로 재생한다. 손잡이(stop)를 돌려주며, 읽기 전에 멈추면 재생하지 않는다.
+  // 원작 음원 하나를 종류별 음량(bus) → master로 재생한다. 손잡이(stop)를 돌려주며, 읽기 전에 멈추면 재생하지 않는다.
   // loop=true: 원작 반복 구간이 있으면 그 구간을, 길이 정보만 있으면(반복 없는 곡·징글) 한 번만, 문자열 항목이면 파일 전체를 반복한다.
   // place: { volume 0~127(원작 플레이어 음량), pan −128~127(원작 트랙 좌우, 중앙 64에 더함) } — 사냥 위치 효과음
   function gainOf(volume) {
     const table = cues.decibel, v = Math.max(0, Math.min(127, Math.round(volume)));
     return table ? Math.pow(10, table[v] / 200) : (v / 127) ** 2;
   }
-  function playFile(name, loop = false, place = null, bus = master) {
+  function playFile(name, loop = false, place = null, bus = buses[kindOf(name)]) {
     const pending = buffer(name);
     if (!pending) return null;
     const info = infoOf(name);
@@ -124,7 +133,7 @@
     const name = hasFile(want) ? want : null;
     if (name === musicName) return;
     music?.stop();
-    music = name ? playFile(name, true, null, musicBus) : null;
+    music = name ? playFile(name, true, null, buses.music) : null;
     musicName = name;
   }
   function setMusic(name) {
@@ -144,7 +153,7 @@
   function syncLoops() {
     const running = context?.state === 'running' && preferences.enabled;
     for (const [key, handle] of loops) if (!running || !loopWanted.has(key)) { handle.stop(); loops.delete(key); }
-    if (running) for (const key of loopWanted) if (!loops.has(key)) { const h = playFile(cues.loops?.[key], true); if (h) { h.setRate(loopRates.get(key) ?? 1); loops.set(key, h); } }
+    if (running) for (const key of loopWanted) if (!loops.has(key)) { const h = playFile(cues.loops?.[key], true); if (h) { h.setRate(loopRates.get(key) ?? 1); loops.set(key, h); } } // 선 긋기 효과음·지구본 시스템음
   }
   // 반복음(사냥 선 긋기 등)을 켜고 끈다. 음원이 없으면 소리 없음
   function setLoop(key, on) {
@@ -165,7 +174,7 @@
     // 사냥터 원작 배경곡 음원이 있으면 웹판 합성 환경음 대신 그 곡을 쓴다.
     const replaced = hasFile(cues.huntBgm?.[huntField]);
     const field = preferences.enabled && preferences.volume > 0 && preferences.music > 0 && !document.hidden && !replaced && !huntPaused ? huntField : null;
-    if (field && !ambience) ambience = root.createHuntAmbience?.(context, musicBus); // 사냥터 곡 대신 트는 합성 환경음도 배경음
+    if (field && !ambience) ambience = root.createHuntAmbience?.(context, buses.music); // 사냥터 곡 대신 트는 합성 환경음도 배경음
     ambience?.set(field, huntNight);
   }
 
@@ -179,26 +188,26 @@
   }
 
   function update() {
-    for (const toggle of toggles) {
+    for (const toggle of all('[data-sound-toggle]')) {
       toggle.disabled = !Audio;
       toggle.textContent = preferences.enabled ? '소리 켜짐' : '소리 꺼짐';
       toggle.setAttribute('aria-pressed', String(preferences.enabled));
     }
-    for (const toggle of stepToggles) {
-      toggle.disabled = !Audio;
-      toggle.textContent = preferences.footsteps ? '발소리 켜짐' : '발소리 꺼짐';
-      toggle.setAttribute('aria-pressed', String(preferences.footsteps));
-    }
-    for (const [inputs, value, what] of [[volumes, preferences.volume, '전체'], [musicVolumes, preferences.music, '배경음']]) for (const input of inputs) {
+    for (const input of all('[data-volume]')) {
+      const k = input.dataset.volume;
+      if (!(k in VOLUMES)) continue;
       input.disabled = !Audio;
-      input.value = String(Math.round(value * 100));
-      input.title = `${what} 음량 ${Math.round(value * 100)}%`;
+      input.value = String(Math.round(preferences[k] * 100));
+      input.title = `${VOLUMES[k]} 음량 ${input.value}%`;
     }
+    for (const out of all('[data-volume-out]')) if (out.dataset.volumeOut in VOLUMES) out.textContent = `${Math.round(preferences[out.dataset.volumeOut] * 100)}%`;
     if (master) {
       master.gain.cancelScheduledValues(context.currentTime);
       master.gain.setTargetAtTime(preferences.enabled && !document.hidden ? preferences.volume : 0, context.currentTime, .012);
-      musicBus.gain.cancelScheduledValues(context.currentTime);
-      musicBus.gain.setTargetAtTime(preferences.music, context.currentTime, .012);
+      for (const k of KINDS) {
+        buses[k].gain.cancelScheduledValues(context.currentTime);
+        buses[k].gain.setTargetAtTime(preferences[k], context.currentTime, .012);
+      }
     }
     syncHunt();
   }
@@ -217,9 +226,11 @@
         master = context.createGain();
         master.gain.value = 0;
         master.connect(context.destination);
-        musicBus = context.createGain();
-        musicBus.gain.value = preferences.music;
-        musicBus.connect(master);
+        for (const k of KINDS) {
+          buses[k] = context.createGain();
+          buses[k].gain.value = preferences[k];
+          buses[k].connect(master);
+        }
         context.addEventListener('statechange', syncHunt);
         update();
         // 짧은 효과음·징글(배경곡 SEQ_ 제외, 합쳐 약 1.3 MB)은 처음 울릴 때 늦지 않게 미리 읽는다.
@@ -268,7 +279,8 @@
     const original = originalOf(name, detail);
     const layers = sounds[name];
     if ((!layers && !hasFile(original)) || !preferences.enabled || preferences.volume === 0 || document.hidden) return;
-    if (name === 'footstep' && !preferences.footsteps) return;
+    const kind = kindOf(hasFile(original) ? original : null, name);
+    if (preferences[kind] === 0) return;
     if (opening) { opening.then(() => { if (context?.state === 'running') play(name, detail); }); return; }
     if (!master || context?.state !== 'running') return;
     const now = context.currentTime;
@@ -278,7 +290,7 @@
     // 3:3 동시 명중과 일괄 시간 진행에서 같은 효과음이 겹쳐 커지지 않게 한다.
     if (!place && now - (lastPlayed.get(name) ?? -Infinity) < .085) return;
     lastPlayed.set(name, now);
-    if (hasFile(original)) { playFile(original, false, place); return; }
+    if (hasFile(original)) { playFile(original, false, place, buses[kind]); return; }
     for (const [wave, from, to, duration, level, offset = 0] of layers) {
       const start = now + .008 + offset;
       let source, output;
@@ -295,33 +307,39 @@
       envelope.gain.exponentialRampToValueAtTime(level, start + .012);
       envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
       output.connect(envelope);
-      envelope.connect(master);
+      envelope.connect(buses[kind]);
       source.onended = () => { source.disconnect(); if (output !== source) output.disconnect(); envelope.disconnect(); };
       source.start(start);
       source.stop(start + duration);
     }
   }
 
-  for (const toggle of toggles) toggle.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    const button = e.target?.closest?.('[data-sound-toggle],[data-sound-reset]');
+    if (!button || button.disabled) return;
+    if (button.matches('[data-sound-reset]')) { Object.assign(preferences, DEFAULTS); save(); play('menu'); return; }
     preferences.enabled = !preferences.enabled;
     save();
     if (preferences.enabled) { unlock(); play('menu'); }
   });
-  for (const toggle of stepToggles) toggle.addEventListener('click', () => {
-    preferences.footsteps = !preferences.footsteps;
+  document.addEventListener('input', (e) => {
+    const input = e.target?.closest?.('[data-volume]'), k = input?.dataset.volume;
+    if (!(k in VOLUMES)) return;
+    preferences[k] = Math.max(0, Math.min(1, Number(input.value) / 100));
     save();
-    play('menu');
   });
-  for (const input of volumes) {
-    input.addEventListener('input', () => { preferences.volume = Number(input.value) / 100; save(); });
-    input.addEventListener('change', () => play('menu'));
-  }
-  // 배경음 막대는 곡이 바로 커지고 작아지는 것으로 확인하므로 효과음을 따로 내지 않는다
-  for (const input of musicVolumes) input.addEventListener('input', () => { preferences.music = Number(input.value) / 100; save(); });
+  // 막대를 놓으면 그 종류의 소리로 크기를 들려준다. 배경음은 곡이 바로 커지고 작아지므로 따로 내지 않는다
+  const PREVIEW = { volume: 'menu', ui: 'menu', sfx: 'feed' };
+  document.addEventListener('change', (e) => {
+    const k = e.target?.closest?.('[data-volume]')?.dataset.volume;
+    if (k === 'steps') play('footstep', { sound: 'DIGI_SE_036_3' }); // 보통 크기 디지몬 발소리 (hunt-sound.js)
+    else if (PREVIEW[k]) play(PREVIEW[k]);
+  });
   for (const event of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(event, unlock, true);
   document.addEventListener('visibilitychange', update);
   update();
   // 곡을 끄기만 하는 자리표시(음원 목록에 없는 이름이라 아무것도 틀지 않는다)
   const SILENCE = '(silence)';
-  root.ChampSound = { play, setHunt, setMusic, setMenu, setBase, setLoop, setLoopRate, cues, hasFile, SILENCE };
+  // refresh: 옵션 창처럼 새로 그린 단추·막대에 지금 설정을 채운다. kindOf·preferences는 확인·시험용
+  root.ChampSound = { play, setHunt, setMusic, setMenu, setBase, setLoop, setLoopRate, cues, hasFile, SILENCE, refresh: update, kindOf, get preferences() { return { ...preferences }; } };
 })(window);

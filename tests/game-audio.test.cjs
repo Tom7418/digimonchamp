@@ -1,58 +1,90 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-// 배경음 음량(형규 지정 2026-12-05): 배경곡은 musicBus(배경음 음량)를 거쳐 master(전체 음량)로, 효과음은 master로 바로 간다.
+// 옵션 창 소리 종류별 음량(형규 지정 2026-12-05): 종류별 음량(bus) → 전체 음량(master) → 스피커.
+// 배경음 music · 효과음 sfx · 시스템음 ui · 발소리 steps. 단추·막대는 옵션 창처럼 나중에 그려져도 문서에서 받는다.
 function setup(saved){
- const node=(kind)=>({kind,outs:[],gain:{value:1,target:null,cancelScheduledValues(){},setTargetAtTime(v){this.target=v;this.value=v;}},connect(n){this.outs.push(n);return n;},disconnect(){}});
+ const node=(kind)=>({kind,outs:[],gain:{value:1,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}},connect(n){this.outs.push(n);return n;},disconnect(){}});
  const sources=[];
  function AudioContext(){
   Object.assign(this,{state:'running',currentTime:0,sampleRate:32000,destination:node('destination')});
   this.createGain=()=>node('gain');
   this.createBufferSource=()=>{const s=Object.assign(node('source'),{playbackRate:{value:1},start(){this.started=true;},stop(){}});sources.push(s);return s;};
+  this.createOscillator=()=>Object.assign(node('osc'),{frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},start(){this.started=true;sources.push(this);},stop(){}});
   this.createStereoPanner=()=>Object.assign(node('pan'),{pan:{value:0}});
-  this.decodeAudioData=async()=>({duration:42.7});
+  this.decodeAudioData=async()=>({duration:1});
   this.resume=async()=>{};this.addEventListener=()=>{};
  }
- const listeners={},els={};
- const el=(attrs)=>({...attrs,value:'',title:'',disabled:false,textContent:'',handlers:{},setAttribute(){},addEventListener(t,f){(this.handlers[t]??=[]).push(f);},fire(t){for(const f of this.handlers[t]??[])f({});}});
- els.toggles=[el({}),el({})];els.volumes=[el({id:'sound-volume'}),el({})];els.music=[el({id:'music-volume'}),el({})];
+ // 옵션 창에 그려지는 단추·막대 흉내: data-* 속성으로 찾는다
+ const els=[];
+ const el=(attrs)=>{const e={dataset:{},value:'',title:'',disabled:false,textContent:'',attrs,setAttribute(){},
+  matches(q){return q.split(',').some(one=>{const m=/^\[data-([a-z-]+)\]$/.exec(one.trim());return !!m&&m[1] in this.attrs;});},closest(q){return this.matches(q)?this:null;}};
+  for(const [k,v] of Object.entries(attrs))e.dataset[k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=v;els.push(e);return e;};
+ const listeners={};
+ const document={hidden:false,querySelector:()=>null,querySelectorAll:(q)=>els.filter(e=>e.matches(q)),addEventListener(t,f){(listeners[t]??=[]).push(f);}};
+ const fire=(t,target)=>{for(const f of listeners[t]??[])f({target});};
  const store=new Map(saved===undefined?[]:[['champion-sound-v1',JSON.stringify(saved)]]);
- const document={hidden:false,querySelectorAll:(q)=>({'[data-sound-toggle]':els.toggles,'[data-sound-volume]':els.volumes,'[data-music-volume]':els.music,'[data-footstep-toggle]':[]})[q]??[],querySelector:()=>null,
-  addEventListener(t,f){(listeners[t]??=[]).push(f);}};
- const window={document,AudioContext,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},setTimeout:()=>0,
-  ORIGINAL_SOUND_FILES:{SEQ_N_01:{src:'assets/audio/SEQ_N_01.mp3',dur:42.6921,loop:[23.4,42.4]},SE_MENU:{src:'assets/audio/SE_MENU.mp3',dur:.2}},
-  ORIGINAL_SOUND_CUES:{effects:{menu:'SE_MENU'},sceneBgm:{title:'SEQ_N_01'}}};
+ const files={SEQ_N_01:{src:'a',dur:42.6921,loop:[23.4,42.4]},UI_SE_005_1:{src:'b',dur:.2},TRAINING_SE_027_4:{src:'c',dur:.3},DIGI_SE_036_3:{src:'d',dur:.2},STRM_JINGLE_ME_S_011:{src:'e',dur:2}};
+ const window={document,AudioContext,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},setTimeout:()=>0,ORIGINAL_SOUND_FILES:files,
+  ORIGINAL_SOUND_CUES:{effects:{menu:'UI_SE_005_1',feed:'TRAINING_SE_027_4',medal:'STRM_JINGLE_ME_S_011'},sceneBgm:{title:'SEQ_N_01'}}};
  const ctx=vm.createContext({window,fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),Promise,Math,Number,JSON,Map,Set,Object,String});
  vm.runInContext(fs.readFileSync('web/game-audio.js','utf8'),ctx);
+ const S=window.ChampSound;
  const unlock=()=>{for(const f of listeners.pointerdown??[])f({});};
- const flush=()=>new Promise(r=>setImmediate(r));
- return {S:window.ChampSound,els,store,unlock,flush,sources};
+ const flush=async()=>{for(let i=0;i<4;i++)await new Promise(r=>setImmediate(r));};
+ // 옵션 창을 그린 것처럼 막대·글자·단추를 만들고 지금 설정을 채운다
+ const panel=()=>{const p={};for(const k of ['volume','music','sfx','ui','steps']){p[k]=el({'volume':k});p[k+'Out']=el({'volume-out':k});}
+  p.toggle=el({'sound-toggle':''});p.reset=el({'sound-reset':''});S.refresh();return p;};
+ const started=()=>sources.filter(s=>s.started);
+ return {S,store,unlock,flush,started,panel,fire,el};
 }
-test('배경음 기본 50%: 처음 시작·예전 저장(music 없음)은 50%, 저장한 값은 그대로',()=>{
- assert.deepEqual(setup().els.music.map(e=>e.value),['50','50']);
- assert.deepEqual(setup({enabled:true,volume:.4,footsteps:true}).els.music.map(e=>e.value),['50','50']);
- const s=setup({volume:.7,music:.2});
- assert.deepEqual(s.els.music.map(e=>e.value),['20','20']);assert.deepEqual(s.els.volumes.map(e=>e.value),['70','70']);
+const pct=(p)=>['volume','music','sfx','ui','steps'].map(k=>p[k].value);
+test('기본값과 예전 저장: 전체 40·배경음 50·효과음 100·시스템음 100·발소리 100, 예전 발소리 꺼짐은 0',()=>{
+ assert.deepEqual(pct(setup().panel()),['40','50','100','100','100']);
+ assert.deepEqual(pct(setup({enabled:true,volume:.4,footsteps:false}).panel()),['40','50','100','100','0']);
+ assert.deepEqual(pct(setup({volume:.7,music:.2,sfx:.6,ui:.3,steps:.5,footsteps:false}).panel()),['70','20','60','30','50']);
 });
-test('배경곡은 배경음 음량을 거쳐 전체 음량으로, 효과음은 전체 음량으로 바로 나간다',async()=>{
- const {S,unlock,flush,sources}=setup();
- unlock();S.setBase('SEQ_N_01');await flush();await flush();
- const music=sources.find(s=>s.started);assert.ok(music,'타이틀 곡 재생');
- const bus=music.outs[0];assert.equal(bus.kind,'gain');assert.equal(bus.gain.value,.5);
- const master=bus.outs[0];assert.equal(master.outs[0].kind,'destination');
- S.play('menu');await flush();await flush();
- const effect=sources.filter(s=>s.started).at(-1);assert.notEqual(effect,music);
- assert.equal(effect.outs[0],master,'효과음은 배경음 음량을 거치지 않는다');
+test('원작 소리 이름으로 종류를 나눈다',()=>{
+ const {S}=setup();
+ assert.equal(S.kindOf('SEQ_N_01'),'music');assert.equal(S.kindOf('STRM_JINGLE_ME_S_011'),'music');
+ assert.equal(S.kindOf('UI_SE_005_1'),'ui');assert.equal(S.kindOf('MENU_SE_078'),'ui');assert.equal(S.kindOf('MENU_LOOP_SE_012_2'),'ui');
+ assert.equal(S.kindOf('TRAINING_SE_027_4'),'sfx');assert.equal(S.kindOf('HUNT_LOOP_DRAW_LOOP'),'sfx');assert.equal(S.kindOf('STRM_BATTLE_001'),'sfx');assert.equal(S.kindOf('DIGI_SE_102'),'sfx');
+ assert.equal(S.kindOf('DIGI_SE_036_3','footstep'),'steps');
+ assert.equal(S.kindOf(null,'menu'),'ui');assert.equal(S.kindOf(null,'hit'),'sfx');
 });
-test('어느 막대를 움직여도 같은 종류 막대가 함께 맞춰지고 저장되며, 배경음 0이면 곡을 틀지 않는다',async()=>{
- const {S,els,store,unlock,flush,sources}=setup();
+test('소리마다 자기 종류 음량을 거쳐 전체 음량으로 나간다',async()=>{
+ const {S,unlock,flush,started}=setup({volume:.4,music:.5,sfx:.6,ui:.3,steps:.2});
  unlock();
- els.music[1].value='30';els.music[1].fire('input'); // 타이틀 쪽 막대
- assert.equal(els.music[0].value,'30');assert.equal(els.music[0].title,'배경음 음량 30%');
- assert.equal(JSON.parse(store.get('champion-sound-v1')).music,.3);
- els.volumes[0].value='25';els.volumes[0].fire('input');
- assert.equal(els.volumes[1].value,'25');assert.equal(JSON.parse(store.get('champion-sound-v1')).volume,.25);
- els.music[0].value='0';els.music[0].fire('input');
- S.setBase('SEQ_N_01');await flush();await flush();
- assert.equal(sources.filter(s=>s.started).length,0);
- els.music[0].value='40';els.music[0].fire('input');await flush();await flush();
- assert.equal(sources.filter(s=>s.started).length,1,'배경음을 다시 올리면 곡이 다시 나온다');
+ const via=async(go)=>{const before=started().length;go();await flush();const s=started()[before];assert.ok(s,'재생됨');const bus=s.outs[0];assert.equal(bus.outs[0].outs[0].kind,'destination');return bus.gain.value;};
+ assert.equal(await via(()=>S.setBase('SEQ_N_01')),.5);
+ assert.equal(await via(()=>S.play('feed')),.6);
+ assert.equal(await via(()=>S.play('menu')),.3);
+ assert.equal(await via(()=>S.play('footstep',{sound:'DIGI_SE_036_3'})),.2);
+ assert.equal(await via(()=>S.play('medal')),.5,'징글은 배경음');
+});
+test('옵션 막대를 움직이면 같은 종류 막대·글자가 맞춰지고 저장되며, 0이면 그 종류는 울리지 않고, 기본값 단추로 되돌린다',async()=>{
+ const {S,store,unlock,flush,started,panel,fire}=setup();
+ const a=panel(),b=panel(); // 같은 막대가 두 곳에 있어도
+ unlock();
+ a.sfx.value='25';fire('input',a.sfx);
+ assert.equal(b.sfx.value,'25');assert.equal(a.sfxOut.textContent,'25%');assert.equal(b.sfx.title,'효과음 음량 25%');
+ assert.equal(JSON.parse(store.get('champion-sound-v1')).sfx,.25);
+ a.ui.value='0';fire('input',a.ui);
+ S.play('menu');await flush();
+ assert.equal(started().length,0,'시스템음 0');
+ a.music.value='0';fire('input',a.music);
+ S.setBase('SEQ_N_01');await flush();
+ assert.equal(started().length,0,'배경음 0이면 곡을 틀지 않음');
+ fire('click',a.reset);await flush();
+ assert.deepEqual(pct(b),['40','50','100','100','100']);
+ assert.equal(started().length>=1,true,'기본값으로 돌아오면 곡이 다시 나온다');
+ fire('click',a.toggle);assert.equal(a.toggle.textContent,'소리 꺼짐');assert.equal(JSON.parse(store.get('champion-sound-v1')).enabled,false);
+});
+test('옵션 창은 다섯 종류 음량과 소리 켜기·기본값·물결 효과를 그린다',()=>{
+ const game=fs.readFileSync('web/game.js','utf8'),html=fs.readFileSync('web/index.html','utf8');
+ const a=game.indexOf('  function openOptions(){'),b=game.indexOf('\n  }\n',a);
+ const src=game.slice(game.indexOf('  const OPTION_SOUNDS='),b);
+ for(const k of ['volume','music','sfx','ui','steps'])assert.match(src,new RegExp(`\\['${k}',`));
+ for(const attr of ['data-sound-toggle','data-sound-reset','data-liquid-toggle','data-volume=','data-volume-out='])assert.ok(src.includes(attr),attr);
+ // 화면에는 막대 대신 옵션 단추만 (타이틀·육성 화면 아래)
+ assert.equal((html.match(/data-open-options/g)||[]).length,2);
+ assert.ok(!/type="range"[^>]*data-(sound|music)-volume|data-(sound|music)-volume/.test(html));
 });

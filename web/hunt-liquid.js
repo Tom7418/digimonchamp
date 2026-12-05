@@ -192,10 +192,11 @@
       b.title = classic ? '사냥터 물·용암을 원작처럼 2장 번갈아 보여 줍니다 (누르면 현대식 효과)' : '사냥터 물·용암에 부드러운 물결·반짝임·불티를 더합니다 (누르면 원작 그대로)';
     }
   }
-  if (root.document?.querySelectorAll) {
-    for (const b of root.document.querySelectorAll('[data-liquid-toggle]')) b.addEventListener('click', () => setClassic(!classic));
+  // 단추는 옵션 창처럼 나중에 그려질 수 있어 누름은 문서에서 받고, 새로 그린 뒤에는 sync()로 글자를 채운다
+  if (root.document?.addEventListener) {
+    root.document.addEventListener('click', (e) => { if (e.target?.closest?.('[data-liquid-toggle]')) setClassic(!classic); });
     sync();
   }
 
-  root.HuntLiquid = { draw, load, frameAt, waveOffset, samplePoints, LOOK, STORE, get classic() { return classic; }, setClassic };
+  root.HuntLiquid = { draw, load, frameAt, waveOffset, samplePoints, LOOK, STORE, get classic() { return classic; }, setClassic, sync };
 })(typeof window !== 'undefined' ? window : globalThis);
