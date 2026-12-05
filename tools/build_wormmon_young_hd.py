@@ -64,7 +64,7 @@ def build(name, species, fall_angle, scale=1):
 
 
 def save_sheets(name, cells, portrait_file):
-    cells = [*cells, *feeding_cells(name, cells[0], bound)]
+    cells = [*cells, *feeding_cells(name, cells[0], cells[6], bound)]
     w, h = cells[0].size
     bw, bh = w // 4, h // 4
     hd = Image.new("RGBA", (w * len(cells), h))
