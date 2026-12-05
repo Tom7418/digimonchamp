@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // 먹이 하나에 왼쪽 2·오른쪽 2, 최대 4마리가 함께 먹는다 (형규 지정 2026-12-05)
-// 자리는 원작 먹이 자리(0x0210F2FC): 원작 px (±16, ±4) × 사육 배율 3 = 옆 ±48·위아래 ±12, 몸 크기와 상관없이 고정(형규 지정 2026-12-05).
-// 먼저 자리 잡은 디지몬이 그 자리를 지킨다(크기 순서 없음).
+// 뒤 줄은 예전 양옆 자리에서 위로만, 앞 줄은 아래로만 옮긴다. 먼저 자리 잡은 디지몬이 그 자리를 지킨다(크기 순서 없음).
+// 새로 자리를 잡을 때는 원작처럼 서 있는 쪽의 대각선 반대편 자리는 고르지 않는다(0x0210F2FC).
 function setup(species,around){
  const noop=()=>{},window={};
  const ctx=vm.createContext({window,Math,document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]})},Image:function(){},performance:{now:()=>0},
@@ -30,7 +30,7 @@ function setup(species,around){
  const meta=uid=>ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(uid)));
  return {ctx,food,step,walk,seats,meta};
 }
-test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 다섯째는 기다린다 (원작 자리: 옆 ±48·위아래 ±12 고정)',()=>{
+test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 다섯째는 기다린다 (뒤 줄은 위로만, 앞 줄은 아래로만)',()=>{
  const {ctx,food,step,walk,seats}=setup(['아구몬','가오몬','파닥몬','텐타몬','길몬']);
  const first=[...step(0.016)]; // vm 안 배열을 바깥 배열로
  assert.deepEqual(first,[true,true,true,true,false]);
@@ -39,9 +39,11 @@ test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 �
  const at=seats();
  assert.equal(Object.keys(at).length,4);
  assert.ok(at[-3].x<food.x&&at[-1].x<food.x&&at[1].x>food.x&&at[3].x>food.x);
- // 몸 크기가 다른 다섯 종이어도 자리는 같다 (도착 판정은 자리에서 1px 안쪽이다)
+ // 예전 양옆 자리(같은 높이)에서 위·아래로 27(9×3)만 옮긴다. 옆으로는 몸 크기만큼의 예전 간격 그대로
+ // (도착 판정은 자리에서 1px 안쪽이다)
  const near=(a,b,what)=>assert.ok(Math.abs(a-b)<1,`${what}: ${a} ≠ ${b}`);
- for(const [side,dx,dy] of [[-3,-48,-12],[-1,-48,12],[1,48,-12],[3,48,12]]){near(at[side].x-food.x,dx,`자리 ${side} 옆`);near(at[side].y-food.y,dy,`자리 ${side} 높이`);}
+ for(const [side,dy] of [[-3,-27],[-1,27],[1,-27],[3,27]])near(at[side].y-food.y,dy,`자리 ${side} 높이`);
+ for(const [side,p] of Object.entries(at)){const gap=Math.max(26,ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(p.uid))).body*3/2+18);near(Math.abs(p.x-food.x),gap,`자리 ${side} 옆 간격`);}
  // 모두 고기 쪽을 본다 (원본 도트는 왼쪽을 보므로 오른쪽을 볼 때 direction 1)
  assert.deepEqual([at[-3].direction,at[-1].direction,at[1].direction,at[3].direction],[1,1,-1,-1]);
  assert.equal(ctx.feeding.has(5),false);
@@ -64,8 +66,9 @@ test('자리를 잡은 뒤에는 그대로 있고, 한 마리가 떠나면 기�
  const before=new Map([...ctx.feeding].map(([uid,e])=>[uid,e.side]));
  step(0.016);
  assert.deepEqual([...ctx.feeding].map(([uid,e])=>[uid,e.side]),[...before]);
- const freed=ctx.feeding.get(2).side;
- ctx.feeding.delete(2);ctx.save.digimon[1]={...ctx.save.digimon[1],hunger:100};
+ // 다섯째는 먹이 위쪽에 있으므로 왼쪽 위(첫째) 자리가 비면 그 자리를 쓴다
+ const freed=ctx.feeding.get(1).side;assert.equal(freed,-3);
+ ctx.feeding.delete(1);ctx.save.digimon[0]={...ctx.save.digimon[0],hunger:100};
  step(0.016);
  assert.equal(ctx.feeding.get(5)?.side,freed);
  assert.equal(new Set([...ctx.feeding.values()].map((e)=>e.side)).size,4);
@@ -75,4 +78,22 @@ test('배가 덜 찼으면 언제든 바로 먹으러 간다 (원작: 배 < 용�
  ctx.save.digimon[0].hunger=99;ctx.save.digimon[1].hunger=100;
  assert.deepEqual([...step(0.016)],[true,false]);
  assert.equal(ctx.feeding.has(1),true);assert.equal(ctx.feeding.has(2),false);
+});
+test('새로 자리를 잡을 때 서 있는 쪽의 대각선 반대편 자리는 고르지 않는다 (원작 0x0210F2FC)',()=>{
+ // 오른쪽 아래(오른앞 3) 자리만 비었을 때: 왼쪽 위에 있는 디지몬은 가지 않고, 오른쪽이나 아래쪽에 있는 디지몬은 간다
+ for(const [pos,goes] of [[[-60,-30],false],[[60,-30],true],[[-60,30],true],[[60,30],true]]){
+  const {ctx,step,food}=setup(['아구몬'],[pos]);
+  for(const [uid,side] of [[91,-3],[92,-1],[93,1]])ctx.feeding.set(uid,{food,elapsed:0,species:'아구몬',cageId:'x',side});
+  assert.equal(step(0.016)[0],goes,`위치 ${pos}`);
+  if(goes)assert.equal(ctx.feeding.get(1).side,3);
+ }
+ // 대각선 반대편만 빼고 나머지 셋 중에서는 가까운 곳: 왼쪽 위 디지몬은 왼뒤·왼앞·오른뒤 중 왼뒤
+ const {ctx,step}=setup(['아구몬'],[[-60,-30]]);
+ step(0.016);assert.equal(ctx.feeding.get(1).side,-3);
+});
+test('이미 자리를 잡은 디지몬은 쪽이 바뀌어도 자기 자리를 지킨다',()=>{
+ const {ctx,step,food}=setup(['아구몬'],[[-60,-30]]);
+ step(0.016);assert.equal(ctx.feeding.get(1).side,-3);
+ const p=ctx.view.team[0];p.x=food.x+60;p.y=food.y+30; // 대각선 반대편으로 옮겨져도
+ step(0.016);assert.equal(ctx.feeding.get(1).side,-3);
 });

@@ -123,11 +123,11 @@ test('빗자루 클릭·빠른 드래그로 경로의 똥을 한 번씩 모두 �
 });
 
 // 중앙을 거쳐 식사하지 않고 접근 방향에 가까운 옆자리를 사용한다.
-// 먹이 하나에 왼쪽 2·오른쪽 2 자리(원작 0x0210F2FC): 옆 ±48·위아래 ±12 (원작 px ±16·±4 × 3)
+// 먹이 하나에 왼쪽 2·오른쪽 2 자리(형규 지정 2026-12-05): 옆자리는 먹이보다 위(뒤 줄) 또는 아래(앞 줄)로 9×CARE_SCALE 비켜 있다
 for(const right of [false,true]) test((right?'오른쪽':'왼쪽')+' 옆에서 먹이를 바라보며 먹고 중앙에는 서지 않는다',()=>{
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];p.x=right?300:100;
  s.seekFood(p,s.ctx.save.digimon[0],10);
- assert.equal(Math.abs(p.y-300),12);assert.equal(Math.abs(p.x-200),48);assert.equal(p.direction,right?-1:1);
+ assert.equal(Math.abs(p.y-300),27);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
  s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 test('한쪽이 울타리에 막히면 다른 옆자리를 고르고 두 쪽 모두 막히면 먹지 않는다',()=>{
@@ -201,7 +201,8 @@ test('마지막 한 조각은 한 번만 소비하고 양쪽 예약을 정리해
 test('접근 중에도 네 자리만 예약하고 한 마리가 이동/수면으로 떠나면 빈 자리를 다시 사용한다',()=>{
  const s=setup(),eat=sharedTable(s);const p=s.ctx.view.team;
  for(const i of [0,1,2,3])s.seekFood(p[i],s.ctx.save.digimon[i],.01);assert.equal(eat(5),false);
- const freed=s.feeding.get(1).side;
- s.ctx.save.digimon[0].restCycle={species:'깜몬',sleepLeft:10};eat(1);assert.equal(s.feeding.has(1),false);
+ // 다섯째(먹이 오른쪽)는 오른쪽 자리가 비면 쓴다. 왼쪽 위(대각선 반대편)는 고르지 않는다(원작 0x0210F2FC)
+ const freed=s.feeding.get(2).side;assert.equal(freed,1);
+ s.ctx.save.digimon[1].restCycle={species:'깜몬',sleepLeft:10};eat(2);assert.equal(s.feeding.has(2),false);
  eat(5);assert.equal(s.feeding.get(5).side,freed);assert.equal(s.feeding.size,4);
 });
