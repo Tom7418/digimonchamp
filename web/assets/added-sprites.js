@@ -47,10 +47,51 @@
   // 기술 1은 검·창을 내지르는 프레임, 기술 2는 포신·창으로 조준하는 프레임.
   royalKnightClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
   const ADDED = [
-    // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 61개
-    { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 61, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
+    // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 63개
+    { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 63, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
       portrait: { x: 22, y: 4, width: 26, height: 27 },
-      clips: [{"frames":[[0,31],[1,22]],"loop":true,"start":0},{"frames":[[2,37],[3,28]],"loop":true,"start":0},{"frames":[[4,8],[5,7],[59,8],[60,7]],"loop":true,"start":0},{"frames":[[4,5],[5,4],[59,5],[60,4]],"loop":true,"start":0},{"frames":[[6,37]],"loop":false,"start":0},{"frames":[[7,7]],"loop":false,"start":0},{"frames":[[8,7]],"loop":false,"start":0},{"frames":[[16,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[11,15],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":15},{"frames":[[13,3],[12,3],[14,3],[15,3],[14,3],[12,37]],"loop":false,"start":0,"hitCell":12,"hitTick":3},{"frames":[[9,12],[10,7],[15,12]],"loop":false,"start":0,"hitCell":10,"hitTick":12},{"frames":[[17,5],[18,6]],"loop":true,"start":0},{"frames":[[19,37],[20,37]],"loop":true,"start":0},{"frames":[[21,37]],"loop":false,"start":0},{"frames":[[22,25],[23,31]],"loop":true,"start":0},{"frames":[[24,31]],"loop":false,"start":0},{"frames":[[25,31],[26,22]],"loop":true,"start":0},{"frames":[[27,37],[28,28]],"loop":true,"start":0},{"frames":[[29,15],[30,12]],"loop":true,"start":0},{"frames":[[29,7],[30,7]],"loop":true,"start":0},{"frames":[[31,37]],"loop":false,"start":0},{"frames":[[32,5],[33,6]],"loop":true,"start":0},{"frames":[[34,37],[35,37]],"loop":true,"start":0},{"frames":[[36,37]],"loop":false,"start":0},{"frames":[[37,25],[38,31]],"loop":true,"start":0},{"frames":[[39,31]],"loop":false,"start":0},{"frames":[[40,6],[6,3],[40,9],[41,9]],"loop":false,"start":0},{"frames":[[42,2]],"loop":false,"start":0},{"frames":[[43,15],[44,21]],"loop":true,"start":0},{"frames":[[45,11],[46,16]],"loop":true,"start":0},{"frames":[[47,10],[48,37]],"loop":true,"start":0},{"frames":[[49,37]],"loop":false,"start":0},{"frames":[[50,7]],"loop":false,"start":0},{"frames":[[51,31],[52,37]],"loop":false,"start":0},{"frames":[[53,37]],"loop":false,"start":0},{"frames":[[54,37]],"loop":false,"start":0},{"frames":[[55,37]],"loop":false,"start":0},{"frames":[[56,37]],"loop":false,"start":0},{"frames":[[57,7]],"loop":false,"start":0},{"frames":[[58,2]],"loop":false,"start":0}] },
+      clips: [
+        {"frames":[[0,31],[1,22]],"loop":true,"start":0}, // 0
+        {"frames":[[2,37],[3,28]],"loop":true,"start":0}, // 1
+        {"frames":[[4,8],[5,7],[59,8],[60,7]],"loop":true,"start":0}, // 2
+        {"frames":[[4,5],[5,4],[59,5],[60,4]],"loop":true,"start":0}, // 3
+        {"frames":[[6,12],[8,9],[0,16]],"loop":false,"start":0}, // 4
+        {"frames":[[7,4],[8,3]],"loop":false,"start":0}, // 5
+        {"frames":[[8,4],[15,3]],"loop":false,"start":0}, // 6
+        {"frames":[[16,15],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":15}, // 7
+        {"frames":[[11,15],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":15}, // 8
+        {"frames":[[13,3],[12,3],[14,3],[15,3],[14,3],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":3}, // 9
+        {"frames":[[9,12],[10,7],[14,4],[15,4],[0,4]],"loop":false,"start":0,"hitCell":10,"hitTick":12}, // 10
+        {"frames":[[17,3],[18,3],[4,3],[5,2]],"loop":true,"start":0}, // 11
+        {"frames":[[19,18],[20,19],[60,18],[20,19]],"loop":true,"start":0}, // 12
+        {"frames":[[21,37]],"loop":false,"start":0}, // 13
+        {"frames":[[22,25],[23,31]],"loop":true,"start":0}, // 14
+        {"frames":[[24,31]],"loop":false,"start":0}, // 15
+        {"frames":[[25,31],[26,22]],"loop":true,"start":0}, // 16
+        {"frames":[[27,37],[28,28]],"loop":true,"start":0}, // 17
+        {"frames":[[29,7],[30,7],[61,7],[62,6]],"loop":true,"start":0}, // 18
+        {"frames":[[29,4],[30,3],[61,4],[62,3]],"loop":true,"start":0}, // 19
+        {"frames":[[31,12],[33,9],[25,16]],"loop":false,"start":0}, // 20
+        {"frames":[[32,3],[33,3],[29,3],[30,2]],"loop":true,"start":0}, // 21
+        {"frames":[[34,18],[35,19],[62,18],[35,19]],"loop":true,"start":0}, // 22
+        {"frames":[[36,37]],"loop":false,"start":0}, // 23
+        {"frames":[[37,25],[38,31]],"loop":true,"start":0}, // 24
+        {"frames":[[39,31]],"loop":false,"start":0}, // 25
+        {"frames":[[40,6],[6,3],[40,9],[41,5],[15,4]],"loop":false,"start":0}, // 26
+        {"frames":[[42,2]],"loop":false,"start":0}, // 27
+        {"frames":[[43,12],[44,15],[1,9]],"loop":true,"start":0}, // 28
+        {"frames":[[45,11],[46,9],[15,7]],"loop":true,"start":0}, // 29
+        {"frames":[[47,6],[48,18],[44,12],[0,9]],"loop":true,"start":0}, // 30
+        {"frames":[[0,5],[49,28],[15,4]],"loop":false,"start":0}, // 31
+        {"frames":[[9,12],[50,7],[15,9],[0,9]],"loop":false,"start":0}, // 32
+        {"frames":[[51,12],[52,25],[15,12],[0,19]],"loop":false,"start":0}, // 33
+        {"frames":[[0,4],[53,29],[15,4]],"loop":false,"start":0}, // 34
+        {"frames":[[51,10],[54,17],[0,10]],"loop":false,"start":0}, // 35
+        {"frames":[[7,6],[55,10],[56,21]],"loop":false,"start":0}, // 36
+        {"frames":[[8,5],[55,7],[56,25]],"loop":false,"start":0}, // 37
+        {"frames":[[57,4],[8,3]],"loop":false,"start":0}, // 38
+        {"frames":[[58,2]],"loop":false,"start":0}, // 39
+      ] },
   ];
   ADDED.push(
     { meta: { id: 'x002_leafmon', width: 48, height: 42, frames: 22, baseline: 29, cx: 17, body: 12, name: '잎새몬' },

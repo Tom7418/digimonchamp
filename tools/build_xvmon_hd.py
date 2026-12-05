@@ -1,4 +1,4 @@
-"""Build the HD review bank and matching 1x collision sheet from the approved five poses."""
+"""Build the HD review bank and matching 1x collision sheet from the approved master poses and motion drawings."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
@@ -7,25 +7,6 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "web" / "assets"
 CELL = (256, 180)
 GROUND = 124
-
-
-def bend_step(image):
-    # Shorten the forward leg toward the hip and lift it. Keep the planted foot fixed.
-    fixed = image.copy()
-    silhouette = image.getchannel("A")
-    leg = Image.new("L", CELL)
-    ImageDraw.Draw(leg).polygon([(124, 84), (130, 94), (121, 111), (114, 126),
-                                 (68, 126), (68, 98), (98, 98), (104, 92)], fill=255)
-    fixed.paste((0, 0, 0, 0), mask=leg)
-    limb = image.copy()
-    limb.putalpha(Image.composite(silhouette, Image.new("L", CELL), leg))
-    for y in range(84, 127):
-        bend = min(1, (y - 84) / 16)
-        left = round(68 + 21 * bend)
-        top = y - round(6 * bend)
-        strip = limb.crop((68, y, 131, y + 1)).resize((131 - left, 1), Image.Resampling.LANCZOS)
-        fixed.alpha_composite(strip, (left, top))
-    return fixed
 
 
 def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
@@ -162,22 +143,24 @@ def bind_pose(source):
 
 def main():
     master = Image.open(HERE / "xvmon-hd-poses.png").convert("RGBA")
-    tall, ready, low, stride, punch = [
+    tall, ready, low, _, punch = [
         pose_cell(master.crop((i * 256, 0, (i + 1) * 256, 180))) for i in range(5)
     ]
     ready = incline_head(ready, READY_HEAD, (128, 55), 8, (2, 2))
-    step = bend_step(stride)
-    breathe = pose_cell(ready, height=.98)
-    recoil = pose_cell(tall, angle=-11, dx=3)
-    stagger = pose_cell(low, angle=-8)
-    rest = pose_cell(low, height=.86)
-    fallen = pose_cell(low, angle=73, height=.71)
-    jump = pose_cell(ready, lift=7)
-    # Original cell numbers and timing stay addressable by the game's 40 sequences.
+    with Image.open(HERE / "xvmon-hd-motion.png") as motion:
+        w, h = CELL
+        assert motion.size == (14 * w, h)
+        (breathe, contact, passing, other_contact, other_passing, recover, guard,
+         sleep, fallen, blink, recoil, windup, cheer, follow_through) = [
+            motion.crop((i * w, 0, (i + 1) * w, h)) for i in range(14)
+        ]
+    stagger = pose_cell(low, angle=-6, dx=2)
+    jump = pose_cell(passing, lift=9)
     ordinary = [
-        ready, breathe, rest, pose_cell(rest, height=.98), ready, step,
-        tall, recoil, stagger, low, punch, low, punch, ready, punch, ready, low,
-        step, recoil, step, breathe, rest, low, ready, rest,
+        ready, breathe, blink, pose_cell(blink, height=.98),
+        contact, passing, tall, recoil, stagger, windup, punch, low, punch,
+        guard, follow_through, recover, windup, other_passing, recoil, other_contact,
+        blink, sleep, low, ready, pose_cell(sleep, height=.97),
     ]
     bound = [bind_pose(ordinary[i]) for i in [0, 1, 2, 3, 4, 5, 6, 17, 18, 19, 20, 21, 22, 23, 24]]
     flash = ImageOps.colorize(ImageOps.grayscale(recoil), "#6b2539", "#ffe4b4").convert("RGBA")
@@ -187,13 +170,14 @@ def main():
     glow = Image.new("RGBA", CELL, "#fff7d6")
     glow.putalpha(ready.getchannel("A"))
     cells = ordinary + bound + [
-        flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
-        tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
+        flash, stagger, shadow, breathe, cheer, windup, punch, ready, jump,
+        guard, punch, tall, cheer, guard, recover, stagger, fallen, recoil, glow,
+        other_contact, other_passing, bind_pose(other_contact), bind_pose(other_passing),
     ]
     cells[22] = feeding_pose(eating_arm(tall), biting=True)
     cells[23] = feeding_pose(eating_arm(tall, ready))
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
-    assert len(cells) == 61
+    assert len(cells) == 63
     hd = Image.new("RGBA", (len(cells) * 256, 180))
     base = Image.new("RGBA", (len(cells) * 64, 45))
     for i, image in enumerate(cells):

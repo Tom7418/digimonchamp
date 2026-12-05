@@ -84,6 +84,31 @@ function addedSheets() {
 
 const { metas, portraits, animations } = addedSheets();
 
+function visibleCell(png, w, h, cell) {
+  const buf = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const rgba = png.rgba(cell * w + x, y);
+    if (rgba[3]) buf.set(rgba, (y * w + x) * 4);
+  }
+  return buf;
+}
+
+test('엑스브이몬 보행의 네 자세가 구분되고 피격 시 뿔 위에 여백이 있다', () => {
+  const meta = metas.find(m => m.id === 'x001_xvmon');
+  const bank = animations.banks[animations.sprites[meta.id]];
+  for (const [folder, scale] of [['', 1], ['hd', 4]]) {
+    const png = readPng(path.join(ASSETS, folder, meta.id + '.png'));
+    const w = meta.width * scale, h = meta.height * scale;
+    for (const seq of [2, 3, 18, 19]) {
+      const poses = bank[seq].frames.map(([i]) => visibleCell(png, w, h, i).toString('base64'));
+      assert.equal(new Set(poses).size, 4);
+    }
+    for (const i of [7, 18, 33, 40, 41, 57]) {
+      assert.equal(inspect(png, i * w, 0, w, 1).colors, 0, '셀 ' + i);
+    }
+  }
+});
+
 test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', () => {
   assert.ok(metas.length >= 1);
   for (const m of metas) assert.ok(m.name && m.id && m.width && m.height && m.frames, JSON.stringify(m));
@@ -96,11 +121,7 @@ function checkMeals(meta, png, scale) {
   const other = new Set(bank.flatMap((clip, i) => i === 14 || i === 24 ? [] : clip.frames.map(([f]) => f)));
   const w = meta.width * scale, h = meta.height * scale;
   const pixels = (cell) => {
-    const buf = Buffer.alloc(w * h * 4);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const rgba = png.rgba(cell * w + x, y);
-      if (rgba[3]) buf.set(rgba, (y * w + x) * 4);
-    }
+    const buf = visibleCell(png, w, h, cell);
     assert.ok(buf.some(v => v), meta.id + ' empty cell ' + cell);
     return buf;
   };
