@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -2801,6 +2801,11 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(openMail(queueMails(s, [0xbf]), 0xbf).save.medicine).toBe(1);
     expect(openMail(queueMails(s, [0xc0]), 0xc0).save.salve).toBe(1);
   });
+  it('찾아낸 아이템도 최대 300개에서 멈춘다', () => {
+    const s = { ...freshEggSave(0), pills: 300, medicine: 299 };
+    expect(openMail(queueMails(s, [0xbe]), 0xbe).save.pills).toBe(300);
+    expect(openMail(queueMails(s, [0xbf]), 0xbf).save.medicine).toBe(300);
+  });
 });
 
 describe('도감 (원본 순서 0x020EDE78)', () => {
@@ -3434,6 +3439,36 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     if (!read.ok) throw new Error(read.error);
     const s = runBattle([linkOwnEntrant(mine)], linkEntrants(read.team), seeded(9));
     expect(s.over).toBe(true);
+  });
+});
+
+describe('육성 용품 값·처음 가진 수·최대 수 (2026-12-05)', () => {
+  it('프로틴 300·약 200은 원본 값, 고기 ×5 50·상처약 80은 웹판 값(형규 지정)', () => {
+    const price = (id: string) => shopItems({ ...freshEggSave(0), bits: 99999 }).find((i) => i.id === id)!.price;
+    expect([price('meat'), price('pill'), price('medicine'), price('salve')]).toEqual([50, 300, 200, 80]);
+  });
+  it('새 기록은 원본 처음 가진 수: 먹이 50·프로틴 10·약 10·상처약 10', () => {
+    const s = freshEggSave(0);
+    expect([s.meat, s.pills, s.medicine, s.salve]).toEqual([50, 10, 10, 10]);
+    expect(START_CARE_ITEMS).toEqual({ meat: 50, pills: 10, medicine: 10, salve: 10 });
+  });
+  it('하나당 최대 300개: 넘게 되면 살 수 없고 비트도 그대로', () => {
+    expect(CARE_ITEM_MAX).toBe(300);
+    const base: SaveData = { ...freshEggSave(0), bits: 99999 };
+    const find = (s: SaveData, id: string) => shopItems(s).find((i) => i.id === id)!;
+    // 고기는 5개씩이라 296까지는 사고 297부터는 못 산다
+    expect(buy({ ...base, meat: 295 }, find(base, 'meat')).save.meat).toBe(300);
+    const over = buy({ ...base, meat: 296 }, find(base, 'meat'));
+    expect(over.ok).toBe(false);
+    expect([over.save.meat, over.save.bits]).toEqual([296, 99999]);
+    expect(shopItemFull({ ...base, meat: 296 }, find(base, 'meat'))).toBe(true);
+    for (const [id, key] of [['pill', 'pills'], ['medicine', 'medicine'], ['salve', 'salve'], ['bigmeat', 'bigMeat']] as const) {
+      expect(buy({ ...base, [key]: 299 }, find(base, id)).save[key]).toBe(300);
+      expect(buy({ ...base, [key]: 300 }, find(base, id)).ok).toBe(false);
+    }
+    // 이미 넘어 있던 옛 기록은 줄이지 않는다
+    expect(addCareItem({ ...base, pills: 350 }, 'pills', 1).pills).toBe(350);
+    expect(addCareItem({ ...base, pills: 298 }, 'pills', 5).pills).toBe(300);
   });
 });
 

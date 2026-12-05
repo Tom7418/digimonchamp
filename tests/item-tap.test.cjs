@@ -72,11 +72,11 @@ test('케이지 이동 후 원래 먹이의 뒤늦은 소비를 막는다',()=>{
   assert.equal(s.ctx.save.meat,2);assert.equal(s.ctx.view.foods.length,1);
 });
 test('약(주사기)은 디지몬 터치로 병을 고치고 먹이를 만들지 않는다',()=>{
-  const s=setup();vm.runInContext('Math.random=()=>0',s.ctx);s.ctx.save.digimon[0].sick=true;s.choose('shot');s.tap();
+  const s=setup();vm.runInContext('Math.random=()=>0',s.ctx);s.ctx.save.medicine=2;s.ctx.save.digimon[0].sick=true;s.choose('shot');s.tap();
   assert.equal(s.ctx.save.digimon[0].sick,false);assert.equal(s.ctx.save.medicine,1);assert.equal(s.ctx.view.foods.length,0);
 });
 test('알약(프로틴)은 고기처럼 바닥에 놓이고 배가 불러도 먹는다',()=>{
-  const s=setup();s.ctx.save.digimon[0].hunger=100;s.choose('pill');s.tap();
+  const s=setup();s.ctx.save.pills=2;s.ctx.save.digimon[0].hunger=100;s.choose('pill');s.tap();
   assert.equal(s.ctx.view.foods.length,1);assert.equal(s.ctx.view.foods[0].kind,'pill');assert.equal(s.ctx.save.pills,2);
   const p=s.ctx.view.team[0];p.x=200;p.y=300;
   s.seekFood(p,s.ctx.save.digimon[0],10);

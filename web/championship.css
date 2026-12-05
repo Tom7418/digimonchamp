@@ -727,6 +727,7 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .shop-copy b{font-size:16px;color:#ffe9a8}
 .shop-copy p{margin:6px 0;font-size:13px;line-height:1.5;color:#d6e6ee}
 .shop-copy .shop-price{font-weight:700;color:#ffd36a}
+.shop-copy .shop-held{margin:2px 0;color:#cfe3ff;font-size:.92em}
 .shop-list{max-height:42vh;overflow:auto}
 .shop-list button[aria-pressed="true"]{border-color:#ffd36a;background:#1f4258}
 .shop-list button.short b{opacity:.6}

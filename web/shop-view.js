@@ -121,7 +121,11 @@
     const sel = items[selected];
     if (!sel) return '<p class="hint">상품을 누르면 그림과 설명이 나옵니다.</p>';
     const info = root.shopItemInfo(C, save, sel), short = save.bits < sel.price;
-    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p><p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿</p><button type="button" class="primary" data-shop-buy="${selected}"${short ? ' disabled' : ''}>${short ? 'bit가 모자랍니다' : '구매'}</button></div>`;
+    // 육성 용품은 가진 수를 보이고, 사면 최대 수를 넘을 때는 살 수 없다 (원작 최대 99, 웹판 300)
+    const full = !!C.shopItemFull?.(save, sel), max = C.CARE_ITEM_MAX ?? 300;
+    const held = sel.stock ? `<p class="shop-held">가진 수 ${sel.stock.have(save).toLocaleString('ko-KR')} / ${max}</p>` : '';
+    const label = full ? '더 가질 수 없습니다' : short ? 'bit가 모자랍니다' : '구매';
+    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿</p><button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${label}</button></div>`;
   };
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {

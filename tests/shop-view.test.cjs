@@ -45,3 +45,13 @@ test('변환한 원본 상점 그림 좌표가 실제 웹판 상품 이름을 �
   for (const n of ['먹이', '프로틴', '약', '상처약']) assert.ok(icons.items[n], n);
   assert.ok(fs.existsSync('web/assets/shop/items.png') && fs.existsSync('web/assets/shop/plugins.png'));
 });
+test('육성 용품은 가진 수 / 300을 보이고, 사면 300을 넘으면 막는다 (2026-12-05)', () => {
+  const C2 = { ...C, CARE_ITEM_MAX: 300, shopItemFull: (s, it) => !!it.stock && it.stock.have(s) + it.stock.add > 300 };
+  const items = [{ id: 'meat', name: '고기 ×5', price: 50, stock: { have: (s) => s.meat, add: 5 } }];
+  const ok = ctx.shopDetailHtml(C2, { bits: 100, meat: 120 }, items, 0);
+  assert.match(ok, /가진 수 120 \/ 300/);
+  assert.doesNotMatch(ok, /disabled/);
+  assert.match(ctx.shopDetailHtml(C2, { bits: 100, meat: 296 }, items, 0), /disabled>더 가질 수 없습니다/);
+  // 가진 수가 없는 상품(장비 등)은 줄을 보이지 않는다
+  assert.doesNotMatch(ctx.shopDetailHtml(C2, { bits: 100 }, [{ id: 'gear:hand1', name: '핸드 건α', price: 10 }], 0), /가진 수/);
+});

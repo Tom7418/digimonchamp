@@ -5888,10 +5888,10 @@ var ChampCore = (function(exports) {
 			version: 2,
 			clock: 480,
 			bits: 500,
-			meat: 10,
-			pills: 2,
-			medicine: 2,
-			salve: 1,
+			meat: START_CARE_ITEMS.meat,
+			pills: START_CARE_ITEMS.pills,
+			medicine: START_CARE_ITEMS.medicine,
+			salve: START_CARE_ITEMS.salve,
 			rotten: 0,
 			ropes: [START_ROPE],
 			rope: START_ROPE,
@@ -7285,6 +7285,27 @@ var ChampCore = (function(exports) {
 			}
 		};
 	}
+	/** 육성 용품(먹이·프로틴·약·상처약)을 처음 가진 수 — 원본 아이템 표 육성 상품 레코드 */
+	var START_CARE_ITEMS = {
+		meat: 50,
+		pills: 10,
+		medicine: 10,
+		salve: 10
+	};
+	/** 육성 용품 하나당 최대로 가질 수 있는 수. 원작은 99, 웹판은 300(형규 지정 2026-12-05) */
+	var CARE_ITEM_MAX = 300;
+	/** 육성 용품을 n개 더한다(최대 CARE_ITEM_MAX에서 멈춤). 이미 넘어 있으면 줄이지 않는다 */
+	function addCareItem(save, key, n) {
+		const have = save[key] ?? 0;
+		return {
+			...save,
+			[key]: Math.max(have, Math.min(300, have + n))
+		};
+	}
+	/** 사면 최대 수를 넘는 육성 용품인지 */
+	function shopItemFull(save, item) {
+		return !!item.stock && item.stock.have(save) + item.stock.add > 300;
+	}
 	function shopItems(save) {
 		tamerRank(save);
 		const items = [
@@ -7296,7 +7317,11 @@ var ChampCore = (function(exports) {
 					...s,
 					meat: s.meat + 5
 				}),
-				available: () => true
+				available: () => true,
+				stock: {
+					have: (s) => s.meat,
+					add: 5
+				}
 			},
 			{
 				id: "bigmeat",
@@ -7306,27 +7331,39 @@ var ChampCore = (function(exports) {
 					...s,
 					bigMeat: (s.bigMeat ?? 0) + 1
 				}),
-				available: () => true
+				available: () => true,
+				stock: {
+					have: (s) => s.bigMeat ?? 0,
+					add: 1
+				}
 			},
 			{
 				id: "pill",
 				name: "알약(프로틴) ×1",
-				price: 120,
+				price: 300,
 				apply: (s) => ({
 					...s,
 					pills: s.pills + 1
 				}),
-				available: () => true
+				available: () => true,
+				stock: {
+					have: (s) => s.pills,
+					add: 1
+				}
 			},
 			{
 				id: "medicine",
 				name: "약(주사) ×1",
-				price: 80,
+				price: 200,
 				apply: (s) => ({
 					...s,
 					medicine: s.medicine + 1
 				}),
-				available: () => true
+				available: () => true,
+				stock: {
+					have: (s) => s.medicine,
+					add: 1
+				}
 			},
 			{
 				id: "salve",
@@ -7336,7 +7373,11 @@ var ChampCore = (function(exports) {
 					...s,
 					salve: s.salve + 1
 				}),
-				available: () => true
+				available: () => true,
+				stock: {
+					have: (s) => s.salve,
+					add: 1
+				}
 			},
 			{
 				id: "rotten",
@@ -7504,6 +7545,7 @@ var ChampCore = (function(exports) {
 	}
 	function buy(save, item) {
 		if (save.bits < item.price) return fail(save, "bit가 부족해요.");
+		if (shopItemFull(save, item)) return fail(save, `더 가질 수 없어요. (최대 300개)`);
 		return {
 			ok: true,
 			message: `${item.name} 구입!`,
@@ -15448,10 +15490,7 @@ var ChampCore = (function(exports) {
 			...next,
 			bits: Math.min(MONEY_MAX, next.bits + gift.bits)
 		};
-		if (gift?.item) next = {
-			...next,
-			[gift.item.key]: next[gift.item.key] + gift.item.count
-		};
+		if (gift?.item) next = addCareItem(next, gift.item.key, gift.item.count);
 		return {
 			save: next,
 			event
@@ -16448,6 +16487,7 @@ var ChampCore = (function(exports) {
 	exports.CAGE_SPACE_BY_RANK = CAGE_SPACE_BY_RANK;
 	exports.CAPACITY = CAPACITY;
 	exports.CAPACITY_BY_RANK = CAPACITY_BY_RANK;
+	exports.CARE_ITEM_MAX = CARE_ITEM_MAX;
 	exports.CEILING_BONUS = CEILING_BONUS;
 	exports.CHAMP_DAY = CHAMP_DAY;
 	exports.CHAMP_PRIZE = CHAMP_PRIZE;
@@ -16583,6 +16623,7 @@ var ChampCore = (function(exports) {
 	exports.SPOIL_MINUTES = SPOIL_MINUTES;
 	exports.STAGE_LABEL = STAGE_LABEL;
 	exports.START_CAGES = START_CAGES;
+	exports.START_CARE_ITEMS = START_CARE_ITEMS;
 	exports.START_CLOCK = START_CLOCK;
 	exports.START_ROPE = START_ROPE;
 	exports.STATUS_CHANCE = STATUS_CHANCE;
@@ -16618,6 +16659,7 @@ var ChampCore = (function(exports) {
 	exports.actionSeconds = actionSeconds;
 	exports.addBits = addBits;
 	exports.addBond = addBond;
+	exports.addCareItem = addCareItem;
 	exports.addInjuryRisk = addInjuryRisk;
 	exports.addPenalty = addPenalty;
 	exports.addStress = addStress;
@@ -16849,6 +16891,7 @@ var ChampCore = (function(exports) {
 	exports.seeded = seeded;
 	exports.setCage = setCage;
 	exports.settleMates = settleMates;
+	exports.shopItemFull = shopItemFull;
 	exports.shopItems = shopItems;
 	exports.shopPlugins = shopPlugins;
 	exports.shotCooldown = shotCooldown;

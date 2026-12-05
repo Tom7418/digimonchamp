@@ -306,10 +306,11 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
     version: 2,
     clock: START_CLOCK,
     bits: 500,
-    meat: 10,
-    pills: 2,
-    medicine: 2,
-    salve: 1,
+    // 처음 가진 수: 원본 아이템 표 육성 상품 레코드(분류 0)의 '처음 가진 수' 먹이 50·프로틴 10·약 10·상처약 10 (2026-12-05 적용)
+    meat: START_CARE_ITEMS.meat,
+    pills: START_CARE_ITEMS.pills,
+    medicine: START_CARE_ITEMS.medicine,
+    salve: START_CARE_ITEMS.salve,
     rotten: 0,
     ropes: [START_ROPE],
     rope: START_ROPE,
@@ -1330,18 +1331,35 @@ export interface ShopItem {
   price: number;
   apply: (s: SaveData) => SaveData;
   available: (s: SaveData) => boolean;
+  /** 육성 용품: 가진 수와 한 번에 늘어나는 수. 늘린 뒤 CARE_ITEM_MAX를 넘으면 살 수 없다 */
+  stock?: { have: (s: SaveData) => number; add: number };
+}
+/** 육성 용품(먹이·프로틴·약·상처약)을 처음 가진 수 — 원본 아이템 표 육성 상품 레코드 */
+export const START_CARE_ITEMS = { meat: 50, pills: 10, medicine: 10, salve: 10 } as const;
+/** 육성 용품 하나당 최대로 가질 수 있는 수. 원작은 99, 웹판은 300(형규 지정 2026-12-05) */
+export const CARE_ITEM_MAX = 300;
+export type CareItemKey = 'meat' | 'bigMeat' | 'pills' | 'medicine' | 'salve';
+/** 육성 용품을 n개 더한다(최대 CARE_ITEM_MAX에서 멈춤). 이미 넘어 있으면 줄이지 않는다 */
+export function addCareItem(save: SaveData, key: CareItemKey, n: number): SaveData {
+  const have = save[key] ?? 0;
+  return { ...save, [key]: Math.max(have, Math.min(CARE_ITEM_MAX, have + n)) };
+}
+/** 사면 최대 수를 넘는 육성 용품인지 */
+export function shopItemFull(save: SaveData, item: ShopItem): boolean {
+  return !!item.stock && item.stock.have(save) + item.stock.add > CARE_ITEM_MAX;
 }
 
 export function shopItems(save: SaveData): ShopItem[] {
   const rank = tamerRank(save);
   const items: ShopItem[] = [
-    { id: 'meat', name: '고기 ×5', price: 50, apply: (s) => ({ ...s, meat: s.meat + 5 }), available: () => true },
+    // 값: 고기·상처약은 웹판 값(형규 지정 2026-12-05), 프로틴 300·약 200은 원본 아이템 표 육성 상품 레코드의 값
+    { id: 'meat', name: '고기 ×5', price: 50, apply: (s) => ({ ...s, meat: s.meat + 5 }), available: () => true, stock: { have: (s) => s.meat, add: 5 } },
     // 큰 고기: 원작은 팔지 않고 메일 선물로만 받는다. 웹판 편의로 판다(형규 지정 2026-12-02).
     // 한 개씩 판다(형규 지정). 고기 2개분(20비트어치)이라 편의 값을 더해 30비트(고기 1개분에 15비트, 일반 고기 10비트)
-    { id: 'bigmeat', name: '큰 고기 ×1 (고기 2개분)', price: 30, apply: (s) => ({ ...s, bigMeat: (s.bigMeat ?? 0) + 1 }), available: () => true },
-    { id: 'pill', name: '알약(프로틴) ×1', price: 120, apply: (s) => ({ ...s, pills: s.pills + 1 }), available: () => true },
-    { id: 'medicine', name: '약(주사) ×1', price: 80, apply: (s) => ({ ...s, medicine: s.medicine + 1 }), available: () => true },
-    { id: 'salve', name: '상처약 ×1', price: 80, apply: (s) => ({ ...s, salve: s.salve + 1 }), available: () => true },
+    { id: 'bigmeat', name: '큰 고기 ×1 (고기 2개분)', price: 30, apply: (s) => ({ ...s, bigMeat: (s.bigMeat ?? 0) + 1 }), available: () => true, stock: { have: (s) => s.bigMeat ?? 0, add: 1 } },
+    { id: 'pill', name: '알약(프로틴) ×1', price: 300, apply: (s) => ({ ...s, pills: s.pills + 1 }), available: () => true, stock: { have: (s) => s.pills, add: 1 } },
+    { id: 'medicine', name: '약(주사) ×1', price: 200, apply: (s) => ({ ...s, medicine: s.medicine + 1 }), available: () => true, stock: { have: (s) => s.medicine, add: 1 } },
+    { id: 'salve', name: '상처약 ×1', price: 80, apply: (s) => ({ ...s, salve: s.salve + 1 }), available: () => true, stock: { have: (s) => s.salve, add: 1 } },
     { id: 'rotten', name: '썩은 고기 ×2', price: 20, apply: (s) => ({ ...s, rotten: s.rotten + 2 }), available: () => true },
     { id: 'wire', name: `노멀 와이어 ×${WIRE_PACK.count}`, price: WIRE_PACK.price, apply: (s) => ({ ...s, wires: (s.wires ?? 0) + WIRE_PACK.count }), available: () => itemUnlocked(save, '노멀 와이어α') },
   ];
@@ -1417,5 +1435,6 @@ export function cageLevelUp(save: SaveData, cageId: string): { ok: true; next: n
 
 export function buy(save: SaveData, item: ShopItem): ActionResult {
   if (save.bits < item.price) return fail(save, 'bit가 부족해요.');
+  if (shopItemFull(save, item)) return fail(save, `더 가질 수 없어요. (최대 ${CARE_ITEM_MAX}개)`);
   return { ok: true, message: `${item.name} 구입!`, save: { ...item.apply(save), bits: save.bits - item.price } };
 }

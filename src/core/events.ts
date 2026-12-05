@@ -13,6 +13,7 @@ import { npcTeam } from './battle';
 import { dateOf, originalSpecies } from './data';
 import { maxStageForRank } from './evolution';
 import { MONEY_MAX, tamerRank } from './titles';
+import { addCareItem } from './care';
 import type { SaveData } from './types';
 
 export type GiftFood = 'big' | 'cake';
@@ -169,7 +170,7 @@ export function openMail(save: SaveData, id: number): { save: SaveData; event?: 
   let next: SaveData = { ...save, pendingMails: rest, meat: save.meat + units };
   const gift = (event as MailEvent & { gift?: MorningGift }).gift;
   if (gift?.bits) next = { ...next, bits: Math.min(MONEY_MAX, next.bits + gift.bits) };
-  if (gift?.item) next = { ...next, [gift.item.key]: next[gift.item.key] + gift.item.count };
+  if (gift?.item) next = addCareItem(next, gift.item.key, gift.item.count);
   return { save: next, event };
 }
 
