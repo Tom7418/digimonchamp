@@ -9,6 +9,7 @@
   const L = window.CageLayout;
   const $ = (s) => document.querySelector(s);
   const KEY = 'champion-web-v2';
+  let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
   try { localStorage.removeItem('champion-battle-lob-files-v1'); } catch { /* 저장소를 쓸 수 없는 환경 */ }
   // 타이틀 화면의 '이어서'용: 페이지를 열 때 저장이 있었는가
@@ -382,7 +383,7 @@
         .map((x) => `<span>${x}</span>`)
         .join(''),
     );
-    $('#scene-title').textContent = battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : '사육장';
+    $('#scene-title').textContent = battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장';
     $('#next-day').disabled = !!battle || titleOpen || dayEnding;
     if(hunt)refreshGear();
 
@@ -1246,7 +1247,7 @@
     return result.ok;
   }
   function act(action) {
-    if (battle) return;
+    if (battle || board.editing) return; // 케이지 편집 화면에서는 메뉴가 감춰져 있다(혹시 눌려도 무시)
     globalThis.ChampSound?.play('menu');
     const d = current();
     if (action === 'clean') apply(C.clean(save, d.uid));
@@ -3782,6 +3783,9 @@
   board.hitTest = pt=>petAt(pt)?.p; // 끌기·쓰다듬기·치료 도구가 같은 실제 몸 판정을 사용한다.
   // 던진 디지몬이 땅에 닿을 때마다 원작 착지음: 위로 던졌으면 092_3, 아니면 092_2 (overlay9_18 0x0211C38C)
   board.onEditSound = (kind) => globalThis.ChampSound?.play({ pick: 'cagePick', lift: 'cageLift', set: 'cageSet' }[kind]);
+  // 케이지 편집 화면으로 넘어가고 돌아올 때(형규 지정 2026-12-05): 들고 있던 도구(고기 등)를 내려놓고 제목·화면을 다시 그린다.
+  // 편집 화면에서는 아이템 칸·메뉴 단추·오른쪽 창이 감춰지고(championship.css .cage-editing) 육성 시간·진화 연출은 멈춘다
+  board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); render(); };
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
   board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };

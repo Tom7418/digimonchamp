@@ -55,6 +55,18 @@ dialog h3{font-size:13px;margin:10px 0 2px;color:#ffd36a}
 .hunt-tools{display:none;gap:6px;margin-left:auto;margin-right:8px}
 .hunting .hunt-tools{display:inline-flex}
 .hunting .cage-toolbar{display:none}
+/* 케이지 편집 화면(형규 지정 2026-12-05): '케이지 편집'을 누르면 사육장과 따로 된 화면으로 넘어가고 '✓ 편집 완료'로 돌아온다.
+   편집에 필요 없는 것(아이템 칸·메뉴 단추·오른쪽 디지몬 창·다음 날·일시 정지)은 감추고 사육장 그림을 넓게 쓴다 */
+.cage-editing .layout{grid-template-columns:minmax(0,1fr)!important}
+.cage-editing aside,.cage-editing .canvas-wrap>.tray,.cage-editing .dock .actions,.cage-editing #next-day,.cage-editing #pause{display:none!important}
+/* 가로 폰 케이지 편집: 시설 목록을 한 줄 가로 스크롤로 줄여 사육장 그림이 너무 작아지지 않게 */
+@media (orientation:landscape) and (max-height:540px){
+ .cage-editing .cage-toolbar.editing .cage-palette{display:flex!important;overflow-x:auto;overflow-y:hidden;gap:6px;max-height:none!important;margin-top:2px;padding:2px 0}
+ .cage-editing .cage-toolbar.editing .cage-palette button{flex:none;width:78px;padding:2px 3px;font-size:9px}
+ .cage-editing .cage-toolbar.editing .cage-palette img{width:44px;height:30px}
+ .cage-editing .cage-toolbar.editing .cage-palette small{font-size:8px;margin-top:0}
+ .cage-editing .cage-toolbar.editing #cage-instruction{display:none}
+}
 .hunt-tools button.active{background:#ffd36a;color:#132c3b}.hunt-tools select{background:#2e526a;color:#e6f5ff;border:1px solid #6c9ab3;border-radius:4px;font-size:12px;max-width:170px}
 .hunting #world{cursor:crosshair;touch-action:none}
 /* 안내 편지 (원작 'From: 안내' 창) */
