@@ -31,7 +31,7 @@ Codex와 Claude Code가 번갈아 작업하므로 아래 규칙을 지킨다.
 
 ## 새 디지몬 추가 분담 (형규 지정 2026-11-29)
 원작에 없는 디지몬을 웹판에 추가할 때 나눠 맡는다. **먼저 `docs/new-digimon-guide.md`를 읽는다**(절차·참고 자료·HD 도트·프레임·종 자료를 한곳에 모음).
-- 그림은 PixelLab으로 만든다(형규 지정 2026-12-06, 유료 구독, Codex·Gemini MCP 연결). 참고 자료는 공식 도감만이 아니라 로컬 `digimon_sprites/sprites`, 각 게임 그림, 피규어 사진을 함께 본다. 새 디지몬은 원작 동작 시간을 지키는 안에서 칸을 늘려 더 부드럽게 만들어도 된다.
+- 그림은 PixelLab으로 만든다(형규 지정 2026-12-06, 유료 구독, Codex·Gemini MCP 연결). PixelLab 애니메이션 기능은 쓰지 않고 자세별 정지 그림만 만들어 동작 표는 직접 짠다. 이름은 나무위키 표기를 따른다. 참고 자료는 공식 도감만이 아니라 로컬 `digimon_sprites/sprites`, 각 게임 그림, 피규어 사진을 함께 본다. 새 디지몬은 원작 동작 시간을 지키는 안에서 칸을 늘려 더 부드럽게 만들어도 된다.
 - 새 도트와 동작을 제작하거나 수정하면 테스트 후 GitHub 검토 브랜치에 푸시하고 브랜치와 커밋을 형규에게 공유한다. 추추몬 계열은 `codex/wormmon-line-review`를 쓴다. 형규가 철회를 요청하면 해당 변경을 되돌리는 커밋을 올린다. `main` 배포는 별도 승인을 받는다.
 - Codex: 도트 그림과 동작. 원래 칸(64×45 등)과 그 4배 HD 스프라이트 시트와 seq_0~seq_39 동작 표(웹판 DIGIMON_ANIMATIONS 형식). 저장소에는 시트를 `web/assets/xNNN_이름.png`로 넣고 `web/assets/added-sprites.js`의 ADDED 목록에 meta(name = 종 이름)와 clips를 한 줄 추가한다. 예: 엑스브이몬 x001_xvmon
 - Claude: 디지몬 위키·도감·Digimon API 등을 참고해 진화 루트와 조건, 종족·속성·능력치, 기술 배치, 사냥·배틀 등장을 정한다. 종 자료는 `src/data/added-digimon.json`(원본 추출 파일 species.txt·battle-skills.json 등은 도구가 다시 만들므로 손대지 않는다), 진화는 `src/data/evolutions.txt` 끝의 '웹판 추가' 줄. 도감은 원본 216종 뒤 번호로 자동으로 붙는다
