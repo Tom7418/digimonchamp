@@ -1,7 +1,7 @@
 """Build the HD review bank and matching 1x collision sheet from the approved five poses."""
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "web" / "assets"
@@ -45,8 +45,8 @@ def pose_cell(image, *, angle=0, height=1.0, dx=0, lift=0):
 # the stationary layer so that changing the gaze cannot swing the body.
 STANDING_HEAD = [
     (100, 0), (176, 0), (176, 30), (156, 31), (154, 35),
-    (153, 40), (151, 44), (143, 45), (140, 45), (136, 42), (125, 43),
-    (118, 46), (106, 45), (100, 36),
+    (153, 40), (151, 44), (143, 45), (140, 45), (136, 42), (128, 40), (125, 40),
+    (120, 42), (117, 43), (106, 45), (100, 36),
 ]
 READY_HEAD = [
     (84, 7), (158, 7), (158, 27), (152, 30), (149, 34),
@@ -67,85 +67,46 @@ def incline_head(pose, contour, joint, degrees, offset):
     return body
 
 
-def lower_iris(pose, aperture, center):
-    # Paint inside the existing lid. A continuous strip of shaded white
-    # above the dark pupil carries the gaze at the logical 1x resolution.
-    x, y = center
-    origin_x = min(px for px, _ in aperture) - 2
-    origin_y = min(py for _, py in aperture) - 2
-    layer = Image.new("RGBA", (80, 64))
-    pen = ImageDraw.Draw(layer)
-
-    def points(coords):
-        return [(round((px - origin_x) * 4), round((py - origin_y) * 4)) for px, py in coords]
-
-    pen.polygon(points(aperture), fill="#dee1ec")
-    pen.ellipse(points([(x-2.9, y-3.1), (x+2.2, y+1.9)]), fill="#502530")
-    pen.ellipse(points([(x-2.1, y-1.5), (x+1.7, y+1.7)]), fill="#b33838")
-    pen.ellipse(points([(x-2.0, y-1.3), (x-0.2, y+0.9)]), fill="#4a2229")
-    pen.ellipse(points([(x-1.5, y-1.8), (x-0.5, y-0.9)]), fill="#efc8c5")
-    image = pose.copy()
-    image.alpha_composite(layer.resize((20, 16), Image.Resampling.BOX), (origin_x, origin_y))
-    return image
-
-
-def open_bite(standing, open_mouth):
-    image = standing.copy()
-    # Relax the angle of the actual painted lid. Sample the iris, whites
-    # and the blue transition above it together to keep their pixel texture.
-    box = (119, 19, 142, 33)
-    eye = standing.crop(box)
-    w, h = eye.size
-    shifted = eye.transform((w, h), Image.Transform.AFFINE,
-                            (1, 0, 0, -0.16, 1.22, 0.4), Image.Resampling.BICUBIC)
-    blend = Image.new("L", (w, h))
-    ImageDraw.Draw(blend).ellipse((1, 0, w-2, h-1), fill=255)
-    image.paste(shifted, box[:2], blend.filter(ImageFilter.GaussianBlur(1)))
-
-    # Split along the muzzle's own lip crease. The shading and navy edge
-    # of the chin travel with the jaw as it drops around the cheek joint.
-    cut = Image.new("L", CELL)
-    ImageDraw.Draw(cut).polygon([
-        (102, 31), (108, 32), (113, 34), (117, 34), (122, 33), (127, 34),
-        (131, 35), (132, 38), (129, 40), (125, 41), (122, 42),
-        (117, 43), (108, 40), (102, 36),
+def eating_arm(standing, bent_arm=None):
+    # The far arm is in front of the thigh and behind the breastplate.
+    arm_mask = Image.new("L", CELL)
+    ImageDraw.Draw(arm_mask).polygon([
+        (89, 64), (113, 65), (115, 68), (117, 75), (117, 78),
+        (114, 81), (113, 84), (111, 87), (110, 91), (108, 93),
+        (101, 94), (93, 91), (88, 84),
     ], fill=255)
-    jaw = Image.new("RGBA", CELL)
-    jaw.paste(standing, mask=cut)
-    # Only the front of the lower lip moves. The closed lip crease belongs
-    # to the upper muzzle; remove it from this flap before opening the jaw.
-    lip = ImageDraw.Draw(jaw)
-    lip.rectangle((100, 30, 108, 43), fill=(0, 0, 0, 0))
-    lip.polygon([(109, 30), (128, 30), (129, 36), (126, 36),
-                 (123, 35), (115, 35), (110, 34)], fill=(0, 0, 0, 0))
-    image.paste((0, 0, 0, 0), mask=cut)
-
-    # Back the joint with the unbroken cheek before laying the oral cavity
-    # under the upper lip. This prevents pinholes along the moving seam.
-    lining = Image.new("RGBA", CELL)
-    pen = ImageDraw.Draw(lining)
-    lining.paste(standing.crop((120, 30, 135, 41)), (120, 30))
-    pen.polygon([(107, 31), (114, 32), (121, 32), (126, 33),
-                 (128, 35), (125, 38), (122, 40), (117, 41),
-                 (112, 39), (110, 35)], fill="#252035")
-    # Reuse the deep reds and the tongue highlight from the approved
-    # painting. Only the interior is sampled, without the teeth or contour.
-    tongue = open_mouth.crop((103, 61, 110, 67)).resize((14, 6), Image.Resampling.BILINEAR)
-    aperture = Image.new("L", (14, 6))
-    ImageDraw.Draw(aperture).polygon([(0, 1), (6, 0), (13, 0), (12, 2),
-                                     (7, 5), (2, 5)], fill=255)
-    lining.paste(tongue, (112, 34), aperture)
-    image = Image.alpha_composite(lining, image)
-    jaw = jaw.rotate(16, Image.Resampling.BICUBIC, center=(130, 35))
-    image.alpha_composite(jaw, (1, 0))
-    image = lower_iris(image, [(124, 25), (129, 23), (133, 24), (134, 26),
-                               (131, 30), (124, 29)], (126.5, 28))
-    return incline_head(image, STANDING_HEAD, (135, 41), 36, (-4, 6))
+    arm = Image.new("RGBA", CELL)
+    arm.paste(standing, mask=arm_mask)
+    body = standing.copy()
+    body.paste((0, 0, 0, 0), mask=arm_mask)
+    # Rebuild the narrow edge of the thigh normally hidden by the hand.
+    thigh = Image.new("RGBA", CELL)
+    pen = ImageDraw.Draw(thigh)
+    pen.polygon([(117, 77), (121, 79), (117, 89), (108, 98),
+                 (106, 96), (107, 91), (111, 83)], fill="#121b38")
+    pen.polygon([(117, 80), (121, 80), (117, 89), (109, 96),
+                 (109, 92), (113, 84)], fill="#2058ac")
+    body = Image.alpha_composite(thigh, body)
+    if bent_arm is None:
+        arm = arm.rotate(-25, Image.Resampling.BICUBIC, center=(115, 69))
+    else:
+        # The approved ready pose already has a flexed elbow and curled
+        # claws. Use the whole limb so the wrist never separates in motion.
+        bent_mask = Image.new("L", CELL)
+        ImageDraw.Draw(bent_mask).polygon([
+            (86, 63), (110, 63), (112, 68), (115, 71), (118, 74),
+            (121, 77), (119, 80), (115, 82), (110, 85), (104, 87),
+            (86, 88),
+        ], fill=255)
+        arm = Image.new("RGBA", CELL)
+        arm.paste(bent_arm, mask=bent_mask)
+        arm = arm.rotate(-29, Image.Resampling.BICUBIC, center=(116, 74), translate=(-1, -5))
+    body.alpha_composite(arm)
+    return body
 
 
-def chewing_pose(standing):
-    # Use the relaxed standing drawing. Both hands hang below the chest while
-    # the head leads the bite, as in the original V-mon meal.
+def feeding_pose(standing, open_mouth=None):
+    # Both beats share the closed eyelid and cheek from the chewing frame.
     head = standing.copy()
 
     # Work in one facial patch. The pale muzzle, eye and lower lip share
@@ -169,13 +130,37 @@ def chewing_pose(standing):
     shape([(122, 27), (124, 24.5), (127, 23), (130, 22.5),
            (133, 23), (135.5, 25), (136, 26.5), (132, 25),
            (129, 25), (126, 25.7), (123, 28)], "#22365a")
-    shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
-           (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
-           (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
-    shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
-           (122, 37), (119, 37.5)], "#c7cede")
+    if open_mouth is None:
+        shape([(107, 31), (111, 32), (114, 33.3), (118, 33.5),
+               (122, 32.5), (124, 31), (125.5, 31.5), (123, 34),
+               (119, 35.4), (114, 35.2), (110, 34)], "#747f9c")
+        shape([(118, 36.5), (122, 36), (126, 34), (125, 36),
+               (122, 37), (119, 37.5)], "#c7cede")
+    else:
+        shape([(110, 31.5), (121, 30.8), (129, 31.5), (132, 34),
+               (130, 37), (120, 37), (113, 35)], standing.getpixel((119, 31)))
+        # Only carve air under the tip; the cheek behind the hinge stays opaque.
+        shape([(103, 32), (107.5, 32), (112, 35), (114, 40),
+               (117, 42), (109, 42), (103, 37)], (0, 0, 0, 0))
+        shape([(108, 33), (114, 33.5), (119, 32.5), (123, 32), (126, 33),
+               (127, 35), (126, 38), (123, 40), (119, 42.5),
+               (114, 43), (110, 42), (109, 39.5), (110.3, 37)], "#1a1d35")
+        shape([(108.5, 33.5), (114, 34.5), (119, 33.3), (123, 33),
+               (125, 34), (124, 36), (120, 38.5), (116, 40),
+               (112, 39.5), (111, 37.5)], "#563040")
+        tongue = open_mouth.getpixel((106, 65))
+        shape([(111, 37.5), (113, 37), (117, 36), (120, 36), (121, 37),
+               (118, 38.8), (114, 40), (111, 39)], tongue)
+        shape([(109.5, 38.5), (111, 39), (115, 39.5), (120, 38),
+               (125, 35), (128, 34), (130, 35), (129, 38), (125, 40),
+               (119, 42.5), (114, 42.5), (110.5, 41)], "#929ab5")
+        shape([(110, 38.7), (112, 39), (116, 39), (121, 37.5), (126, 34.8),
+               (129, 34.5), (130, 36), (126, 38.5), (121, 40), (116, 41),
+               (112, 40.5)], "#dce0ec")
     head.paste(patch.resize((40, 28), Image.Resampling.BOX), box[:2])
-    return incline_head(head, STANDING_HEAD, (135, 41), 28, (-3, 5))
+    if open_mouth is None:
+        return incline_head(head, STANDING_HEAD, (135, 41), 28, (-3, 5))
+    return incline_head(head, STANDING_HEAD, (135, 41), 36, (-4, 6))
 
 
 def bind_pose(source):
@@ -193,8 +178,6 @@ def main():
     tall, ready, low, stride, punch = [
         pose_cell(master.crop((i * 256, 0, (i + 1) * 256, 180))) for i in range(5)
     ]
-    ready = lower_iris(ready, [(113, 45), (118, 41), (122, 40), (124, 41),
-                               (122, 47), (118, 49), (113, 48)], (116, 46.5))
     ready = incline_head(ready, READY_HEAD, (128, 55), 8, (2, 2))
     step = bend_step(stride)
     breathe = pose_cell(ready, height=.98)
@@ -220,8 +203,8 @@ def main():
         flash, recoil, shadow, tall, jump, low, punch, ready, jump, low, punch,
         tall, punch, low, punch, stagger, fallen, recoil, glow, ready, step,
     ]
-    cells[22] = open_bite(tall, punch)
-    cells[23] = chewing_pose(tall)
+    cells[22] = feeding_pose(eating_arm(tall), punch)
+    cells[23] = feeding_pose(eating_arm(tall, ready))
     cells[37], cells[38] = bind_pose(cells[22]), bind_pose(cells[23])
     assert len(cells) == 61
     hd = Image.new("RGBA", (len(cells) * 256, 180))
