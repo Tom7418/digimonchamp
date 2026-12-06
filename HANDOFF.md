@@ -12,5 +12,8 @@
 ## 2026-12-06 Claude (2)
 - 버그 수정: 케이지 위쪽에서 디지몬 몸이 케이지 밖으로 튀어나오던 문제. 원인은 발 좌표만 검사(safeInCage)한 것. 머리 쪽도 케이지 안인 자리에만 서게 함(web/cage-editor.js standable, game.js bodyHeight). main 배포.
 
+## 2026-12-06 Claude (3)
+- 원작 걷기 규칙: 디지몬이 바닥 깊이 2 이상 칸으로만 걷게(벽·장애물 위로 안 다님). web/cage-editor.js canWalk·walkable. main 배포.
+
 ## 다음 할 일
 - 최신 커밋 기준 게임 기능 및 HD 도트 스프라이트 작업 이어가기

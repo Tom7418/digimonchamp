@@ -34,6 +34,21 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const edges=c=>{const map=new Map();for(const [q,r] of L.cells(c)){const o=center(q,r),v=Array.from({length:6},(_,i)=>({x:o.x+R*Math.cos((i*60-30)*Math.PI/180),y:o.y+R*Math.sin((i*60-30)*Math.PI/180)}));for(let i=0;i<6;i++){const a=v[i],b=v[(i+1)%6],k=[a,b].map(p=>`${Math.round(p.x)},${Math.round(p.y)}`).sort().join('/');if(map.has(k))map.delete(k);else map.set(k,[a,b]);}}return [...map.values()];};
  const onSegment=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return {x:a.x+t*dx,y:a.y+t*dy};};
  const safeInCage=(p,c)=>inCage(p,c)&&edges(c).every(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y)>=12;});
+ // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 원본 자료가 없는 웹판 시설은 바깥 벽까지 거리로 셈.
+ // 케이지가 없는 자리는 null. 똥 자리(2 이상)와 걷기(아래)에 쓴다
+ function floorDepth(p){const at=terrainCell(p);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
+   const c=getState().layout.find(c=>c.id===p.cageId);if(!c)return null;if(!inCage(p,c))return 0;
+   const wall=Math.min(...edges(c).map(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y);}));
+   return Math.min(7,1+Math.floor(wall/DEPTH_TILE));}
+ // 원작 걷기 규칙(overlay9_18 0x02115170, 형규 지정 2026-12-06): 다음 칸 깊이가 2 이상이고 걷기 시작한 칸 깊이 이상이어야 들어간다.
+ // 그래서 벽·장애물(0)과 그에 붙은 칸(1)에는 들어가지 않는다. 웹판 해석: 깊이 2 이상끼리는 자유롭게 오가고(원작의 '시작 칸 이상'은
+ // 깊이 2 미만에서 걷기 시작했을 때만 적용 — 놓인 자리가 벽 위라도 더 얕은 쪽으로는 안 가고 안쪽으로 빠져나온다)
+ const WALK_DEPTH=2;
+ function depthOk(v,from){return v==null||v>=WALK_DEPTH||(from!=null&&from<WALK_DEPTH&&v>=from);}
+ function canWalk(p,to,c){if(!canMove(p,to))return false;const from=floorDepth({x:p.x,y:p.y,cageId:c.id});
+   // 원본 칸(약 20px)의 모서리를 비스듬히 스치는 짧은 구간도 놓치지 않게 1px마다 본다
+   const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)));
+   for(let i=1;i<=n;i++){const v=floorDepth({x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n,cageId:c.id});if(!depthOk(v,from))return false;}return true;}
  // 몸이 케이지 안에 서는지(형규 지정 2026-12-06): 발(p)만 보면 위쪽 벽 바로 밑에 설 때 몸 전체가 케이지 위로 튀어나온다.
  // 발이 안전 영역이고 머리 쪽(발에서 몸 높이의 85% 위)도 케이지 안이어야 선다. 몸 높이는 화면(game.js)이 bodyHeight로 알려 준다
  let bodyHeight=()=>0;const HEAD_INSIDE=0.85;
@@ -130,13 +145,23 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    if(walk.wait>0){walk.wait=Math.max(0,walk.wait-dt);roaming.set(p,walk);return false;}
    if(!walk.goal){
      // 자기 케이지 안의 안전하고 직선으로 갈 수 있는 자리만 고른다. 다른 케이지로 넘어가지 않는다.
-     for(let i=0;i<12;i++){
-       const angle=Math.random()*Math.PI*2,radius=30+Math.random()*90;
+     // 목표는 몸이 케이지 안에 서고(standable) 원작 걷기 규칙으로 갈 수 있는 자리(canWalk)
+     // 좁은 길(숲·신전 등)에서도 걸을 수 있게 후보를 넉넉히, 가까운 자리도 고른다
+     for(let i=0;i<40;i++){
+       const angle=Math.random()*Math.PI*2,radius=(i<20?30:15)+Math.random()*90;
        const point={x:p.x+Math.cos(angle)*radius,y:p.y+Math.sin(angle)*radius};
-       if(standable(point,cage,p)&&canMove(p,point)){walk.goal=localPoint(point,cage);break;}
+       if(standable(point,cage,p)&&depthOk(floorDepth({...point,cageId:cage.id}),null)&&canWalk(p,point,cage)){walk.goal=localPoint(point,cage);break;}
      }
+     // 벽·장애물 위나 그에 붙은 칸에 놓여(깊이 2 미만) 갈 곳이 없으면, 케이지 안의 가장 가까운 설 수 있는 안쪽 자리로 곧장 빠져나온다(웹판).
+     // 원작은 사람이 놓을 때 말고는 그런 자리에 서지 않는다
+     const from=floorDepth({x:p.x,y:p.y,cageId:cage.id});
+     if(!walk.goal&&from!=null&&from<WALK_DEPTH){let best=null;const cells=L.cells(cage).map(([q,r])=>center(q,r));
+       for(let i=0;i<80;i++){const o=cells[i%cells.length],point={x:o.x+(Math.random()-.5)*Math.sqrt(3)*R,y:o.y+(Math.random()-.5)*2*R};
+         if(!standable(point,cage,p)||!depthOk(floorDepth({...point,cageId:cage.id}),null)||!canMove(p,point))continue;
+         const d=Math.hypot(point.x-p.x,point.y-p.y);if(!best||d<best.d)best={point,d};}
+       if(best)walk.goal=localPoint(best.point,cage);}
      // 벽 가까이에서 난수 후보가 전부 막히면 도달 가능한 자기 칸 중앙 방향으로 돌아선다.
-     if(!walk.goal){const point=L.cells(cage).map(([q,r])=>center(q,r)).filter(point=>canMove(p,point)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(point)walk.goal=localPoint(point,cage);}
+     if(!walk.goal){const point=L.cells(cage).map(([q,r])=>center(q,r)).filter(point=>canWalk(p,point,cage)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(point)walk.goal=localPoint(point,cage);}
    }
    if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}
    const goal=worldPoint(walk.goal,cage),dx=goal.x-p.x,dy=goal.y-p.y,distance=Math.hypot(dx,dy);
@@ -255,10 +280,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 똥은 2 이상인 칸에서만 눈다(원본 0x02119AC4).
    // 원본 자료가 없는 웹판 시설(기본 케이지·미니 양호실·미니 운동장·미니 체육관·조그레스 케이지)은 바깥 벽까지 거리로 같은 깊이를 셈한다
    // (원본 칸 8px = 육각 한 칸 너비의 1/12 ≈ 20px). 케이지가 없는 자리는 null — 부르는 쪽이 막지 않는다
-   floorDepthAt(p){const at=terrainCell(p);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
-     const c=getState().layout.find(c=>c.id===p.cageId);if(!c)return null;if(!inCage(p,c))return 0;
-     const wall=Math.min(...edges(c).map(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y);}));
-     return Math.min(7,1+Math.floor(wall/DEPTH_TILE));},
+   floorDepthAt(p){return floorDepth(p);},
+   walkable(p,to){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&canWalk(p,to,c);},
    canMove,movePet,roamPet,attachFloorItem,
    // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},

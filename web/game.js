@@ -1195,8 +1195,9 @@
     const myDir=p.x<f.x?-1:1,myRow=p.y<f.y?-1:1;
     return EAT_SLOTS.filter(s=>!occupied.has(s.side)&&(preferred!==undefined||s.dir===myDir||s.row===myRow)).map(s=>eatSpot(d,f,s.side))
       .filter(spot=>board.canMove(p,spot))
-      // 몸이 케이지 위로 튀어나오는 자리(위쪽 벽 밑)는 다른 자리가 없을 때만 (형규 지정 2026-12-06)
-      .map(spot=>({spot,out:board.standable?.(p,spot)===false?1:0}))
+      // 몸이 케이지 위로 튀어나오는 자리(위쪽 벽 밑)나 원작 걷기 규칙으로 못 가는 자리(벽·장애물을 지나야 함)는
+      // 다른 자리가 없을 때만 — 먹이를 벽 위에 놓아도 굶지 않게 마지막에는 간다 (형규 지정 2026-12-06)
+      .map(spot=>({spot,out:(board.standable?.(p,spot)===false?1:0)+(board.walkable?.(p,spot)===false?1:0)}))
       .sort((a,b)=>a.out-b.out||(a.spot.side===preferred?-100000:0)+Math.hypot(a.spot.x-p.x,a.spot.y-p.y)-(b.spot.side===preferred?-100000:0)-Math.hypot(b.spot.x-p.x,b.spot.y-p.y))[0]?.spot||null;
   }
   function approachFood(p,f,spot,dt){

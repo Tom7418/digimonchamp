@@ -32,5 +32,35 @@ test('사육장 화면이 종마다 몸 높이를 알려 준다(대기 첫 칸 �
  const src=fs.readFileSync('web/game.js','utf8');
  assert.match(src,/board\.bodyHeight = \(p\) => \{/);
  assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale;/);
- assert.match(src,/out:board\.standable\?\.\(p,spot\)===false\?1:0/);
+ assert.match(src,/out:\(board\.standable\?\.\(p,spot\)===false\?1:0\)\+\(board\.walkable\?\.\(p,spot\)===false\?1:0\)/);
+});
+
+function cageEditor(kind){
+ const window={},ctx=vm.createContext({window,Math:Object.create(Math),document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[],scrollIntoView:noop})},Image:function(){},performance:{now:()=>0}});
+ for(const f of ['core.js','cage-layout.js','assets/facilities/terrain.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
+ const view={layoutVersion:6,layout:[{id:'k',kind,q:1,r:1,rotation:0}],team:[],foods:[],poops:[]};
+ const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:560})};
+ const board=window.createCageEditor(canvas,()=>view,noop,noop,()=>false);
+ return {ctx,view,board,cells:window.CageLayout.cells(view.layout[0]).map(([q,r])=>board.center(q,r))};
+}
+test('원작 걷기 규칙: 벽·장애물(깊이 0)과 그에 붙은 칸(1)에는 들어가지 않는다 (overlay9_18 0x02115170, 2026-12-06)',()=>{
+ for(const kind of ['cm13','cm11','cm02','cm09']){
+  const {ctx,view,board,cells}=cageEditor(kind);let seed=11;ctx.Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+  board.bodyHeight=()=>60;
+  // 벽 위(신전 위쪽 발코니 등)에 놓여도 안쪽으로 빠져나온 뒤에는 얕은 칸에 서지 않는다
+  const pet={uid:1,cageId:'k',cage:kind,x:cells[0].x,y:cells[0].y+40,direction:1};view.team.push(pet);
+  let shallow=0,moving=0,last={x:pet.x,y:pet.y};
+  for(let i=0;i<60*90;i++){board.roamPet(pet,1/60);if(i>60*20){const d=board.floorDepthAt(pet);if(d!=null&&d<2)shallow++;if(pet.x!==last.x||pet.y!==last.y)moving++;}last={x:pet.x,y:pet.y};}
+  assert.ok(shallow<=3,`${kind}: 얕은 칸 ${shallow}프레임`);
+  assert.ok(moving>60*70*0.2,`${kind}: 거의 못 움직임 ${moving}`);
+ }
+});
+test('walkable: 깊이 2 이상끼리는 갈 수 있고, 가는 길에 벽이 있으면 못 간다',()=>{
+ const {board,cells}=cageEditor('cm02');const o=cells[0];
+ const pts=[];for(let x=-200;x<=200;x+=4)for(let y=-200;y<=200;y+=4){const p={x:o.x+x,y:o.y+y,cageId:'k'};pts.push({...p,d:board.floorDepthAt(p)});}
+ const deep=pts.filter(p=>p.d>=3),wall=pts.filter(p=>p.d===0);
+ assert.ok(deep.length&&wall.length);
+ const a=deep[0],pet={uid:1,cageId:'k',x:a.x,y:a.y};
+ assert.equal(board.walkable(pet,{x:a.x,y:a.y}),true);
+ assert.equal(board.walkable(pet,wall.find(w=>w.d===0&&board.cageAt?.(w)!==undefined)),false);
 });
