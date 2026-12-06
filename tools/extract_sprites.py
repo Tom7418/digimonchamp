@@ -21,9 +21,7 @@ def png(path, w, h, pixels):
     raw = b''.join(b'\0'+pixels[y*w*4:(y+1)*w*4] for y in range(h))
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
 
-def extract(stem, folder='digimon', suffix='_main'):
-    # 디지몬과 UI 아이콘은 같은 Nitro 셀 형식을 사용하므로 폴더만 바꿔 재사용한다.
-    p = ROOT / folder / (stem+suffix)
+def decode_cells(p):
     c=p.with_suffix('.ncer').read_bytes()
     graphics=p.with_suffix('.ncbr').read_bytes()
     depth=8 if struct.unpack_from('<I',graphics,28)[0]==4 else 4
@@ -73,6 +71,12 @@ def extract(stem, folder='digimon', suffix='_main'):
                     color=colors[index if depth==8 else (d>>12)*16+index]
                     dest=((y-top+py)*w*count+i*w+x-left+px)*4
                     pixels[dest:dest+4]=color
+    return pixels, w, h, count, left, top
+
+
+def extract(stem, folder='digimon', suffix='_main'):
+    p = ROOT / folder / (stem+suffix)
+    pixels, w, h, count, _, _ = decode_cells(p)
     png(OUT/(stem+'.png'),w*count,h,pixels)
     # 모든 프레임이 같은 칸 크기를 쓰므로(공격·이펙트 프레임 포함) 칸 아래쪽에 빈 공간이 생긴다.
     # 가장 많은 프레임에서 발끝이 닿는 줄을 baseline으로 기록해 화면에서 그 줄을 땅에 맞춘다.

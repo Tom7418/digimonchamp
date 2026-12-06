@@ -67,7 +67,22 @@ def mask_of(cells):
 def source(number, cells):
     """원본 그림(줄 간격 88)을 정육각 격자(줄 간격 84) 크기로 맞춘다"""
     im = Image.open(DIR / f'cm{number:02}.png').convert('RGBA')
-    return im.resize(size(cells), Image.NEAREST)
+    floor = im.resize(size(cells), Image.NEAREST)
+    if number in (13, 20, 21, 22):
+        # 원본 상단의 투명 여백을 한 줄 색으로 채우면 꼭짓점에 세로 줄무늬가 생긴다.
+        # 빈 높이만큼 실제 상단 지형을 펼치되, 이미 그림이 있는 기둥·문과 아래층은 보존한다.
+        mask = mask_of(cells)
+        original = floor.copy()
+        for x in range(floor.width):
+            column = (x, 0, x + 1, floor.height)
+            bounds = original.crop(column).getchannel('A').getbbox()
+            footprint = mask.crop(column).getbbox()
+            if bounds and footprint and footprint[1] < bounds[1]:
+                top, first = footprint[1], bounds[1]
+                join = min(first + 32, bounds[3])
+                strip = original.crop((x, first, x + 1, join))
+                floor.paste(strip.resize((1, join - top), Image.NEAREST), (x, top))
+    return floor
 
 
 def fill_holes(im, mask):
@@ -101,7 +116,7 @@ def outline(cells):
     return [e for e, n in edges.items() if n == 1]
 
 
-def rail(im, cells, mask):
+def rail(im, cells, mask, *, posts=True):
     art = Image.new('RGBA', im.size)
     d = ImageDraw.Draw(art)
     edges = outline(cells)
@@ -111,11 +126,12 @@ def rail(im, cells, mask):
         d.line([a, b], fill=RAIL, width=3)
     for (a, b) in edges:
         d.line([a, b], fill=RAIL_LIGHT, width=1)
-    posts = set()
+    anchors = set()
     for a, b in edges:
-        posts |= {a, b, ((a[0]+b[0])//2, (a[1]+b[1])//2)}
+        if posts:
+            anchors.update((a, b, ((a[0]+b[0])//2, (a[1]+b[1])//2)))
     cx, cy = im.size[0]/2, im.size[1]/2
-    for x, y in posts:
+    for x, y in anchors:
         # 기둥은 경계 안쪽으로 조금 들여 놓는다
         x += 3 if x < cx else -3
         y += 3 if y < cy else -3
@@ -147,6 +163,7 @@ for name, job in JOBS.items():
             im.alpha_composite(one, (q*W + r*W//2 - ox, r*PITCH - oy))
     im.putalpha(Image.composite(im.getchannel('A'), Image.new('L', im.size, 0), mask))
     fill_holes(im, mask)
-    rail(im, cells, mask)
+    # 내성 시설의 기둥은 게임에서 그린다. 바닥 파일에는 얇은 테두리만 남긴다.
+    rail(im, cells, mask, posts=number not in (13, 20, 21, 22, 40))
     im.save(DIR / f'{name}-hex.png')
     print(name, kind, im.size)

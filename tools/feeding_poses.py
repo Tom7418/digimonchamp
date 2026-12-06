@@ -4,20 +4,15 @@ Coordinates are in the logical 1x cell. The lower body stays planted. Beaks
 and jaws part along a species-specific seam; masked heads use a bow instead.
 """
 from math import cos, radians, sin
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 
 # Spine pivot, head pitch in degrees, vertical dip in logical pixels.
 BOW = {
-    'x002_leafmon': ((19, 28), 15, 1),
-    'x003_minomon': ((24, 23), 19, 1),
-    'x004_wormmon': ((25, 27), 21, 1),
     'x005_stingmon': ((33, 21), 29, 3),
     'x006_jewelbeemon': ((37, 28), 21, 3),
-    'x007_paildramon': ((38, 31), 24, 3),
-    'x008_pururumon': ((25, 28), 18, 1),
-    'x009_poromon': ((25, 27), 21, 1),
     'x010_hawkmon': ((25, 26), 26, 2),
     'x011_aquilamon': ((34, 37), 19, 2),
     'x012_silphymon': ((37, 31), 25, 3),
@@ -28,26 +23,13 @@ BOW = {
 # Left tip, right hinge, depth of lower lip, opening. Keep original lower
 # jaw pixels and move them down around the hinge, exposing the inner colour.
 JAWS = {
-    'x008_pururumon': ((17.1, 26.4), (20.0, 25.6), 1.2, 1.4),
-    'x009_poromon': ((20.4, 24.2), (22.8, 24.0), 1.4, 1.8),
     'x010_hawkmon': ((20.4, 19.7), (24.8, 19.2), 1.1, 2.0),
     'x011_aquilamon': ((25.1, 32.2), (27.7, 31.3), 1.1, 1.6),
     'x014_examon': ((39.6, 32.4), (43.1, 31.2), 1.0, 1.6),
 }
 
-# Tiny pursed mouths. The opening follows the colour and axis of the lips.
-LIPS = {
-    'x002_leafmon': ((14.3, 26.2), 1.0, 1.0, '#693650'),
-    'x003_minomon': ((20.5, 19.9), .65, 1.55, '#75374f'),
-    'x004_wormmon': ((20.8, 21.8), .8, 1.55, '#42334f'),
-}
-
-
 def opened_face(sprite_id, idle):
     face = idle.copy()
-    if sprite_id in LIPS:
-        (x, y), rx, ry, color = LIPS[sprite_id]
-        ImageDraw.Draw(face).ellipse(tuple(round(v*4) for v in (x-rx, y-ry, x+rx, y+ry)), fill=color)
     if sprite_id in JAWS:
         tip, hinge, depth, opening = JAWS[sprite_id]
         x0, x1 = round(4*tip[0]), round(4*hinge[0])
@@ -86,7 +68,17 @@ def bow(image, pivot, angle, dip):
 
 
 def feeding_cells(sprite_id, idle, bind):
-    pivot, angle, dip = BOW[sprite_id]
-    bite = bow(opened_face(sprite_id, idle), pivot, angle, dip)
-    chew = bow(idle, pivot, angle*.30, dip*.30)
+    if sprite_id in ('x002_leafmon', 'x003_minomon', 'x004_wormmon',
+                     'x007_paildramon', 'x008_pururumon', 'x009_poromon'):
+        # Authored bite and chew frames on the same HD grid as the idle pose.
+        species = sprite_id.split('_', 1)[1]
+        with Image.open(Path(__file__).with_name(f'{species}-hd-meal.png')) as poses:
+            w, h = idle.size
+            assert poses.size == (2 * w, h)
+            bite = poses.crop((0, 0, w, h))
+            chew = poses.crop((w, 0, 2 * w, h))
+    else:
+        pivot, angle, dip = BOW[sprite_id]
+        bite = bow(opened_face(sprite_id, idle), pivot, angle, dip)
+        chew = bow(idle, pivot, angle*.30, dip*.30)
     return [bite, chew, bind(bite), bind(chew)]

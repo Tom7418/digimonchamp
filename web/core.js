@@ -4644,7 +4644,7 @@ var ChampCore = (function(exports) {
 			zone
 		};
 	}
-	/** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·랭크는 임시 */
+	/** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·해금은 아래 원본 아이템 표로 덮어쓴다 */
 	var MEMORY_CARDS = [
 		{
 			id: "card32",
