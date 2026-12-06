@@ -169,6 +169,9 @@ export interface SaveData {
   /** 상처약(txt_list #273·#277): 부상을 치료한다 */
   salve: number;
   rotten: number;
+  /** 사냥터별로 잡은 횟수(종 이름 → 0~8). 많이 잡은 종은 그 사냥터에서 덜 나온다(hunt.ts recordHuntCatch, 원본 RAM 0x0210E4EC~ 4비트 칸).
+   *  없으면 모두 0 — 옛 저장은 그대로 읽힌다 */
+  huntCatches?: Record<string, Record<string, number>>;
   /** 가진 로프 id (hunt.ts ROPES) */
   ropes: string[];
   /** 사냥에 들고 가는 로프 id */

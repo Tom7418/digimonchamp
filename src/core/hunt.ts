@@ -43,14 +43,29 @@ for (const line of spawnRaw.split(/\r?\n/)) {
   };
 }
 /** 이 사냥터·밤낮·계절에 나오는 디지몬과 가중치. 웹판 추가 디지몬(habitats.txt)을 더한다 */
-export function huntSpawnTable(field: Field, clock: number, night = huntNightAt(field.id, dateOf(clock).hour)): SpawnTable {
+/**
+ * 잡은 횟수 보정 (원본 overlay9_0 0x0211EEA4, 2026-12-06 확인).
+ *  - 사냥터마다 종 목록(arm9 0x020A09F0, 그 사냥터 출현 표에 나오는 종과 같음)에 맞춘 카운터(RAM 0x0210E4EC~, arm9 0x020CB9E0 포인터 표)가 있다.
+ *  - 사냥을 마칠 때 잡은 디지몬마다 그 사냥터의 그 종 카운터 +1, 8에서 멈춘다(0x0211CAD4~0x0211CB18). 줄어드는 곳은 없다(새 게임에서 0).
+ *    저장 파일에 4비트씩 들어간다(저장 0x02071D78, 불러오기 0x0207A150).
+ *  - 출현 목록을 펼칠 때 가중치에서 (카운터 >> 1)을 빼고, 0 이하면 0(그 종은 안 나옴). 그래서 같은 종을 많이 잡을수록 그 사냥터에서 덜 나온다.
+ * 웹판: 잡는 순간 센다(원본은 사냥을 마칠 때 한 번에). 웹판 추가 디지몬에도 같은 보정을 쓴다.
+ */
+export const HUNT_CATCH_MAX = 8;
+export type HuntCatches = Record<string, number>;
+export function recordHuntCatch(save: SaveData, fieldId: string, name: string): SaveData {
+  const all = save.huntCatches ?? {}, here = all[fieldId] ?? {};
+  return { ...save, huntCatches: { ...all, [fieldId]: { ...here, [name]: Math.min(HUNT_CATCH_MAX, (here[name] ?? 0) + 1) } } };
+}
+export function huntSpawnTable(field: Field, clock: number, night = huntNightAt(field.id, dateOf(clock).hour), catches: HuntCatches = {}): SpawnTable {
   const { season } = dateOf(clock);
   const code = SEASON_CODE[season];
   const base = SPAWN_TABLES[field.id]?.[night ? 1 : 0]?.[season];
   const here = field.spawns.filter(([n, w]) => (!base || isAddedDigimon(n)) && w.includes(code) && !(w.includes('밤') && !night) && !(w.includes('낮') && night));
   const extra: SpawnEntry[] = [];
   for (const [name, w] of here) if (!extra.some((e) => e.name === name)) extra.push({ name, weight: w.includes('드묾') ? ADDED_RARE_WEIGHT : ADDED_SPAWN_WEIGHT });
-  return { count: base?.count ?? HUNT_WILD_COUNT, entries: [...(base?.entries ?? []), ...extra] };
+  const entries = [...(base?.entries ?? []), ...extra].map((e) => ({ ...e, weight: Math.max(0, e.weight - ((catches[e.name] ?? 0) >> 1)) }));
+  return { count: base?.count ?? HUNT_WILD_COUNT, entries };
 }
 /** 사냥을 시작할 때 지도에 놓는 야생 디지몬 수 (원본 표의 마릿수) */
 export function huntWildCount(field: Field, clock: number, night?: boolean): number {
@@ -110,13 +125,47 @@ export function huntPool(field: Field, clock: number, night = huntNightAt(field.
 }
 
 /** 사냥터에 새로 나타날 디지몬: 원본처럼 가중치만큼 늘어놓은 목록에서 하나. 나올 디지몬이 없으면 null */
-export function pickWild(field: Field, clock: number, rng: () => number, night?: boolean): string | null {
-  const entries = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour)).entries.filter((e) => e.weight > 0);
+export function pickWild(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}): string | null {
+  const entries = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches).entries.filter((e) => e.weight > 0);
   const total = entries.reduce((n, e) => n + e.weight, 0);
   if (!total) return null;
   let r = Math.floor(rng() * total);
   for (const e of entries) if ((r -= e.weight) < 0) return e.name;
   return entries[entries.length - 1].name;
+}
+
+/**
+ * 사냥을 시작할 때 놓는 야생 디지몬 (원본 overlay9_0 0x0211DAE0~0x0211DFF0, 2026-12-06 확인).
+ *  - 출현 목록을 가중치만큼 늘어놓은 칸 목록에서 하나를 고른다. 이번 사냥에서 이미 고른 칸은 다시 고르지 않는다
+ *    (같은 칸이 나오면 다시 뽑기, 뽑기 횟수가 100번을 넘으면 그때부터는 겹쳐도 놓는다). 그래서 가중치 3인 종은 처음에 많아야 3마리다.
+ *  - 푸치몬(원본 종 번호 0x13)은 뽑혀도 10번에 1번(난수 % 10 = 7)만 놓는다.
+ *  - 한 마리를 놓은 뒤 3번에 1번(난수 % 3 = 0), 아직 마릿수가 덜 찼고 푸치몬이 아니면 같은 종을 한 마리 더 놓고 마릿수도 1 늘린다(무리).
+ *  - 세이브 +0x28 특별 출현 3칸(종·사냥터·값·자리)이 이 사냥터와 맞으면 그 종도 칸 하나로 더한다. 이 칸을 채우는 원본 코드는
+ *    아직 못 찾았다(저장·불러오기 arm9 0x02069318·0x0206A3EC, 잡으면 비움 overlay9_0 0x0211C9BC만 확인) — 웹판에는 없다.
+ * 마지막 마릿수(무리로 늘어난 수)를 함께 돌려준다. 웹판은 사냥 중 빈자리를 pickWild로 다시 채운다(웹판).
+ */
+export const HUNT_PAIR_CHANCE = 3;
+const PETIMON = '푸치몬';
+export function rollHuntSpawns(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}): { names: string[]; count: number } {
+  const table = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches);
+  const pool = table.entries.flatMap((e) => Array<string>(e.weight).fill(e.name));
+  const names: string[] = [];
+  if (!pool.length) return { names, count: 0 };
+  const used = new Set<number>();
+  let count = table.count;
+  for (let tries = 0; names.length < count; tries++) {
+    const at = Math.floor(rng() * pool.length) % pool.length;
+    if (used.has(at) && tries < 100) continue;
+    const name = pool[at];
+    if (name === PETIMON && Math.floor(rng() * 10) !== 7) continue;
+    names.push(name);
+    used.add(at);
+    if (Math.floor(rng() * HUNT_PAIR_CHANCE) === 0 && names.length < count && name !== PETIMON) {
+      names.push(name);
+      count += 1;
+    }
+  }
+  return { names, count };
 }
 
 /**

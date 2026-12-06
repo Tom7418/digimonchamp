@@ -265,6 +265,14 @@ function clampToOriginal(d: Digimon): Digimon {
 
 export function upgradeSave(save: SaveData): SaveData {
   const s = { ...save, wires: save.wires ?? 0 };
+  // 사냥터별 잡은 횟수: 없으면 빈 표, 이상한 값은 0~8 정수로 (2026-12-06 추가)
+  const catches: Record<string, Record<string, number>> = {};
+  for (const [field, list] of Object.entries(s.huntCatches && typeof s.huntCatches === 'object' ? s.huntCatches : {}))
+    if (list && typeof list === 'object') for (const [name, n] of Object.entries(list)) {
+      const v = Math.max(0, Math.min(8, Math.floor(Number(n) || 0)));
+      if (v) (catches[field] ??= {})[name] = v;
+    }
+  s.huntCatches = catches;
   if (!Array.isArray(s.ropes) || !s.ropes.length) {
     const level = Math.max(1, Math.min(4, s.ropeLevel ?? 1));
     s.ropes = ['digi1', 'hard1', 'clone1', 'ultima1'].slice(0, level);

@@ -2781,8 +2781,10 @@
     return {...result,x:result.x-hunt.view.x,y:result.y-hunt.view.y,
       path:result.path.map(p=>({x:p.x-hunt.view.x,y:p.y-hunt.view.y}))};
   }
-  function spawnWild(field) {
-    const id = C.pickWild(field, save.clock, Math.random, hunt?.night);
+  // 잡은 횟수 보정(원본 0x0211EEA4): 이 사냥터에서 많이 잡은 종일수록 덜 나온다
+  const huntCatchesOf = (field) => save.huntCatches?.[field.id] ?? {};
+  function spawnWild(field, chosen) {
+    const id = chosen ?? C.pickWild(field, save.clock, Math.random, hunt?.night, huntCatchesOf(field));
     if (!id) return null;
     const spot=C.pickHuntSpawn(hunt.spawnPoints,Math.random);if(!spot)return null;
     const side = Math.random();
@@ -2815,10 +2817,12 @@
     hunt.mapKey = huntMapKey(field);
     // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
     hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
-    // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20)
-    hunt.wildCount = C.huntWildCount?.(field, save.clock, hunt.night) ?? C.HUNT_WILD_COUNT;
-    for (let i = 0; i < hunt.wildCount; i++) {
-      const w = spawnWild(field);
+    // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20). 고른 칸은 다시 안 고르고,
+    // 3번에 1번은 같은 종이 한 마리 더 나온다(무리, 마릿수 +1). core rollHuntSpawns(원본 0x0211DAE0)
+    const roll = C.rollHuntSpawns(field, save.clock, Math.random, hunt.night, huntCatchesOf(field));
+    hunt.wildCount = roll.count;
+    for (const id of roll.names) {
+      const w = spawnWild(field, id);
       if (w) hunt.wilds.push(w);
     }
     $('#modal').close();
@@ -3446,7 +3450,7 @@
     const r = C.capture(save, w.id, Math.random, hunt.carried, w.personality);
     if (r.ok) {
       globalThis.ChampSound?.play('capture');
-      save = r.save;
+      save = hunt.field ? C.recordHuntCatch(r.save, hunt.field.id, w.id) : r.save;
       hunt.carried += C.getSpecies(w.id).size;
       w.gone = true;
       huntNote(r.message);

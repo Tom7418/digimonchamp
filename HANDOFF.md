@@ -18,7 +18,7 @@
 ## 2026-12-06 Claude (5)
 - 사냥 출현을 원본 표(arm9 0x020CBA20)로 교체: src/data/hunt-spawns.txt(도구 tools/extract_hunt_spawns.py, 원본 root 폴더 필요), hunt.ts huntSpawnTable·huntWildCount·가중치 pickWild. 화면은 hunt.wildCount 마릿수로 놓고 다시 채움.
 - 고기·로프·메모리카드·와이어·링 design.md 행은 이미 원본 값이었으므로 문서만 정정.
-- 아직 못 읽음: 출현 가중치 보정 바이트 표·세이브 +0x28 특별 출현, 동물원·목장 자동 급식 코드(기준 50은 임시).
+- 출현 가중치 보정 표는 '사냥터·종별 잡은 횟수'로 확인해 넣음(hunt.ts recordHuntCatch·rollHuntSpawns, 저장 huntCatches). 세이브 +0x28 특별 출현은 칸 구조·고르기·잡으면 비우기만 확인했고 칸을 채우는 코드는 못 찾음(다음 후보: 메일·이벤트 처리 arm9 0x0208B8xx 근처, 사냥 결과에서 놓친 디지몬을 기록하는지).
 
 ## 2026-12-06 Claude (4)
 - 걷기를 원작 방식(방향 하나로 3초 걷기, 막히면 깊은 쪽으로 돌기)으로 바꿈. 원작 '시작 칸 깊이 이상' 조건은 형규 결정으로 뺌. main 배포.

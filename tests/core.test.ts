@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -909,6 +909,49 @@ describe('hunting', () => {
     expect(total).toBe(23);
     for (let i = 0; i < total; i++) { const n = pickWild(f, at(0, 10), () => (i + 0.5) / total, false)!; seen[n] = (seen[n] ?? 0) + 1; }
     expect(seen).toEqual({ 새싹몬: 4, 푸니몬: 3, 뿔몬: 3, 야옹몬: 1, 어니몬: 2, 에렉몬: 2, 가오몬: 2, 쿠네몬: 3, 잎새몬: 2, 데롱몬: 1 });
+  });
+  it('잡은 횟수 보정: 사냥터·종마다 8까지 세고 가중치에서 (횟수 >> 1)을 뺀다, 0이면 안 나온다 (원본 0x0211EEA4·0x0211CAD4)', () => {
+    const f = field('다이나 초원');
+    let s = freshSave(0);
+    for (let i = 0; i < 10; i++) s = recordHuntCatch(s, f.id, '새싹몬');
+    expect(s.huntCatches).toEqual({ '다이나 초원': { 새싹몬: HUNT_CATCH_MAX } });
+    expect(HUNT_CATCH_MAX).toBe(8);
+    const w = (n: number) => huntSpawnTable(f, at(0, 10), false, { 새싹몬: n }).entries.find((e) => e.name === '새싹몬')!.weight;
+    expect([0, 1, 2, 3, 6, 8].map(w)).toEqual([4, 4, 3, 3, 1, 0]);
+    // 다른 사냥터의 횟수는 상관없다
+    expect(recordHuntCatch(s, '암반 계곡', '새싹몬').huntCatches!['다이나 초원'].새싹몬).toBe(8);
+    for (let i = 0; i < 50; i++) expect(pickWild(f, at(0, 10), () => i / 50, false, { 새싹몬: 8 })).not.toBe('새싹몬');
+  });
+  it('옛 저장은 잡은 횟수를 빈 표로 읽고, 이상한 값은 0~8 정수로 고친다', () => {
+    expect(upgradeSave({ ...freshSave(0), huntCatches: undefined }).huntCatches).toEqual({});
+    expect(upgradeSave({ ...freshSave(0), huntCatches: { 'x': { 아구몬: 12.7, 가부몬: -1, 파닥몬: 'a' } } } as unknown as SaveData).huntCatches).toEqual({ x: { 아구몬: 8 } });
+  });
+  it('사냥 시작 출현: 고른 칸은 다시 안 고르고, 3번에 1번은 같은 종이 무리로 하나 더(마릿수 +1) (원본 0x0211DAE0)', () => {
+    const f = field('다이나 초원');
+    const table = huntSpawnTable(f, at(0, 10), false);
+    // 무리 없음(난수 0.5 → %3 = 1): 마릿수만큼, 종마다 가중치를 넘지 않는다
+    let i = 0;
+    const r = rollHuntSpawns(f, at(0, 10), () => (i++ % 2 ? 0.5 : (Math.floor(i / 2) + 0.5) / table.count), false);
+    expect(r.count).toBe(table.count);
+    const per: Record<string, number> = {};
+    for (const n of r.names) per[n] = (per[n] ?? 0) + 1;
+    for (const [n, k] of Object.entries(per)) expect(k).toBeLessThanOrEqual(table.entries.find((e) => e.name === n)!.weight);
+    // 무리(난수 0 → %3 = 0): 같은 종 둘씩, 마릿수도 늘어난다
+    const pair = rollHuntSpawns(f, at(0, 10), seeded(7), false);
+    expect(pair.names.length).toBe(pair.count);
+    expect(pair.count).toBeGreaterThanOrEqual(table.count);
+    let k = 0;
+    const always = rollHuntSpawns(f, at(0, 10), () => (k++ % 2 ? 0 : 0.01), false);
+    expect(always.count).toBeGreaterThan(table.count);
+    expect(always.names[0]).toBe(always.names[1]);
+  });
+  it('푸치몬은 뽑혀도 10번에 1번만 놓는다', () => {
+    const f = field('잉카 유적');
+    let n = 0;
+    for (let t = 0; t < 300; t++) n += rollHuntSpawns(f, at(2, 10), seeded(t), true).names.filter((x) => x === '푸치몬').length;
+    // 가중치 1·한 칸이라 한 번 사냥에 많아야 1마리(무리도 없음)
+    for (let t = 0; t < 50; t++) expect(rollHuntSpawns(f, at(2, 10), seeded(t), true).names.filter((x) => x === '푸치몬').length).toBeLessThanOrEqual(1);
+    expect(n).toBeGreaterThan(0);
   });
   it('웹판 추가 디지몬은 habitats.txt 장소에서 가중치 2(드묾 1)로 더해진다', () => {
     const t = huntSpawnTable(field('다이나 초원'), at(0, 10), false);
