@@ -5,10 +5,12 @@
 // - 초반 로프로는 유년기만 잡힌다. 랭크가 오르며 성장기·성숙기·완전체 로프가 열린다 (완전체까지는 형규 원작 확인).
 // - 와이어를 깔아 길을 막을 수 있고, 맞은 디지몬은 맵 밖·동굴로 도망간다.
 // - 용량이 가득 차면 잡을 수 없다 ('용량이 가득 찼습니다').
-// 출현표: 나무위키 진화 목록의 출현 장소(src/data/habitats.txt). 성숙기·완전체는 그 단계 로프가 있어야 잡힌다.
-// 임시 값: 세대별 HP(유년기I 1, 유년기II 2, 성장기 3), 성장기 25%·성숙기 이상 10% 출현, 밤 18시~, 드묾 1/5, 와이어 가격·개수.
+// 출현표: 원본 arm9 사냥 출현 표(src/data/hunt-spawns.txt — 사냥터·밤낮·계절마다 마릿수와 디지몬별 가중치 1~4, 2026-12-06).
+// 웹판 추가 디지몬만 habitats.txt(형규 지정 장소)에서 가중치 2(드묾 1)로 더한다. 성숙기·완전체는 그 단계 로프가 있어야 잡힌다.
+// 임시 값: 세대별 HP(유년기I 1, 유년기II 2, 성장기 3).
 import { huntNightAt } from './hunt-gate';
-import { dateOf, FIELDS, getSpecies, originalSpecies, SEASON_CODE, typicalStats, type Field } from './data';
+import { dateOf, FIELDS, getSpecies, isAddedDigimon, originalSpecies, SEASON_CODE, typicalStats, type Field } from './data';
+import spawnRaw from '../data/hunt-spawns.txt?raw';
 import { rankName, tamerRank, TITLES } from './titles';
 import shopRaw from '../data/shop.txt?raw';
 import type { SaveData } from './types';
@@ -16,16 +18,44 @@ import type { SaveData } from './types';
 /** 사냥 가능한 시간: 08:00 ~ 22:00 (22시 이후 불가는 원작, 시작 시각은 영상 화면 08:00 기준) */
 export const HUNT_OPEN_HOUR = 8;
 export const HUNT_CLOSE_HOUR = 22;
-/** 성장기가 출현할 확률 (임시) */
-export const ROOKIE_CHANCE = 0.25;
-/** 성숙기 이상이 출현할 확률 (임시) */
-export const STRONG_CHANCE = 0.1;
-/** '드묾' 표시 디지몬의 상대 가중치 (임시) */
-export const RARE_WEIGHT = 0.2;
-/** 한 사냥터에 동시에 나오는 야생 디지몬 수 */
+/** 한 사냥터에 동시에 나오는 야생 디지몬 수 (예전 임시 값, 원본 표가 없을 때만) */
 export const WILD_COUNT = 5;
-/** 사냥 지도 전체(1024×1024)를 탐험할 때 동시에 있는 야생 디지몬 수. 화면 하나(960×560)에 5마리였던 밀도를 지도 넓이에 맞춘 임시 값 */
+/** 원본 표가 없는 사냥터의 동시 출현 수(예전 임시 값). 원본 표가 있으면 huntWildCount */
 export const HUNT_WILD_COUNT = 10;
+/** 웹판 추가 디지몬의 가중치(원본 가중치 1~4 사이): 보통 2, '드묾' 1 */
+export const ADDED_SPAWN_WEIGHT = 2;
+export const ADDED_RARE_WEIGHT = 1;
+
+// ---------- 원본 사냥 출현 표 (arm9 0x020CBA20, tools/extract_hunt_spawns.py) ----------
+// 사냥터 16 × 낮/밤 × 계절 4. 마릿수 = 사냥을 시작할 때 지도에 놓는 야생 디지몬 수(6~12),
+// 고르기 = 가중치만큼 늘어놓은 목록에서 하나 (overlay9_0 0x0211DAE0~0x0211DD60, 0x0211EEA4)
+export interface SpawnEntry { name: string; weight: number }
+export interface SpawnTable { count: number; entries: SpawnEntry[] }
+export const SPAWN_TABLES: Record<string, SpawnTable[][]> = {};
+const SPAWN_SEASONS = ['봄', '여름', '가을', '겨울'];
+for (const line of spawnRaw.split(/\r?\n/)) {
+  if (!line.trim() || line.startsWith('#')) continue;
+  const [field, night, season, count, list] = line.split('|');
+  const t = (SPAWN_TABLES[field] ??= [[], []]);
+  t[Number(night)][SPAWN_SEASONS.indexOf(season)] = {
+    count: Number(count),
+    entries: list.split(',').map((x) => { const [name, w] = x.split(':'); return { name, weight: Number(w) }; }),
+  };
+}
+/** 이 사냥터·밤낮·계절에 나오는 디지몬과 가중치. 웹판 추가 디지몬(habitats.txt)을 더한다 */
+export function huntSpawnTable(field: Field, clock: number, night = huntNightAt(field.id, dateOf(clock).hour)): SpawnTable {
+  const { season } = dateOf(clock);
+  const code = SEASON_CODE[season];
+  const base = SPAWN_TABLES[field.id]?.[night ? 1 : 0]?.[season];
+  const here = field.spawns.filter(([n, w]) => (!base || isAddedDigimon(n)) && w.includes(code) && !(w.includes('밤') && !night) && !(w.includes('낮') && night));
+  const extra: SpawnEntry[] = [];
+  for (const [name, w] of here) if (!extra.some((e) => e.name === name)) extra.push({ name, weight: w.includes('드묾') ? ADDED_RARE_WEIGHT : ADDED_SPAWN_WEIGHT });
+  return { count: base?.count ?? HUNT_WILD_COUNT, entries: [...(base?.entries ?? []), ...extra] };
+}
+/** 사냥을 시작할 때 지도에 놓는 야생 디지몬 수 (원본 표의 마릿수) */
+export function huntWildCount(field: Field, clock: number, night?: boolean): number {
+  return huntSpawnTable(field, clock, night).count;
+}
 
 export interface HuntField extends Field {
   open: boolean;
@@ -59,7 +89,7 @@ export interface HuntPool {
   rookies: string[];
   /** 성숙기 이상 (로프로 못 잡음) */
   strong: string[];
-  /** '드묾' 표시 */
+  /** '드묾' 표시: 원본 가중치가 가장 낮은 1인 디지몬 */
   rare: string[];
 }
 
@@ -68,34 +98,25 @@ export interface HuntPool {
  * 밤낮은 원작처럼 사냥터마다 지구본 위 해 방향으로 정한다(hunt-gate.ts). 사냥 중에는 출발 때 정한 값을 넘긴다.
  */
 export function huntPool(field: Field, clock: number, night = huntNightAt(field.id, dateOf(clock).hour)): HuntPool {
-  const { season } = dateOf(clock);
-  const code = SEASON_CODE[season];
-  const here = field.spawns.filter(([, w]) => w.includes(code) && !(w.includes('밤') && !night) && !(w.includes('낮') && night));
-  const names = [...new Set(here.map(([n]) => n))];
+  const entries = huntSpawnTable(field, clock, night).entries;
+  const names = [...new Set(entries.map((e) => e.name))];
   const by = (ok: (stage: number) => boolean) => names.filter((n) => ok(getSpecies(n).stage));
   return {
     babies: by((s) => s <= 2),
     rookies: by((s) => s === 3),
     strong: by((s) => s >= 4),
-    rare: [...new Set(here.filter(([, w]) => w.includes('드묾')).map(([n]) => n))],
+    rare: [...new Set(entries.filter((e) => e.weight <= 1).map((e) => e.name))],
   };
 }
 
-function pickWeighted(list: string[], rare: string[], rng: () => number): string {
-  const weights = list.map((n) => (rare.includes(n) ? RARE_WEIGHT : 1));
-  let r = rng() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < list.length; i++) if ((r -= weights[i]) < 0) return list[i];
-  return list[list.length - 1];
-}
-
-/** 사냥터에 새로 나타날 디지몬. 나올 디지몬이 없으면 null */
+/** 사냥터에 새로 나타날 디지몬: 원본처럼 가중치만큼 늘어놓은 목록에서 하나. 나올 디지몬이 없으면 null */
 export function pickWild(field: Field, clock: number, rng: () => number, night?: boolean): string | null {
-  const p = huntPool(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour));
-  const roll = rng();
-  const order =
-    roll < ROOKIE_CHANCE ? [p.rookies, p.babies, p.strong] : roll < ROOKIE_CHANCE + STRONG_CHANCE ? [p.strong, p.babies, p.rookies] : [p.babies, p.rookies, p.strong];
-  const list = order.find((l) => l.length);
-  return list ? pickWeighted(list, p.rare, rng) : null;
+  const entries = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour)).entries.filter((e) => e.weight > 0);
+  const total = entries.reduce((n, e) => n + e.weight, 0);
+  if (!total) return null;
+  let r = Math.floor(rng() * total);
+  for (const e of entries) if ((r -= e.weight) < 0) return e.name;
+  return entries[entries.length - 1].name;
 }
 
 /**
@@ -236,7 +257,7 @@ export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state:
   return { gauge: Math.max(0, gauge), hp, zone };
 }
 
-/** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·랭크는 임시 */
+/** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·해금은 아래 원본 아이템 표로 덮어쓴다 */
 export const MEMORY_CARDS = [
   { id: 'card32', name: '메모리카드 32', size: 32, price: 0, minRank: 1 },
   { id: 'card64', name: '메모리카드 64', size: 64, price: 1200, minRank: 2 },
@@ -248,7 +269,7 @@ export const WIRE_PACK = { count: 10, price: 100 };
 
 // ---------- 사냥 장비: 샷·고기 ----------
 // 이름·위력·효과·'6발' 문구는 원작 글(txt_list 350~361, 368~369번과 설명 396~407, 414~415번).
-// 임시 값: 묶음 수, 산탄 범위, 고기가 남는 시간. 발사 간격·멈추는 시간·고기 냄새 거리는 원본.
+// 임시 값: 묶음 수(웹판 편의). 발사 간격·멈추는 시간·산탄 범위·고기 냄새 거리·고기 양(시간 제한 없음)은 원본.
 //   샷은 맞은 디지몬에게 메시지 0x2E(위력, 효과, 샷 내성)를 보내 멈추게만 한다(0x2125ED8 → 0x2111CBC).
 export interface Shot {
   id: string;

@@ -2768,7 +2768,9 @@
     hunt.mapKey = huntMapKey(field);
     // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
     hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
-    for (let i = 0; i < C.HUNT_WILD_COUNT; i++) {
+    // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20)
+    hunt.wildCount = C.huntWildCount?.(field, save.clock, hunt.night) ?? C.HUNT_WILD_COUNT;
+    for (let i = 0; i < hunt.wildCount; i++) {
       const w = spawnWild(field);
       if (w) hunt.wilds.push(w);
     }
@@ -3293,7 +3295,7 @@
     hunt.fx = hunt.fx.filter((f) => f.left > 0);
     hunt.wilds = hunt.wilds.filter((w) => !w.gone || now < 0);
     hunt.respawn -= dt;
-    if (hunt.wilds.length < C.HUNT_WILD_COUNT && hunt.respawn <= 0) {
+    if (hunt.wilds.length < (hunt.wildCount ?? C.HUNT_WILD_COUNT) && hunt.respawn <= 0) {
       hunt.respawn = 6;
       const w = spawnWild(hunt.field);
       if (w) hunt.wilds.push(w);

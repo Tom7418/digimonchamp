@@ -15,6 +15,11 @@
 ## 2026-12-06 Claude (3)
 - 원작 걷기 규칙: 디지몬이 바닥 깊이 2 이상 칸으로만 걷게(벽·장애물 위로 안 다님). web/cage-editor.js canWalk·walkable. main 배포.
 
+## 2026-12-06 Claude (5)
+- 사냥 출현을 원본 표(arm9 0x020CBA20)로 교체: src/data/hunt-spawns.txt(도구 tools/extract_hunt_spawns.py, 원본 root 폴더 필요), hunt.ts huntSpawnTable·huntWildCount·가중치 pickWild. 화면은 hunt.wildCount 마릿수로 놓고 다시 채움.
+- 고기·로프·메모리카드·와이어·링 design.md 행은 이미 원본 값이었으므로 문서만 정정.
+- 아직 못 읽음: 출현 가중치 보정 바이트 표·세이브 +0x28 특별 출현, 동물원·목장 자동 급식 코드(기준 50은 임시).
+
 ## 2026-12-06 Claude (4)
 - 걷기를 원작 방식(방향 하나로 3초 걷기, 막히면 깊은 쪽으로 돌기)으로 바꿈. 원작 '시작 칸 깊이 이상' 조건은 형규 결정으로 뺌. main 배포.
 

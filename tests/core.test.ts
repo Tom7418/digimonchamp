@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -847,12 +847,44 @@ describe('hunting', () => {
     expect(s.memoryCard).toBe(32);
     expect('ropeLevel' in s).toBe(false);
   });
+  it('원본 사냥 출현 표(arm9 0x020CBA20): 사냥터 16 × 낮/밤 × 계절 4, 마릿수 6~12, 가중치 1~4 (2026-12-06)', () => {
+    expect(Object.keys(SPAWN_TABLES)).toHaveLength(16);
+    for (const f of FIELDS) for (const night of [0, 1]) for (const season of [0, 1, 2, 3]) {
+      const t = SPAWN_TABLES[f.id][night][season];
+      expect([6, 8, 10, 12], `${f.id} ${night} ${season}`).toContain(t.count);
+      for (const e of t.entries) { expect(SPECIES[e.name], e.name).toBeDefined(); expect(e.weight).toBeGreaterThanOrEqual(1); expect(e.weight).toBeLessThanOrEqual(4); }
+    }
+    // 다이나 초원 봄 낮: 12마리, 새싹몬 4 · 푸니몬 3 · 뿔몬 3 · 야옹몬 1 · 어니몬 2 · 에렉몬 2 · 가오몬 2 · 쿠네몬 3
+    expect(SPAWN_TABLES['다이나 초원'][0][0]).toEqual({ count: 12, entries: [
+      { name: '새싹몬', weight: 4 }, { name: '푸니몬', weight: 3 }, { name: '뿔몬', weight: 3 }, { name: '야옹몬', weight: 1 },
+      { name: '어니몬', weight: 2 }, { name: '에렉몬', weight: 2 }, { name: '가오몬', weight: 2 }, { name: '쿠네몬', weight: 3 }] });
+    // 지도 08 = 암반 계곡(켄터스몬), 06 = 파도치는 해변(다이버몬)
+    expect(SPAWN_TABLES['암반 계곡'][0][0].entries.map((e) => e.name)).toContain('켄터스몬');
+    expect(SPAWN_TABLES['파도치는 해변'][0][0].entries.map((e) => e.name)).toContain('다이버몬');
+    // 마릿수 = 사냥을 시작할 때 놓는 수
+    expect(huntWildCount(field('다이나 초원'), at(0, 10), false)).toBe(12);
+    expect(huntWildCount(field('다이나 초원'), at(3, 10), false)).toBe(6);
+  });
+  it('pickWild는 원본처럼 가중치만큼 늘어놓은 목록에서 고른다', () => {
+    const f = field('다이나 초원'), seen: Record<string, number> = {};
+    const total = huntSpawnTable(f, at(0, 10), false).entries.reduce((n, e) => n + e.weight, 0); // 원본 20 + 웹판 추가 잎새몬 2·데롱몬 1
+    expect(total).toBe(23);
+    for (let i = 0; i < total; i++) { const n = pickWild(f, at(0, 10), () => (i + 0.5) / total, false)!; seen[n] = (seen[n] ?? 0) + 1; }
+    expect(seen).toEqual({ 새싹몬: 4, 푸니몬: 3, 뿔몬: 3, 야옹몬: 1, 어니몬: 2, 에렉몬: 2, 가오몬: 2, 쿠네몬: 3, 잎새몬: 2, 데롱몬: 1 });
+  });
+  it('웹판 추가 디지몬은 habitats.txt 장소에서 가중치 2(드묾 1)로 더해진다', () => {
+    const t = huntSpawnTable(field('다이나 초원'), at(0, 10), false);
+    expect(t.entries).toEqual(expect.arrayContaining([{ name: '잎새몬', weight: 2 }, { name: '데롱몬', weight: 1 }]));
+    // 원작 종은 나무위키 표가 아니라 원본 표만 쓴다(원본 표에 없는 원작 종은 더하지 않음)
+    expect(t.entries.filter((e) => !isAddedDigimon(e.name)).map((e) => e.name)).toEqual(['새싹몬', '푸니몬', '뿔몬', '야옹몬', '어니몬', '에렉몬', '가오몬', '쿠네몬']);
+  });
   it('night-only and rare spawns', () => {
     // 잉카 유적은 지구본 위치 때문에 8~15시가 밤, 16시부터 낮이다(원본 해 방향 판정)
     expect(huntPool(field('잉카 유적'), at(2, 19)).babies).not.toContain('유라몬');
     const night = huntPool(field('잉카 유적'), at(2, 10));
     expect(night.babies).toEqual(expect.arrayContaining(['유라몬', '푸치몬']));
-    expect(night.rare).toEqual(['푸치몬']);
+    expect(night.rare).toContain('푸치몬'); // 원본 가중치 1(가장 낮음)
+    expect(night.rare).not.toContain('유라몬'); // 가중치 2
     expect(night.rookies).not.toContain('코로나몬'); // 가을 낮에만
     // 사냥 중에는 출발 때 정한 밤낮을 넘긴다
     expect(huntPool(field('잉카 유적'), at(2, 19), true).babies).toContain('유라몬');

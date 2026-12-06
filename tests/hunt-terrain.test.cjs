@@ -23,7 +23,7 @@ function setup(){
  return {ctx,nodes,messages,start,event,barrier};
 }
 test('실제 사냥 시작은 배경 crop 좌표를 더한 안전한 칸에5마리를 생성한다',()=>{
- const s=setup();s.start();assert.equal(s.ctx.hunt.wilds.length,s.ctx.C.HUNT_WILD_COUNT);
+ const s=setup();s.start();assert.equal(s.ctx.hunt.wilds.length,s.ctx.hunt.wildCount);assert.ok([6,8,10,12].includes(s.ctx.hunt.wildCount));
  for(const w of s.ctx.hunt.wilds)assert.equal(s.ctx.C.canStandOnHuntTerrain(s.ctx.hunt.terrain,s.ctx.huntMapPoint(w)),true);
  const bits=s.ctx.save.bits;s.ctx.startHunt({id:'없는 필드',open:true,fee:100});assert.equal(s.ctx.save.bits,bits);
 });
