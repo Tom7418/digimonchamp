@@ -67,7 +67,22 @@ def mask_of(cells):
 def source(number, cells):
     """원본 그림(줄 간격 88)을 정육각 격자(줄 간격 84) 크기로 맞춘다"""
     im = Image.open(DIR / f'cm{number:02}.png').convert('RGBA')
-    return im.resize(size(cells), Image.NEAREST)
+    floor = im.resize(size(cells), Image.NEAREST)
+    if number in (13, 20, 21, 22):
+        # 원본 상단의 투명 여백을 한 줄 색으로 채우면 꼭짓점에 세로 줄무늬가 생긴다.
+        # 빈 높이만큼 실제 상단 지형을 펼치되, 이미 그림이 있는 기둥·문과 아래층은 보존한다.
+        mask = mask_of(cells)
+        original = floor.copy()
+        for x in range(floor.width):
+            column = (x, 0, x + 1, floor.height)
+            bounds = original.crop(column).getchannel('A').getbbox()
+            footprint = mask.crop(column).getbbox()
+            if bounds and footprint and footprint[1] < bounds[1]:
+                top, first = footprint[1], bounds[1]
+                join = min(first + 32, bounds[3])
+                strip = original.crop((x, first, x + 1, join))
+                floor.paste(strip.resize((1, join - top), Image.NEAREST), (x, top))
+    return floor
 
 
 def fill_holes(im, mask):
