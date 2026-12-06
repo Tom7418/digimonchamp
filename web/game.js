@@ -2818,13 +2818,23 @@
     // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
     hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
     // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20). 고른 칸은 다시 안 고르고,
-    // 3번에 1번은 같은 종이 한 마리 더 나온다(무리, 마릿수 +1). core rollHuntSpawns(원본 0x0211DAE0)
-    const roll = C.rollHuntSpawns(field, save.clock, Math.random, hunt.night, huntCatchesOf(field));
+    // 3번에 1번은 같은 종이 한 마리 더 나온다(무리, 마릿수 +1). 놓아준 디지몬과 이 사냥터의 특별 출현도 여기서 놓는다
+    // (core startHuntSpawns, 원본 0x0211DAE0)
+    const roll = C.startHuntSpawns(save, field, save.clock, Math.random, hunt.night);
+    save = roll.save;
     hunt.wildCount = roll.count;
-    for (const id of roll.names) {
-      const w = spawnWild(field, id);
-      if (w) hunt.wilds.push(w);
+    hunt.released = roll.released;
+    hunt.caught = [];
+    if (roll.released) {
+      const w = spawnWild(field, roll.released.speciesId);
+      if (w) { w.released = true; w.personality = roll.released.personality; hunt.wilds.push(w); }
     }
+    roll.names.forEach((id, i) => {
+      const w = spawnWild(field, id);
+      if (!w) return;
+      if (roll.special?.at === i) w.special = roll.special.slot;
+      hunt.wilds.push(w);
+    });
     $('#modal').close();
     document.body.classList.add('hunting');
     setTool('rope');
@@ -2839,6 +2849,8 @@
     globalThis.ChampSound?.setLoop?.('draw', false);
     window.resetHuntItemHud($('#hunt-item-hud'));
     log(`${hunt.field.id} 사냥 종료${reason ? ` (${reason})` : ''}`);
+    // 사냥을 마칠 때: 잡은 횟수 +1, 특별 출현을 잡았으면 칸 비우기, 놓아준 디지몬을 못 잡았으면 이 사냥터에 자리 잡기 (원본 0x0211C060~)
+    save = C.finishHunt(save, hunt.field.id, hunt.caught ?? [], hunt.released ?? null);
     hunt = null;
     $('#hunt-analyzer').hidden = true;
     document.body.classList.remove('hunting');
@@ -3447,10 +3459,12 @@
     huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (5초가 지나면 회복하기 시작해요)`);
   }
   function captureFainted(w) {
-    const r = C.capture(save, w.id, Math.random, hunt.carried, w.personality);
+    const r = w.released && hunt.released ? C.captureReleased(save, hunt.released, Math.random, hunt.carried) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
     if (r.ok) {
       globalThis.ChampSound?.play('capture');
-      save = hunt.field ? C.recordHuntCatch(r.save, hunt.field.id, w.id) : r.save;
+      save = r.save;
+      // 잡은 횟수는 사냥을 마칠 때 센다(원본 0x0211CAD4). 놓아준 개체·특별 출현은 세지 않는다
+      (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special });
       hunt.carried += C.getSpecies(w.id).size;
       w.gone = true;
       huntNote(r.message);

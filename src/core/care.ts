@@ -273,6 +273,11 @@ export function upgradeSave(save: SaveData): SaveData {
       if (v) (catches[field] ??= {})[name] = v;
     }
   s.huntCatches = catches;
+  // 특별 출현 3칸·놓아준 디지몬 (2026-12-06 추가). 없으면 빈칸
+  const specials = Array.isArray(s.huntSpecials) ? s.huntSpecials : [];
+  s.huntSpecials = [0, 1, 2].map((i) => { const x = specials[i]; return x && typeof x.field === 'string' && typeof x.speciesId === 'string' && SPECIES[x.speciesId] ? { field: x.field, speciesId: x.speciesId } : null; });
+  s.huntSpecialNext = Number.isInteger(s.huntSpecialNext) ? ((s.huntSpecialNext as number) % 3 + 3) % 3 : 0;
+  s.huntReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? s.huntReleased : null;
   if (!Array.isArray(s.ropes) || !s.ropes.length) {
     const level = Math.max(1, Math.min(4, s.ropeLevel ?? 1));
     s.ropes = ['digi1', 'hard1', 'clone1', 'ultima1'].slice(0, level);
@@ -1385,9 +1390,20 @@ export function setCage(save: SaveData, uid: number, cageId: string): ActionResu
 
 export function release(save: SaveData, uid: number): ActionResult {
   if (save.digimon.length <= 1) return fail(save, '마지막 디지몬은 놓아줄 수 없어요.');
-  return { ok: true, message: '디지몬을 놓아주었다.', save: { ...save, digimon: save.digimon.filter((d) => d.uid !== uid) } };
+  const d = find(save, uid);
+  // 놓아준 디지몬은 다음 사냥에 나온다(형규가 원작에서 확인, 원본 세이브 +0x1C·overlay9_0 0x0211DC1C). 알은 사냥터에 나오지 않는다
+  const huntReleased = d && !d.isEgg ? { ...d } : save.huntReleased ?? null;
+  return { ok: true, message: '디지몬을 놓아주었다.', save: { ...save, huntReleased, digimon: save.digimon.filter((x) => x.uid !== uid) } };
 }
 
+/** 놓아준 디지몬을 사냥터에서 다시 잡기: 원본은 놓아준 개체 자료(0x1C8바이트)를 그대로 사냥터에 놓으므로 능력치·성격·내성·기억을 되찾는다.
+ *  사육 기록(나이·배·병 등)은 새로 잡은 디지몬처럼 시작한다(웹판) */
+export function captureReleased(save: SaveData, stored: Digimon, rng: Rng = defaultRng, carried = 0): ActionResult {
+  const r = capture(save, stored.speciesId, rng, carried, stored.personality);
+  if (!r.ok) return r;
+  const uid = r.save.nextUid - 1;
+  return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory })) };
+}
 /** 사냥에서 잡기. carried = 이번 사냥에서 이미 메모리카드에 넣은 용량(G) */
 /** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 export function capture(save: SaveData, speciesId: string, rng: Rng = defaultRng, carried = 0, personality?: Digimon['personality']): ActionResult {

@@ -13,7 +13,7 @@ import { dateOf, FIELDS, getSpecies, isAddedDigimon, originalSpecies, SEASON_COD
 import spawnRaw from '../data/hunt-spawns.txt?raw';
 import { rankName, tamerRank, TITLES } from './titles';
 import shopRaw from '../data/shop.txt?raw';
-import type { SaveData } from './types';
+import type { Digimon, SaveData } from './types';
 
 /** 사냥 가능한 시간: 08:00 ~ 22:00 (22시 이후 불가는 원작, 시작 시각은 영상 화면 08:00 기준) */
 export const HUNT_OPEN_HOUR = 8;
@@ -140,32 +140,72 @@ export function pickWild(field: Field, clock: number, rng: () => number, night?:
  *    (같은 칸이 나오면 다시 뽑기, 뽑기 횟수가 100번을 넘으면 그때부터는 겹쳐도 놓는다). 그래서 가중치 3인 종은 처음에 많아야 3마리다.
  *  - 푸치몬(원본 종 번호 0x13)은 뽑혀도 10번에 1번(난수 % 10 = 7)만 놓는다.
  *  - 한 마리를 놓은 뒤 3번에 1번(난수 % 3 = 0), 아직 마릿수가 덜 찼고 푸치몬이 아니면 같은 종을 한 마리 더 놓고 마릿수도 1 늘린다(무리).
- *  - 세이브 +0x28 특별 출현 3칸(종·사냥터·값·자리)이 이 사냥터와 맞으면 그 종도 칸 하나로 더한다. 이 칸을 채우는 원본 코드는
- *    아직 못 찾았다(저장·불러오기 arm9 0x02069318·0x0206A3EC, 잡으면 비움 overlay9_0 0x0211C9BC만 확인) — 웹판에는 없다.
+ *  - 특별 출현(special): 세이브 +0x28 칸이 이 사냥터와 맞으면 그 종을 칸 목록 끝에 하나 더한다(첫 번째로 맞는 칸만). 뽑히면 specialAt에 표시.
+ *  - 놓아준 디지몬이 나오는 사냥이면(placed = 1) 그 한 마리가 마릿수 하나를 먼저 차지한다(원본 [sp+0x38] = 1).
  * 마지막 마릿수(무리로 늘어난 수)를 함께 돌려준다. 웹판은 사냥 중 빈자리를 pickWild로 다시 채운다(웹판).
  */
 export const HUNT_PAIR_CHANCE = 3;
 const PETIMON = '푸치몬';
-export function rollHuntSpawns(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}): { names: string[]; count: number } {
+export function rollHuntSpawns(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}, special?: string, placed = 0): { names: string[]; count: number; specialAt?: number } {
   const table = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches);
   const pool = table.entries.flatMap((e) => Array<string>(e.weight).fill(e.name));
+  const specialSlot = special ? pool.push(special) - 1 : -1;
   const names: string[] = [];
+  let specialAt: number | undefined;
   if (!pool.length) return { names, count: 0 };
   const used = new Set<number>();
   let count = table.count;
-  for (let tries = 0; names.length < count; tries++) {
+  for (let tries = 0; names.length + placed < count; tries++) {
     const at = Math.floor(rng() * pool.length) % pool.length;
     if (used.has(at) && tries < 100) continue;
     const name = pool[at];
-    if (name === PETIMON && Math.floor(rng() * 10) !== 7) continue;
+    if (at !== specialSlot && name === PETIMON && Math.floor(rng() * 10) !== 7) continue;
+    if (at === specialSlot && specialAt === undefined) specialAt = names.length;
     names.push(name);
     used.add(at);
-    if (Math.floor(rng() * HUNT_PAIR_CHANCE) === 0 && names.length < count && name !== PETIMON) {
+    if (Math.floor(rng() * HUNT_PAIR_CHANCE) === 0 && names.length + placed < count && name !== PETIMON) {
       names.push(name);
       count += 1;
     }
   }
-  return { names, count };
+  return { names, count, specialAt };
+}
+
+/**
+ * 놓아준 디지몬과 특별 출현 (원본 overlay9_0, 2026-12-06 확인. 동작은 형규가 원작에서 확인: 키우던 디지몬을 놓아주면 사냥터에서 다시 만남).
+ *  - 사냥을 시작할 때 놓아준 디지몬 목록(세이브 +0x1C)에 한 마리가 있으면 그 개체(능력치 그대로)를 이번 사냥터에 놓고
+ *    칸 3에 이 사냥터를 적는다(0x0211DC1C~0x0211DCDC).
+ *  - 사냥을 마칠 때 그 개체를 다시 잡지 않았으면 칸 3을 특별 출현 칸 0~2 중 다음 칸(+0x30, 돌아가며)에 옮긴다(0x0211CB48~0x0211CC74).
+ *  - 그 뒤 그 사냥터에서는 특별 출현 칸의 종이 출현 후보에 칸 하나로 더해지고(rollHuntSpawns), 잡으면 칸을 비운다(0x0211C9BC: 종 0xE4·사냥터 0x21).
+ *  - 놓아준 개체를 다시 잡거나 특별 출현을 잡으면 잡은 횟수는 세지 않는다(0x0211C9A8·0x0211C9B4 분기).
+ * 놓아주기가 목록에 넣는 코드는 못 찾았다(형규 확인으로 넣음). 웹판은 마지막에 놓아준 한 마리만 기억한다.
+ * 원본은 놓아준 개체가 그 사냥에서 안 잡히면 그 종의 잡은 횟수를 2 줄이는 코드가 있으나 종을 0x700으로 가려 비교해 실제로는 맞지 않는다 — 넣지 않음.
+ */
+export const HUNT_SPECIAL_SLOTS = 3;
+export interface HuntStart { save: SaveData; names: string[]; count: number; released: Digimon | null; special: { slot: number; at: number } | null }
+export function startHuntSpawns(save: SaveData, field: Field, clock: number, rng: () => number, night?: boolean): HuntStart {
+  const released = save.huntReleased ?? null;
+  const specials = save.huntSpecials ?? [];
+  const slot = specials.findIndex((x) => x?.field === field.id);
+  const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot]!.speciesId : undefined, released ? 1 : 0);
+  return { save: released ? { ...save, huntReleased: null } : save, names: r.names, count: r.count, released,
+    special: slot >= 0 && r.specialAt !== undefined ? { slot, at: r.specialAt } : null };
+}
+/** 사냥을 마칠 때 (원본 0x0211C060~0x0211CC74). caught: 잡은 디지몬마다 어떤 출현이었는지 */
+export interface HuntCaught { speciesId: string; kind: 'normal' | 'released' | 'special'; slot?: number }
+export function finishHunt(save: SaveData, fieldId: string, caught: readonly HuntCaught[], released: Digimon | null): SaveData {
+  let next = save;
+  const specials = [...(save.huntSpecials ?? [null, null, null])];
+  for (const c of caught) {
+    if (c.kind === 'normal') next = recordHuntCatch(next, fieldId, c.speciesId);
+    else if (c.kind === 'special' && c.slot !== undefined) specials[c.slot] = null;
+  }
+  let at = save.huntSpecialNext ?? 0;
+  if (released && !caught.some((c) => c.kind === 'released')) {
+    specials[at] = { field: fieldId, speciesId: released.speciesId };
+    at = (at + 1) % HUNT_SPECIAL_SLOTS;
+  }
+  return { ...next, huntSpecials: specials, huntSpecialNext: at };
 }
 
 /**

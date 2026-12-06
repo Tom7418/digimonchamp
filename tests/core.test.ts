@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -944,6 +944,47 @@ describe('hunting', () => {
     const always = rollHuntSpawns(f, at(0, 10), () => (k++ % 2 ? 0 : 0.01), false);
     expect(always.count).toBeGreaterThan(table.count);
     expect(always.names[0]).toBe(always.names[1]);
+  });
+  it('놓아준 디지몬: 다음 사냥에 나오고(마릿수 하나 차지), 못 잡으면 그 사냥터 특별 출현 칸에 자리 잡는다', () => {
+    const f = field('다이나 초원');
+    const base = { ...freshSave(0), digimon: [newDigimon(1, '아구몬'), { ...newDigimon(2, '가오몬'), personality: '열혈' as const }] } as SaveData;
+    const rel = release(base, 2);
+    expect(rel.save.huntReleased?.speciesId).toBe('가오몬');
+    const st = startHuntSpawns(rel.save, f, at(0, 10), () => 0.5, false);
+    expect(st.released?.speciesId).toBe('가오몬');
+    expect(st.save.huntReleased).toBeNull();
+    expect(st.names.length).toBe(st.count - 1);
+    // 그 사냥에서 못 잡음 → 칸 0에 이 사냥터로
+    const end = finishHunt(st.save, f.id, [], st.released);
+    expect(end.huntSpecials).toEqual([{ field: '다이나 초원', speciesId: '가오몬' }, null, null]);
+    expect(end.huntSpecialNext).toBe(1);
+    // 다음 사냥: 이 사냥터 후보에 한 칸 더해지고, 다른 사냥터에는 없다
+    let hit: ReturnType<typeof startHuntSpawns> | null = null;
+    for (let t = 0; t < 200 && !hit; t++) { const r = startHuntSpawns(end, f, at(0, 10), seeded(t), false); if (r.special) hit = r; }
+    expect(hit!.special!.slot).toBe(0);
+    expect(hit!.names[hit!.special!.at]).toBe('가오몬');
+    for (let t = 0; t < 30; t++) expect(startHuntSpawns(end, field('암반 계곡'), at(0, 10), seeded(t), false).special).toBeNull();
+    // 특별 출현을 잡으면 칸이 비고 잡은 횟수는 세지 않는다
+    const caught = finishHunt(end, f.id, [{ speciesId: '가오몬', kind: 'special', slot: 0 }, { speciesId: '새싹몬', kind: 'normal' }], null);
+    expect(caught.huntSpecials).toEqual([null, null, null]);
+    expect(caught.huntCatches).toEqual({ '다이나 초원': { 새싹몬: 1 } });
+    // 다시 잡으면 자리 잡지 않는다
+    expect(finishHunt(st.save, f.id, [{ speciesId: '가오몬', kind: 'released' }], st.released).huntSpecials).toEqual([null, null, null]);
+  });
+  it('특별 출현 칸은 0→1→2→0 돌아가며 쓴다, 놓아준 개체를 다시 잡으면 능력치·성격을 되찾는다', () => {
+    let s = { ...freshSave(0), huntSpecials: [null, null, null], huntSpecialNext: 2 } as SaveData;
+    const mon = { ...newDigimon(9, '가오몬'), personality: '열혈' as const };
+    s = finishHunt(s, 'A', [], mon); s = finishHunt(s, 'B', [], mon);
+    expect(s.huntSpecials!.map((x) => x?.field ?? null)).toEqual(['B', null, 'A']);
+    expect(s.huntSpecialNext).toBe(1);
+    const back = captureReleased({ ...freshSave(0), memoryCard: 99 }, { ...mon, stats: { ...mon.stats, atk: 777 } }, seeded(1));
+    expect(back.ok).toBe(true);
+    expect(back.save.digimon.at(-1)).toMatchObject({ speciesId: '가오몬', personality: '열혈' });
+    expect(back.save.digimon.at(-1)!.stats.atk).toBe(777);
+  });
+  it('옛 저장은 특별 출현 빈 3칸·다음 칸 0·놓아준 디지몬 없음으로 읽는다', () => {
+    const u = upgradeSave({ ...freshSave(0) });
+    expect(u).toMatchObject({ huntSpecials: [null, null, null], huntSpecialNext: 0, huntReleased: null });
   });
   it('푸치몬은 뽑혀도 10번에 1번만 놓는다', () => {
     const f = field('잉카 유적');

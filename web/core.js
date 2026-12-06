@@ -4435,37 +4435,94 @@ var ChampCore = (function(exports) {
 	*    (같은 칸이 나오면 다시 뽑기, 뽑기 횟수가 100번을 넘으면 그때부터는 겹쳐도 놓는다). 그래서 가중치 3인 종은 처음에 많아야 3마리다.
 	*  - 푸치몬(원본 종 번호 0x13)은 뽑혀도 10번에 1번(난수 % 10 = 7)만 놓는다.
 	*  - 한 마리를 놓은 뒤 3번에 1번(난수 % 3 = 0), 아직 마릿수가 덜 찼고 푸치몬이 아니면 같은 종을 한 마리 더 놓고 마릿수도 1 늘린다(무리).
-	*  - 세이브 +0x28 특별 출현 3칸(종·사냥터·값·자리)이 이 사냥터와 맞으면 그 종도 칸 하나로 더한다. 이 칸을 채우는 원본 코드는
-	*    아직 못 찾았다(저장·불러오기 arm9 0x02069318·0x0206A3EC, 잡으면 비움 overlay9_0 0x0211C9BC만 확인) — 웹판에는 없다.
+	*  - 특별 출현(special): 세이브 +0x28 칸이 이 사냥터와 맞으면 그 종을 칸 목록 끝에 하나 더한다(첫 번째로 맞는 칸만). 뽑히면 specialAt에 표시.
+	*  - 놓아준 디지몬이 나오는 사냥이면(placed = 1) 그 한 마리가 마릿수 하나를 먼저 차지한다(원본 [sp+0x38] = 1).
 	* 마지막 마릿수(무리로 늘어난 수)를 함께 돌려준다. 웹판은 사냥 중 빈자리를 pickWild로 다시 채운다(웹판).
 	*/
 	var HUNT_PAIR_CHANCE = 3;
 	var PETIMON = "푸치몬";
-	function rollHuntSpawns(field, clock, rng, night, catches = {}) {
+	function rollHuntSpawns(field, clock, rng, night, catches = {}, special, placed = 0) {
 		const table = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches);
 		const pool = table.entries.flatMap((e) => Array(e.weight).fill(e.name));
+		const specialSlot = special ? pool.push(special) - 1 : -1;
 		const names = [];
+		let specialAt;
 		if (!pool.length) return {
 			names,
 			count: 0
 		};
 		const used = /* @__PURE__ */ new Set();
 		let count = table.count;
-		for (let tries = 0; names.length < count; tries++) {
+		for (let tries = 0; names.length + placed < count; tries++) {
 			const at = Math.floor(rng() * pool.length) % pool.length;
 			if (used.has(at) && tries < 100) continue;
 			const name = pool[at];
-			if (name === PETIMON && Math.floor(rng() * 10) !== 7) continue;
+			if (at !== specialSlot && name === PETIMON && Math.floor(rng() * 10) !== 7) continue;
+			if (at === specialSlot && specialAt === void 0) specialAt = names.length;
 			names.push(name);
 			used.add(at);
-			if (Math.floor(rng() * 3) === 0 && names.length < count && name !== PETIMON) {
+			if (Math.floor(rng() * 3) === 0 && names.length + placed < count && name !== PETIMON) {
 				names.push(name);
 				count += 1;
 			}
 		}
 		return {
 			names,
-			count
+			count,
+			specialAt
+		};
+	}
+	/**
+	* 놓아준 디지몬과 특별 출현 (원본 overlay9_0, 2026-12-06 확인. 동작은 형규가 원작에서 확인: 키우던 디지몬을 놓아주면 사냥터에서 다시 만남).
+	*  - 사냥을 시작할 때 놓아준 디지몬 목록(세이브 +0x1C)에 한 마리가 있으면 그 개체(능력치 그대로)를 이번 사냥터에 놓고
+	*    칸 3에 이 사냥터를 적는다(0x0211DC1C~0x0211DCDC).
+	*  - 사냥을 마칠 때 그 개체를 다시 잡지 않았으면 칸 3을 특별 출현 칸 0~2 중 다음 칸(+0x30, 돌아가며)에 옮긴다(0x0211CB48~0x0211CC74).
+	*  - 그 뒤 그 사냥터에서는 특별 출현 칸의 종이 출현 후보에 칸 하나로 더해지고(rollHuntSpawns), 잡으면 칸을 비운다(0x0211C9BC: 종 0xE4·사냥터 0x21).
+	*  - 놓아준 개체를 다시 잡거나 특별 출현을 잡으면 잡은 횟수는 세지 않는다(0x0211C9A8·0x0211C9B4 분기).
+	* 놓아주기가 목록에 넣는 코드는 못 찾았다(형규 확인으로 넣음). 웹판은 마지막에 놓아준 한 마리만 기억한다.
+	* 원본은 놓아준 개체가 그 사냥에서 안 잡히면 그 종의 잡은 횟수를 2 줄이는 코드가 있으나 종을 0x700으로 가려 비교해 실제로는 맞지 않는다 — 넣지 않음.
+	*/
+	var HUNT_SPECIAL_SLOTS = 3;
+	function startHuntSpawns(save, field, clock, rng, night) {
+		const released = save.huntReleased ?? null;
+		const specials = save.huntSpecials ?? [];
+		const slot = specials.findIndex((x) => x?.field === field.id);
+		const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot].speciesId : void 0, released ? 1 : 0);
+		return {
+			save: released ? {
+				...save,
+				huntReleased: null
+			} : save,
+			names: r.names,
+			count: r.count,
+			released,
+			special: slot >= 0 && r.specialAt !== void 0 ? {
+				slot,
+				at: r.specialAt
+			} : null
+		};
+	}
+	function finishHunt(save, fieldId, caught, released) {
+		let next = save;
+		const specials = [...save.huntSpecials ?? [
+			null,
+			null,
+			null
+		]];
+		for (const c of caught) if (c.kind === "normal") next = recordHuntCatch(next, fieldId, c.speciesId);
+		else if (c.kind === "special" && c.slot !== void 0) specials[c.slot] = null;
+		let at = save.huntSpecialNext ?? 0;
+		if (released && !caught.some((c) => c.kind === "released")) {
+			specials[at] = {
+				field: fieldId,
+				speciesId: released.speciesId
+			};
+			at = (at + 1) % 3;
+		}
+		return {
+			...next,
+			huntSpecials: specials,
+			huntSpecialNext: at
 		};
 	}
 	var ROPE_FAMILIES = [
@@ -5942,6 +5999,20 @@ var ChampCore = (function(exports) {
 			if (v) (catches[field] ??= {})[name] = v;
 		}
 		s.huntCatches = catches;
+		const specials = Array.isArray(s.huntSpecials) ? s.huntSpecials : [];
+		s.huntSpecials = [
+			0,
+			1,
+			2
+		].map((i) => {
+			const x = specials[i];
+			return x && typeof x.field === "string" && typeof x.speciesId === "string" && SPECIES[x.speciesId] ? {
+				field: x.field,
+				speciesId: x.speciesId
+			} : null;
+		});
+		s.huntSpecialNext = Number.isInteger(s.huntSpecialNext) ? (s.huntSpecialNext % 3 + 3) % 3 : 0;
+		s.huntReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? s.huntReleased : null;
 		if (!Array.isArray(s.ropes) || !s.ropes.length) {
 			const level = Math.max(1, Math.min(4, s.ropeLevel ?? 1));
 			s.ropes = [
@@ -7444,13 +7515,34 @@ var ChampCore = (function(exports) {
 	}
 	function release(save, uid) {
 		if (save.digimon.length <= 1) return fail(save, "마지막 디지몬은 놓아줄 수 없어요.");
+		const d = find(save, uid);
+		const huntReleased = d && !d.isEgg ? { ...d } : save.huntReleased ?? null;
 		return {
 			ok: true,
 			message: "디지몬을 놓아주었다.",
 			save: {
 				...save,
-				digimon: save.digimon.filter((d) => d.uid !== uid)
+				huntReleased,
+				digimon: save.digimon.filter((x) => x.uid !== uid)
 			}
+		};
+	}
+	/** 놓아준 디지몬을 사냥터에서 다시 잡기: 원본은 놓아준 개체 자료(0x1C8바이트)를 그대로 사냥터에 놓으므로 능력치·성격·내성·기억을 되찾는다.
+	*  사육 기록(나이·배·병 등)은 새로 잡은 디지몬처럼 시작한다(웹판) */
+	function captureReleased(save, stored, rng = defaultRng, carried = 0) {
+		const r = capture(save, stored.speciesId, rng, carried, stored.personality);
+		if (!r.ok) return r;
+		const uid = r.save.nextUid - 1;
+		return {
+			...r,
+			save: update(r.save, uid, (d) => ({
+				...d,
+				stats: { ...stored.stats },
+				resistance: stored.resistance,
+				ap: stored.ap,
+				eggs: stored.eggs,
+				memory: stored.memory
+			}))
 		};
 	}
 	/** 사냥에서 잡기. carried = 이번 사냥에서 이미 메모리카드에 넣은 용량(G) */
@@ -16720,6 +16812,7 @@ var ChampCore = (function(exports) {
 	exports.HUNT_MAP = HUNT_MAP;
 	exports.HUNT_OPEN_HOUR = HUNT_OPEN_HOUR;
 	exports.HUNT_PAIR_CHANCE = HUNT_PAIR_CHANCE;
+	exports.HUNT_SPECIAL_SLOTS = HUNT_SPECIAL_SLOTS;
 	exports.HUNT_WEATHER_ROLL = HUNT_WEATHER_ROLL;
 	exports.HUNT_WILD_COUNT = HUNT_WILD_COUNT;
 	exports.HUNT_WIRE_MAX = HUNT_WIRE_MAX;
@@ -16888,6 +16981,7 @@ var ChampCore = (function(exports) {
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.capacityOf = capacityOf;
 	exports.capture = capture;
+	exports.captureReleased = captureReleased;
 	exports.ceilingBonusAmount = ceilingBonusAmount;
 	exports.champRound = champRound;
 	exports.championshipFoes = championshipFoes;
@@ -16945,6 +17039,7 @@ var ChampCore = (function(exports) {
 	exports.feedFromTray = feedFromTray;
 	exports.feedRotten = feedRotten;
 	exports.findEvolution = findEvolution;
+	exports.finishHunt = finishHunt;
 	exports.finishTarget = finishTarget;
 	exports.flashSeconds = flashSeconds;
 	exports.foePersonality = foePersonality;
@@ -17096,6 +17191,7 @@ var ChampCore = (function(exports) {
 	exports.shotStun = shotStun;
 	exports.smartChance = smartChance;
 	exports.speciesByStage = speciesByStage;
+	exports.startHuntSpawns = startHuntSpawns;
 	exports.statBounds = statBounds;
 	exports.statusChance = statusChance;
 	exports.stepBattle = stepBattle;
