@@ -1194,7 +1194,10 @@
     const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
     const myDir=p.x<f.x?-1:1,myRow=p.y<f.y?-1:1;
     return EAT_SLOTS.filter(s=>!occupied.has(s.side)&&(preferred!==undefined||s.dir===myDir||s.row===myRow)).map(s=>eatSpot(d,f,s.side))
-      .filter(spot=>board.canMove(p,spot)).sort((a,b)=>(a.side===preferred?-100000:0)+Math.hypot(a.x-p.x,a.y-p.y)-(b.side===preferred?-100000:0)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+      .filter(spot=>board.canMove(p,spot))
+      // 몸이 케이지 위로 튀어나오는 자리(위쪽 벽 밑)는 다른 자리가 없을 때만 (형규 지정 2026-12-06)
+      .map(spot=>({spot,out:board.standable?.(p,spot)===false?1:0}))
+      .sort((a,b)=>a.out-b.out||(a.spot.side===preferred?-100000:0)+Math.hypot(a.spot.x-p.x,a.spot.y-p.y)-(b.spot.side===preferred?-100000:0)-Math.hypot(b.spot.x-p.x,b.spot.y-p.y))[0]?.spot||null;
   }
   function approachFood(p,f,spot,dt){
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,34*Math.max(0,dt));
@@ -3848,6 +3851,21 @@
   // 편집 화면에서는 아이템 칸·메뉴 단추·오른쪽 창이 감춰지고(championship.css .cage-editing) 육성 시간·진화 연출은 멈춘다
   board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); render(); };
   boardRef = board;
+  // 몸 높이: 그 종 대기 첫 칸의 실제 도트 높이(발끝 위) × 사육장 배율. 종마다 한 번만 잰다
+  const bodyHeights = new Map();
+  board.bodyHeight = (p) => {
+    const d = digi(p.uid);
+    if (!d) return 0;
+    const key = `${d.speciesId}|${!!d.isEgg}`;
+    if (!bodyHeights.has(key)) {
+      const a = spriteOf(d.speciesId, d.isEgg), scale = d.isEgg ? FARM_EGG_SCALE : FARM_SCALE;
+      // 그림을 아직 못 읽었으면 시트 발끝 줄 높이로 넉넉히 잡고 저장하지 않는다
+      if (!spriteFrameGeometry(a, 0)) return (a?.baseline ?? a?.height ?? 24) * scale;
+      const b = spriteVisualBounds(a, { x: 0, y: 0, scale, flip: false, frame: 0, radius: 16 });
+      bodyHeights.set(key, Math.max(0, -b.top));
+    }
+    return bodyHeights.get(key);
+  };
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
   board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };

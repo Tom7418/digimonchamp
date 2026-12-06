@@ -34,6 +34,14 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const edges=c=>{const map=new Map();for(const [q,r] of L.cells(c)){const o=center(q,r),v=Array.from({length:6},(_,i)=>({x:o.x+R*Math.cos((i*60-30)*Math.PI/180),y:o.y+R*Math.sin((i*60-30)*Math.PI/180)}));for(let i=0;i<6;i++){const a=v[i],b=v[(i+1)%6],k=[a,b].map(p=>`${Math.round(p.x)},${Math.round(p.y)}`).sort().join('/');if(map.has(k))map.delete(k);else map.set(k,[a,b]);}}return [...map.values()];};
  const onSegment=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return {x:a.x+t*dx,y:a.y+t*dy};};
  const safeInCage=(p,c)=>inCage(p,c)&&edges(c).every(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y)>=12;});
+ // 몸이 케이지 안에 서는지(형규 지정 2026-12-06): 발(p)만 보면 위쪽 벽 바로 밑에 설 때 몸 전체가 케이지 위로 튀어나온다.
+ // 발이 안전 영역이고 머리 쪽(발에서 몸 높이의 85% 위)도 케이지 안이어야 선다. 몸 높이는 화면(game.js)이 bodyHeight로 알려 준다
+ let bodyHeight=()=>0;const HEAD_INSIDE=0.85;
+ const standable=(p,c,pet)=>{if(!safeInCage(p,c))return false;const h=pet?Number(bodyHeight(pet))||0:0;return h<=0||inCage({x:p.x,y:p.y-h*HEAD_INSIDE},c);};
+ // 설 수 없는 자리면 아래로 내려 가며 처음으로 설 수 있는 자리를 찾는다. 못 찾으면 가장 가까운 칸 중앙
+ function standPoint(p,c,pet){if(standable(p,c,pet))return p;
+   for(let dy=4;dy<=2*R;dy+=4){const q={x:p.x,y:p.y+dy};if(standable(q,c,pet))return q;}
+   return L.cells(c).map(([q,r])=>center(q,r)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||p;}
  // 각 육각의 안쪽 다각형에 가장 가까운 지점을 찾아 안전하게 착지한다(중앙 스냅 아님).
  function nearestCage(p){let best=null;for(const c of getState().layout)for(const [q,r] of L.cells(c)){
    const o=center(q,r),radius=R-24,v=Array.from({length:6},(_,i)=>({x:o.x+radius*Math.cos((i*60-30)*Math.PI/180),y:o.y+radius*Math.sin((i*60-30)*Math.PI/180)}));
@@ -90,7 +98,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      if(bouncePet(pet,point,true)){changed('케이지 안으로 튕겨 들어갔습니다.');return;}
      Object.assign(pet,t.original);notify('디지몬을 배치하려면 케이지가 필요합니다.');changed();return;
    }
-   if(L.assign(s,pet,cage.id)){placePet(pet,point,cage);changed(L.over(s,cage.id)?`${L.types[cage.kind].name}의 정원을 넘었습니다. 이대로 하루가 지나면 스트레스를 받습니다.`:`${L.types[cage.kind].name}에 입장했습니다.`);}
+   if(L.assign(s,pet,cage.id)){landPet(pet,point,cage);changed(L.over(s,cage.id)?`${L.types[cage.kind].name}의 정원을 넘었습니다. 이대로 하루가 지나면 스트레스를 받습니다.`:`${L.types[cage.kind].name}에 입장했습니다.`);}
    else{const own=s.layout.find(c=>c.id===pet.cageId);if(own&&bouncePet(pet,point,true))changed();else Object.assign(pet,t.original);}
  }
  let roaming=new WeakMap(); // 자율 이동 목표는 저장 좌표와 분리해 매 프레임 초기화되지 않도록 한다.
@@ -108,7 +116,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    b.duration=0.2+step/500;b.height=Math.min(35,12+step*0.25);return true;
  }
  // sound: 사용자가 놓은 디지몬만 튕길 때 착지음을 낸다(불러오기 때 자동으로 넣는 튕김은 소리 없음)
- function bouncePet(p,from,sound=false){const origin={x:from.x,y:from.y},landing=nearestCage(origin);if(!landing)return false;L.assign(getState(),p,landing.cage.id);placePet(p,landing.point,landing.cage);const b={from:origin,elapsed:0,completed:0,sound};if(nextBounce(b,p))bounces.set(p.uid,b);return true;}
+ function bouncePet(p,from,sound=false){const origin={x:from.x,y:from.y},landing=nearestCage(origin);if(!landing)return false;L.assign(getState(),p,landing.cage.id);placePet(p,standPoint(landing.point,landing.cage,p),landing.cage);const b={from:origin,elapsed:0,completed:0,sound};if(nextBounce(b,p))bounces.set(p.uid,b);return true;}
+ // 케이지 안에 놓았는데 몸이 위로 튀어나오는 자리면 설 수 있는 자리까지 튕겨 내려간다
+ function landPet(p,point,cage){const stand=standPoint(point,cage,p);placePet(p,stand,cage);if(stand!==point){const b={from:{x:point.x,y:point.y},elapsed:0,completed:0,sound:false};if(nextBounce(b,p))bounces.set(p.uid,b);}}
  // 이동 선분을 작은 간격으로 검사해 프레임이 커도 다른 시설을 관통하지 않는다.
  const canMove=(p,to)=>{const s=getState(),own=s.layout.find(c=>c.id===p.cageId);if(!own)return false;const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)/6));for(let i=1;i<=n;i++){const point={x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n};if(own?!inCage(point,own):s.layout.some(c=>inCage(point,c)))return false;}return true;};
  const movePet=(p,to)=>{if(!canMove(p,to))return false;const c=getState().layout.find(c=>c.id===p.cageId);placePet(p,to,c);return true;};
@@ -123,7 +133,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      for(let i=0;i<12;i++){
        const angle=Math.random()*Math.PI*2,radius=30+Math.random()*90;
        const point={x:p.x+Math.cos(angle)*radius,y:p.y+Math.sin(angle)*radius};
-       if(safeInCage(point,cage)&&canMove(p,point)){walk.goal=localPoint(point,cage);break;}
+       if(standable(point,cage,p)&&canMove(p,point)){walk.goal=localPoint(point,cage);break;}
      }
      // 벽 가까이에서 난수 후보가 전부 막히면 도달 가능한 자기 칸 중앙 방향으로 돌아선다.
      if(!walk.goal){const point=L.cells(cage).map(([q,r])=>center(q,r)).filter(point=>canMove(p,point)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(point)walk.goal=localPoint(point,cage);}
@@ -232,6 +242,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    set onThrow(f){onThrow=f;},
    set onEditSound(f){onEditSound=f;},
    set onEditChange(f){onEditChange=f;},
+   // 몸 높이(발에서 머리 끝까지 화면 px). 몸이 케이지 위로 튀어나오지 않게 설 자리를 고를 때 쓴다
+   set bodyHeight(f){bodyHeight=typeof f==='function'?f:()=>0;},
+   bodyHeightOf(p){return Number(bodyHeight(p))||0;},
+   standable(p,point){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&standable(point,c,p);},
    isThrown(uid){return throws.has(uid);},
    THROW_DROP:THROW_LIFT*THROW_K, // 놓은 발 위치에서 땅까지(원작 들어 올린 높이 20px × 2)
    // 던져진 동안 자세: 원작 위로 던지면 5, 아니면 15 (0x0211CAE4)

@@ -1,0 +1,36 @@
+// 디지몬 몸이 케이지 위로 튀어나오지 않게 (형규 지정 2026-12-06): 발만이 아니라 머리 쪽(몸 높이 85% 위)도 케이지 안이어야 선다
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const noop=()=>{},R=140;
+function editor(){
+ const window={},ctx=vm.createContext({window,Math:Object.create(Math),document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[],scrollIntoView:noop})},Image:function(){},performance:{now:()=>0}});
+ for(const f of ['core.js','cage-layout.js','assets/facilities/terrain.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
+ const view={layoutVersion:6,layout:[{id:'b',kind:'free',q:0,r:0,rotation:0}],team:[],foods:[],poops:[]};
+ const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:560})};
+ const board=window.createCageEditor(canvas,()=>view,noop,noop,()=>false);
+ return {ctx,window,view,board,cells:window.CageLayout.cells(view.layout[0]).map(([q,r])=>board.center(q,r))};
+}
+const inHex=(p,cells)=>cells.some(o=>{const x=Math.abs(p.x-o.x),y=Math.abs(p.y-o.y);return y<=R&&x<=Math.sqrt(3)*R/2&&y+x/Math.sqrt(3)<=R;});
+test('위쪽 벽 바로 밑은 발이 안이어도 몸이 튀어나오면 설 수 없다',()=>{
+ const {board,cells}=editor(),o=cells[0],pet={uid:1,cageId:'b'};
+ board.bodyHeight=()=>90;
+ const nearTop={x:o.x,y:o.y-R+30};
+ assert.equal(board.standable(pet,nearTop),false);
+ assert.equal(board.standable(pet,{x:o.x,y:o.y}),true);
+ board.bodyHeight=()=>0;assert.equal(board.standable(pet,nearTop),true);
+ assert.equal(board.bodyHeightOf(pet),0);
+});
+test('자율 이동은 몸이 케이지 안에 들어오는 자리로만 간다: 위쪽 벽 밑에서 시작해도 내려오고 다시 올라가지 않는다',()=>{
+ const {ctx,view,board,cells}=editor();let seed=7;ctx.Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const h=100;board.bodyHeight=()=>h;
+ const o=cells[0],pet={uid:1,cageId:'b',cage:'free',x:o.x,y:o.y-R+30,direction:1};view.team.push(pet);
+ assert.equal(inHex({x:pet.x,y:pet.y-h*0.85},cells),false);
+ let out=0,frames=0;
+ for(let i=0;i<60*120;i++){board.roamPet(pet,1/60);if(i>60*15){frames++;if(!inHex({x:pet.x,y:pet.y-h*0.85},cells))out++;}}
+ assert.equal(out,0,`${out}/${frames} 프레임에서 머리 쪽이 케이지 밖`);
+});
+test('사육장 화면이 종마다 몸 높이를 알려 준다(대기 첫 칸 실제 도트 높이 × 3, 그림을 못 읽었으면 시트 높이로 넉넉히)',()=>{
+ const src=fs.readFileSync('web/game.js','utf8');
+ assert.match(src,/board\.bodyHeight = \(p\) => \{/);
+ assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale;/);
+ assert.match(src,/out:board\.standable\?\.\(p,spot\)===false\?1:0/);
+});
