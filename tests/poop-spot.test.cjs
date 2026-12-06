@@ -60,5 +60,5 @@ test('육성 화면: 쉬기 시작할 때 기회 한 번, 가장자리면 이번
  assert.match(loop,/if \(!resting\) poopChance\.delete\(d\.uid\);\s*else if \(!poopChance\.has\(d\.uid\)\) poopChance\.set\(d\.uid, true\);/);
  assert.match(loop,/if \(poopSpotOk\(p\)\) poopsNow\.push\(d\.uid\);\s*else poopChance\.set\(d\.uid, false\);/);
  assert.match(loop,/const r = C\.poopNow\(save, uid\);/);
- assert.equal((src.match(/C\.tickFarm\([^;]*'animation', poopReady\)/g)||[]).length,2);
+ assert.equal((src.match(/C\.tickFarm\([^;]*'animation', poopReady, autoCareCtx\(\)\)/g)||[]).length,2);
 });

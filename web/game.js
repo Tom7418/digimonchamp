@@ -194,7 +194,8 @@
       trainingFloats.set(e.uid, {lines:e.changes.split(', '),elapsed:0});
       return log(`${e.name}(은)는 ${e.changes}`);
     }
-    if (e.type === 'poop') { globalThis.ChampSound?.play('poop'); return dropPoop(e.uid); } // 원작 TRAINING_SE_037_2
+    // 화면이 멈춘 동안 동물원·목장 똥은 엔진이 바로 치우므로(autoCareFallback) 그림을 놓지 않는다
+    if (e.type === 'poop') { if (!(digi(e.uid)?.poop > 0)) return; globalThis.ChampSound?.play('poop'); return dropPoop(e.uid); } // 원작 TRAINING_SE_037_2
     if (e.type === 'hatched') {
       // 원본 디지에그 그림의 두 번째 동작(금이 가고 갈라지며 빛이 퍼지는 9칸)을 재생한 뒤 새 디지몬을 보여 준다
       hatching.set(e.uid, 0);
@@ -731,6 +732,8 @@
   const farmLive = () => !skippingDay && performance.now() - farmLiveAt < 500;
   // tickFarm에 넘기는 판정: 육성 화면이 돌면 화면이 매 프레임 쉬는 디지몬을 보고 누게 하므로 여기서는 누지 않는다.
   // 사냥·배틀·다음 날로 넘기기처럼 화면이 멈춰 있을 때는 지금 서 있는 칸만 본다
+  // 동물원·목장 자동 돌봄: 육성 화면이 돌면 화면(autoCareStep)이, 멈춰 있으면 엔진이 처리한다. 바닥에 예약된 고기는 엔진이 쓰지 않는다
+  const autoCareCtx = () => ({ screen: farmLive(), reservedMeat: save.meat - C.availableFood(save, view.foods, 'meat') });
   function poopReady(uid) {
     const p = view.team.find((x) => x.uid === uid);
     if (!p) return true;
@@ -987,6 +990,50 @@
       }
     }
     for (let i = sweeps.length - 1; i >= 0; i--) if (sweeps[i].done && now - sweeps[i].cleanedAt > SPARKLE_FRAME * 7 * 1000) sweeps.splice(i, 1);
+  }
+  // ---------- 동물원·목장 자동 돌봄 (원본 overlay9_18 0x0211165C, C.AUTO_CARE 주석 참고) ----------
+  // 케이지마다 41프레임(약 0.68초)마다: 바닥 먹이가 한계(1마리 1개·2마리 이상 2개)보다 적으면 먹이를 원하는(쉬기·걷기 중이고 배 < 용량 ÷ 2)
+  // 디지몬마다 고기 1개를 케이지 안 아무 자리에 놓는다(재고는 바닥 예약으로 잡히고 다 먹으면 줄어든다).
+  // 그다음 똥 하나에 빗자루를 보내고, 똥이 없으면 상하기 4시간 전이 된 먹이나 상한 먹이 하나를 치운다
+  const autoCareFrames = new Map();
+  function autoCareStep(dt) {
+    for (const c of view.layout) {
+      const core = L.types[c.kind]?.core;
+      if (!core || !C.getCage(core).autoCare) { autoCareFrames.delete(c.id); continue; }
+      const frames = (autoCareFrames.get(c.id) ?? 0) + dt * 60;
+      if (frames <= C.AUTO_CARE.frames) { autoCareFrames.set(c.id, frames); continue; }
+      autoCareFrames.set(c.id, 0);
+      const members = view.team.filter((p) => p.cageId === c.id);
+      // 바닥 먹이 수는 확인을 시작할 때 한 번만 센다(원본도 같은 확인에서 원하는 디지몬마다 하나씩 놓는다)
+      let placed = false;
+      if (view.foods.filter((f) => f.cageId === c.id).length < C.autoCareFoodLimit(members.length)) {
+        for (const p of members) {
+          const d = digi(p.uid);
+          if (!d || feeding.has(p.uid) || !['idle', 'walk'].includes(p.motion || 'idle') || !C.wantsFood(d)) continue;
+          if (C.availableFood(save, view.foods, 'meat') <= 0) break;
+          const pt = board.randomFloorPoint?.(c.id);
+          if (!pt) break;
+          const item = { kind: 'meat', x: pt.x, y: pt.y };
+          board.attachFloorItem(item);
+          view.foods.push(item);
+          globalThis.ChampSound?.play('foodDrop');
+          placed = true;
+        }
+      }
+      const poop = view.poops.find((x) => x.cageId === c.id && !x.sweeping);
+      if (poop) {
+        poop.sweeping = true;
+        sweeps.push({ poop, start: performance.now(), done: false });
+      } else {
+        const old = view.foods.find((f) => f.cageId === c.id && !f.sweeping && (f.kind === 'rotten' || (f.age ?? 0) > C.SPOIL_MINUTES - C.AUTO_CARE.sweepFoodBefore));
+        if (old) {
+          old.sweeping = true;
+          for (const [uid, eating] of feeding) if (eating.food === old) feeding.delete(uid);
+          sweeps.push({ food: old, start: performance.now(), done: false });
+        }
+      }
+      if (placed) { renderTray(); persist(); }
+    }
   }
   function drawSweeps(now) {
     const put = (key, x, y, ox, oy) => {
@@ -1394,7 +1441,7 @@
       ${side.length?`<table class="training-effects-table"><caption>훈련 1회당 부가 효과</caption><tbody>${side.map(c=>`<tr><th scope="row">${esc(c.label)}</th><td>${range(c)}</td></tr>`).join('')}</tbody></table>`:''}
       ${preview?`<p class="hint">시설 동작을 세 번 마치면 훈련 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`:''}
       ${care.length?`<table class="training-effects-table"><caption>케이지 상시 효과</caption><thead><tr><th>항목</th><th>간격</th><th>회당 변화</th></tr></thead><tbody>${care.map(c=>`<tr><th scope="row">${careLabel[c.kind]}</th><td>게임 ${interval(c.every)}마다</td><td>${signed(c.amount)}</td></tr>`).join('')}</tbody></table>`:''}
-      ${cage.autoCare?`<p><b>자동 돌봄</b> · 포만감이 ${C.AUTO_FEED_BELOW}% 미만이면 자동으로 채우고, 새 배설물을 처리합니다.</p>`:''}
+      ${cage.autoCare?`<p><b>자동 돌봄</b> · 배가 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아 주고, 배설물과 오래된 먹이를 빗자루로 치웁니다.</p>`:''}
       ${!preview&&!side.length&&!care.length&&!cage.autoCare?'<p>기본 사육용 케이지입니다.</p>':''}`,'TRAINING');
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }
@@ -2191,7 +2238,7 @@
     const carryingUid = board.carryingUid();
     const order = view.team.map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y);
     const poopsNow = [];
-    if (animDt > 0) farmLiveAt = performance.now();
+    if (animDt > 0) { farmLiveAt = performance.now(); autoCareStep(animDt); }
     for (const { p, i } of order) {
       const d = digi(p.uid);
       if (!d) continue;
@@ -3963,7 +4010,7 @@
     for (let i = 0; i < 2 * 1440 && !dayEnding; i++) {
       syncTeam();
       const dirtyCages = view.foods.filter((f) => f.kind === 'rotten').map((f) => f.cageId ?? '');
-      const r = C.tickFarm(save, undefined, false, dirtyCages, undefined, 'animation', poopReady);
+      const r = C.tickFarm(save, undefined, false, dirtyCages, undefined, 'animation', poopReady, autoCareCtx());
       save = r.save;
       r.events.forEach(logEvent);
       spoilFoods();
@@ -4241,7 +4288,7 @@
           syncTeam();
           // 상한 먹이 한 개마다 그 케이지 ID(자유 활동 구역은 ''): 더러움 스트레스(원본 0x211AE00)에 똥과 함께 센다
           const dirtyCages = view.foods.filter((f) => f.kind === 'rotten').map((f) => f.cageId ?? '');
-          const r = C.tickFarm(save, undefined, false, dirtyCages, pettingNow(), 'animation', poopReady);
+          const r = C.tickFarm(save, undefined, false, dirtyCages, pettingNow(), 'animation', poopReady, autoCareCtx());
           save = r.save;
           r.events.forEach(logEvent);
           spoilFoods();

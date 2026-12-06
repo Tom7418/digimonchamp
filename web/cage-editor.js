@@ -301,6 +301,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    canMove,movePet,roamPet,attachFloorItem,
    // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},
+   // 동물원·목장 자동 돌봄이 고기를 놓을 자리: 그 케이지 안 아무 자리(원본 0x02110EE8 무작위 → 0x02111544 바닥 확인). 벽에 붙은 칸(깊이 1 이하)은 피한다
+   randomFloorPoint(cageId,rand=Math.random){const c=getState().layout.find(c=>c.id===cageId);if(!c)return null;const cells=L.cells(c).map(([q,r])=>center(q,r));
+     for(let i=0;i<40;i++){const b=cells[Math.floor(rand()*cells.length)],p={x:b.x+(rand()-0.5)*R*1.4,y:b.y+(rand()-0.5)*R};const depth=floorDepth(p);if(safeInCage(p,c)&&(depth==null||depth>=2))return p;}
+     return cells.find(p=>safeInCage(p,c))||null;},
    // 새로 들어온 디지몬(첫 알·사냥으로 잡은 디지몬)은 기본 케이지 가운데에 둔다(형규 지정 2026-12-04). 여러 마리면 가운데 둘레로 조금씩 벌린다.
    // 기본 케이지가 없으면 첫 케이지, 케이지가 하나도 없으면 null(예전처럼 가까운 케이지로 튕겨 들어감)
    homePoint(i=0){const s=getState(),c=s.layout.find(c=>c.kind==='free')||s.layout[0];if(!c)return null;

@@ -41,5 +41,5 @@ test('휴식 시설의 간격과 적용량을 보여 주고 동물원의 자동 
  assert.doesNotMatch(spa,/발생 비율|자동 돌봄/);
  s.node.onchange({target:{value:'zoo'}});
  assert.match(s.messages[1].html,/스트레스<\/th><td>게임 4시간마다<\/td><td>\+1/);
- assert.match(s.messages[1].html,/자동 돌봄<\/b> · 포만감이 50% 미만/);
+ assert.match(s.messages[1].html,/자동 돌봄<\/b> · 배가 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아/);
 });

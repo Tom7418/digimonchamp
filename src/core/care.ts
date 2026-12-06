@@ -137,9 +137,10 @@ export const POOP_MAX = 5;
  * 웹판: 자리 판정은 화면(web/game.js)이 한다. tickFarm의 poopReady가 false를 돌려주면 이번 분에는 누지 않고 타이머를 그대로 둔다.
  * 화면이 쉬는 디지몬을 매 프레임 보고 poopNow로 바로 누게 한다.
  */
-/** 똥 시간이 됐는지: 깨어 있고, 빈사가 아니고, 자동 관리 케이지가 아니고, 타이머가 세대별 간격을 넘었다 (원본 0x0211AD08) */
+/** 똥 시간이 됐는지: 깨어 있고, 빈사가 아니고, 타이머가 세대별 간격을 넘었다 (원본 0x0211AD08).
+ *  동물원·목장도 똥은 똑같이 누고, 자동 빗자루가 곧 치운다(원본 0x0211165C, autoCareFallback 참고) */
 export function poopDue(d: Digimon): boolean {
-  if (d.isEgg || d.dying || isSleeping(d) || getCage(d.cage).autoCare) return false;
+  if (d.isEgg || d.dying || isSleeping(d)) return false;
   return d.poopTimer > poopInterval(getSpecies(d.speciesId).stage);
 }
 /** 똥 한 번: 바닥 상한이면 못 누고 스트레스 +1·타이머 절반 (원본 0x0211ED54·0x0211ED74) */
@@ -649,8 +650,27 @@ export function petMinute(d: Digimon): boolean {
   addStress(d, -1);
   return true;
 }
-/** 동물원·목장이 먹이를 주는 배고픔 기준 (임시) */
-export const AUTO_FEED_BELOW = 50;
+/**
+ * 동물원·목장 자동 돌봄 (원본 overlay9_18, 2026-12-06 확인. 동작은 형규가 원작 플레이로 확인: 먹이를 원하면 고기를 놓고 재고가 줄며,
+ * 똥은 누었다가 1초쯤 뒤 자동 빗자루로 치워진다).
+ *  - 사육장 매 프레임 처리(0x02110B20~0x02110B94)가 동물원(+0xB1C)·목장(+0xB24) 케이지마다 프레임을 세어 41프레임(약 0.68초)마다
+ *    0x0211165C를 부른다. 케이지 종류 검사는 이 두 칸에 들어간 케이지인지뿐이다.
+ *  - 먹이: 그 순간 바닥 먹이 수가 (디지몬 1마리면 1개, 2마리 이상이면 2개)보다 적으면, 먹이를 원하는 디지몬마다
+ *    '먹이 주기'(0x02110E88, 메뉴의 먹이 주기와 같은 함수: 재고가 있으면 케이지 안 아무 자리에 고기 1개·재고 −1)를 부른다.
+ *    바닥 먹이 수는 이번 확인을 시작할 때 한 번만 센다.
+ *  - 먹이를 원함(0x0211A3C8): 배우 상태가 쉬기·걷기(1·2)이고 배(+0x08) < 종 용량(+0x1C) ÷ 2(나머지 버림).
+ *  - 빗자루: 똥이 있으면 하나에 빗자루를 보낸다(0x0210E9AC). 똥이 없으면 신선도(+0x14, 놓을 때 하루 = 60×24분에서 줄어듦,
+ *    0x0210EE00)가 240분(하루의 1/6) 미만으로 남은 먹이 하나를 치운다. 한 번에 하나씩이다.
+ */
+export const AUTO_CARE = { frames: 41, sweepFoodBefore: 240 } as const;
+/** 먹이를 원하는지 (원본 0x0211A3C8의 배 조건. 쉬기·걷기 상태인지는 화면이 본다) */
+export function wantsFood(d: Digimon): boolean {
+  if (d.isEgg || d.dying || isSleeping(d)) return false;
+  const size = Math.max(1, getSpecies(d.speciesId).size);
+  return Math.round(d.hunger * size / 100 * 1e6) / 1e6 < Math.floor(size / 2);
+}
+/** 자동 돌봄이 고기를 놓기 시작하는 바닥 먹이 수의 한계: 1마리면 1개, 2마리 이상이면 2개 (원본 0x021116E0) */
+export const autoCareFoodLimit = (members: number) => (members <= 1 ? 1 : 2);
 /** 스트레스가 풀리는 케이지. 온천·양호실·동물원·미니 동물원은 아직 게임에 없지만 추가되면 바로 적용된다 */
 /** 쉬는 시설: 시간당 -5 */
 /** 동물원·목장: 쉬는 시설보다 약하게 시간당 -3, 피로도 조금 빨리 풀린다 (형규가 정한 방향, 수치는 임시) */
@@ -943,11 +963,6 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   if (!ctx.sleep) d.poopTimer += 1;
   // 배고픔은 낮잠 중에도 센다(원본 0x02118058은 먹는 중(배우 상태 5)만 건너뛰고 잠(상태 4)은 건너뛰지 않음). 밤은 원본도 시계가 멈춰 세지 않는다
   if (!ctx.sleep) hungerTick(d, ctx.clock);
-  // 동물원·목장: 먹이와 배설물을 알아서 처리한다 (원작 설명). 고기는 쓰지 않는다 (임시)
-  if (cage.autoCare) {
-    d.poopTimer = 0;
-    if (d.hunger < AUTO_FEED_BELOW) Object.assign(d, ateMeal({ ...d, hunger: 100 }));
-  }
   // 깨어 있을 때 타이머가 세대별 간격보다 크면 똥(원본 쉬는 상태 판정). 잠에서 깨면 밀린 만큼 바로 눈다.
   // 화면이 자리를 판정하면(poopReady) 쉬는 중·안쪽 칸일 때만 — 아니면 타이머를 둔 채 기다린다
   if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
@@ -1069,7 +1084,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
  * poopReady: 똥 시간이 된 디지몬이 지금 그 자리에서 눌 수 있는지(웹판 화면이 쉬는 중·바닥 깊이 2 이상을 본다).
  * 없으면 예전처럼 바로 눈다(테스트·advance).
  */
-export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, dirtyCages: readonly string[] = [], petting: ReadonlySet<number> = new Set(), training: 'clock' | 'animation' = 'clock', poopReady?: (uid: number) => boolean): { save: SaveData; events: FarmEvent[] } {
+export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, dirtyCages: readonly string[] = [], petting: ReadonlySet<number> = new Set(), training: 'clock' | 'animation' = 'clock', poopReady?: (uid: number) => boolean, autoCare: AutoCareCtx = {}): { save: SaveData; events: FarmEvent[] } {
   const events: FarmEvent[] = [];
   const rank = tamerRank(save);
   const season = dateOf(save.clock).season;
@@ -1121,12 +1136,35 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     }
     next.push(r);
   });
-  const current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
+  let current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
+  if (!autoCare.screen && !sleep) current = autoCareFallback(current, autoCare.reservedMeat ?? 0);
   // 같은 틱에서 로스트/디지에그화/작은 종으로 진화해 비워진 용량도 반영한다. 이미 변한 개체는 제외한다.
   const changedIds = new Set(events.flatMap(e => e.type === 'evolved' || e.type === 'hatched' || e.type === 'egg' ? [e.uid] : []));
   const pending = new Set(next.filter(d => !changedIds.has(d.uid)).map(d => d.uid));
   const ready = evaluateEvolutions(current, rng, pending);
   return { save: ready.save, events: [...events, ...ready.events] };
+}
+
+/** 동물원·목장 자동 돌봄을 누가 하는지. screen: 육성 화면이 돌며 원본처럼 0.7초마다 고기·빗자루를 직접 처리한다.
+ *  reservedMeat: 바닥에 놓여 예약된 고기 수(화면이 멈춘 동안 엔진이 그만큼은 쓰지 않는다) */
+export interface AutoCareCtx { screen?: boolean; reservedMeat?: number }
+/**
+ * 화면이 멈춘 동안(사냥·배틀·다음 날로 넘기기·오프라인)의 동물원·목장 자동 돌봄 (웹판).
+ * 원본은 0.7초마다 확인하므로 1분 단위에서는 그 결과만 바로 낸다: 똥은 바로 치워지고,
+ * 먹이를 원하는 디지몬은 고기 재고(바닥 예약분 제외) 1개를 바로 먹는다(바닥 고기 하나를 다 먹은 것과 같은 feed).
+ */
+export function autoCareFallback(save: SaveData, reservedMeat = 0): SaveData {
+  let cur = save;
+  for (const d of save.digimon) {
+    if (d.isEgg || d.cageInstance === null || !getCage(d.cage).autoCare) continue;
+    if (d.poop) cur = update(cur, d.uid, (x) => ({ ...x, poop: 0, dirtyMinutes: 0 }));
+    const now = find(cur, d.uid)!;
+    if (wantsFood(now) && cur.meat - reservedMeat > 0) {
+      const r = feed(cur, d.uid);
+      if (r.ok) cur = r.save;
+    }
+  }
+  return cur;
 }
 
 export function advance(save: SaveData, minutes: number, rng: Rng = defaultRng) {

@@ -206,3 +206,21 @@ test('접근 중에도 네 자리만 예약하고 한 마리가 이동/수면으
  s.ctx.save.digimon[1].restCycle={species:'깜몬',sleepLeft:10};eat(2);assert.equal(s.feeding.has(2),false);
  eat(5);assert.equal(s.feeding.get(5).side,freed);assert.equal(s.feeding.size,4);
 });
+test('동물원 자동 돌봄: 41프레임마다 먹이를 원하는 디지몬에게 고기를 놓고, 똥에 빗자루를 보낸다 (원본 0x0211165C)',()=>{
+  const s=setup();
+  vm.runInContext(`globalThis.L={types:{zoo:{core:'동물원'},field:{core:'기본 케이지'}}};view.layout=[{id:'cage',kind:'zoo'}];
+    board.randomFloorPoint=()=>({x:150,y:320});board.attachFloorItem=x=>{x.cageId='cage';return x;};view.team[0].motion='idle';`,s.ctx);
+  s.ctx.autoCareStep(0.5);assert.equal(s.ctx.view.foods.length,0); // 30프레임: 아직
+  s.ctx.autoCareStep(0.3);assert.equal(s.ctx.view.foods.length,1);assert.equal(s.ctx.view.foods[0].x,150);
+  assert.equal(s.ctx.save.meat,2);assert.equal(C(s).availableFood(s.ctx.save,s.ctx.view.foods,'meat'),1);
+  // 1마리면 바닥 먹이 1개가 한계
+  s.ctx.autoCareStep(1);assert.equal(s.ctx.view.foods.length,1);
+  // 똥은 다음 확인에서 빗자루가 치운다
+  s.ctx.save.digimon[0].poop=1;s.ctx.view.poops.push({uid:1,cageId:'cage',x:120,y:300});
+  s.ctx.autoCareStep(1);s.ctx.updateSweeps(1200);
+  assert.equal(s.ctx.view.poops.length,0);assert.equal(s.ctx.save.digimon[0].poop,0);
+  // 일반 케이지는 돌보지 않는다
+  const t=setup();vm.runInContext(`globalThis.L={types:{field:{core:'기본 케이지'}}};view.layout=[{id:'cage',kind:'field'}];board.randomFloorPoint=()=>({x:1,y:1});`,t.ctx);
+  t.ctx.autoCareStep(2);assert.equal(t.ctx.view.foods.length,0);
+});
+function C(s){return s.ctx.ChampCore;}

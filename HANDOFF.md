@@ -32,7 +32,7 @@
 
 ## 2026-12-06 Claude (6)
 - 형규 승인으로 검토 브랜치(c8ddecb까지: 케이지 원화 보정·운동장 골대·다이나 초원 나무·추가 디지몬 식사 얼굴)를 main에 합쳐 배포. 검토 브랜치도 main과 같게 맞춤.
-- 동물원·목장 자동 급식 원본 코드 추적(못 찾음, 기준 50 임시 유지). 확인한 범위는 docs/design.md '동물원·목장' 행. 다음 후보: 사육장 배우 상태 표(overlay18 0x0212BA30)에서 케이지별로 상태를 바꾸는 곳, 케이지 물체(arm9 0x204F2xx~)가 들어 있는 디지몬을 다루는 함수.
+- 동물원·목장 자동 돌봄을 원본 규칙으로 바꿈(형규가 원작 동작을 알려 준 뒤 overlay18 0x0211165C를 찾음). 엔진: care.ts wantsFood·AUTO_CARE·autoCareFoodLimit·autoCareFallback, tickFarm 8번째 인자 {screen, reservedMeat}. 화면: game.js autoCareStep(0.68초마다 고기 놓기·빗자루), cage-editor.js randomFloorPoint. 근거는 docs/design.md '동물원·목장' 행.
 
 ## 다음 할 일
 - 최신 커밋 기준 게임 기능 및 HD 도트 스프라이트 작업 이어가기

@@ -5,7 +5,7 @@ function setup(){
  const ctx=vm.createContext({farmHealth:undefined,window,Math:math,document:{createElement:()=>toolbar},Image:function(){},performance:{now:()=>0},eggName:()=>'디지에그',
   ctx:new Proxy({fillText(text){texts.push(text);},arc(x,y,r){if(r===2)orbits.push([x,y]);}}, {get:(t,k)=>k in t?t[k]:noop}),
   FARM_SCALE:3,FARM_EGG_SCALE:2.4,titleOpen:false,battle:null,hunt:null,paused:false,mailOpen:false,dayEnding:false,feeding:new Map(),hatching:new Map(),trainingFloats:new Map(),cageReactions:new WeakMap(),spriteFrames:new WeakMap(),effect:null,log:noop,
-  drawFood:noop,drawPoop:noop,poopChance:new Map(),poopSpotOk:()=>true,farmLiveAt:-Infinity,updateSweeps:noop,drawSweeps:noop,drawCareFx:noop,bubbleOf:()=>null,footprint:()=>20,body:noop,asset:()=>null,
+  drawFood:noop,drawPoop:noop,poopChance:new Map(),poopSpotOk:()=>true,farmLiveAt:-Infinity,updateSweeps:noop,autoCareStep:noop,drawSweeps:noop,drawCareFx:noop,bubbleOf:()=>null,footprint:()=>20,body:noop,asset:()=>null,
   $:()=>({open:false}),render:noop,persist:noop,animationId:()=> 'm201_agumon',SPRITE_BY_NAME:{},petVisualBounds:p=>({cx:p.x,top:p.y-40,width:36}),
  });
  for(const file of ['core.js','cage-layout.js','cage-editor.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),ctx);

@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -303,14 +303,14 @@ describe('똥 누는 자리: 쉬는 중·바닥 깊이 2 이상일 때만 (원�
     digimon:[{...newDigimon(1,id,()=>.5),personality:'솔직',hunger:100,poopTimer:700,
       restCycle:{species:id,awakeLeft:5000,sleepLeft:0}}]});
   const poops=(r:{events:{type:string}[]})=>r.events.filter(e=>e.type==='poop').length;
-  it('poopDue: 깨어 있고 빈사·알·자동 관리 케이지가 아니며 타이머가 간격(성장기 600분)을 넘었을 때만',()=>{
+  it('poopDue: 깨어 있고 빈사·알이 아니며 타이머가 간격(성장기 600분)을 넘었을 때만. 동물원도 똥은 눈다(자동 빗자루가 치움)',()=>{
     const d=only(awake());
     expect(poopDue(d)).toBe(true);
     expect(poopDue({...d,poopTimer:600})).toBe(false);
     expect(poopDue({...d,dying:true})).toBe(false);
     expect(poopDue({...d,isEgg:true})).toBe(false);
     expect(poopDue({...d,restCycle:{species:d.speciesId,awakeLeft:0,sleepLeft:100}})).toBe(false);
-    expect(poopDue({...d,cage:'동물원'})).toBe(false);
+    expect(poopDue({...d,cage:'동물원'})).toBe(true);
   });
   it('tickFarm: 화면이 자리가 안 된다고 하면 누지 않고 타이머를 그대로 쌓는다. 되면 그 분에 눈다',()=>{
     const asked:number[]=[];
@@ -378,14 +378,52 @@ describe('원본 배설 간격',()=>{
     const r=tickFarm(s,()=>.5);expect(poops(r)).toBe(0);
     expect(only(r.save).poop).toBe(5);expect(only(r.save).poopTimer).toBe(421);expect(only(r.save).stress).toBeGreaterThanOrEqual(11);
   });
-  it('옛 저장은 식후 예약·하루 횟수(bowel)를 지우고 타이머·바닥 똥은 그대로, 자동 관리 시설은 배설 없음',()=>{
+  it('옛 저장은 식후 예약·하루 횟수(bowel)를 지우고 타이머·바닥 똥은 그대로, 동물원·목장도 똥은 누고 자동 빗자루가 치운다',()=>{
     const s=awake();s.digimon[0]={...only(s),poop:2,poopTimer:77,bowel:{day:0,count:4,mealDueAt:9*60}} as Digimon;
     const loaded=upgradeSave(JSON.parse(JSON.stringify(s)));
     expect('bowel' in only(loaded)).toBe(false);expect(only(loaded)).toMatchObject({poop:2,poopTimer:77});
     for(const cage of ['동물원','목장']){
-      const next=tickFarm({...loaded,digimon:[{...only(loaded),cage,poopTimer:999}]},()=>.5);
-      expect(poops(next)).toBe(0);expect(only(next.save).poop).toBe(2);expect(only(next.save).poopTimer).toBe(0);
+      const next=tickFarm({...loaded,digimon:[{...only(loaded),cage,cageInstance:'z',poopTimer:999}]},()=>.5);
+      expect(poops(next)).toBe(1);expect(only(next.save).poop).toBe(0);expect(only(next.save).poopTimer).toBe(0);
     }
+  });
+});
+
+describe('동물원·목장 자동 돌봄 (원본 0x0211165C)',()=>{
+  const zoo=(patch:Partial<Digimon>={},meat=10):SaveData=>({...freshEggSave(0),clock:10*60,meat,
+    digimon:[{...newDigimon(1,'아구몬',()=>.5),personality:'솔직',cage:'동물원',cageInstance:'z',hunger:100,
+      restCycle:{species:'아구몬',awakeLeft:5000,sleepLeft:0},...patch}]});
+  it('먹이를 원함: 배 < 종 용량 ÷ 2(나머지 버림). 알·잠·빈사는 아니다 (0x0211A3C8)',()=>{
+    const size=getSpecies('아구몬').size,unit=100/size,half=Math.floor(size/2);
+    const d=only(zoo());
+    expect(wantsFood({...d,hunger:(half-1)*unit})).toBe(true);
+    expect(wantsFood({...d,hunger:half*unit})).toBe(false);
+    expect(wantsFood({...d,hunger:0,dying:true})).toBe(false);
+    expect(wantsFood({...d,hunger:0,restCycle:{species:'아구몬',awakeLeft:0,sleepLeft:5}})).toBe(false);
+    expect(AUTO_CARE).toEqual({frames:41,sweepFoodBefore:240});
+  });
+  it('바닥 먹이 한계: 1마리면 1개, 2마리 이상이면 2개 (0x021116E0)',()=>{
+    expect([1,2,3,8].map(autoCareFoodLimit)).toEqual([1,2,2,2]);
+  });
+  it('화면이 멈춘 동안: 먹이를 원하면 고기 재고 1개를 바로 먹는다. 바닥에 예약된 고기는 쓰지 않는다',()=>{
+    const r=tickFarm(zoo({hunger:10}),()=>.5);
+    expect(r.save.meat).toBe(9);expect(only(r.save).hunger).toBeGreaterThan(10);
+    const kept=tickFarm(zoo({hunger:10},2),()=>.5,false,[],new Set(),'clock',undefined,{reservedMeat:2});
+    expect(kept.save.meat).toBe(2);expect(only(kept.save).hunger).toBe(10);
+    const full=tickFarm(zoo({hunger:80}),()=>.5);expect(full.save.meat).toBe(10);
+  });
+  it('화면이 돌면 엔진은 먹이·똥을 건드리지 않는다(화면이 0.7초마다 고기를 놓고 빗자루를 보낸다)',()=>{
+    const r=tickFarm(zoo({hunger:10,poop:1}),()=>.5,false,[],new Set(),'animation',()=>false,{screen:true});
+    expect(r.save.meat).toBe(10);expect(only(r.save)).toMatchObject({hunger:10,poop:1});
+  });
+  it('일반 케이지·자유 구역은 자동 돌봄이 없다',()=>{
+    for(const patch of [{cage:'기본 케이지'},{cage:'동물원',cageInstance:null}] as Partial<Digimon>[]){
+      const r=tickFarm(zoo({hunger:10,poop:1,...patch}),()=>.5);
+      expect(r.save.meat).toBe(10);expect(only(r.save).poop).toBe(1);
+    }
+  });
+  it('밤(하루 마감)에는 돌보지 않는다',()=>{
+    const r=endDay({...zoo({hunger:10}),clock:23*60+59},()=>.5);expect(r.save.meat).toBe(10);
   });
 });
 
