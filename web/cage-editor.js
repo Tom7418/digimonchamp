@@ -137,40 +137,56 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 이동 선분을 작은 간격으로 검사해 프레임이 커도 다른 시설을 관통하지 않는다.
  const canMove=(p,to)=>{const s=getState(),own=s.layout.find(c=>c.id===p.cageId);if(!own)return false;const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)/6));for(let i=1;i<=n;i++){const point={x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n};if(own?!inCage(point,own):s.layout.some(c=>inCage(point,c)))return false;}return true;};
  const movePet=(p,to)=>{if(!canMove(p,to))return false;const c=getState().layout.find(c=>c.id===p.cageId);placePet(p,to,c);return true;};
+ // 자율 이동 = 원작 걷기(overlay9_18, 형규 지정 2026-12-06): 방향 하나를 정해 180프레임(3초) 걷는다(걷기 시작 0x0211721C, 길이 0xB4).
+ // 한 걸음마다 다음 칸 깊이를 보고(0x02115170) 2 이상이면 간다. 원작은 '걷기 시작한 칸 깊이 이상'도 요구하지만, 그러면 디지몬이 시설에서
+ // 가장 깊은 가운데로 모여 떠나지 않아(10분 시험: 바닥 4~50%만 다님) 형규 결정(2026-12-06)으로 뺐다. 막히면 둘레 8칸 중 가장 깊은 칸 쪽으로
+ // 돌아선다(동북·동·동남·남·남서·서·북서·북 순서로 처음 나온 최댓값). 다만 처음 방향에서 이미 90°(한 단계 얕은 칸) 또는 180°(두 단계 이상
+ // 얕은 칸) 넘게 돌았으면 그 걷기를 끝낸다. 웹판: 몸이 케이지 위로 튀어나오는 걸음(standable)과 다른 시설로 넘어가는 걸음도 막힌 것으로 본다.
+ // 사람이 벽 위·가장자리(깊이 2 미만)나 위쪽 벽 밑에 놓은 디지몬은 가장 가까운 설 수 있는 안쪽 자리로 곧장 빠져나온다(원작에 없는 상황, 웹판).
+ const WALK_FRAMES=0xB4,TURN_DIRS=[[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
+ const angleGap=(a,b)=>{let d=Math.abs(a-b)%360;return d>180?360-d:d;};
+ function stepOk(p,next,cage){if(!canMove(p,next)||!standable(next,cage,p))return false;const v=floorDepth({...next,cageId:cage.id});return v==null||v>=WALK_DEPTH;}
+ function escapeGoal(p,cage){let best=null;const cells=L.cells(cage).map(([q,r])=>center(q,r));
+   for(let i=0;i<80;i++){const o=cells[i%cells.length],point={x:o.x+(Math.random()-.5)*Math.sqrt(3)*R,y:o.y+(Math.random()-.5)*2*R};
+     if(!standable(point,cage,p)||!depthOk(floorDepth({...point,cageId:cage.id}),null)||!canMove(p,point))continue;
+     const d=Math.hypot(point.x-p.x,point.y-p.y);if(!best||d<best.d)best={point,d};}
+   return best?localPoint(best.point,cage):null;}
  function roamPet(p,dt,speed=16,restScale=1){
    if(!(dt>0)||!Number.isFinite(dt)||editing||bounces.has(p.uid)||throws.has(p.uid)||getState().team[drag?.pet]===p)return false;
    const cage=getState().layout.find(c=>c.id===p.cageId);if(!cage||!inCage(p,cage))return false;
    let walk=roaming.get(p);
-   if(!walk||walk.owner!==cage.id)walk={owner:cage.id,wait:0,goal:null};
+   if(!walk||walk.owner!==cage.id)walk={owner:cage.id,wait:0,frames:0,goal:null};
+   const rest=()=>{walk.frames=0;walk.goal=null;walk.wait=(0.7+Math.random()*1.6)*restScale;roaming.set(p,walk);return false;};
    if(walk.wait>0){walk.wait=Math.max(0,walk.wait-dt);roaming.set(p,walk);return false;}
-   if(!walk.goal){
-     // 자기 케이지 안의 안전하고 직선으로 갈 수 있는 자리만 고른다. 다른 케이지로 넘어가지 않는다.
-     // 목표는 몸이 케이지 안에 서고(standable) 원작 걷기 규칙으로 갈 수 있는 자리(canWalk)
-     // 좁은 길(숲·신전 등)에서도 걸을 수 있게 후보를 넉넉히, 가까운 자리도 고른다
-     for(let i=0;i<40;i++){
-       const angle=Math.random()*Math.PI*2,radius=(i<20?30:15)+Math.random()*90;
-       const point={x:p.x+Math.cos(angle)*radius,y:p.y+Math.sin(angle)*radius};
-       if(standable(point,cage,p)&&depthOk(floorDepth({...point,cageId:cage.id}),null)&&canWalk(p,point,cage)){walk.goal=localPoint(point,cage);break;}
-     }
-     // 벽·장애물 위나 그에 붙은 칸에 놓여(깊이 2 미만) 갈 곳이 없으면, 케이지 안의 가장 가까운 설 수 있는 안쪽 자리로 곧장 빠져나온다(웹판).
-     // 원작은 사람이 놓을 때 말고는 그런 자리에 서지 않는다
+   if(!walk.goal&&!(walk.frames>0)){
      const from=floorDepth({x:p.x,y:p.y,cageId:cage.id});
-     if(!walk.goal&&from!=null&&from<WALK_DEPTH){let best=null;const cells=L.cells(cage).map(([q,r])=>center(q,r));
-       for(let i=0;i<80;i++){const o=cells[i%cells.length],point={x:o.x+(Math.random()-.5)*Math.sqrt(3)*R,y:o.y+(Math.random()-.5)*2*R};
-         if(!standable(point,cage,p)||!depthOk(floorDepth({...point,cageId:cage.id}),null)||!canMove(p,point))continue;
-         const d=Math.hypot(point.x-p.x,point.y-p.y);if(!best||d<best.d)best={point,d};}
-       if(best)walk.goal=localPoint(best.point,cage);}
-     // 벽 가까이에서 난수 후보가 전부 막히면 도달 가능한 자기 칸 중앙 방향으로 돌아선다.
-     if(!walk.goal){const point=L.cells(cage).map(([q,r])=>center(q,r)).filter(point=>canWalk(p,point,cage)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(point)walk.goal=localPoint(point,cage);}
+     // 벽 위·가장자리(깊이 2 미만)나 몸이 케이지 위로 튀어나온 자리에 있으면 먼저 안쪽으로 빠져나온다
+     if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
+     else{walk.heading=Math.random()*360;walk.origin=walk.heading;walk.frames=WALK_FRAMES;walk.start=from;}
    }
-   if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}
-   const goal=worldPoint(walk.goal,cage),dx=goal.x-p.x,dy=goal.y-p.y,distance=Math.hypot(dx,dy);
-   if(distance<1){walk.goal=null;walk.wait=(0.7+Math.random()*1.6)*restScale;roaming.set(p,walk);return false;}
-   const step=Math.min(distance,Math.max(0,speed)*dt),point={x:p.x+dx/distance*step,y:p.y+dy/distance*step};
-   if(!movePet(p,point)){walk.goal=null;walk.wait=0.3;roaming.set(p,walk);return false;}
-   if(Math.abs(dx)>0.01)p.direction=dx>0?1:-1;
-   roaming.set(p,walk);return step>0;
+   if(walk.goal){
+     const goal=worldPoint(walk.goal,cage),dx=goal.x-p.x,dy=goal.y-p.y,distance=Math.hypot(dx,dy);
+     if(distance<1)return rest();
+     const step=Math.min(distance,Math.max(0,speed)*dt),point={x:p.x+dx/distance*step,y:p.y+dy/distance*step};
+     if(!movePet(p,point)){walk.goal=null;walk.wait=0.3;roaming.set(p,walk);return false;}
+     if(Math.abs(dx)>0.01)p.direction=dx>0?1:-1;
+     roaming.set(p,walk);return step>0;
+   }
+   walk.frames-=dt*60;
+   const step=Math.max(0,speed)*dt;
+   for(let turn=0;turn<2;turn++){
+     const r=walk.heading*Math.PI/180,next={x:p.x+Math.cos(r)*step,y:p.y+Math.sin(r)*step};
+     if(stepOk(p,next,cage)){movePet(p,next);if(Math.abs(Math.cos(r))>0.01)p.direction=Math.cos(r)>0?1:-1;if(walk.frames<=0)return rest();roaming.set(p,walk);return step>0;}
+     if(turn)break;
+     // 막힘: 처음 방향에서 너무 돌았으면 끝, 아니면 가장 깊은 둘레 칸 쪽으로
+     const v=floorDepth({...next,cageId:cage.id}),limit=v!=null&&walk.start!=null&&v<walk.start-1?180:90;
+     if(angleGap(walk.heading,walk.origin)>=limit)break;
+     let best=-1,dir=null;for(const [ux,uy] of TURN_DIRS){const d=floorDepth({x:p.x+ux*DEPTH_TILE,y:p.y+uy*DEPTH_TILE,cageId:cage.id})??0;if(d>best){best=d;dir=[ux,uy];}}
+     walk.heading=(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360;
+   }
+   return rest();
  }
+
  // 원본 바닥 칸(8px)의 웹판 크기: 한 칸짜리 시설 자료가 가로 12칸이라 육각 너비/12
  const DEPTH_TILE=Math.sqrt(3)*R/12;
  // 케이지 안 위치 → 원본 8px 칸 (그림 칸 비율로 대응). 케이지·자료가 없으면 null, 그림 상자 밖이면 inside false

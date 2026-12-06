@@ -64,3 +64,19 @@ test('walkable: 깊이 2 이상끼리는 갈 수 있고, 가는 길에 벽이 �
  assert.equal(board.walkable(pet,{x:a.x,y:a.y}),true);
  assert.equal(board.walkable(pet,wall.find(w=>w.d===0&&board.cageAt?.(w)!==undefined)),false);
 });
+test('원작 걷기: 방향 하나로 180프레임(3초) 걷고 쉰다, 막히면 둘레 8칸 중 가장 깊은 쪽으로 돌아선다 (0x0211721C·0x02115170)',()=>{
+ const src=fs.readFileSync('web/cage-editor.js','utf8');
+ assert.match(src,/const WALK_FRAMES=0xB4,TURN_DIRS=\[\[1,-1\],\[1,0\],\[1,1\],\[0,1\],\[-1,1\],\[-1,0\],\[-1,-1\],\[0,-1\]\];/);
+ assert.match(src,/limit=v!=null&&walk\.start!=null&&v<walk\.start-1\?180:90/);
+ // 넓은 기본 케이지 가운데에서 서쪽(180°)으로 걷기: 16px/초 × 3초 = 48px 간 뒤 멈춘다
+ const {ctx,view,board,cells}=cageEditor('free');ctx.Math.random=()=>0.5;board.bodyHeight=()=>40;
+ const mid={x:(cells[0].x+cells[1].x)/2,y:(cells[0].y+cells[2].y)/2},pet={uid:1,cageId:'k',cage:'free',x:mid.x,y:mid.y,direction:1};view.team.push(pet);
+ for(let i=0;i<200;i++)board.roamPet(pet,1/60);
+ assert.ok(Math.abs(pet.x-(mid.x-48))<1,`x ${pet.x-mid.x}`);assert.ok(Math.abs(pet.y-mid.y)<0.5);assert.equal(pet.direction,-1);
+ // 벽 쪽으로 걸어도 벽(깊이 0)·붙은 칸(1)으로는 들어가지 않는다
+ const c2=cageEditor('cm02');let seed=3;c2.ctx.Math.random=()=>((seed=seed*16807%2147483647)/2147483647);c2.board.bodyHeight=()=>40;
+ const p2={uid:2,cageId:'k',cage:'cm02',x:c2.cells[0].x,y:c2.cells[0].y,direction:1};c2.view.team.push(p2);
+ for(let i=0;i<60*5;i++)c2.board.roamPet(p2,1/60);
+ let bad=0;for(let i=0;i<60*120;i++){c2.board.roamPet(p2,1/60);const d=c2.board.floorDepthAt(p2);if(d!=null&&d<2)bad++;}
+ assert.equal(bad,0);
+});
