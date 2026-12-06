@@ -101,7 +101,7 @@ def outline(cells):
     return [e for e, n in edges.items() if n == 1]
 
 
-def rail(im, cells, mask):
+def rail(im, cells, mask, *, posts=True):
     art = Image.new('RGBA', im.size)
     d = ImageDraw.Draw(art)
     edges = outline(cells)
@@ -111,11 +111,12 @@ def rail(im, cells, mask):
         d.line([a, b], fill=RAIL, width=3)
     for (a, b) in edges:
         d.line([a, b], fill=RAIL_LIGHT, width=1)
-    posts = set()
+    anchors = set()
     for a, b in edges:
-        posts |= {a, b, ((a[0]+b[0])//2, (a[1]+b[1])//2)}
+        if posts:
+            anchors.update((a, b, ((a[0]+b[0])//2, (a[1]+b[1])//2)))
     cx, cy = im.size[0]/2, im.size[1]/2
-    for x, y in posts:
+    for x, y in anchors:
         # 기둥은 경계 안쪽으로 조금 들여 놓는다
         x += 3 if x < cx else -3
         y += 3 if y < cy else -3
@@ -147,6 +148,7 @@ for name, job in JOBS.items():
             im.alpha_composite(one, (q*W + r*W//2 - ox, r*PITCH - oy))
     im.putalpha(Image.composite(im.getchannel('A'), Image.new('L', im.size, 0), mask))
     fill_holes(im, mask)
-    rail(im, cells, mask)
+    # 내성 시설의 기둥은 게임에서 그린다. 바닥 파일에는 얇은 테두리만 남긴다.
+    rail(im, cells, mask, posts=number not in (13, 20, 21, 22, 40))
     im.save(DIR / f'{name}-hex.png')
     print(name, kind, im.size)

@@ -128,9 +128,9 @@
         624,
         420
       ],
-      "sha256": "ddbe7a62857c260dfb192ac22a0688a9d08df015cb40e1df5da9e32b6242fc2d",
+      "sha256": "cb3db9a27b623b7746f94a90090b8dd16d82dcefd6aa29a4d62032c484ca711f",
       "webpAsset": "assets/facilities/polished/C03-fence3.webp",
-      "webpSha256": "120c468359ccd5a8a05df9df94a21e35a9b087cae169a2976550cb3d10efd513",
+      "webpSha256": "2a721fcef5e6f1041eca84b9117dd0190725b5fb83aa1c612b40f5c072bbaefc",
       "originalReference": "web/assets/facilities/original/cm03-complete.png",
       "restoredContents": "Preserve long track above green sports infield, red training cones, white/yellow landing mat, blue jump mat and gray sports apparatus.",
       "generatedSourceSha256": "49042128307d06218b21a585a4253d5de7fbe10f0b82c6c199546614b18404ab",
@@ -797,9 +797,9 @@
         416,
         420
       ],
-      "sha256": "ded1e011c28440e5851e5d4086dec89b66b58a6096379a13a0e38435044a6124",
+      "sha256": "e174aa0f1d8d90def73e5731bb54fd168b6fc105c8fd551c4e82e8d284533f2b",
       "webpAsset": "assets/facilities/polished/C30-fence3.webp",
-      "webpSha256": "e1202c6d093661eb40bfe29235e13e00905a6aaa58f33f1e838c7c74cda07468",
+      "webpSha256": "53d4e079b3eb3a0e251dc45459a2bfd56a5a367343521f621688bccf396fee2c",
       "originalReference": "web/assets/facilities/original/cm30-complete.png",
       "restoredContents": "Preserve mini running track with white lane lines and original metal sports/backstop apparatus. Adapt original mini art into existing THREE-CELL footprint; do not shrink to one cell.",
       "generatedSourceSha256": "ae5c9158870f4b8e90e7d2af4a6c1c923f33a320272a6737032e2dfa917c1d1f",
