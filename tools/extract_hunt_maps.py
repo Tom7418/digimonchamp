@@ -15,6 +15,8 @@
 """
 import struct, sys, zlib
 from pathlib import Path
+from extract_animations import decode
+from extract_sprites import decode_cells
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO.parent / 'root'
@@ -72,6 +74,29 @@ def draw(out, w, x0, y0, data, tile, hflip, vflip, colors, skip_zero=True):
             out[row+tx*3:row+tx*3+3] = colors[i]
 
 
+def draw_grassland_trees(out, w, h, stem):
+    # 같은 나무의 수관이 낮에는 OBJ 시퀀스 0, 밤에는 시퀀스 1이다.
+    base = SRC / (stem + '_obj')
+    sheet, sw, sh, count, left, top = decode_cells(base)
+    tree_sequence = 0 if stem.endswith('_01') else 1
+    cell = decode(base.with_suffix('.nanr'), count)[tree_sequence]['frames'][0][0]
+    opm = base.with_suffix('.opm').read_bytes()
+    start = (9 + opm[8] + 3) & ~3
+    number, = struct.unpack_from('<I', opm, start)
+    records = list(struct.iter_unpack('<Hhhhff', opm[start + 4:]))
+    assert opm[:4] == b'OPMD' and len(records) == number
+    for flags, x, y, _, scale, rotation in sorted(records, key=lambda r: r[2]):
+        if (flags & 0x3fff) != tree_sequence:
+            continue
+        assert flags == tree_sequence and scale == 1 and rotation == 0
+        for sy in range(max(0, -y-top), min(sh, h-y-top)):
+            for sx in range(max(0, -x-left), min(sw, w-x-left)):
+                src = 4 * ((sy * count + cell) * sw + sx)
+                if sheet[src + 3]:
+                    dest = 3 * ((y + top + sy) * w + x + left + sx)
+                    out[dest:dest+3] = sheet[src:src+3]
+
+
 def convert(stem):
     screen = (SRC/(stem+'.nbs')).read_bytes()
     assert screen[:4] == b'NBSR'
@@ -105,6 +130,8 @@ def convert(stem):
             # 예전에는 16비트 전체를 타일 번호로 읽어 반전된 칸이 범위를 넘어 검은 칸으로 빠졌다(지도 02·09·10·11·15 등)
             draw(out, w, tx*8, ty*8, data, e & 0x3fff, e & 0x4000, e & 0x8000, colors)
     name = stem.replace('field_hm', '')  # 00_01
+    if name in ('01_01', '01_02'):
+        draw_grassland_trees(out, w, h, stem)
     png(OUT/(name+'.png'), w, h, out)
     print(stem, w, h, 'anim' if anim.exists() else '')
 
