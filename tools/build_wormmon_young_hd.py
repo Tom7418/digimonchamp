@@ -1,6 +1,7 @@
 """Build the three early-stage HD banks and their matching 1x sheets (Pillow)."""
 from pathlib import Path
 
+from sprite_outline import clean_outline
 from PIL import Image, ImageDraw, ImageOps
 
 from feeding_poses import feeding_cells
@@ -71,6 +72,7 @@ def save_sheets(name, cells, portrait_file):
     base = Image.new("RGBA", (bw * len(cells), bh))
     for i, cell in enumerate(cells):
         assert cell.size == (w, h) and cell.getbbox()
+        cell = clean_outline(cell)
         hd.paste(cell, (w * i, 0))
         base.paste(cell.resize((bw, bh), Image.Resampling.BOX), (bw * i, 0))
     hd.save(ASSETS / "hd" / f"{name}.png", optimize=True)

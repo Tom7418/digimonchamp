@@ -1,6 +1,7 @@
 """Build the HD review bank and matching 1x collision sheet from the approved master poses and motion drawings."""
 from pathlib import Path
 
+from sprite_outline import clean_outline
 from PIL import Image, ImageDraw, ImageOps
 
 HERE = Path(__file__).resolve().parent
@@ -181,6 +182,7 @@ def main():
     hd = Image.new("RGBA", (len(cells) * 256, 180))
     base = Image.new("RGBA", (len(cells) * 64, 45))
     for i, image in enumerate(cells):
+        image = clean_outline(image)
         hd.paste(image, (i * 256, 0))
         small = image.resize((64, 45), Image.Resampling.BOX)
         base.paste(small, (i * 64, 0))
