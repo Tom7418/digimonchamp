@@ -10,7 +10,7 @@ import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle
 import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
-import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE } from '../src/core/data';
+import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
@@ -551,6 +551,7 @@ describe('evolution', () => {
   it('바닥에 오래 둔 고기·프로틴은 상한 먹이가 된다', () => {
     const s = { ...freshSave(0), meat: 2, pills: 1, rotten: 0 };
     const foods: FloorFood[] = [{ kind: 'meat', x: 1, y: 1, remaining: 40 }, { kind: 'pill', x: 2, y: 2 }];
+    expect(SPOIL_MINUTES).toBe(1440); // 원본 신선도 60×24 (overlay18 0x0210EE00)
     const early = ageFloorFood(s, foods, SPOIL_MINUTES - 1);
     expect(early.spoiled).toBe(0);
     const late = ageFloorFood(early.save, early.foods, 1);
@@ -4087,4 +4088,9 @@ describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
     const same = make('백신'), weak = make('바이러스');
     expect(estimateDamage(weak, weak.units[0], weak.units[1], null)).toBeCloseTo(estimateDamage(same, same.units[0], same.units[1], null) * 1.2);
   });
+});
+
+it('비활성 시설(미니 숲·미니 얼음·미니 공장)은 정의만 남고 게임 시설 목록에 없다 (형규 지정 2026-12-09)', () => {
+  expect(DISABLED_CAGES.map((c) => c.id)).toEqual(['미니 숲', '미니 얼음', '미니 공장']);
+  for (const c of DISABLED_CAGES) expect(CAGES.some((x) => x.id === c.id || x.no === c.no)).toBe(false);
 });

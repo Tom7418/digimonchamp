@@ -2533,6 +2533,39 @@ var ChampCore = (function(exports) {
 			minute
 		};
 	}
+	/**
+	* 비활성 시설 (형규 지정 2026-12-09: 원작 시설 표에 없어 게임에서는 쓰지 않지만 나중에 넣을 수 있게 정의를 남긴다).
+	* 원작 글(txt_list)과 그림(root/training/field_cmNN_01)만 있다. 다시 넣으려면 CAGES로 옮기고
+	* care.ts REMOVED_CAGES(옛 저장 환불)에서 빼며, 효과는 원본 결과표가 없으므로 웹판 값으로 정한다(아래는 2026-11-29 이전 웹판 임시 값).
+	*/
+	var DISABLED_CAGES = [
+		{
+			id: "미니 숲",
+			no: 33,
+			price: 400,
+			minRank: 1,
+			capacity: 2,
+			apUp: ["벌레풀"],
+			apDown: ["기계"]
+		},
+		{
+			id: "미니 얼음",
+			no: 36,
+			price: 0,
+			minRank: 99,
+			capacity: 2,
+			resist: "추위"
+		},
+		{
+			id: "미니 공장",
+			no: 38,
+			price: 400,
+			minRank: 1,
+			capacity: 2,
+			apUp: ["기계"],
+			apDown: ["벌레풀"]
+		}
+	];
 	var CAGES = [
 		{
 			id: "기본 케이지",
@@ -16176,8 +16209,9 @@ var ChampCore = (function(exports) {
 		rotten: "rotten",
 		pill: "pills"
 	};
-	/** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분 (원작 도움말 help #138·#141: 남기면 상한다. 이틀은 형규가 정함) */
-	var SPOIL_MINUTES = 2880;
+	/** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분: 하루 1440분 (원본 overlay18 0x0210EE00이 먹이를 놓을 때 신선도 +0x14 = 60×24,
+	*  0x0210F698이 지난 분만큼 줄여 0 이하면 상함. 2026-12-09 형규 지정으로 원본값, 예전 웹판 이틀 2880분) */
+	var SPOIL_MINUTES = 1440;
 	/** 바닥 먹이 하나가 차지하는 재고 수. 큰 고기는 2개분 (원본 먹이 물체 0x210EDF0: 종류 2만 양 0x20, 나머지 0x10) */
 	var foodUnits = (f) => f.gift === "big" ? 2 : 1;
 	var fullAmount = (f) => 100 * foodUnits(f);
@@ -16364,7 +16398,7 @@ var ChampCore = (function(exports) {
 		const out = foods.map((f) => {
 			if (f.kind === "rotten") return f;
 			const age = (f.age ?? 0) + minutes;
-			if (age < 2880 || next[STOCK[f.kind]] <= 0) return {
+			if (age < 1440 || next[STOCK[f.kind]] <= 0) return {
 				...f,
 				age
 			};
@@ -16774,6 +16808,7 @@ var ChampCore = (function(exports) {
 	exports.DECOY_IDLE = DECOY_IDLE;
 	exports.DECOY_SPEED = DECOY_SPEED;
 	exports.DEX_ORDER = DEX_ORDER;
+	exports.DISABLED_CAGES = DISABLED_CAGES;
 	exports.DYING_AFTER_MINUTES = DYING_AFTER_MINUTES;
 	exports.DYING_LOST_MINUTES = DYING_LOST_MINUTES;
 	exports.EGG_MINUTES = EGG_MINUTES;
