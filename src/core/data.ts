@@ -326,6 +326,16 @@ type StatKey2 = keyof Stats;
 // 미니 숲·미니 얼음·미니 공장은 원작 글과 그림만 남고 시설 표(ARM9 0xC81E0, 37종)에 없어 2026-11-29에 뺐다. 훈련은 training.ts의 원본 결과표가 우선하며,
 // up/apUp은 시설 분류·표시용, gain/down/apDown은 원본 표에 없는 시설의 임시 대체에만 사용.
 // 내성(빛·열·추위·천둥·어둠) 시설은 원본처럼 해금 조건을 채우면 판다(2026-11-29, 형규 지정). 대기실(28)·덮개(29)는 설명이 없어 뺐다.
+/**
+ * 비활성 시설 (형규 지정 2026-12-09: 원작 시설 표에 없어 게임에서는 쓰지 않지만 나중에 넣을 수 있게 정의를 남긴다).
+ * 원작 글(txt_list)과 그림(root/training/field_cmNN_01)만 있다. 다시 넣으려면 CAGES로 옮기고
+ * care.ts REMOVED_CAGES(옛 저장 환불)에서 빼며, 효과는 원본 결과표가 없으므로 웹판 값으로 정한다(아래는 2026-11-29 이전 웹판 임시 값).
+ */
+export const DISABLED_CAGES: Cage[] = [
+  { id: '미니 숲', no: 33, price: 400, minRank: 1, capacity: 2, apUp: ['벌레풀'], apDown: ['기계'] },
+  { id: '미니 얼음', no: 36, price: 0, minRank: 99, capacity: 2, resist: '추위' },
+  { id: '미니 공장', no: 38, price: 400, minRank: 1, capacity: 2, apUp: ['기계'], apDown: ['벌레풀'] },
+];
 export const CAGES: Cage[] = [
   { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 99 },
   { id: '공터', no: 1, price: 0, minRank: 1, capacity: 2, up: ['def'], down: ['atk'] },

@@ -14,8 +14,9 @@ export interface FloorFood {
   gift?: 'big' | 'cake';
   /** 바닥에 놓인 게임 분 */ age?: number;
 }
-/** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분 (원작 도움말 help #138·#141: 남기면 상한다. 이틀은 형규가 정함) */
-export const SPOIL_MINUTES = 2880;
+/** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분: 하루 1440분 (원본 overlay18 0x0210EE00이 먹이를 놓을 때 신선도 +0x14 = 60×24,
+ *  0x0210F698이 지난 분만큼 줄여 0 이하면 상함. 2026-12-09 형규 지정으로 원본값, 예전 웹판 이틀 2880분) */
+export const SPOIL_MINUTES = 1440;
 export interface FoodBounds { x0: number; x1: number; y0: number; y1: number }
 
 /** 바닥 먹이 하나가 차지하는 재고 수. 큰 고기는 2개분 (원본 먹이 물체 0x210EDF0: 종류 2만 양 0x20, 나머지 0x10) */
