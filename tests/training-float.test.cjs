@@ -31,7 +31,7 @@ test('두 종의 실제 훈련 결과를 머리 위 표시까지 전달하며 �
  assert.equal(ctx.trainingFloats.get(1).lines[1],`방어 ${ctx.result0.stats.def-40}`);
 });
 
-test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정지와 23:59에는 멈춘다',()=>{
+test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정지와 하루 마감(23:00)에는 멈춘다',()=>{
  const source=fs.readFileSync('web/game.js','utf8');
  const a=source.indexOf('  function frame(now)'),b=source.indexOf("  document.addEventListener('visibilitychange'",a);
  const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,
@@ -53,8 +53,8 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  for(let i=1;i<=80;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 8초에 10분
  assert.equal(ctx.save.clock,530);
  ctx.hunt=null;
- ctx.save.clock=23*60+50;ctx.clock=0;
+ ctx.save.clock=22*60+50;ctx.clock=0;
  ctx.checkSchedule=()=>{if(ctx.ChampCore.isNight(ctx.save))ctx.dayEnding=true;};
  for(let i=1;i<=480;i++)ctx.frame(24001+i*1000/60);
- assert.equal(ctx.save.clock,1439);assert.equal(ctx.dayEnding,true);assert.equal(ctx.clock,0);
+ assert.equal(ctx.save.clock,1380);assert.equal(ctx.dayEnding,true);assert.equal(ctx.clock,0);
 });

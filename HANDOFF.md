@@ -34,5 +34,10 @@
 - 형규 승인으로 검토 브랜치(c8ddecb까지: 케이지 원화 보정·운동장 골대·다이나 초원 나무·추가 디지몬 식사 얼굴)를 main에 합쳐 배포. 검토 브랜치도 main과 같게 맞춤.
 - 동물원·목장 자동 돌봄을 원본 규칙으로 바꿈(형규가 원작 동작을 알려 준 뒤 overlay18 0x0211165C를 찾음). 엔진: care.ts wantsFood·AUTO_CARE·autoCareFoodLimit·autoCareFallback, tickFarm 8번째 인자 {screen, reservedMeat}. 화면: game.js autoCareStep(0.68초마다 고기 놓기·빗자루), cage-editor.js randomFloorPoint. 근거는 docs/design.md '동물원·목장' 행.
 
+## 2026-12-08 Claude
+- 하루 마감 23:00(형규 지정), 스트레스 자연 감소·배고픔 스트레스 없앰(원작대로). 하루 시작 7시·고기 그림 단계는 원본 값 확인.
+- 검토 브랜치 f26b0b0(Codex 식사 동작 다시 그리기·바깥 흐린 픽셀 정리)를 형규 승인으로 main 배포.
+- 추가 디지몬 상태 칸(동작 26 빨강·검정 깜빡임, 칸 10~12)이 원작(불투명 빨강 8단계·(32,32,32) 검정)과 다름을 확인하고 tools/status_cells.py로 다시 만들었으나(2ba407d), 형규가 수정 전 버전으로 배포하라고 해 검토 브랜치에서 되돌림. 도구는 되돌린 커밋 안에 남아 있다.
+
 ## 다음 할 일
 - 최신 커밋 기준 게임 기능 및 HD 도트 스프라이트 작업 이어가기

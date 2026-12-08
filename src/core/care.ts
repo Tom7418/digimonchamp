@@ -498,13 +498,12 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
 }
 
 /**
- * 스트레스 (원작 도움말 help #127: 쌓이면 병에 걸린다. 수치는 화면에 나오지 않는다).
- * 값은 형규가 정함: 정원 초과로 하루가 지날 때마다 +20, 상한 먹이 +50, 병 +40, 훈련 한 번마다 +5,
- * 배고픔 20 미만부터 1 내려갈 때마다 +1.5 (배고픔 0에서 합계 +30). 70 이상이면 말풍선 표시.
- * 게임 1시간마다 -1, 쉬는 케이지(온천·미니 양호실·양호실·동물원·미니 동물원)에서는 -5.
- * 임시(Claude가 정함): 100이 되면 병.
+ * 스트레스 (원작 도움말 help #127: 쌓이면 병에 걸린다. 수치는 화면에 나오지 않는다). 100이면 병(원본 0x0211874C).
+ * 형규가 정한 웹판 값: 상한 먹이 +50, 병 +40, 70 이상이면 말풍선 표시.
+ * 2026-12-08 형규 지정으로 원작에 없는 '배고픔 20 아래부터 +1.5'와 '1시간마다 −1'을 없앴다.
+ * 줄어드는 길은 원본처럼 시설 효과(양호실·온천·목장 등)·쓰다듬기·청소뿐이다.
  */
-export const STRESS = { rotten: 50, sick: 40, hungerBelow: 20, perHunger: 1.5, show: 70, restPerHour: 1 };
+export const STRESS = { rotten: 50, sick: 40, show: 70 };
 /** 화면 없는 시뮬레이션에서 훈련 한 번에 걸리는 게임 분 */
 export const TRAINING_MINUTES = 15;
 /** 병·부상을 방치해 로스트되기까지의 게임 분 (임시: 이틀) */
@@ -979,14 +978,8 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   // 깨어 있을 때 타이머가 세대별 간격보다 크면 똥(원본 쉬는 상태 판정). 잠에서 깨면 밀린 만큼 바로 눈다.
   // 화면이 자리를 판정하면(poopReady) 쉬는 중·안쪽 칸일 때만 — 아니면 타이머를 둔 채 기다린다
   if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
-  // 배고픔 스트레스: 20 아래로 내려간 만큼만 한 번씩 더한다. 배가 차면 다음 배고픔 때 다시 센다
-  if (d.hunger < STRESS.hungerBelow) {
-    const due = (STRESS.hungerBelow - d.hunger) * STRESS.perHunger;
-    if (due > (d.hungerStress ?? 0)) {
-      addStress(d, due - (d.hungerStress ?? 0));
-      d.hungerStress = due;
-    }
-  } else d.hungerStress = 0;
+  // 배고픔 스트레스는 없다(원본 배고픔 함수 0x02118058은 스트레스를 건드리지 않음. 예전 웹판 '20 아래부터 1당 +1.5'는 2026-12-08 형규 지정으로 없앰)
+  d.hungerStress = 0;
   // 원본 0x0211874C~0x021187E4: 병이 아니고 스트레스 100이면 병(유대 −5, 페널티 +2, 7까지). 한 번만이 아니라 병이 아닐 때마다 다시 본다
   // (약으로 고치면 스트레스도 0이 되어 바로 다시 걸리지는 않는다, 0x02119A68)
   if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
@@ -1055,10 +1048,8 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     d.trainMinutes = 0;
   }
 
-  if (d.stageAge % 60 === 0) {
-    // 어디서든 1시간에 1 회복 (웹판 임시). 쉬는 시설의 회복은 위의 원본 시설 효과가 맡는다
-    addStress(d, -STRESS.restPerHour);
-  }
+  // 스트레스가 저절로 줄지는 않는다: 원본은 시설 효과(위)·쓰다듬기·청소로만 줄인다
+  // (overlay18 0x02118698·0x0211A560. 예전 웹판 '1시간마다 −1'은 2026-12-08 형규 지정으로 없앰)
   // 훈련/발병/나이 등 이번 분에 바뀐 조건을 곧바로 평가한다. 한 시간 경계까지 기다리지 않는다.
   const evo = lifespanEvolution(d, findEvolution(d, ctx.rank, ctx.free), ctx.free, ctx.rng);
   if (evo?.kind === 'evolve') {
@@ -1191,7 +1182,7 @@ export function advance(save: SaveData, minutes: number, rng: Rng = defaultRng) 
   return { save: cur, events };
 }
 
-/**23:59 이후 또는 아침7시 이전은 하루 마감/수면 구간이다. */
+/** 하루 마감(23:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
 export function isNight(save: SaveData): boolean {
   const h = dateOf(save.clock).hour;
   return ((save.clock % MIN_PER_DAY) + MIN_PER_DAY) % MIN_PER_DAY >= DAY_END_MINUTE || h < DAY_START_HOUR;
