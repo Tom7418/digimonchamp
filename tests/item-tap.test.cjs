@@ -22,7 +22,7 @@ function setup() {
   const a=source.indexOf('  function dropItem('),b=source.indexOf('  // 머리 위 상태',a);
   assert.ok(a>0&&b>a);
   const sa=source.indexOf('  function foodUnderPoop('),sb=source.indexOf('  function drawSweeps(',sa);
-  vm.runInContext('const sweeps=[],SWEEP_FRAME=0.3,SWEEP_LOOPS=2,SPARKLE_FRAME=0.15;'+source.slice(sa,sb),ctx);
+  vm.runInContext('const sweeps=[],SWEEP_FRAME=0.3,SWEEP_HIT=20/60,SWEEP_END=41/60,SPARKLE_FRAME=0.15;'+source.slice(sa,sb),ctx);
   vm.runInContext(source.slice(a,b)+'\ninitFarmInput();globalThis.api={seekFood,feeding};',ctx);
   const event=(patch={})=>({pointerId:1,button:0,isPrimary:true,clientX:200,clientY:300,preventDefault(){},stopImmediatePropagation(){this.stopped=true;},...patch});
   const choose=kind=>tray.fire('click',{target:{closest:()=>({dataset:{item:kind}})}});
@@ -224,3 +224,14 @@ test('동물원 자동 돌봄: 41프레임마다 먹이를 원하는 디지몬�
   t.ctx.autoCareStep(2);assert.equal(t.ctx.view.foods.length,0);
 });
 function C(s){return s.ctx.ChampCore;}
+test('빗자루는 원본처럼 20프레임째에 치우고 41프레임에 끝난다 (overlay18 0x0210EA34)',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../web/game.js'),'utf8');
+  assert.match(src,/SWEEP_HIT = 20 \/ 60, SWEEP_END = 41 \/ 60/);
+  const s=setup();s.ctx.save.digimon[0].poop=1;const poop={uid:1,cageId:'cage',x:120,y:300};s.ctx.view.poops.push(poop);
+  s.ctx.__poop=poop;vm.runInContext('sweeps.push({poop:__poop,start:1000,done:false})',s.ctx);
+  const left=()=>vm.runInContext('sweeps.length',s.ctx);
+  s.ctx.updateSweeps(1000+300);assert.equal(s.ctx.view.poops.length,1); // 18프레임: 아직
+  s.ctx.updateSweeps(1000+340);assert.equal(s.ctx.view.poops.length,0); // 20프레임 넘음: 치움
+  assert.equal(left(),1); // 빗자루·반짝임은 남아 있다
+  s.ctx.updateSweeps(1000+340+1100);assert.equal(left(),0);
+});

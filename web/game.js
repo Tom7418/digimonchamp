@@ -917,8 +917,10 @@
     const height=Math.max(14,Math.min(28,b.height*0.45)),width=src.width*height/src.height;
     ctx.drawImage(im,src.left,src.top,src.width,src.height,b.cx+Math.min(12,b.width*0.2),b.top-4-height,width,height);
   }
-  // ---------- 빗자루: 원작 쓸기 2프레임(18틱씩) → 반짝임 7프레임(9틱씩), common/e001_ikusei ----------
-  const SWEEP_FRAME = 18 / 60, SWEEP_LOOPS = 2, SPARKLE_FRAME = 9 / 60;
+  // ---------- 빗자루: 원작 쓸기 2프레임(18틱씩) + 반짝임 7프레임(9틱씩), common/e001_ikusei ----------
+  // 원본 빗자루(overlay18 0x0210EA34·0x0210EA78): 쓸기 그림(애니메이션 27)을 틀고 20프레임째에 대상에 치움 메시지(0x82)를 보내며
+  // 40프레임이 넘으면 빗자루가 끝난다. 치운 순간부터 반짝임이 나온다(2026-12-08 원본으로, 예전 웹판은 72틱 뒤에 치움)
+  const SWEEP_FRAME = 18 / 60, SWEEP_HIT = 20 / 60, SWEEP_END = 41 / 60, SPARKLE_FRAME = 9 / 60;
   const sweeps = [];
   const careImages = Object.fromEntries(['poop_1', 'poop_2', 'broom_1', 'broom_2', ...[1, 2, 3, 4, 5, 6, 7].map((i) => `sparkle_${i}`)].map((k) => [k, Object.assign(new Image(), { src: `assets/ui/${k}.png` })]));
   // 바닥에 오래 둔 고기·프로틴은 상한다. 먹는 중인 먹이를 가리키는 참조가 끊기지 않게 같은 객체를 고친다
@@ -962,7 +964,7 @@
   function sweepStroke(from,to,protectedFoods=itemPress?.protectedFoods){const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/12));for(let i=0;i<=n;i++)sweepAt({x:from.x+(to.x-from.x)*i/n,y:from.y+(to.y-from.y)*i/n},protectedFoods);}
   function updateSweeps(now) {
     for (const sw of sweeps) {
-      if (!sw.done && now - sw.start >= SWEEP_FRAME * 2 * SWEEP_LOOPS * 1000) {
+      if (!sw.done && now - sw.start >= SWEEP_HIT * 1000) {
         sw.done = true;
         sw.cleanedAt = now;
         let cleanedKey = null;
@@ -989,7 +991,7 @@
         persist();
       }
     }
-    for (let i = sweeps.length - 1; i >= 0; i--) if (sweeps[i].done && now - sweeps[i].cleanedAt > SPARKLE_FRAME * 7 * 1000) sweeps.splice(i, 1);
+    for (let i = sweeps.length - 1; i >= 0; i--) if (sweeps[i].done && now - sweeps[i].cleanedAt > SPARKLE_FRAME * 7 * 1000 && now - sweeps[i].start > SWEEP_END * 1000) sweeps.splice(i, 1);
   }
   // ---------- 동물원·목장 자동 돌봄 (원본 overlay9_18 0x0211165C, C.AUTO_CARE 주석 참고) ----------
   // 케이지마다 41프레임(약 0.68초)마다: 바닥 먹이가 한계(1마리 1개·2마리 이상 2개)보다 적으면 먹이를 원하는(쉬기·걷기 중이고 배 < 용량 ÷ 2)
@@ -1042,8 +1044,8 @@
     };
     for (const sw of sweeps) {
       const { x, y } = sw.food || sw.poop;
-      if (!sw.done) put(`broom_${(Math.floor((now - sw.start) / 1000 / SWEEP_FRAME) % 2) + 1}`, x + 5 * CARE_SCALE, y, 16, 28);
-      else put(`sparkle_${Math.min(7, Math.floor((now - sw.cleanedAt) / 1000 / SPARKLE_FRAME) + 1)}`, x, y, 16, 44);
+      if (sw.done) put(`sparkle_${Math.min(7, Math.floor((now - sw.cleanedAt) / 1000 / SPARKLE_FRAME) + 1)}`, x, y, 16, 44);
+      if (now - sw.start < SWEEP_END * 1000) put(`broom_${(Math.floor((now - sw.start) / 1000 / SWEEP_FRAME) % 2) + 1}`, x + 5 * CARE_SCALE, y, 16, 28);
     }
   }
   // ---------- 치료·강화 연출: 원작 common/e001_ikusei 회복 고리(2번)·회복 빛(4번)·강화 기운(15번) ----------
