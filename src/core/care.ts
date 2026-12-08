@@ -1359,7 +1359,7 @@ export function treat(save: SaveData, uid: number, rng: Rng = defaultRng): Actio
   if (save.salve <= 0) return fail(save, '상처약이 없어요. 상점에서 사세요.');
   const used = { ...save, salve: save.salve - 1 };
   if (rng() >= TREAT_CHANCE[getSpecies(d.speciesId).stage]) return { ok: true, message: '상처약을 발랐지만 아직 낫지 않았다…', save: used };
-  // 원본 0x2119A40: 치료하면 방치 시간과 부상 위험도가 0으로 (어느 약이 위험도를 지우는지는 추정)
+  // 원본 0x2119A40: 상처약(약 종류 0, 성공률 표 0x2129B14/0x2129ADC)이 들으면 방치 시간(+0x180)과 부상 위험도(+0x40)가 0 (2026-12-08 확인)
   return { ok: true, message: '상처가 나았다!', save: update(used, uid, (x) => ({ ...x, injured: false, sickMinutes: 0, injuryRisk: 0, bond: Math.min(BOND.max, (x.bond ?? 0) + BOND.cure) })) };
 }
 
