@@ -2502,11 +2502,11 @@ var ChampCore = (function(exports) {
 	];
 	/** 한 계절 8일 (원작 달력 화면 1~8일 확인) */
 	var DAYS_PER_SEASON = 8;
-	/** 하루는 아침 7시에 시작해 23시59분에 끝난다 (마감은 사용자 지정,7시 시작은 임시) */
+	/** 하루는 아침 7시에 시작해 23시에 끝난다. 7시 시작은 원본(arm9 0x02097E60: 60×7분), 마감은 형규 지정(2026-12-08, 우선 23시 — 원본 시각 상한은 22시) */
 	var DAY_START_HOUR = 7;
 	var DAY_END_HOUR = 23;
-	/** 사용자 지정 하루 마감:23:59. */
-	var DAY_END_MINUTE = 1439;
+	/** 하루 마감 23:00 (형규 지정 2026-12-08, 예전 23:59) */
+	var DAY_END_MINUTE = 1380;
 	var MIN_PER_DAY = 1440;
 	/** 사용자 지정: 현실 8초 = 게임 10분. */
 	var MINUTES_PER_SECOND = 10 / 8;
@@ -6288,19 +6288,15 @@ var ChampCore = (function(exports) {
 		};
 	}
 	/**
-	* 스트레스 (원작 도움말 help #127: 쌓이면 병에 걸린다. 수치는 화면에 나오지 않는다).
-	* 값은 형규가 정함: 정원 초과로 하루가 지날 때마다 +20, 상한 먹이 +50, 병 +40, 훈련 한 번마다 +5,
-	* 배고픔 20 미만부터 1 내려갈 때마다 +1.5 (배고픔 0에서 합계 +30). 70 이상이면 말풍선 표시.
-	* 게임 1시간마다 -1, 쉬는 케이지(온천·미니 양호실·양호실·동물원·미니 동물원)에서는 -5.
-	* 임시(Claude가 정함): 100이 되면 병.
+	* 스트레스 (원작 도움말 help #127: 쌓이면 병에 걸린다. 수치는 화면에 나오지 않는다). 100이면 병(원본 0x0211874C).
+	* 형규가 정한 웹판 값: 상한 먹이 +50, 병 +40, 70 이상이면 말풍선 표시.
+	* 2026-12-08 형규 지정으로 원작에 없는 '배고픔 20 아래부터 +1.5'와 '1시간마다 −1'을 없앴다.
+	* 줄어드는 길은 원본처럼 시설 효과(양호실·온천·목장 등)·쓰다듬기·청소뿐이다.
 	*/
 	var STRESS = {
 		rotten: 50,
 		sick: 40,
-		hungerBelow: 20,
-		perHunger: 1.5,
-		show: 70,
-		restPerHour: 1
+		show: 70
 	};
 	/** 화면 없는 시뮬레이션에서 훈련 한 번에 걸리는 게임 분 */
 	var TRAINING_MINUTES = 15;
@@ -6911,13 +6907,7 @@ var ChampCore = (function(exports) {
 		if (!ctx.sleep) d.poopTimer += 1;
 		if (!ctx.sleep) hungerTick(d, ctx.clock);
 		if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
-		if (d.hunger < STRESS.hungerBelow) {
-			const due = (STRESS.hungerBelow - d.hunger) * STRESS.perHunger;
-			if (due > (d.hungerStress ?? 0)) {
-				addStress(d, due - (d.hungerStress ?? 0));
-				d.hungerStress = due;
-			}
-		} else d.hungerStress = 0;
+		d.hungerStress = 0;
 		if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
 		d.stressSick = false;
 		d.starvingMinutes = d.hunger <= 0 ? d.starvingMinutes + (sleeping ? 0 : 1) : 0;
@@ -7006,7 +6996,6 @@ var ChampCore = (function(exports) {
 			d.trainDone = false;
 			d.trainMinutes = 0;
 		}
-		if (d.stageAge % 60 === 0) addStress(d, -STRESS.restPerHour);
 		const evo = lifespanEvolution(d, findEvolution(d, ctx.rank, ctx.free), ctx.free, ctx.rng);
 		if (evo?.kind === "evolve") {
 			events.push({
@@ -7198,10 +7187,10 @@ var ChampCore = (function(exports) {
 			events
 		};
 	}
-	/**23:59 이후 또는 아침7시 이전은 하루 마감/수면 구간이다. */
+	/** 하루 마감(23:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
 	function isNight(save) {
 		const h = dateOf(save.clock).hour;
-		return (save.clock % 1440 + 1440) % 1440 >= 1439 || h < 7;
+		return (save.clock % 1440 + 1440) % 1440 >= 1380 || h < 7;
 	}
 	/** 달력 예고와 실제 수면 종료가 같은 날짜를 사용한다. 새벽이면 그날 아침이다. */
 	function nextMorningClock(save) {
