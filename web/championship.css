@@ -878,3 +878,9 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .title-medal-result.has-fx .medal-fx{display:block}
 .title-medal-result.has-fx>.result-win,.title-medal-result.has-fx>.medal-panel{display:none}
 @media (max-width:520px) and (orientation:portrait){.title-result-modal .title-medal-result{grid-template-columns:1fr}}
+/* 타이틀 매치 결과: 새로 열린 상점 물건·케이지·사냥터 (2026-12-09) */
+.unlock-list{margin:0 0 12px;padding:10px 14px;border:2px solid #f0c030;border-radius:6px;background:#fff8dc;color:#3a2a00}
+.unlock-list h3{margin:0 0 6px;font-size:15px;color:#a20019}
+.unlock-list ul{margin:0;padding-left:18px}
+.unlock-list li{margin:2px 0;line-height:1.45;font-size:13px}
+.unlock-list b{color:#5a3a00}

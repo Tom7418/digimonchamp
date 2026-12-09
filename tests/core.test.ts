@@ -4094,3 +4094,21 @@ it('비활성 시설(미니 숲·미니 얼음·미니 공장)은 정의만 남�
   expect(DISABLED_CAGES.map((c) => c.id)).toEqual(['미니 숲', '미니 얼음', '미니 공장']);
   for (const c of DISABLED_CAGES) expect(CAGES.some((x) => x.id === c.id || x.no === c.no)).toBe(false);
 });
+
+describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', () => {
+  it('블루 테이머가 되면 하드 로프α·초원 케이지·모쥬라의 숲이 새로 열린다', async () => {
+    const { newUnlocks, unlockLines, freshSave } = await import('../src/core/care');
+    const s = freshSave(0);
+    const prev = { ...s, titles: ['m55'] }, next = { ...s, titles: ['m55', 'm4'] };
+    const u = newUnlocks({ ...s, titles: [] }, { ...s, titles: ['m4'] });
+    expect(u.items).toContain('하드 로프α');
+    expect(u.cages).toContain('초원');
+    expect(u.fields).toContain('모쥬라의 숲');
+    expect(unlockLines(u)[0].startsWith('상점: ')).toBe(true);
+    // 이미 열린 것은 다시 나오지 않는다
+    expect(newUnlocks(next, next)).toEqual({ items: [], cages: [], cageLevels: [], fields: [] });
+    // 랭크가 그대로여도 타이틀로 열리는 케이지는 나온다
+    expect(newUnlocks({ ...s, titles: ['m4'] }, { ...s, titles: ['m4', 'm55'] }).cages).toContain('숲');
+    expect(prev.titles.length).toBe(1);
+  });
+});

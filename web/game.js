@@ -1866,6 +1866,7 @@
     // 타이틀은 이겼을 때만, 챔피언십 예선·본선은 진 것도 기록한다
     const bitsBefore = save.bits;
     const titlesBefore = save.titles;
+    const saveBeforeMatch = save;
     if (m) save = C.applyMatch(save, m, won);
     else if (won) save = C.addBits(save, b.setup.prize);
     if (won && b.setup.rival) save = C.rivalBeaten(save, b.setup.rival);
@@ -1903,6 +1904,9 @@
       toast('랭크 업!');
       globalThis.ChampSound?.play('rankUp'); // 원작 STRM_JINGLE_ME_S_010 (음원이 있을 때만)
     }
+    // 새로 열린 상점 물건·케이지·사냥터 (형규 지정 2026-12-09). 랭크 업뿐 아니라 타이틀 획득으로 열리는 것도 알린다
+    const unlockLines = won ? C.unlockLines(C.newUnlocks(saveBeforeMatch, save)) : [];
+    for (const line of unlockLines) { battleLog(`새로 열림 · ${line}`); log(`새로 열림 · ${line}`); }
     for (const d of save.digimon) if (uids.has(d.uid) && d.injured) log(`${nameOf(d)}이(가) 다쳤습니다. 양호실에 넣거나 상처약으로 치료하세요.`);
     // mN corresponds to original item_badge(N+1); prelim/final have no title medal.
     if(won && /^m\d+$/.test(m?.id||'')){
@@ -1910,6 +1914,8 @@
       const modalBody = $('#modal-body');
       const recordPanel = modalBody.querySelector?.('.battle-log-panel');
       modalBody.innerHTML=window.titleMedalHtml(m,esc,{firstWin:firstTitleWin,prize:gained});
+      // 타이틀 매치 결과 아래 '새로 열림' 목록 (상점·케이지·케이지 레벨 업·사냥터)
+      if (unlockLines.length) modalBody.insertAdjacentHTML?.('beforeend', `<section class="unlock-list"><h3>새로 열림</h3><ul>${unlockLines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>`);
       if (recordPanel) {
         const details = document.createElement('details');
         details.className = 'battle-result-record';
