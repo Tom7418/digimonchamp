@@ -42,3 +42,21 @@ test('컷인 동안 비행 중인 다른 공격의 명중을 보류하고 복귀
  fx.draw({drawImage:(...args)=>draws.push(args)});
  assert.deepEqual(draws.map(d=>d[5]+d[7]/2),[150,120]);
 });
+
+test('먼저 맞은 쪽의 준비 중인 일반 공격은 끊기고, 이미 닿은 공격은 그대로 서로 때린다 (원작 경직, 2026-12-09)',()=>{
+ const fx=setup(),u=[{id:0,x:10,y:20,hp:100},{id:1,x:40,y:20,hp:100}];
+ // A(0)가 0.25초, B(1)가 0.4초 준비 자세로 서로를 친다
+ const a={type:'hit',from:0,to:1,damage:10},b={type:'hit',from:1,to:0,damage:10};
+ fx.add(a,u,undefined,1,.25,10);fx.add(b,u,undefined,1,.4,10);
+ fx.tick(.26);const first=[...fx.drain()];assert.equal(first.length,1);assert.equal(first[0],a);
+ // A가 닿은 순간 B는 아직 준비 중 → 끊긴다
+ const cut=[...fx.cancelFrom(1)];assert.equal(cut.length,1);assert.equal(cut[0],b);
+ fx.tick(.5);assert.equal(fx.drain().length,0);assert.equal(fx.visualUnit(u[0]).hp,100);
+ // 같은 순간에 둘 다 닿으면 이미 도착한 공격은 끊을 것이 없다 → 서로 때린다
+ const c={type:'hit',from:0,to:1,damage:10},d={type:'hit',from:1,to:0,damage:10};
+ fx.add(c,u,undefined,1,.2,10);fx.add(d,u,undefined,1,.2,10);
+ fx.tick(.21);const both=[...fx.drain()];assert.equal(both.length,2);assert.equal(both[0],c);assert.equal(both[1],d);assert.equal(fx.cancelFrom(1).length,0);
+ // 필살기는 끊지 않는다
+ const sp={type:'hit',special:true,from:1,to:0,damage:30};fx.add(sp,u,undefined,1,.3,30);
+ assert.equal(fx.cancelFrom(1).length,0);
+});

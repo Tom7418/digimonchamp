@@ -96,6 +96,17 @@
    arrivals.push(...(skills?.drain()||[]));
    for(const event of arrivals)pending.delete(event);
   }
+  // 경직으로 끊긴 공격 (형규 확인 2026-12-09, 원작: 상대가 먼저 맞히면 준비 중인 공격은 피격 동작으로 끊긴다. overlay19 0x02118A88).
+  // 아직 때리는 칸에 닿지 않은(대기 중인) 일반 공격만 지운다. 이미 닿았으면 서로 때린다
+  function cancelFrom(id){
+   const gone=effects.filter(e=>e.pending&&e.event?.type==='hit'&&!e.event.special&&e.event.from===id).map(e=>e.event);
+   if(!gone.length)return [];
+   const set=new Set(gone);
+   effects=effects.filter(e=>!set.has(e.event));
+   fx3d=fx3d.filter(e=>!set.has(e.event));
+   for(const event of gone)pending.delete(event);
+   return gone;
+  }
   function visualUnit(u){
    let hp=u.hp;
    for(const [event,hit] of pending){
@@ -125,7 +136,7 @@
     }
    }
   }
-  return {add,tick,draw,drawRing,drawBuff,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
+  return {add,tick,draw,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
  }
  root.createBattleEffects=createBattleEffects;
  if(typeof module!=='undefined')module.exports={createBattleEffects};
