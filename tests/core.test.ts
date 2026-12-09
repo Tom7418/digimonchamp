@@ -4118,3 +4118,21 @@ describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', ()
     expect(newUnlocks(next, withM55).cages).toContain('숲');
   });
 });
+
+describe('끊긴 공격 (원작 경직)', () => {
+  it('지연 명중을 버리면 resolveBattleHit가 피해를 넣지 않는다', async () => {
+    const b = await import('../src/core/battle');
+    const { newDigimon } = await import('../src/core/care');
+    const e = (uid: number) => ({ ...newDigimon(uid, '아구몬'), mode: '일반' as const, stats: { hp: 900, tp: 50, atk: 200, def: 30, int: 50, spd: 60 } });
+    const s = b.createBattle([e(1)], [e(2)], 0, seeded(3));
+    s.units[1].x = s.units[0].x + 10; s.units[1].y = s.units[0].y;
+    let hit: any = null;
+    for (let i = 0; i < 400 && !hit; i++) hit = b.stepBattle(s, seeded(i), { deferHits: true }).find((x) => x.type === 'hit');
+    expect(hit?.deferred).toBe(true);
+    const hp = s.units[hit.to].hp;
+    expect(b.cancelBattleHit(s, hit)).toBe(true);
+    expect(b.resolveBattleHit(s, hit)).toBeNull();
+    expect(s.units[hit.to].hp).toBe(hp);
+    expect(b.cancelBattleHit(s, hit)).toBe(false);
+  });
+});

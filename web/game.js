@@ -1641,6 +1641,12 @@
       const duration=plan.length/60;
       // 원작 overlay19 0x02118a88: 명중하면 기존 행동을 끝내고 반응 상태로 바로 전환한다.
       b.actions.set(e.to,{kind:'hit',left:duration,duration,state,plan,event:e});
+      // 먼저 맞은 쪽의 준비 중인 일반 공격은 경직으로 끊긴다(원작). 때리는 칸에 이미 닿은 공격은 그대로 들어가 서로 때린다
+      for(const lost of b.effects.cancelFrom?.(e.to)??[]){
+        C.cancelBattleHit?.(b.state,lost);
+        b.pendingHitFeedback?.delete(lost);
+        battleLog(`${target.name}의 공격이 끊겼다`,true);
+      }
       const text=e.damage===0?'막음':`-${e.damage}${e.critical?' 크리티컬!':e.special?'!':''}`;
       b.flashes.push({id:e.to,text,until:b.visualTime+700,color:e.critical?'#ff9a6a':e.special?'#ffd36a':'#fff'});
       const attack=e.skill?.name ?? (e.special ? '필살기' : '일반 공격');

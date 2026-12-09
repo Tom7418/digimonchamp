@@ -717,6 +717,15 @@ export function resolveBattleHit(s: BattleState, hit: BattleHit): BattleEvent[] 
   return events;
 }
 
+/** 아직 닿지 않은 공격을 버린다: 공격한 쪽이 그 전에 맞아 경직되면 공격이 끊긴다(원작 overlay19 0x02118A88 — 명중하면 맞은 쪽의 행동을 끝내고
+ *  반응 상태로). 엔진만 돌릴 때는 맞는 즉시 반응에 들어가 공격하지 못하므로 화면(지연 명중)에서만 쓴다. TP·행동 시간은 되돌리지 않는다 */
+export function cancelBattleHit(s: BattleState, hit: BattleHit): boolean {
+  const pending = deferredHits.get(hit);
+  if (!pending || pending.state !== s) return false;
+  deferredHits.delete(hit);
+  return true;
+}
+
 /** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
 /** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
 function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {
