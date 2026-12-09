@@ -994,19 +994,24 @@ describe('hunting', () => {
     for (let t = 0; t < 50; t++) expect(rollHuntSpawns(f, at(2, 10), seeded(t), true).names.filter((x) => x === '푸치몬').length).toBeLessThanOrEqual(1);
     expect(n).toBeGreaterThan(0);
   });
-  it('도도몬 계열: 대초원 봄·여름에 도도몬 2·도리몬 1, 도도몬은 시간에 도리몬, 도리몬은 용20 크로아구몬·짐승20 가오몬·시간 아르마몬', () => {
-    const t = huntSpawnTable(field('대초원'), at(0, 10), false);
+  it('도도몬 계열: 잉카 유적 봄·여름에 도도몬 2·도리몬 1, 도리몬 진화 갈래(형규 지정 2026-12-10)', () => {
+    const t = huntSpawnTable(field('잉카 유적'), at(0, 10), false);
     expect(t.entries).toEqual(expect.arrayContaining([{ name: '도도몬', weight: 2 }, { name: '도리몬', weight: 1 }]));
-    const fall = huntSpawnTable(field('대초원'), at(2, 10), false);
-    expect(fall.entries.map((e) => e.name)).not.toContain('도도몬');
+    expect(huntSpawnTable(field('잉카 유적'), at(2, 10), false).entries.map((e) => e.name)).not.toContain('도도몬');
+    expect(huntSpawnTable(field('대초원'), at(0, 10), false).entries.map((e) => e.name)).not.toContain('도도몬');
     expect(getSpecies('도도몬')).toMatchObject({ stage: 1, family: '짐승' });
     expect(getSpecies('도리몬')).toMatchObject({ stage: 2, family: '짐승' });
     const dori = newDigimon(7, '도리몬');
-    expect(findEvolution({ ...dori, ap: { ...dori.ap, 용: 20 } }, 9, 999)).toMatchObject({ to: '크로아구몬' });
-    expect(findEvolution({ ...dori, ap: { ...dori.ap, 짐승: 20 } }, 9, 999)).toMatchObject({ to: '가오몬' });
+    const with_ = (ap: Record<string, number>, battles = 0) => ({ ...dori, ap: { ...dori.ap, ...ap }, battles });
+    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 3), 9, 999)).toMatchObject({ to: '크로아구몬' });
+    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 2), 9, 999)).toBeNull();
+    expect(findEvolution(with_({ 용: 20 }, 4), 9, 999)).toMatchObject({ to: '브이몬' });
+    expect(findEvolution(with_({ 용: 20 }, 3), 9, 999)).toBeNull();
+    expect(findEvolution(with_({ 짐승: 20 }, 3), 9, 999)).toMatchObject({ to: '가오몬' });
+    expect(findEvolution(with_({ 짐승: 20 }, 2), 9, 999)).toBeNull();
+    expect(findEvolution({ ...dori, stageAge: 99999 }, 9, 999)).toMatchObject({ to: '아르마몬' });
     expect(findEvolution(newDigimon(7, '도도몬'), 9, 999)).toBeNull();
     expect(findEvolution({ ...newDigimon(7, '도도몬'), stageAge: 99999 }, 9, 999)).toMatchObject({ to: '도리몬' });
-    expect(findEvolution({ ...dori, stageAge: 99999 }, 9, 999)).toMatchObject({ to: '아르마몬' });
   });
   it('웹판 추가 디지몬은 habitats.txt 장소에서 가중치 2(드묾 1)로 더해진다', () => {
     const t = huntSpawnTable(field('다이나 초원'), at(0, 10), false);
