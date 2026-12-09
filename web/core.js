@@ -7792,6 +7792,33 @@ var ChampCore = (function(exports) {
 		}
 		return items.filter((i) => i.available(save));
 	}
+	/** 상점 이름에서 묶음 수·설명 괄호를 뺀 짧은 이름 ('하드 로프α (내구력 32)' → '하드 로프α') */
+	var unlockLabel = (item) => item.name.replace(/\s*×\d+.*$/, "").replace(/\s*\(.*\)$/, "");
+	/**
+	* 타이틀 매치를 이기거나 랭크가 올라 새로 열린 것 (형규 지정 2026-12-09: 랭크 업 안내에 해금 내용을 보인다).
+	* 이기기 전 저장(prev)과 뒤 저장(next)의 상점 목록·사냥터를 비교한다. 랭크뿐 아니라 '타이틀 획득'으로 열리는 것
+	* (원본 아이템 표 해금 종류 2, 사냥터 needTitle)도 함께 나온다.
+	*/
+	function newUnlocks(prev, next) {
+		const had = new Set(shopItems(prev).map((i) => i.id));
+		const fresh = shopItems(next).filter((i) => !had.has(i.id) && i.id !== "rotten");
+		const opened = new Set(huntFields(prev).filter((f) => f.unlocked).map((f) => f.id));
+		return {
+			items: fresh.filter((i) => !i.id.startsWith("cage")).map(unlockLabel),
+			cages: fresh.filter((i) => i.id.startsWith("cage:")).map((i) => i.id.slice(5)),
+			cageLevels: fresh.filter((i) => i.id.startsWith("cagelv:")).map((i) => i.name.replace("케이지 레벨 업: ", "")),
+			fields: huntFields(next).filter((f) => f.unlocked && !opened.has(f.id)).map((f) => f.id)
+		};
+	}
+	/** 해금 내용을 안내 줄로 (빈 항목은 뺀다) */
+	function unlockLines(u) {
+		return [
+			u.items.length ? `상점: ${u.items.join(", ")}` : "",
+			u.cages.length ? `케이지: ${u.cages.join(", ")}` : "",
+			u.cageLevels.length ? `케이지 레벨 업: ${u.cageLevels.join(", ")}` : "",
+			u.fields.length ? `사냥터: ${u.fields.join(", ")}` : ""
+		].filter(Boolean);
+	}
 	/**
 	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 내성 시설도 해금되면 판다.
 	* 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다. 표에 없는 기본 케이지는 팔지 않는다.
@@ -17135,6 +17162,7 @@ var ChampCore = (function(exports) {
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
 	exports.naturalStatWidth = naturalStatWidth;
 	exports.newDigimon = newDigimon;
+	exports.newUnlocks = newUnlocks;
 	exports.nextMorningClock = nextMorningClock;
 	exports.npcTeam = npcTeam;
 	exports.npcTeamFoes = npcTeamFoes;
@@ -17242,6 +17270,7 @@ var ChampCore = (function(exports) {
 	exports.trainingSidePreview = trainingSidePreview;
 	exports.treat = treat;
 	exports.typicalStats = typicalStats;
+	exports.unlockLines = unlockLines;
 	exports.unlockText = unlockText;
 	exports.upcoming = upcoming;
 	exports.upgradeSave = upgradeSave;

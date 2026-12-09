@@ -5,7 +5,7 @@ import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, 
 import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
-import { bestRope, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
+import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
 /**
@@ -1481,6 +1481,35 @@ export function shopItems(save: SaveData): ShopItem[] {
       items.push({ id: `cagelv:${c.id}`, name: `케이지 레벨 업: ${c.id} Lv${up.next} (훈련 효과 ×${CAGE_LEVEL_FACTOR[up.next]})`, price: up.price, apply: (s) => ({ ...s, cageLevels: { ...s.cageLevels, [c.id]: up.next } }), available: () => true });
   }
   return items.filter((i) => i.available(save));
+}
+
+/** 상점 이름에서 묶음 수·설명 괄호를 뺀 짧은 이름 ('하드 로프α (내구력 32)' → '하드 로프α') */
+const unlockLabel = (item: ShopItem) => item.name.replace(/\s*×\d+.*$/, '').replace(/\s*\(.*\)$/, '');
+export interface Unlocks { items: string[]; cages: string[]; cageLevels: string[]; fields: string[] }
+/**
+ * 타이틀 매치를 이기거나 랭크가 올라 새로 열린 것 (형규 지정 2026-12-09: 랭크 업 안내에 해금 내용을 보인다).
+ * 이기기 전 저장(prev)과 뒤 저장(next)의 상점 목록·사냥터를 비교한다. 랭크뿐 아니라 '타이틀 획득'으로 열리는 것
+ * (원본 아이템 표 해금 종류 2, 사냥터 needTitle)도 함께 나온다.
+ */
+export function newUnlocks(prev: SaveData, next: SaveData): Unlocks {
+  const had = new Set(shopItems(prev).map((i) => i.id));
+  const fresh = shopItems(next).filter((i) => !had.has(i.id) && i.id !== 'rotten');
+  const opened = new Set(huntFields(prev).filter((f) => f.unlocked).map((f) => f.id));
+  return {
+    items: fresh.filter((i) => !i.id.startsWith('cage')).map(unlockLabel),
+    cages: fresh.filter((i) => i.id.startsWith('cage:')).map((i) => i.id.slice(5)),
+    cageLevels: fresh.filter((i) => i.id.startsWith('cagelv:')).map((i) => i.name.replace('케이지 레벨 업: ', '')),
+    fields: huntFields(next).filter((f) => f.unlocked && !opened.has(f.id)).map((f) => f.id),
+  };
+}
+/** 해금 내용을 안내 줄로 (빈 항목은 뺀다) */
+export function unlockLines(u: Unlocks): string[] {
+  return [
+    u.items.length ? `상점: ${u.items.join(', ')}` : '',
+    u.cages.length ? `케이지: ${u.cages.join(', ')}` : '',
+    u.cageLevels.length ? `케이지 레벨 업: ${u.cageLevels.join(', ')}` : '',
+    u.fields.length ? `사냥터: ${u.fields.join(', ')}` : '',
+  ].filter(Boolean);
 }
 
 /**
