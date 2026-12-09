@@ -1645,7 +1645,6 @@
       for(const lost of b.effects.cancelFrom?.(e.to)??[]){
         C.cancelBattleHit?.(b.state,lost);
         b.pendingHitFeedback?.delete(lost);
-        battleLog(`${target.name}의 공격이 끊겼다`,true);
       }
       const text=e.damage===0?'막음':`-${e.damage}${e.critical?' 크리티컬!':e.special?'!':''}`;
       b.flashes.push({id:e.to,text,until:b.visualTime+700,color:e.critical?'#ff9a6a':e.special?'#ffd36a':'#fff'});
@@ -2008,6 +2007,8 @@
     ctx.save();
     const viewport=battleBackdrop.viewport;
     ctx.translate(viewport.x,viewport.y);ctx.scale(viewport.scale,viewport.scale);
+    // 필살기 발동 때 시전자 발밑에 퍼지는 바닥 고리(earth_hit)는 디지몬보다 먼저 그린다(형규 확인 2026-12-09: 디지몬을 가렸다)
+    battle.effects.drawGround?.(ctx,1/viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
       // 형규 지정: 쓰러진 디지몬도 반투명하게 하지 않는다(원래 그림 그대로)
