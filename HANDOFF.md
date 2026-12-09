@@ -41,3 +41,6 @@
 
 ## 다음 할 일
 - 최신 커밋 기준 게임 기능 및 HD 도트 스프라이트 작업 이어가기
+
+## 2026-12-09 Claude (진화 칸)
+- 추가 디지몬 14종의 진화 칸을 원작처럼 불투명 흰색 실루엣으로 다시 만들었다(tools/evolve_cells.py). 새 디지몬도 시트를 만든 뒤 이 도구를 돌린다. 검사: tests/sprite-rules.test.cjs '진화 칸', 규칙: docs/sprite-spec.md 3장
