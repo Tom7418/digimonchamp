@@ -2007,7 +2007,7 @@
     ctx.save();
     const viewport=battleBackdrop.viewport;
     ctx.translate(viewport.x,viewport.y);ctx.scale(viewport.scale,viewport.scale);
-    // 필살기 발동 때 시전자 발밑에 퍼지는 바닥 고리(earth_hit)는 디지몬보다 먼저 그린다(형규 확인 2026-12-09: 디지몬을 가렸다)
+    // 필살기 발동 효과 가운데 바닥 고리(earth_hit)와 몸 가운데 노란 구슬(hypereffect)은 디지몬보다 먼저 그린다(형규 확인 2026-12-09: 디지몬을 가렸다)
     battle.effects.drawGround?.(ctx,1/viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
@@ -2061,7 +2061,7 @@
         ctx.fillStyle = !s.over && u.riseAt !== undefined ? '#ffe0a1' : '#d4dbe3';
         ctx.fillText(label, u.x, u.y - 25);
       }
-      battle.health?.draw(ctx,u.id,u.hp,u.maxHp,u.x-27,u.y+18,54,8,u.team===1,now);
+      // 체력은 위쪽 HUD에 있으므로 경기장 디지몬 아래 체력 바는 그리지 않는다(형규 지정 2026-12-09)
     }
     battle.effects.draw(ctx,1/viewport.scale);
     battle.flashes = battle.flashes.filter((f) => f.until > now);
