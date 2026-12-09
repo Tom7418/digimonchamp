@@ -13,8 +13,9 @@
   // 형규 지정(2026-12-02): 일반 공격 타격광은 원작 크기보다 작게(65%)
   const FX_SIZE={hitspark_small:.65,hitspark_big:.65};
   // 시전자 쪽에 붙는 효과와 그 높이(발 u.y+14, 몸 가운데 u.y-10). 나머지는 맞은 쪽 몸 가운데
-  // earth_hit는 원본에서 바닥에 깔리는 3D 고리라 발밑(u.y+14)에 두고 디지몬 뒤 바닥 층(drawGround)에 그린다(2026-12-09, 예전엔 몸 위치·효과 층이라 디지몬을 가림)
-  const ON_CASTER={earth_hit:14,hypereffect:-10,hypereffect_ring:14},GROUND=new Set(['earth_hit','hypereffect_ring']),FLOOR=new Set(['earth_hit']);
+  // earth_hit는 원본에서 바닥에 깔리는 3D 고리라 발밑(u.y+14)에 두고, 몸 가운데 노란 구슬 hypereffect(디지몬만 한 크기)와 함께
+  // 디지몬보다 먼저 그리는 층(drawGround)에 그린다(형규 확인 2026-12-09: 효과 층에 있어 디지몬을 가림). 모여드는 파란 선은 디지몬 둘레로 보인다
+  const ON_CASTER={earth_hit:14,hypereffect:-10,hypereffect_ring:14},GROUND=new Set(['earth_hit','hypereffect_ring']),FLOOR=new Set(['earth_hit','hypereffect']);
   function add3d(name,x,y,delay,event){
    if(!fx?.effects[name])return;
    // 여러 대상에게 맞는 필살기도 시전자 쪽 효과는 한 번만
@@ -118,7 +119,7 @@
    hp=Math.min(u.maxHp??Infinity,hp);
    return hp>u.hp?{...u,hp,alive:true,riseAt:undefined}:u;
   }
-  // 디지몬보다 먼저 그리는 바닥 효과
+  // 디지몬보다 먼저 그리는 효과(바닥 고리·하이퍼 구슬)
   function drawGround(ctx,scale=1){
    if(!ready())return;
    for(const e of fx3d){

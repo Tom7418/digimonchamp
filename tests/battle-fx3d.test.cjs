@@ -57,3 +57,12 @@ test('필살기 바닥 고리(earth_hit)는 효과 층이 아니라 디지몬보
  s.fx.draw(s.ctx,1);assert.ok(!s.draws.some(d=>d.sy===s.meta.earth_hit.y));
  s.fx.drawGround(s.ctx,1);const g=s.draws.filter(d=>d.sy===s.meta.earth_hit.y);assert.equal(g.length,1);
 });
+test('필살기 노란 구슬(hypereffect)도 디지몬보다 먼저 그리고, 경기장에는 체력 바를 그리지 않는다 (형규 지정 2026-12-09)',()=>{
+ const s=setup(5),hit={type:'hit',from:0,to:1,special:true,damage:80,skill:{}};
+ s.fx.add(hit,units,new Map(),1,0,80);s.fx.tick(1/60,units);
+ const inRange=(d,n)=>d.sy>=s.meta[n].y&&d.sy<s.meta[n].y+s.meta[n].h*Math.ceil(s.meta[n].frames/s.meta[n].cols);
+ s.fx.draw(s.ctx,1);assert.equal(s.draws.filter(d=>inRange(d,'hypereffect')).length,0);
+ s.fx.drawGround(s.ctx,1);assert.equal(s.draws.filter(d=>inRange(d,'hypereffect')).length,1);
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../web/game.js'),'utf8');
+ assert.ok(!/battle\.health\?\.draw\(/.test(src));
+});
