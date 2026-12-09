@@ -1395,5 +1395,183 @@
     },
     "habitat": 2,
     "critLevel": 2
+  },
+  "도도몬": {
+    "sources": [
+      "Wikimon Dodomon: 유년기Ⅰ·슬라임형, 진화 후 도리몬(워프 진화 가오몬 등)",
+      "웹판 임시 수치 기준: 새싹몬(유년기Ⅰ 공통값)",
+      "종족은 진화 계열(도루몬, 짐승형)을 따라 짐승"
+    ],
+    "species": {
+      "attr": "없음",
+      "family": "짐승",
+      "stage": 1,
+      "english": "DODOMON",
+      "size": 6,
+      "life": 1440,
+      "stats": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "speed": 0.8,
+      "awake": [
+        360,
+        420
+      ],
+      "sleep": [
+        30,
+        60
+      ],
+      "kind": 0,
+      "ropeSize": 1,
+      "ropePower": 1,
+      "resist": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "era": 0,
+      "price": 1000,
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": null,
+      "skills": []
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "habitat": 0,
+    "critLevel": 0
+  },
+  "도리몬": {
+    "sources": [
+      "Wikimon Dorimon: 유년기Ⅱ·레서형, 진화 전 도도몬, 진화 후 도루몬·아구몬(흑)·아르마몬 등. 메탈 드롭(돌진하며 입에서 쇠알을 뱉음)",
+      "웹판 임시 수치 기준: 뿔몬(짐승 유년기Ⅱ)",
+      "메탈 드롭은 돌진 공격이라 원작 기록 38(뿔몬 태클, 근접)을 빌려 씀"
+    ],
+    "species": {
+      "attr": "없음",
+      "family": "짐승",
+      "stage": 2,
+      "english": "DORIMON",
+      "size": 8,
+      "life": 5760,
+      "stats": [
+        2,
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "speed": 0.8,
+      "awake": [
+        600,
+        660
+      ],
+      "sleep": [
+        30,
+        60
+      ],
+      "kind": 0,
+      "ropeSize": 2,
+      "ropePower": 2,
+      "resist": [
+        0,
+        1,
+        1,
+        1,
+        3
+      ],
+      "era": 0,
+      "price": 3300,
+      "itemResist": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        1,
+        2,
+        2,
+        1,
+        1
+      ]
+    },
+    "skills": {
+      "basicRecord": 37,
+      "skills": [
+        {
+          "record": 38,
+          "name": "메탈 드롭",
+          "englishName": "Metal Drop",
+          "dbTextIndex": -1,
+          "sequence": 7,
+          "tpCost": 4,
+          "rangeClass": 1
+        }
+      ]
+    },
+    "support": {
+      "personalities": [
+        "열혈",
+        "쿨"
+      ],
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "habitat": 1,
+    "critLevel": 0
   }
 }
