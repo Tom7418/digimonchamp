@@ -44,3 +44,6 @@
 
 ## 2026-12-09 Claude (진화 칸)
 - 추가 디지몬 14종의 진화 칸을 원작처럼 불투명 흰색 실루엣으로 다시 만들었다(tools/evolve_cells.py). 새 디지몬도 시트를 만든 뒤 이 도구를 돌린다. 검사: tests/sprite-rules.test.cjs '진화 칸', 규칙: docs/sprite-spec.md 3장
+
+## 2026-12-10 Claude (도도몬·도리몬 그림 초안)
+- x015_dodomon·x016_dorimon 시트(1배·HD)를 검토 브랜치에 넣었다. 도리몬 칸 7(기술 준비)은 임시 그림이라 다시 그려야 한다. 종 자료는 아직 없다. 자세한 내용은 docs/roadmap.md 'GPT 담당: 그림 작업 메모'.

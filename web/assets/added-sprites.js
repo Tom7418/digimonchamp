@@ -120,6 +120,11 @@
       portrait: { x: 35, y: 17, width: 37, height: 42 }, clips: royalKnightClips },
     { meta: { id: 'x014_examon', width: 96, height: 72, frames: 24, baseline: 59, cx: 48, body: 25, name: '엑자몬' },
       portrait: { x: 24, y: 12, width: 54, height: 47 }, clips: royalKnightClips },
+    // 도도몬 계열 (2026-12-10 Claude 조립): 제미나이 그림을 칸 배치에 맞춰 넣은 초안. 도리몬 칸 7(기술 준비)은 임시 그림.
+    { meta: { id: 'x015_dodomon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 8, name: '도도몬' },
+      portrait: { x: 16, y: 14, width: 16, height: 15 }, clips: wormmonLineClips },
+    { meta: { id: 'x016_dorimon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 9, name: '도리몬' },
+      portrait: { x: 14, y: 12, width: 20, height: 18 }, clips: wormmonLineClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
