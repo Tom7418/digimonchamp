@@ -13,7 +13,8 @@
   // 형규 지정(2026-12-02): 일반 공격 타격광은 원작 크기보다 작게(65%)
   const FX_SIZE={hitspark_small:.65,hitspark_big:.65};
   // 시전자 쪽에 붙는 효과와 그 높이(발 u.y+14, 몸 가운데 u.y-10). 나머지는 맞은 쪽 몸 가운데
-  const ON_CASTER={earth_hit:0,hypereffect:-10,hypereffect_ring:14},GROUND=new Set(['earth_hit','hypereffect_ring']);
+  // earth_hit는 원본에서 바닥에 깔리는 3D 고리라 발밑(u.y+14)에 두고 디지몬 뒤 바닥 층(drawGround)에 그린다(2026-12-09, 예전엔 몸 위치·효과 층이라 디지몬을 가림)
+  const ON_CASTER={earth_hit:14,hypereffect:-10,hypereffect_ring:14},GROUND=new Set(['earth_hit','hypereffect_ring']),FLOOR=new Set(['earth_hit']);
   function add3d(name,x,y,delay,event){
    if(!fx?.effects[name])return;
    // 여러 대상에게 맞는 필살기도 시전자 쪽 효과는 한 번만
@@ -51,7 +52,7 @@
     // 명중하면 대상에 s_impact(공격한 쪽 크기). 일반 공격 명중은 hitspark(맞은 쪽 크기)
     if(event.special&&a){
      add3d('hypereffect_ring',a.x,a.y+14,0,event);
-     add3d('earth_hit',a.x,a.y,0,event);
+     add3d('earth_hit',a.x,a.y+14,0,event);
      add3d('hypereffect',a.x,a.y-10,0,event);
     }
     if(t&&event.damage!==0){
@@ -117,10 +118,18 @@
    hp=Math.min(u.maxHp??Infinity,hp);
    return hp>u.hp?{...u,hp,alive:true,riseAt:undefined}:u;
   }
+  // 디지몬보다 먼저 그리는 바닥 효과
+  function drawGround(ctx,scale=1){
+   if(!ready())return;
+   for(const e of fx3d){
+    if(e.age<0||!FLOOR.has(e.name))continue;
+    cell(ctx,e.name,Math.floor(e.age*fx.tickRate),e.x,e.y,scale/fx.effects[e.name].px*(FX_SIZE[e.name]??1));
+   }
+  }
   function draw(ctx,scale=1){
    // 발밑 고리는 디지몬 뒤가 아니라 효과 층 맨 아래에 먼저 그린다
    if(ready())for(const e of [...fx3d].sort((a,b)=>(GROUND.has(a.name)?0:1)-(GROUND.has(b.name)?0:1))){
-    if(e.age<0)continue;
+    if(e.age<0||FLOOR.has(e.name))continue;
     cell(ctx,e.name,Math.floor(e.age*fx.tickRate),e.x,e.y,scale/fx.effects[e.name].px*(FX_SIZE[e.name]??1));
    }
    skills?.draw(ctx,scale);
@@ -136,7 +145,7 @@
     }
    }
   }
-  return {add,tick,draw,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
+  return {add,tick,draw,drawGround,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
  }
  root.createBattleEffects=createBattleEffects;
  if(typeof module!=='undefined')module.exports={createBattleEffects};
