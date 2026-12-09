@@ -1767,7 +1767,9 @@
         if(e.type==='heal')hpBeforeHit.set(e.to,hp+e.amount);
         if(e.type==='revive')hpBeforeHit.set(e.id,e.amount);
         const caster=b.state.units.find(u=>u.id===e.from);
-        const attackState=e.type==='hit'?(e.special?(e.skill?.animation??'attack1'):'attack4'):null;
+        // 직선 탄(2026-12-10, 원본 0x21285EE): 쏠 때 'shot'으로 시전 동작, 닿으면 'hit'(e.shot)으로 맞는 쪽만 — 시전 동작을 다시 하지 않는다
+        const cast=e.type==='shot'||(e.type==='hit'&&!e.shot),castSpecial=e.type==='shot'||!!e.special;
+        const attackState=cast?(castSpecial?(e.skill?.animation??'attack1'):'attack4'):null;
         const attackId=attackState&&caster?SPRITE_BY_NAME[C.getSpecies(caster.speciesId).id]:null;
         const attackDuration=attackState?animations.duration(attackId,attackState):0;
         const poseWindup=attackState?(animations.windup?.(attackId,attackState)||0):0;
@@ -1775,15 +1777,25 @@
         // 일반 공격도 준비 자세가 짧으면(원본 15틱) 눈에 안 보여 BASIC_WINDUP초까지 천천히 보여 준다(형규 지정 2026-12-04, 웹판 연출).
         // 피해·다음 행동 시각은 엔진 그대로이고, 늘어난 자세(최대 BASIC_SLOW배)는 원본 행동 시간 150프레임 안에 들어간다.
         const BASIC_WINDUP=.4,BASIC_SLOW=1.8,basicPose=poseWindup||attackDuration/2;
-        const playback=attackDuration>0?(e.special?Math.max(1,.68/attackDuration):e.type==='hit'?Math.min(BASIC_SLOW,Math.max(1,BASIC_WINDUP/basicPose)):1):1;
-        const leadIn=e.special?Math.max(0,.16-poseWindup*playback):0;
+        const playback=attackDuration>0?(castSpecial?Math.max(1,.68/attackDuration):e.type==='hit'?Math.min(BASIC_SLOW,Math.max(1,BASIC_WINDUP/basicPose)):1):1;
+        const leadIn=castSpecial&&cast?Math.max(0,.16-poseWindup*playback):0;
         const windup=e.type==='hit'&&!e.special?basicPose*playback:poseWindup*playback+leadIn;
-        const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss);
+        const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss,b.state);
         // 실제 적중 이벤트로 공격/피격을 연결하고 각 종 NANR 유지 시간을 사용한다.
+        if(e.type==='shot'){
+          const attacker=caster,target=b.state.units.find(u=>u.id===e.to);
+          if(attacker&&target&&!hitThisStep.has(e.from)){
+            animations.face?.(attacker,attackId,target.x-attacker.x);
+            const duration=leadIn+attackDuration*playback;
+            b.actions.set(e.from,{kind:'attack',left:duration,duration,state:attackState,holdUntil:0,playback,leadIn,flip:target.x>attacker.x,event:e});
+          }
+          globalThis.ChampSound?.play('cast',{record:e.skill.record});
+          b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
+        }
         if(e.type==='hit'){
           const attacker=b.state.units.find(u=>u.id===e.from),target=b.state.units.find(u=>u.id===e.to);
           // 필살기는원본 표+16에서 확인한7~10.기본 공격10은 사용자 지정 정책을 유지한다.
-          if(!hitThisStep.has(e.from)){
+          if(cast&&!hitThisStep.has(e.from)){
             animations.face?.(attacker,attackId,target.x-attacker.x);
             // 원본 빔은 0x212073c로 시전자를 잠근다. 빔이 끝날 때까지 공격 자세를 유지한다.
             const holdUntil=effect?.lockActor?effect.hold:0;
@@ -1803,7 +1815,7 @@
             battleHitVisual(b,e);
             hitThisStep.add(e.to);
           }
-          if(e.special&&e.skill){
+          if(e.special&&e.skill&&!e.shot){
             globalThis.ChampSound?.play('cast',{record:e.skill.record}); // 원작 연출음은 레코드 +0x60(0x02121D40)
             b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
           }

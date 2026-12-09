@@ -48,3 +48,6 @@
 ## 2026-12-10 Claude (도도몬·도리몬 그림 초안)
 - x015_dodomon·x016_dorimon 시트(1배·HD)를 검토 브랜치에 넣었다. 도리몬 칸 7(기술 준비)은 임시 그림이라 다시 그려야 한다. 종 자료는 아직 없다. 자세한 내용은 docs/roadmap.md 'GPT 담당: 그림 작업 메모'.
 - 같은 날 종 자료도 넣었다: 도도몬(유년기Ⅰ)→도리몬(유년기Ⅱ)→크로아구몬·브이몬·가오몬·아르마몬. 잉카 유적 봄·여름 사냥에서 잡힌다. tests/core.test.ts '도도몬 계열'.
+
+## 2026-12-10 Claude (직선 탄)
+- 원작 기술 기록의 움직임 스크립트(arm9 스택 VM)를 풀었다. 연출 없는 직선 탄 25개는 엔진이 탄을 움직여 몸 상자에 닿을 때 맞힌다(core fireShot·moveShots, 이벤트 shot·hit(shot)·shotEnd). 화면은 skill-effects-player addShot·endShot. 값 재생성: `python tools/extract_battle_shots.py <원본 root>`. 확대 연출 기술은 아직 쏘는 순간 맞음(roadmap 60번 남은 것).

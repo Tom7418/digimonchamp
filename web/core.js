@@ -13574,6 +13574,1580 @@ var ChampCore = (function(exports) {
 			"듀크몬": 1
 		}
 	};
+	var battle_shots_default = {
+		_note: "직선 탄 기술(연출 없음 + 공용 직선 탄 스크립트 0x21285EE)과 몸 상자. tools/extract_battle_shots.py",
+		arena: [416, 272],
+		view: .75,
+		shots: {
+			"32": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [8, 8]
+			},
+			"34": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [8, 8]
+			},
+			"46": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [8, 8]
+			},
+			"48": {
+				"speed": 2.5,
+				"offset": [12, -12],
+				"half": [8, 8]
+			},
+			"50": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [16, 8]
+			},
+			"52": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [8, 8]
+			},
+			"54": {
+				"speed": 2.5,
+				"offset": [12, -16],
+				"half": [16, 8]
+			},
+			"56": {
+				"speed": 2.5,
+				"offset": [12, -12],
+				"half": [16, 16]
+			},
+			"58": {
+				"speed": 2.5,
+				"offset": [12, -12],
+				"half": [16, 16]
+			},
+			"60": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"95": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"101": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"133": {
+				"speed": 2.5,
+				"offset": [16, -16],
+				"half": [8, 4]
+			},
+			"137": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [8, 8]
+			},
+			"141": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"144": {
+				"speed": 2.5,
+				"offset": [16, -14],
+				"half": [8, 8]
+			},
+			"148": {
+				"speed": 2.5,
+				"offset": [8, -4],
+				"half": [8, 8]
+			},
+			"154": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"167": {
+				"speed": 2.5,
+				"offset": [16, 0],
+				"half": [8, 8]
+			},
+			"278": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"282": {
+				"speed": 2.5,
+				"offset": [16, -10],
+				"half": [16, 8]
+			},
+			"453": {
+				"speed": 6,
+				"offset": [24, -16],
+				"half": [24, 16]
+			},
+			"466": {
+				"speed": 2.5,
+				"offset": [24, -18],
+				"half": [20, 8]
+			},
+			"476": {
+				"speed": 2.5,
+				"offset": [32, -16],
+				"half": [32, 16]
+			},
+			"588": {
+				"speed": 2.5,
+				"offset": [16, -20],
+				"half": [24, 8]
+			}
+		},
+		boxes: {
+			"가드로몬": [
+				-13.5,
+				14.5,
+				-29,
+				1.3333
+			],
+			"가루다몬": [
+				-17,
+				14,
+				-33,
+				1.3333
+			],
+			"가루몬": [
+				-15,
+				14,
+				-23,
+				1.3333
+			],
+			"가루몬(흑)": [
+				-15,
+				14,
+				-23,
+				1.3333
+			],
+			"가르고몬": [
+				-16,
+				15,
+				-27,
+				1.3333
+			],
+			"가비지몬": [
+				-11,
+				12,
+				-30,
+				1.3333
+			],
+			"가오가몬": [
+				-15,
+				15,
+				-24,
+				1.3333
+			],
+			"가오몬": [
+				-10,
+				13,
+				-21,
+				1.3333
+			],
+			"가지몬": [
+				-14.5,
+				12.5,
+				-23,
+				1.3333
+			],
+			"가트몬": [
+				-11.5,
+				11.5,
+				-20,
+				1.3333
+			],
+			"개굴몬": [
+				-12,
+				12,
+				-30,
+				1.3333
+			],
+			"거북몬": [
+				-9.5,
+				8.5,
+				-20,
+				1.3333
+			],
+			"고래몬": [
+				-36.5,
+				36.5,
+				-34,
+				1.3333
+			],
+			"고부리몬": [
+				-12.5,
+				9.5,
+				-20,
+				1.3333
+			],
+			"고스몬": [
+				-8.5,
+				8.5,
+				-17,
+				1.3333
+			],
+			"구루몬": [
+				-14.5,
+				14.5,
+				-23,
+				1.3333
+			],
+			"구미호몬": [
+				-16,
+				15,
+				-22,
+				1.3333
+			],
+			"그라우몬": [
+				-13,
+				12,
+				-26,
+				1.3333
+			],
+			"그라운드라몬": [
+				-24,
+				24,
+				-30,
+				1.3333
+			],
+			"그랜쿠가몬": [
+				-23.5,
+				22.5,
+				-36,
+				1.3333
+			],
+			"그레이몬": [
+				-12,
+				12,
+				-26,
+				1.3333
+			],
+			"그리폰몬": [
+				-18.5,
+				24.5,
+				-31,
+				1.3333
+			],
+			"기가시드라몬": [
+				-20,
+				20,
+				-40,
+				1.3333
+			],
+			"기자몬": [
+				-13,
+				11,
+				-18,
+				1.3333
+			],
+			"길몬": [
+				-7.5,
+				9.5,
+				-20,
+				1.3333
+			],
+			"깜몬": [
+				-5.5,
+				5.5,
+				-10,
+				1.3333
+			],
+			"꼬끼몬": [
+				-14,
+				16,
+				-32,
+				1.3333
+			],
+			"나쁜퍼펫몬": [
+				-11,
+				11,
+				-31,
+				1.3333
+			],
+			"나이트몬": [
+				-11.5,
+				12.5,
+				-34,
+				1.3333
+			],
+			"니드몬": [
+				-9,
+				9,
+				-25,
+				1.3333
+			],
+			"다르크몬": [
+				-15,
+				14,
+				-32,
+				1.3333
+			],
+			"다이버몬": [
+				-14.5,
+				15.5,
+				-32,
+				1.3333
+			],
+			"다이아나몬": [
+				-15.5,
+				15.5,
+				-37,
+				1.3333
+			],
+			"다크티라노몬": [
+				-9,
+				9,
+				-23,
+				1.3333
+			],
+			"데드메라몬": [
+				-14,
+				13,
+				-36,
+				1.3333
+			],
+			"데롱몬": [
+				-5.5,
+				5.5,
+				-19,
+				1.3333
+			],
+			"데블드라몬": [
+				-15,
+				15,
+				-31,
+				1.3333
+			],
+			"데블몬": [
+				-11,
+				11,
+				-27,
+				1.3333
+			],
+			"도도몬": [
+				-8,
+				8,
+				-15,
+				1.3333
+			],
+			"도리몬": [
+				-10,
+				10,
+				-18,
+				1.3333
+			],
+			"둥실몬": [
+				-10,
+				10,
+				-22,
+				1.3333
+			],
+			"듀크몬": [
+				-30.5,
+				31.5,
+				-51,
+				1.3333
+			],
+			"드라고몬": [
+				-18,
+				14,
+				-39,
+				1.3333
+			],
+			"드라코몬": [
+				-7.5,
+				9.5,
+				-19,
+				1.3333
+			],
+			"디지에그": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그1": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그2": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그3": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그4": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그5": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그6": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"디지에그7": [
+				-7,
+				7,
+				-18,
+				1.3333
+			],
+			"라이즈그레이몬": [
+				-14,
+				14,
+				-32,
+				1.3333
+			],
+			"래비드몬": [
+				-15.5,
+				13.5,
+				-32,
+				1.3333
+			],
+			"레나몬": [
+				-8.5,
+				8.5,
+				-20,
+				1.3333
+			],
+			"레드꼬끼몬": [
+				-15,
+				15,
+				-32,
+				1.3333
+			],
+			"레드베지몬": [
+				-11.5,
+				10.5,
+				-21,
+				1.3333
+			],
+			"레어몬": [
+				-9,
+				8,
+				-21,
+				1.3333
+			],
+			"레오몬": [
+				-13.5,
+				13.5,
+				-28,
+				1.3333
+			],
+			"레이디데블몬": [
+				-12,
+				12,
+				-31,
+				1.3333
+			],
+			"레키스몬": [
+				-11,
+				12,
+				-26,
+				1.3333
+			],
+			"로제몬": [
+				-13,
+				15,
+				-31,
+				1.3333
+			],
+			"루나몬": [
+				-10.5,
+				10.5,
+				-22,
+				1.3333
+			],
+			"릴리몬": [
+				-13,
+				13,
+				-32,
+				1.3333
+			],
+			"링스몬": [
+				-14.5,
+				15.5,
+				-20,
+				1.3333
+			],
+			"마하가오가몬": [
+				-12.5,
+				12.5,
+				-30,
+				1.3333
+			],
+			"맘모스몬": [
+				-22.5,
+				21.5,
+				-32,
+				1.3333
+			],
+			"머슈몬": [
+				-7.5,
+				7.5,
+				-18,
+				1.3333
+			],
+			"메가드라몬": [
+				-15,
+				15,
+				-31,
+				1.3333
+			],
+			"메가시드라몬": [
+				-16,
+				15,
+				-31,
+				1.3333
+			],
+			"메라몬": [
+				-10,
+				9,
+				-32,
+				1.3333
+			],
+			"메탈가루몬": [
+				-14,
+				15,
+				-28,
+				1.3333
+			],
+			"메탈가루몬(흑)": [
+				-14,
+				15,
+				-28,
+				1.3333
+			],
+			"메탈그레이몬": [
+				-15.5,
+				15.5,
+				-31,
+				1.3333
+			],
+			"메탈그레이몬(청)": [
+				-15.5,
+				15.5,
+				-31,
+				1.3333
+			],
+			"메탈시드라몬": [
+				-23.5,
+				23.5,
+				-62,
+				1.3333
+			],
+			"메탈에테몬": [
+				-14.5,
+				13.5,
+				-38,
+				1.3333
+			],
+			"메탈티라노몬": [
+				-14.5,
+				16.5,
+				-31,
+				1.3333
+			],
+			"모노크로몬": [
+				-13,
+				14,
+				-22,
+				1.3333
+			],
+			"모크몬": [
+				-6.5,
+				5.5,
+				-20,
+				1.3333
+			],
+			"모털몬": [
+				-10,
+				11,
+				-26,
+				1.3333
+			],
+			"모티몬": [
+				-7,
+				7,
+				-14,
+				1.3333
+			],
+			"문몬": [
+				-6,
+				6,
+				-22,
+				1.3333
+			],
+			"미러지가오몬": [
+				-15,
+				13,
+				-37,
+				1.3333
+			],
+			"바이킹몬": [
+				-18,
+				18,
+				-34,
+				1.3333
+			],
+			"반쵸레오몬": [
+				-15.5,
+				15.5,
+				-33,
+				1.3333
+			],
+			"발키리몬": [
+				-14,
+				14,
+				-31,
+				1.3333
+			],
+			"버드라몬": [
+				-15,
+				15,
+				-26,
+				1.3333
+			],
+			"번개콩알몬": [
+				-12.5,
+				12.5,
+				-27,
+				1.3333
+			],
+			"베비도몬": [
+				-8,
+				8,
+				-23,
+				1.3333
+			],
+			"베이더몬": [
+				-13,
+				10,
+				-32,
+				1.3333
+			],
+			"베지몬": [
+				-10.5,
+				10.5,
+				-21,
+				1.3333
+			],
+			"브레이크드라몬": [
+				-27.5,
+				27.5,
+				-41,
+				1.3333
+			],
+			"브이드라몬": [
+				-14,
+				12,
+				-26,
+				1.3333
+			],
+			"브이몬": [
+				-9.5,
+				10.5,
+				-21,
+				1.3333
+			],
+			"블랙구미호몬": [
+				-16,
+				15,
+				-22,
+				1.3333
+			],
+			"블랙래비드몬": [
+				-15.5,
+				13.5,
+				-32,
+				1.3333
+			],
+			"블랙버드라몬": [
+				-15,
+				15,
+				-26,
+				1.3333
+			],
+			"블랙워그레이몬": [
+				-21,
+				21,
+				-52,
+				1.3333
+			],
+			"블루메라몬": [
+				-10,
+				9,
+				-32,
+				1.3333
+			],
+			"빅토리그레이몬": [
+				-21.5,
+				21.5,
+				-46,
+				1.3333
+			],
+			"뽀글몬": [
+				-8,
+				8,
+				-17,
+				1.3333
+			],
+			"뽈뽈몬": [
+				-8.5,
+				8.5,
+				-15,
+				1.3333
+			],
+			"뿌띠몬": [
+				-17,
+				17,
+				-34,
+				1.3333
+			],
+			"뿔몬": [
+				-7,
+				7,
+				-15,
+				1.3333
+			],
+			"쁘띠메라몬": [
+				-8.5,
+				8.5,
+				-16,
+				1.3333
+			],
+			"사이버드라몬": [
+				-14,
+				16,
+				-31,
+				1.3333
+			],
+			"사이케몬": [
+				-9,
+				9,
+				-22,
+				1.3333
+			],
+			"산몬": [
+				-7.5,
+				7.5,
+				-24,
+				1.3333
+			],
+			"새싹몬": [
+				-9,
+				9,
+				-14,
+				1.3333
+			],
+			"샤벨레오몬": [
+				-17,
+				16,
+				-31,
+				1.3333
+			],
+			"샤잉레이몬": [
+				-23.5,
+				23.5,
+				-51,
+				1.3333
+			],
+			"세인트가르고몬": [
+				-17,
+				12,
+				-39,
+				1.3333
+			],
+			"쉘몬": [
+				-15.5,
+				16.5,
+				-25,
+				1.3333
+			],
+			"쉬라몬": [
+				-10,
+				10,
+				-19,
+				1.3333
+			],
+			"슈퍼스타몬": [
+				-14.5,
+				14.5,
+				-29,
+				1.3333
+			],
+			"스노우아구몬": [
+				-8,
+				8,
+				-18,
+				1.3333
+			],
+			"스카몬": [
+				-8.5,
+				8.5,
+				-19,
+				1.3333
+			],
+			"스컬그레이몬": [
+				-16,
+				16,
+				-32,
+				1.3333
+			],
+			"스컬맘모스몬": [
+				-20,
+				20,
+				-36,
+				1.3333
+			],
+			"스콜피온몬": [
+				-23,
+				23,
+				-36,
+				1.3333
+			],
+			"스타몬": [
+				-12,
+				12,
+				-25,
+				1.3333
+			],
+			"스팅몬": [
+				-11,
+				12,
+				-29,
+				1.3333
+			],
+			"슬레이어드라몬": [
+				-31,
+				31,
+				-47,
+				1.3333
+			],
+			"시드라몬": [
+				-13.5,
+				13.5,
+				-26,
+				1.3333
+			],
+			"시드몬": [
+				-9,
+				9,
+				-18,
+				1.3333
+			],
+			"실피드몬": [
+				-12,
+				16,
+				-34,
+				1.3333
+			],
+			"아구몬": [
+				-8,
+				8,
+				-18,
+				1.3333
+			],
+			"아르마몬": [
+				-12.5,
+				13.5,
+				-20,
+				1.3333
+			],
+			"아이스데블몬": [
+				-10.5,
+				11.5,
+				-27,
+				1.3333
+			],
+			"아이스몬": [
+				-5.5,
+				8.5,
+				-22,
+				1.3333
+			],
+			"아큐라몬": [
+				-19,
+				19,
+				-24,
+				1.3333
+			],
+			"아트라캅테리몬": [
+				-20,
+				17,
+				-31,
+				1.3333
+			],
+			"아폴로몬": [
+				-13,
+				14,
+				-39,
+				1.3333
+			],
+			"안드로몬": [
+				-8.5,
+				8.5,
+				-31,
+				1.3333
+			],
+			"야옹몬": [
+				-10.5,
+				12.5,
+				-11,
+				1.3333
+			],
+			"야타가라몬": [
+				-17,
+				15,
+				-27,
+				1.3333
+			],
+			"어니몬": [
+				-8.5,
+				8.5,
+				-23,
+				1.3333
+			],
+			"에렉몬": [
+				-13.5,
+				13.5,
+				-19,
+				1.3333
+			],
+			"에어드라몬": [
+				-16,
+				15,
+				-29,
+				1.3333
+			],
+			"에테몬": [
+				-15,
+				13,
+				-38,
+				1.3333
+			],
+			"엑스브이몬": [
+				-9,
+				15,
+				-26,
+				1.3333
+			],
+			"엑자몬": [
+				-23,
+				30,
+				-47,
+				1.3333
+			],
+			"엔젤몬": [
+				-13.5,
+				13.5,
+				-31,
+				1.3333
+			],
+			"엔젤우몬": [
+				-15.5,
+				15.5,
+				-32,
+				1.3333
+			],
+			"연체몬": [
+				-15.5,
+				15.5,
+				-32,
+				1.3333
+			],
+			"옐로우워매몬": [
+				-9,
+				9,
+				-20,
+				1.3333
+			],
+			"오로라몬": [
+				-8,
+				8,
+				-22,
+				1.3333
+			],
+			"오메가몬": [
+				-13,
+				24,
+				-42,
+				1.3333
+			],
+			"오쿠와몬": [
+				-20.5,
+				17.5,
+				-28,
+				1.3333
+			],
+			"올챙몬": [
+				-13,
+				13,
+				-17,
+				1.3333
+			],
+			"왕개굴몬": [
+				-17.5,
+				17.5,
+				-39,
+				1.3333
+			],
+			"왕콩알몬": [
+				-16,
+				16,
+				-30,
+				1.3333
+			],
+			"우가몬": [
+				-16,
+				15,
+				-30,
+				1.3333
+			],
+			"우드몬": [
+				-14,
+				15,
+				-28,
+				1.3333
+			],
+			"울퉁몬": [
+				-5.5,
+				8.5,
+				-22,
+				1.3333
+			],
+			"워가루몬": [
+				-11.5,
+				11.5,
+				-31,
+				1.3333
+			],
+			"워가루몬(흑)": [
+				-12,
+				11,
+				-31,
+				1.3333
+			],
+			"워그레이몬": [
+				-21,
+				21,
+				-52,
+				1.3333
+			],
+			"워매몬": [
+				-9,
+				9,
+				-20,
+				1.3333
+			],
+			"원뿔몬": [
+				-11.5,
+				12.5,
+				-23,
+				1.3333
+			],
+			"위자몬": [
+				-13,
+				11,
+				-25,
+				1.3333
+			],
+			"윙드라몬": [
+				-22,
+				24,
+				-37,
+				1.3333
+			],
+			"유니몬": [
+				-13.5,
+				14.5,
+				-25,
+				1.3333
+			],
+			"유라몬": [
+				-8,
+				8,
+				-16,
+				1.3333
+			],
+			"이글몬": [
+				-15.5,
+				16.5,
+				-32,
+				1.3333
+			],
+			"잎새몬": [
+				-8,
+				8,
+				-16,
+				1.3333
+			],
+			"주엘비몬": [
+				-12,
+				10,
+				-35,
+				1.3333
+			],
+			"쥬드몬": [
+				-16,
+				16,
+				-32,
+				1.3333
+			],
+			"쥬레이몬": [
+				-19,
+				19,
+				-39,
+				1.3333
+			],
+			"즈루몬": [
+				-9.5,
+				9.5,
+				-8,
+				1.3333
+			],
+			"지드가루몬": [
+				-15,
+				14,
+				-32,
+				1.3333
+			],
+			"지오그레이몬": [
+				-12,
+				12,
+				-26,
+				1.3333
+			],
+			"추추몬": [
+				-10,
+				10,
+				-17,
+				1.3333
+			],
+			"츄카이몬": [
+				-8.5,
+				8.5,
+				-16,
+				1.3333
+			],
+			"카프리몬": [
+				-10,
+				10,
+				-14,
+				1.3333
+			],
+			"캅테리몬": [
+				-16,
+				16,
+				-31,
+				1.3333
+			],
+			"캔들몬": [
+				-11,
+				10,
+				-25,
+				1.3333
+			],
+			"켄터스몬": [
+				-17,
+				17,
+				-34,
+				1.3333
+			],
+			"코로나몬": [
+				-9,
+				9,
+				-26,
+				1.3333
+			],
+			"코로몬": [
+				-9,
+				9,
+				-12,
+				1.3333
+			],
+			"코어드라몬(녹)": [
+				-13.5,
+				13.5,
+				-26,
+				1.3333
+			],
+			"코어드라몬(청)": [
+				-13.5,
+				13.5,
+				-26,
+				1.3333
+			],
+			"콩알몬": [
+				-6,
+				5,
+				-13,
+				1.3333
+			],
+			"쿠가몬": [
+				-16,
+				16,
+				-27,
+				1.3333
+			],
+			"쿠네몬": [
+				-13.5,
+				9.5,
+				-26,
+				1.3333
+			],
+			"크레세몬": [
+				-16,
+				15,
+				-32,
+				1.3333
+			],
+			"크로아구몬": [
+				-8,
+				8,
+				-18,
+				1.3333
+			],
+			"키위몬": [
+				-11,
+				11,
+				-30,
+				1.3333
+			],
+			"타임몬": [
+				-13,
+				15,
+				-29,
+				1.3333
+			],
+			"테리어몬": [
+				-12.5,
+				12.5,
+				-20,
+				1.3333
+			],
+			"테이파몬": [
+				-9,
+				9,
+				-21,
+				1.3333
+			],
+			"텐타몬": [
+				-13.5,
+				10.5,
+				-23,
+				1.3333
+			],
+			"토이아구몬": [
+				-8,
+				8,
+				-19,
+				1.3333
+			],
+			"토코몬": [
+				-7.5,
+				6.5,
+				-21,
+				1.3333
+			],
+			"토타몬": [
+				-14,
+				14,
+				-20,
+				1.3333
+			],
+			"톱니몬": [
+				-10,
+				9,
+				-16,
+				1.3333
+			],
+			"트리세라몬": [
+				-16,
+				16,
+				-32,
+				1.3333
+			],
+			"티라노몬": [
+				-9,
+				9,
+				-23,
+				1.3333
+			],
+			"파닥몬": [
+				-8.5,
+				7.5,
+				-16,
+				1.3333
+			],
+			"파라오몬": [
+				-15.5,
+				12.5,
+				-40,
+				1.3333
+			],
+			"파워드라몬": [
+				-24,
+				28,
+				-54,
+				1.3333
+			],
+			"파이라몬": [
+				-16,
+				16,
+				-31,
+				1.3333
+			],
+			"파일드라몬": [
+				-14,
+				19,
+				-32,
+				1.3333
+			],
+			"파피몬": [
+				-9.5,
+				8.5,
+				-22,
+				1.3333
+			],
+			"팔몬": [
+				-8,
+				8,
+				-22,
+				1.3333
+			],
+			"팔코몬": [
+				-7,
+				8,
+				-19,
+				1.3333
+			],
+			"패롯몬": [
+				-15.5,
+				14.5,
+				-28,
+				1.3333
+			],
+			"팬더몬": [
+				-13.5,
+				13.5,
+				-31,
+				1.3333
+			],
+			"팬텀몬": [
+				-15,
+				16,
+				-32,
+				1.3333
+			],
+			"퍼그몬": [
+				-8,
+				9,
+				-12,
+				1.3333
+			],
+			"퍼펫몬": [
+				-9.5,
+				9.5,
+				-31,
+				1.3333
+			],
+			"페닉스몬": [
+				-21.5,
+				21.5,
+				-34,
+				1.3333
+			],
+			"페크몬": [
+				-7,
+				15,
+				-29,
+				1.3333
+			],
+			"포로몬": [
+				-8,
+				8,
+				-19,
+				1.3333
+			],
+			"포요몬": [
+				-5,
+				5,
+				-11,
+				1.3333
+			],
+			"푸니몬": [
+				-5.5,
+				5.5,
+				-10,
+				1.3333
+			],
+			"푸르르몬": [
+				-8,
+				8,
+				-11,
+				1.3333
+			],
+			"푸치몬": [
+				-8.5,
+				8.5,
+				-13,
+				1.3333
+			],
+			"푸쿠몬": [
+				-15.5,
+				15.5,
+				-28,
+				1.3333
+			],
+			"프레시오몬": [
+				-19.5,
+				17.5,
+				-29,
+				1.3333
+			],
+			"프리지몬": [
+				-8,
+				8,
+				-23,
+				1.3333
+			],
+			"프린스콩알몬": [
+				-13,
+				13,
+				-29,
+				1.3333
+			],
+			"플레어몬": [
+				-14.5,
+				14.5,
+				-32,
+				1.3333
+			],
+			"플로라몬": [
+				-8,
+				8,
+				-21,
+				1.3333
+			],
+			"플롯트몬": [
+				-11,
+				11,
+				-20,
+				1.3333
+			],
+			"피노키몬": [
+				-15,
+				15,
+				-30,
+				1.3333
+			],
+			"피에몬": [
+				-14.5,
+				14.5,
+				-37,
+				1.3333
+			],
+			"피요몬": [
+				-8,
+				8,
+				-22,
+				1.3333
+			],
+			"피치몬": [
+				-5.5,
+				5.5,
+				-15,
+				1.3333
+			],
+			"피코데블몬": [
+				-9,
+				9,
+				-15,
+				1.3333
+			],
+			"피콜몬": [
+				-12.5,
+				12.5,
+				-24,
+				1.3333
+			],
+			"하얀몬": [
+				-6,
+				6,
+				-12,
+				1.3333
+			],
+			"하이안드로몬": [
+				-14,
+				14,
+				-40,
+				1.3333
+			],
+			"헤라크레스캅테리몬": [
+				-30.5,
+				30.5,
+				-39,
+				1.3333
+			],
+			"호크몬": [
+				-10,
+				10,
+				-25,
+				1.3333
+			],
+			"홀리엔젤몬": [
+				-15,
+				15,
+				-32,
+				1.3333
+			],
+			"화이트위자몬": [
+				-13,
+				11,
+				-25,
+				1.3333
+			],
+			"황금아르마몬": [
+				-15,
+				15,
+				-23,
+				1.3333
+			],
+			"황제드라몬": [
+				-30,
+				29,
+				-52,
+				1.3333
+			]
+		}
+	};
 	// src/core/support-skills.ts
 	var TABLE$1 = {
 		skills: [
@@ -15587,77 +17161,185 @@ var ChampCore = (function(exports) {
 			}
 			const special = !!skill;
 			u.intent = void 0;
-			const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
-			const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
-				attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
-				targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
-				critUp: buffMultiplier(u, "int", s.t) > 1,
-				critLevel: critLevelOf(near.speciesId)
-			});
-			const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
-			const damage = Math.max(0, Math.round(dmg));
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
 			if (skill) u.tp -= skill.tpCost;
 			const quick = ["대담", "제멋대로"].includes(u.personality) ? .9 : 1;
 			u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
 			u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * quick;
 			if (u.personality === "성급한") u.retreat = .8;
-			const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
-			const event = {
-				type: "hit",
-				from: u.id,
-				to: near.id,
-				damage,
-				special,
-				...reaction ? { reaction } : {},
-				...hit.critical ? { critical: true } : {},
-				...skill ? { skill } : {},
-				...deferHits ? { deferred: true } : {}
-			};
-			events.push(event);
-			const apply = (events) => {
-				near.hp = Math.max(0, near.hp - damage);
-				near.wasHit = true;
-				const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
-				const rs = reactionSpecies(near.speciesId);
-				near.react = {
-					plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight),
-					i: 0,
-					dx: (near.x - u.x) / away,
-					dy: (near.y - u.y) / away
-				};
-				near.intent = void 0;
-				near.rage = (near.rage ?? 0) + (special ? 10 : 1);
-				const atkIndex = curveIndexOf(attack, 2);
-				const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
-				if (damage <= 0) {
-					if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
-				} else if (!hit.critical && near.hp > 0) {
-					const effect = attackEffect(skill?.record);
-					const block = EFFECT_BLOCK[effect];
-					const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
-					if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
-				}
-				if (near.hp <= 0) {
-					near.alive = false;
-					near.koBy = u.id;
-					near.status = void 0;
-					events.push({
-						type: "ko",
-						id: near.id
-					});
-					for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
-					reviveSupport(s, near, events, rng);
-				}
-			};
-			if (deferHits) deferredHits.set(event, {
-				state: s,
-				apply
-			});
-			else apply(events);
+			if (skill && isStraightShot(skill.record)) {
+				fireShot(s, u, near, skill, events);
+				continue;
+			}
+			strike(s, u, near, skill, rng, events, deferHits);
 		}
+		moveShots(s, rng, events);
 		finishBattleStep(s);
 		return events;
+	}
+	var SHOTS$1 = battle_shots_default;
+	/** 연출 없이 공용 직선 탄으로 나가는 기술(피할 수 있다) */
+	var isStraightShot = (record) => record != null && !!SHOTS$1.shots[String(record)];
+	/** 쏘기 전 준비(초): 기술 동작 7번의 첫 칸 15틱 뒤 발사 칸(웹판 근사 — 원본은 시전 동작이 끝나면 움직임 스크립트를 시작한다, 0x211FF8C) */
+	var SHOT_WINDUP = 15 / 60;
+	/** 화면이 디지몬을 그리는 발 위치(경기장 y + 14, web/game.js)와 같은 기준 */
+	var FEET = 14;
+	/** 몸 상자(경기장 단위): 대기 자세의 도트 상자 × 화면 배율. 그림은 왼쪽을 보고, 오른쪽을 보면 뒤집는다 */
+	function bodyBox(u, facingRight = false) {
+		const [l, r, t, k] = SHOTS$1.boxes[getSpecies(u.speciesId).id] ?? [
+			-10,
+			10,
+			-20,
+			1 / SHOTS$1.view
+		];
+		const [a, b] = facingRight ? [-r, -l] : [l, r];
+		return {
+			l: u.x + a * k,
+			r: u.x + b * k,
+			t: u.y + FEET + t * k,
+			b: u.y + FEET
+		};
+	}
+	var facesRight = (u, s) => {
+		const t = s.units.find((o) => o.id === u.target);
+		return t ? t.x > u.x : u.team === 0;
+	};
+	function fireShot(s, u, near, skill, events) {
+		const d = SHOTS$1.shots[String(skill.record)];
+		const k = SHOTS$1.boxes[getSpecies(u.speciesId).id]?.[3] ?? 1 / SHOTS$1.view;
+		const right = near.x > u.x;
+		const x = u.x + (right ? 1 : -1) * d.offset[0] * k, y = u.y + FEET + d.offset[1] * k;
+		const box = bodyBox(near, near.x < u.x);
+		const dx = (box.l + box.r) / 2 - x, dy = (box.t + box.b) / 2 - y, len = Math.hypot(dx, dy) || 1;
+		const speed = d.speed * 60 * ARENA.w / ORIGINAL_ARENA.w;
+		const id = s.nextShot = (s.nextShot ?? 0) + 1;
+		(s.shots ??= []).push({
+			id,
+			from: u.id,
+			to: near.id,
+			skill,
+			x,
+			y,
+			vx: dx / len * speed,
+			vy: dy / len * speed,
+			wait: SHOT_WINDUP,
+			half: [d.half[0] / SHOTS$1.view, d.half[1] / SHOTS$1.view],
+			confused: hasStatus(u, s.t, 5)
+		});
+		events.push({
+			type: "shot",
+			id,
+			from: u.id,
+			to: near.id,
+			skill
+		});
+	}
+	/** 탄을 한 스텝(6프레임) 움직인다. 프레임마다 상대편 몸 상자와 겹치는지 보고(0x2120FB8), 겹치면 그 디지몬이 맞는다. 경기장 밖이면 빗나감(0x21219D8) */
+	function moveShots(s, rng, events) {
+		if (!s.shots?.length) return;
+		const frame = 1 / 60;
+		s.shots = s.shots.filter((sh) => {
+			const u = s.units[sh.from];
+			for (let f = 0; f < 6; f++) {
+				if (sh.wait > 1e-9) {
+					sh.wait -= frame;
+					continue;
+				}
+				sh.x += sh.vx * frame;
+				sh.y += sh.vy * frame;
+				const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && (() => {
+					const b = bodyBox(o, facesRight(o, s));
+					return sh.x + sh.half[0] >= b.l && sh.x - sh.half[0] <= b.r && sh.y + sh.half[1] >= b.t && sh.y - sh.half[1] <= b.b;
+				})());
+				if (victim) {
+					strike(s, u, victim, sh.skill, rng, events, false, {
+						shot: sh.id,
+						at: {
+							x: sh.x,
+							y: sh.y
+						}
+					});
+					return false;
+				}
+				if (sh.x + sh.half[0] < 0 || sh.x - sh.half[0] > ARENA.w || sh.y + sh.half[1] < 0 || sh.y - sh.half[1] > ARENA.h + FEET) {
+					events.push({
+						type: "shotEnd",
+						id: sh.id,
+						x: sh.x,
+						y: sh.y
+					});
+					return false;
+				}
+			}
+			return true;
+		});
+	}
+	/** 맞힘 하나: 원본 피해 계산과 맞은 쪽 반응·상태이상·쓰러짐. deferHits면 화면이 명중을 보여 줄 때 적용한다 */
+	function strike(s, u, near, skill, rng, events, deferHits, extra = {}) {
+		const special = !!skill;
+		const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
+		const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
+			attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
+			targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
+			critUp: buffMultiplier(u, "int", s.t) > 1,
+			critLevel: critLevelOf(near.speciesId)
+		});
+		const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
+		const damage = Math.max(0, Math.round(dmg));
+		const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
+		const event = {
+			type: "hit",
+			from: u.id,
+			to: near.id,
+			damage,
+			special,
+			...reaction ? { reaction } : {},
+			...hit.critical ? { critical: true } : {},
+			...skill ? { skill } : {},
+			...deferHits ? { deferred: true } : {},
+			...extra
+		};
+		events.push(event);
+		const apply = (events) => {
+			near.hp = Math.max(0, near.hp - damage);
+			near.wasHit = true;
+			const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+			const rs = reactionSpecies(near.speciesId);
+			near.react = {
+				plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight),
+				i: 0,
+				dx: (near.x - u.x) / away,
+				dy: (near.y - u.y) / away
+			};
+			near.intent = void 0;
+			near.rage = (near.rage ?? 0) + (special ? 10 : 1);
+			const atkIndex = curveIndexOf(attack, 2);
+			const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+			if (damage <= 0) {
+				if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+			} else if (!hit.critical && near.hp > 0) {
+				const effect = attackEffect(skill?.record);
+				const block = EFFECT_BLOCK[effect];
+				const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
+				if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+			}
+			if (near.hp <= 0) {
+				near.alive = false;
+				near.koBy = u.id;
+				near.status = void 0;
+				events.push({
+					type: "ko",
+					id: near.id
+				});
+				for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
+				reviveSupport(s, near, events, rng);
+			}
+		};
+		if (deferHits) deferredHits.set(event, {
+			state: s,
+			apply
+		});
+		else apply(events);
 	}
 	function finishBattleStep(s) {
 		const alive = [0, 1].map((t) => s.units.some((u) => u.alive && u.team === t));
@@ -17101,6 +18783,7 @@ var ChampCore = (function(exports) {
 	exports.SHOT_PELLETS = SHOT_PELLETS;
 	exports.SHOT_SCATTER = SHOT_SCATTER;
 	exports.SHOT_STOP_MAX = SHOT_STOP_MAX;
+	exports.SHOT_WINDUP = SHOT_WINDUP;
 	exports.SLEEP_DROWSY_RATIO = SLEEP_DROWSY_RATIO;
 	exports.SLEEP_HIT_RATIO = SLEEP_HIT_RATIO;
 	exports.SMART_FINISH_HP = SMART_FINISH_HP;
@@ -17177,6 +18860,7 @@ var ChampCore = (function(exports) {
 	exports.bestRope = bestRope;
 	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
+	exports.bodyBox = bodyBox;
 	exports.buffMultiplier = buffMultiplier;
 	exports.buy = buy;
 	exports.cageLevelOf = cageLevelOf;
@@ -17289,6 +18973,7 @@ var ChampCore = (function(exports) {
 	exports.isJogressSpecies = isJogressSpecies;
 	exports.isNight = isNight;
 	exports.isSleeping = isSleeping;
+	exports.isStraightShot = isStraightShot;
 	exports.isTraining = isTraining;
 	exports.itemDamage = itemDamage;
 	exports.itemResist = itemResist;

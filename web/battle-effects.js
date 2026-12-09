@@ -44,14 +44,21 @@
    // 원본은 배우 위치에 (s,-s,-s)로 그려 고리가 위치 아래로 약 30단위 걸친다. 웹판 발(u.y+14)에 고리 아래끝이 오게 24단위 올린다
    if(name&&fx.effects[name])cell(ctx,name,Math.floor(time*fx.tickRate),u.x,u.y+14-24*scale,scale/fx.effects[name].px,part);
   }
-  function add(event,units,before,actorScale,windup,shownLoss){
+  function add(event,units,before,actorScale,windup,shownLoss,state){
+   // 직선 탄: 쏠 때 시전자 하이퍼 연출과 날아가는 탄, 빗나가면 끝 그림만 (맞으면 아래 'hit'에서 대상 쪽 효과)
+   if(event.type==='shot'){
+    const a=units.find(u=>u.id===event.from);
+    if(a){add3d('hypereffect_ring',a.x,a.y+14,0,event);add3d('earth_hit',a.x,a.y+14,0,event);add3d('hypereffect',a.x,a.y-10,0,event);}
+    return skills?.addShot?.(event,units,state?.shots?.find(s=>s.id===event.id),actorScale)??null;
+   }
+   if(event.type==='shotEnd')return skills?.endShot?.(event.id,{x:event.x,y:event.y},false)??null;
    const timing=addEffect(event,units,before,actorScale,windup);
    if(timing?.lead)pending.set(event,{shownLoss,before:before?.get(event.to)});
    if(event.type==='hit'){
     const a=units.find(u=>u.id===event.from),t=units.find(u=>u.id===event.to);
     // 필살기: 발동 순간 하이퍼 연출(0x0211EABC: 몸 가운데 hypereffect, 발밑 hypereffect_ring)과 시전자 발밑 고리(earth_hit, 0x02121CA4),
     // 명중하면 대상에 s_impact(공격한 쪽 크기). 일반 공격 명중은 hitspark(맞은 쪽 크기)
-    if(event.special&&a){
+    if(event.special&&a&&!event.shot){
      add3d('hypereffect_ring',a.x,a.y+14,0,event);
      add3d('earth_hit',a.x,a.y+14,0,event);
      add3d('hypereffect',a.x,a.y-10,0,event);

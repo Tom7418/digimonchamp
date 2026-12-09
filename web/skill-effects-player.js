@@ -9,7 +9,29 @@
   const throwRecord=record=>{const t=throwEffects?.records[record];return t&&{...t,impact:data?.records[record]?.impact??null};};
   const sequence=ref=>bank(ref).sequences[ref[1]];
   const duration=(ref,frameTicks)=>ref?sequence(ref).frames.reduce((n,f)=>n+(frameTicks??f[1]),0)/data.tickRate:0;
+  // 직선 탄(엔진이 위치·충돌을 정함, 2026-12-10 원본 0x21285EE): 쏜 자리에서 엔진과 같은 속도로 곧게 날아가고,
+  // 엔진이 맞힘('hit' e.shot)이나 빗나감('shotEnd')을 알리면 그 자리에서 끝 그림을 보여 준다.
+  const shots=new Map();
+  function addShot(event,units,shot,actorScale=1){
+   const d=data?.records[event.skill?.record],a=units.find(u=>u.id===event.from),t=units.find(u=>u.id===event.to);
+   if(!d||!a||!t||!shot)return null;
+   const flip=t.x>a.x,o=d.muzzleOffset||d.flightOffset||[0,0,1];
+   const job={shot:shot.id,d,event,flip,actorScale,from:{x:a.x,y:a.y+14},muzzle:{x:a.x+(flip?1:-1)*o[0]*actorScale,y:a.y+14+o[1]*actorScale},
+    x:shot.x,y:shot.y,vx:shot.vx,vy:shot.vy,wait:shot.wait,age:0,lead:Infinity,tail:0,arrived:true};
+   shots.set(shot.id,job);jobs.push(job);
+   return {lead:0,hold:0,kind:d.kind};
+  }
+  function endShot(id,at,hit,event){
+   const j=shots.get(id);shots.delete(id);
+   if(!j)return null;
+   jobs=jobs.filter(x=>x!==j);
+   const tail=Math.max(duration(j.d.finish,j.d.finishFrameTicks),hit?duration(j.d.impact):0);
+   if(!tail)return {lead:0,hold:0};
+   jobs.push({d:j.d,event:event||j.event,flip:j.flip,start:at,end:at,from:j.from,actorScale:j.actorScale,age:0,lead:0,tail,arrived:true,missed:!hit});
+   return {lead:0,hold:tail};
+  }
   function add(event,units,before,actorScale=1,windup=0){
+   if(event.type==='hit'&&event.shot)return endShot(event.shot,event.at||{x:units.find(u=>u.id===event.to)?.x??0,y:(units.find(u=>u.id===event.to)?.y??0)-10},event.damage!==0,event);
    if(event.type!=='hit'||!event.special)return null;
    const record=event.skill?.record;
    const d=throwRecord(record)??lobEffects?.[record]??data?.records[record],a=units.find(u=>u.id===event.from),t=units.find(u=>u.id===event.to);
@@ -32,6 +54,11 @@
   function tick(dt,units,allows){
    for(const j of jobs){
     if(allows&&!allows(j.event))continue;
+    if(j.shot){
+     // 엔진과 같은 준비 시간(SHOT_WINDUP) 뒤 같은 속도로 곧게 (경기장 밖은 엔진이 끝을 알릴 때까지 계속)
+     let step=Math.max(0,dt);const w=Math.min(step,Math.max(0,j.wait-j.age));j.age+=step;step-=w;
+     j.x+=j.vx*step;j.y+=j.vy*step;continue;
+    }
     j.age+=Math.max(0,dt);
     if(j.arrived)continue;
     const target=units?.find(u=>u.id===j.event.to);
@@ -54,6 +81,13 @@
   function draw(ctx,scale=1){
    for(const j of jobs){
     const age=j.age,d=j.d;
+    if(j.shot){
+     if(age<j.wait)continue; // 준비 동작 중에는 그리지 않는다
+     const fly=age-j.wait;
+     if(d.muzzle&&fly<duration(d.muzzle)){const o=d.muzzleOffset;drawRef(ctx,d.muzzle,j.from.x+(j.flip?1:-1)*o[0]*j.actorScale,j.from.y+o[1]*j.actorScale,fly,o[2]*scale,j.flip);}
+     drawRef(ctx,d.flight,j.x,j.y,fly,(d.flightOffset?.[2]||1)*scale,j.flip);
+     continue;
+    }
     if(age<0)continue; // 준비 동작 중에는 발사광·투사체·빔을 그리지 않는다.
     if(d.kind==='beam'){
      const b=data.beam,dx=j.end.x-j.start.x,dy=j.end.y-j.start.y,distance=Math.hypot(dx,dy)||1;
@@ -83,11 +117,11 @@
      drawRef(ctx,d.flight,j.start.x+(j.end.x-j.start.x)*p,y,age,d.flightOffset[2]*scale,j.flip,{hold:d.kind==='lob'});
     }else{
      drawRef(ctx,d.finish,j.end.x,j.end.y,age-j.lead,(d.flightOffset?.[2]||1)*scale,j.flip,{frameTicks:d.finishFrameTicks});
-     if(j.event.damage!==0)drawRef(ctx,d.impact,j.end.x,j.end.y,age-j.lead,scale,j.flip);
+     if(!j.missed&&j.event.damage!==0)drawRef(ctx,d.impact,j.end.x,j.end.y,age-j.lead,scale,j.flip);
     }
    }
   }
-  return {add,tick,draw,duration,drain:()=>arrivals.splice(0),visualUnit:u=>jobs.find(j=>!j.arrived&&j.event.to===u.id&&j.before)?.before||u,
+  return {add,addShot,endShot,tick,draw,duration,drain:()=>arrivals.splice(0),visualUnit:u=>jobs.find(j=>!j.arrived&&j.event.to===u.id&&j.before)?.before||u,
    get busy(){return jobs.some(j=>!j.arrived||j.d.kind==='beam');},get count(){return jobs.length;},get ready(){return image.complete&&!!image.naturalWidth;}};
  };
 })(window);

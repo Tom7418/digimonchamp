@@ -3,6 +3,7 @@ import reactionFrames from '../data/reaction-frames.json';
 import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
+import shotData from '../data/battle-shots.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
 import { pick, range, roll103, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
@@ -279,12 +280,22 @@ export interface Unit {
   react?: { plan: ReactionFrame[]; i: number; dx: number; dy: number };
 }
 
-type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true; reaction?: number };
+type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true; reaction?: number;
+  /** 직선 탄에 맞았으면 그 탄 번호 (맞은 자리 x·y) */ shot?: number; at?: { x: number; y: number } };
+/**
+ * 날아가는 직선 탄 (원본 공용 움직임 스크립트 0x21285EE, docs/design.md '기술 발사 방식'). 좌표는 경기장 단위, 속도는 초당.
+ * wait: 쏘기 전 남은 준비 시간(초). confused: 쏜 쪽이 혼란이면 편을 가리지 않고 맞는다(0x2120FB8 상태 5).
+ */
+export interface BattleShot { id: number; from: number; to: number; skill: BattleSkill; x: number; y: number; vx: number; vy: number; wait: number; half: [number, number]; confused: boolean }
 export type BattleEvent =
   | BattleHit
   | { type: 'heal'; from: number; to: number; amount: number; support?: SupportSkill }
   | { type: 'support'; from:number; targets:number[]; skill:SupportSkill }
   | { type: 'ko'; id: number }
+  /** 직선 탄 발사(시전 시작). to는 겨눈 상대 */
+  | { type: 'shot'; id: number; from: number; to: number; skill: BattleSkill }
+  /** 직선 탄이 아무도 맞히지 못하고 경기장 밖으로 나감 */
+  | { type: 'shotEnd'; id: number; x: number; y: number }
   | { type: 'revive'; id: number; amount: number }
   | { type: 'status'; id: number; status: StatusName }
   | { type: 'statusDamage'; id: number; damage: number; status: StatusName };
@@ -297,6 +308,9 @@ export interface BattleState {
   reason: 'ko' | 'timeout' | null;
   /** 배틀 맵 번호 (지형 상성 표의 열). 없으면 훈련장 0(원본 BATTLE_NORMAL) */
   field?: number;
+  /** 날아가는 직선 탄 */
+  shots?: BattleShot[];
+  nextShot?: number;
 }
 
 export interface Entrant {
@@ -887,14 +901,6 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     }
     const special = !!skill;
     u.intent = undefined;
-    // 원본 피해 계산: 공격 곡선 값(공격업이면 한 칸 위), 방어 또는 속성 내성(방어업·내성업이면 한 칸 위), 기술 위력
-    const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
-    const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
-      attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
-    });
-    // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1. 속성 상성(웹판)도 여기서 곱한다
-    const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
-    const damage = Math.max(0, Math.round(dmg));
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
     if (skill) u.tp -= skill.tpCost;
     // 행동 시간(민첩, +0x24)과 다음 판단까지 기다림(지능, +0x28)은 함께 줄어든다 — 더하지 않는다(0x02110F34). 형규가 정한 대담·제멋대로 0.9배 유지
@@ -902,47 +908,118 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
     u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * quick;
     if (u.personality === '성급한') u.retreat = 0.8;
-    const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
-    const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,
-      ...(reaction ? { reaction } : {}), ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}) };
-    events.push(event);
-    const apply = (events: BattleEvent[]) => {
-      near.hp = Math.max(0, near.hp - damage);
-      near.wasHit = true;
-      // 맞은 쪽 반응(배우 상태 15): 공격한 쪽 반대 방향으로 밀리고 반응이 끝날 때까지 행동하지 않는다
-      const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
-      const rs = reactionSpecies(near.speciesId);
-      near.react = { plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight), i: 0, dx: (near.x - u.x) / away, dy: (near.y - u.y) / away };
-      near.intent = undefined;
-      // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
-      near.rage = (near.rage ?? 0) + (special ? 10 : 1);
-      const atkIndex = curveIndexOf(attack, 2);
-      const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
-      if (damage <= 0) {
-        // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
-        if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
-      } else if (!hit.critical && near.hp > 0) {
-        // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 103분의 표 확률
-        const effect = attackEffect(skill?.record);
-        const block = EFFECT_BLOCK[effect];
-        const blockIndex = block === undefined || block === null ? null : block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
-        if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
-      }
-      if (near.hp <= 0) {
-        near.alive = false;
-        near.koBy = u.id;
-        near.status = undefined;
-        events.push({ type: 'ko', id: near.id });
-        // 같은 편이 쓰러지면 남은 편의 분노 게이지 +20 (0x2115E6C)
-        for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
-        reviveSupport(s,near,events,rng);
-      }
-    };
-    if (deferHits) deferredHits.set(event, { state: s, apply });
-    else apply(events);
+    // 직선 탄 기술은 지금 맞히지 않고 탄을 쏜다. 날아가다 상대 몸에 닿을 때 맞는다(아래 moveShots)
+    if (skill && isStraightShot(skill.record)) { fireShot(s, u, near, skill, events); continue; }
+    strike(s, u, near, skill, rng, events, deferHits);
   }
+  moveShots(s, rng, events);
   finishBattleStep(s);
   return events;
+}
+
+// ---------- 직선 탄 (원본 0x21285EE, tools/extract_battle_shots.py → src/data/battle-shots.json) ----------
+const SHOTS = shotData as unknown as { view: number; shots: Record<string, { speed: number; offset: [number, number]; half: [number, number] }>; boxes: Record<string, [number, number, number, number]> };
+/** 연출 없이 공용 직선 탄으로 나가는 기술(피할 수 있다) */
+export const isStraightShot = (record: number | null | undefined) => record != null && !!SHOTS.shots[String(record)];
+/** 쏘기 전 준비(초): 기술 동작 7번의 첫 칸 15틱 뒤 발사 칸(웹판 근사 — 원본은 시전 동작이 끝나면 움직임 스크립트를 시작한다, 0x211FF8C) */
+export const SHOT_WINDUP = 15 / 60;
+/** 화면이 디지몬을 그리는 발 위치(경기장 y + 14, web/game.js)와 같은 기준 */
+const FEET = 14;
+/** 몸 상자(경기장 단위): 대기 자세의 도트 상자 × 화면 배율. 그림은 왼쪽을 보고, 오른쪽을 보면 뒤집는다 */
+export function bodyBox(u: Pick<Unit, 'speciesId' | 'x' | 'y'>, facingRight = false) {
+  const [l, r, t, k] = SHOTS.boxes[getSpecies(u.speciesId).id] ?? [-10, 10, -20, 1 / SHOTS.view];
+  const [a, b] = facingRight ? [-r, -l] : [l, r];
+  return { l: u.x + a * k, r: u.x + b * k, t: u.y + FEET + t * k, b: u.y + FEET };
+}
+const facesRight = (u: Unit, s: BattleState) => {
+  const t = s.units.find((o) => o.id === u.target);
+  return t ? t.x > u.x : u.team === 0;
+};
+function fireShot(s: BattleState, u: Unit, near: Unit, skill: BattleSkill, events: BattleEvent[]) {
+  const d = SHOTS.shots[String(skill.record)];
+  const k = (SHOTS.boxes[getSpecies(u.speciesId).id]?.[3]) ?? 1 / SHOTS.view;
+  const right = near.x > u.x;
+  // 탄 시작점: 시전자 발 위치 + 기록 +0x32·+0x33(보는 방향으로). 겨눈 점: 대상 몸 상자 가운데(0x211F860)
+  const x = u.x + (right ? 1 : -1) * d.offset[0] * k, y = u.y + FEET + d.offset[1] * k;
+  const box = bodyBox(near, near.x < u.x);
+  const dx = (box.l + box.r) / 2 - x, dy = (box.t + box.b) / 2 - y, len = Math.hypot(dx, dy) || 1;
+  const speed = d.speed * 60 * ARENA.w / ORIGINAL_ARENA.w;
+  const id = s.nextShot = (s.nextShot ?? 0) + 1;
+  (s.shots ??= []).push({ id, from: u.id, to: near.id, skill, x, y, vx: dx / len * speed, vy: dy / len * speed, wait: SHOT_WINDUP,
+    half: [d.half[0] / SHOTS.view, d.half[1] / SHOTS.view], confused: hasStatus(u, s.t, 5) });
+  events.push({ type: 'shot', id, from: u.id, to: near.id, skill });
+}
+/** 탄을 한 스텝(6프레임) 움직인다. 프레임마다 상대편 몸 상자와 겹치는지 보고(0x2120FB8), 겹치면 그 디지몬이 맞는다. 경기장 밖이면 빗나감(0x21219D8) */
+function moveShots(s: BattleState, rng: Rng, events: BattleEvent[]) {
+  if (!s.shots?.length) return;
+  const frame = 1 / 60;
+  s.shots = s.shots.filter((sh) => {
+    const u = s.units[sh.from];
+    for (let f = 0; f < 6; f++) {
+      if (sh.wait > 1e-9) { sh.wait -= frame; continue; }
+      sh.x += sh.vx * frame; sh.y += sh.vy * frame;
+      const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && (() => {
+        const b = bodyBox(o, facesRight(o, s));
+        return sh.x + sh.half[0] >= b.l && sh.x - sh.half[0] <= b.r && sh.y + sh.half[1] >= b.t && sh.y - sh.half[1] <= b.b;
+      })());
+      if (victim) { strike(s, u, victim, sh.skill, rng, events, false, { shot: sh.id, at: { x: sh.x, y: sh.y } }); return false; }
+      if (sh.x + sh.half[0] < 0 || sh.x - sh.half[0] > ARENA.w || sh.y + sh.half[1] < 0 || sh.y - sh.half[1] > ARENA.h + FEET) {
+        events.push({ type: 'shotEnd', id: sh.id, x: sh.x, y: sh.y });
+        return false;
+      }
+    }
+    return true;
+  });
+}
+/** 맞힘 하나: 원본 피해 계산과 맞은 쪽 반응·상태이상·쓰러짐. deferHits면 화면이 명중을 보여 줄 때 적용한다 */
+function strike(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null, rng: Rng, events: BattleEvent[], deferHits: boolean, extra: Partial<BattleHit> = {}) {
+  const special = !!skill;
+  // 원본 피해 계산: 공격 곡선 값(공격업이면 한 칸 위), 방어 또는 속성 내성(방어업·내성업이면 한 칸 위), 기술 위력
+  const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
+  const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
+    attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
+  });
+  // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1. 속성 상성(웹판)도 여기서 곱한다
+  const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
+  const damage = Math.max(0, Math.round(dmg));
+  const reaction = hitReaction(skill ? skill.record : basicRecordOf(u.speciesId), damage, near.hp - damage <= 0);
+  const event: BattleHit = { type: 'hit', from: u.id, to: near.id, damage, special,
+    ...(reaction ? { reaction } : {}), ...(hit.critical ? { critical: true } : {}), ...(skill ? { skill } : {}), ...(deferHits ? { deferred: true } : {}), ...extra };
+  events.push(event);
+  const apply = (events: BattleEvent[]) => {
+    near.hp = Math.max(0, near.hp - damage);
+    near.wasHit = true;
+    // 맞은 쪽 반응(배우 상태 15): 공격한 쪽 반대 방향으로 밀리고 반응이 끝날 때까지 행동하지 않는다
+    const away = Math.hypot(near.x - u.x, near.y - u.y) || 1;
+    const rs = reactionSpecies(near.speciesId);
+    near.react = { plan: reactionPlan(event.reaction ?? 0, 6, rs.burn, rs.spinHeight), i: 0, dx: (near.x - u.x) / away, dy: (near.y - u.y) / away };
+    near.intent = undefined;
+    // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
+    near.rage = (near.rage ?? 0) + (special ? 10 : 1);
+    const atkIndex = curveIndexOf(attack, 2);
+    const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+    if (damage <= 0) {
+      // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
+      if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+    } else if (!hit.critical && near.hp > 0) {
+      // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 103분의 표 확률
+      const effect = attackEffect(skill?.record);
+      const block = EFFECT_BLOCK[effect];
+      const blockIndex = block === undefined || block === null ? null : block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
+      if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+    }
+    if (near.hp <= 0) {
+      near.alive = false;
+      near.koBy = u.id;
+      near.status = undefined;
+      events.push({ type: 'ko', id: near.id });
+      // 같은 편이 쓰러지면 남은 편의 분노 게이지 +20 (0x2115E6C)
+      for (const a of s.units) if (a.alive && a.team === near.team) a.rage = (a.rage ?? 0) + 20;
+      reviveSupport(s,near,events,rng);
+    }
+  };
+  if (deferHits) deferredHits.set(event, { state: s, apply });
+  else apply(events);
 }
 
 function finishBattleStep(s: BattleState) {

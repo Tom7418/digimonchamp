@@ -16,7 +16,7 @@ import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraini
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -104,11 +104,12 @@ describe('원본 종별 배틀 기술', () => {
       const state = createBattle([entrant], [entrant]);
       state.t = 60; state.units.forEach(u => { u.x = 200; u.cd = 0; });
       const events = stepBattle(state, () => roll);
-      for (const e of events) if (e.type === 'hit' && e.special) {
+      // 헤비 플레임은 직선 탄이라 쏘는 순간에는 'shot', 맞을 때 'hit'(2026-12-10)
+      for (const e of events) if ((e.type === 'hit' && e.special) || e.type === 'shot') {
         expect(battleSkills('아구몬')).toContainEqual(e.skill);
         expect(state.units[e.from].tp).toBe(100 - e.skill!.tpCost);
       }
-      expect(events.some(e => e.type === 'hit')).toBe(true);
+      expect(events.some(e => e.type === 'hit' || e.type === 'shot')).toBe(true);
     }
     for (const speciesId of ['아구몬', '즈루몬']) {
       const state = createBattle([{...entrant,speciesId,stats:{...entrant.stats,tp:0}}], [entrant]);
@@ -164,7 +165,7 @@ describe('원본 종별 배틀 기술', () => {
     const entrant = {speciesId:'아구몬',stats:{hp:10000,tp:10,atk:10,def:10,int:10,spd:10},personality:'솔직' as const,mode:'특수' as const};
     const state = createBattle([entrant],[entrant]);
     state.t = 60; state.units[0].x = state.units[1].x; state.units[0].cd = 0;
-    expect(stepBattle(state,()=>0).find(e => e.type==='hit' && e.from===0)).toMatchObject({special:true,skill:{name:'헤비 플레임',tpCost:6}});
+    expect(stepBattle(state,()=>0).find(e => e.type==='shot' && e.from===0)).toMatchObject({skill:{name:'헤비 플레임',tpCost:6}});
     expect(state.units[0].tp).toBe(4);
     state.units[0].cd = 0; state.units[0].act = 0; // 행동 시간(+0x24)도 끝난 뒤
     expect(stepBattle(state,()=>0).find(e => e.type==='hit' && e.from===0)).toMatchObject({special:false});
@@ -206,12 +207,77 @@ describe('원본 종별 배틀 기술', () => {
       expect(stepBattle(s,()=>.5).some(e=>e.type==='hit')).toBe(canHit);
     }
     const ranged=setUp(breath,410);
-    expect(stepBattle(ranged.s,()=>.5)).toContainEqual(expect.objectContaining({type:'hit',from:0,special:true,skill:breath}));
+    // 헤비 브레스는 연출 없는 직선 탄: 쏘면 'shot', 날아가 닿으면 'hit'
+    expect(stepBattle(ranged.s,()=>.5)).toContainEqual(expect.objectContaining({type:'shot',from:0,skill:breath}));
     expect(ranged.u.x).toBe(70);expect(ranged.u.tp).toBe(95);
     const low=setUp(breath,170,125,1,0);
     expect(stepBattle(low.s,()=>.5)).toEqual([]);
     low.u.x=150;
     expect(stepBattle(low.s,()=>.5)).toContainEqual(expect.objectContaining({type:'hit',from:0,special:false}));
+  });
+});
+
+describe('직선 탄 (원본 공용 움직임 스크립트 0x21285EE)', () => {
+  const ent = (speciesId: string) => ({ speciesId, stats: { hp: 10000, tp: 100, atk: 60, def: 20, int: 10, spd: 10 }, personality: '쿨' as const, mode: '특수' as const });
+  const fire = (foeX: number, foeY: number) => {
+    const s = createBattle([ent('코로몬')], [ent('코로몬')]);
+    const [u, foe] = s.units;
+    const bubble = battleSkills('코로몬')[0];
+    for (const f of s.units) { f.cd = 100; f.status = { id: 12, until: 1000 }; }
+    u.status = undefined;
+    Object.assign(u, { x: 100, y: 125, intent: { kind: 'special', skill: bubble }, target: foe.id });
+    Object.assign(foe, { x: foeX, y: foeY });
+    return { s, u, foe, bubble };
+  };
+  it('연출 없는 직선 탄 기술만 고른다 (25개, 물방울·헤비 플레임·파이어 볼 등)', () => {
+    const plain = Object.keys(skillTable).flatMap(battleSkills).filter((k) => isStraightShot(k.record));
+    expect(plain).toHaveLength(25);
+    expect(plain.map((k) => k.name)).toEqual(expect.arrayContaining(['물방울', '헤비 플레임', '파이어 볼', '화염탄']));
+    expect(isStraightShot(battleSkills('그레이몬')[0].record)).toBe(false); // 확대 연출 기술은 아직 쏘는 순간 맞음
+  });
+  it('쏘면 곧바로 맞지 않고 날아가 닿을 때 맞는다', () => {
+    const { s, foe, bubble } = fire(260, 125);
+    const hp = foe.hp;
+    const first = stepBattle(s, () => .5);
+    expect(first).toEqual([expect.objectContaining({ type: 'shot', from: 0, to: 1, skill: bubble })]);
+    expect(foe.hp).toBe(hp);
+    const hits: BattleEvent[] = [];
+    for (let i = 0; i < 30 && !hits.length; i++) hits.push(...stepBattle(s, () => .5).filter((e) => e.type === 'hit'));
+    expect(hits).toEqual([expect.objectContaining({ type: 'hit', from: 0, to: 1, special: true, skill: bubble, shot: 1 })]);
+    expect(foe.hp).toBeLessThan(hp);
+    expect(s.shots).toEqual([]);
+  });
+  it('쏜 뒤 상대가 비켜서면 빗나가 경기장 밖에서 사라진다', () => {
+    const { s, foe } = fire(260, 125);
+    const hp = foe.hp;
+    stepBattle(s, () => .5);
+    foe.y = 30; // 탄이 지나가는 줄에서 비켜섬
+    const events: BattleEvent[] = [];
+    for (let i = 0; i < 60 && !events.some((e) => e.type === 'shotEnd'); i++) { foe.y = 30; events.push(...stepBattle(s, () => .5)); }
+    expect(events.some((e) => e.type === 'hit' && e.from === 0)).toBe(false);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'shotEnd', id: 1 }));
+    expect(foe.hp).toBe(hp);
+  });
+  it('길목에 있는 다른 상대가 대신 맞는다 (같은 편은 지나감)', () => {
+    const s = createBattle([ent('코로몬'), ent('코로몬')], [ent('코로몬'), ent('코로몬')]);
+    const [u, ally, far, near] = s.units;
+    for (const f of s.units) { f.cd = 100; f.status = { id: 12, until: 1000 }; }
+    u.status = undefined;
+    Object.assign(u, { x: 100, y: 125, intent: { kind: 'special', skill: battleSkills('코로몬')[0] }, target: far.id });
+    Object.assign(ally, { x: 150, y: 125 });
+    Object.assign(far, { x: 360, y: 125 });
+    Object.assign(near, { x: 230, y: 125 });
+    const hits: BattleEvent[] = [];
+    for (let i = 0; i < 40 && !hits.length; i++) hits.push(...stepBattle(s, () => .5).filter((e) => e.type === 'hit'));
+    expect(hits).toEqual([expect.objectContaining({ from: 0, to: near.id, shot: 1 })]);
+    expect(ally.hp).toBe(ally.maxHp);
+  });
+  it('몸 상자는 대기 자세 도트 상자 × 화면 배율, 오른쪽을 보면 뒤집는다', () => {
+    const b = bodyBox({ speciesId: '오메가몬', x: 100, y: 100 });
+    const r = bodyBox({ speciesId: '오메가몬', x: 100, y: 100 }, true);
+    expect(b.b).toBe(114);
+    expect(b.r - 100).toBeCloseTo(100 - r.l, 5);
+    expect(b.l - 100).toBeCloseTo(100 - r.r, 5);
   });
 });
 
@@ -2632,7 +2698,7 @@ it('기존 솔직1.2배·쿨1.6배 특수 빈도를 새 훈련/희귀 후보 효
   const special=(personality:Digimon['personality'],roll:number)=>{
     const d={...newDigimon(1,'아구몬',()=>.5),personality};d.stats.int=60;
     const s=createBattle([entrantOf(d,'일반')],[entrantOf({...d,uid:2},'일반')]);s.t=60;s.units[0].x=380;s.units[0].cd=0;
-    const event=stepBattle(s,firstThen(roll,.01)).find(e=>e.type==='hit'&&e.from===0);return event?.type==='hit'&&event.special;
+    const event=stepBattle(s,firstThen(roll,.01)).find(e=>(e.type==='hit'||e.type==='shot')&&e.from===0);return event?.type==='shot'||(event?.type==='hit'&&event.special);
   };
   // 둘째 난수 .01은 싼 기술(헤비 플레임)을 고른다: 원본은 고른 뒤 TP를 검사하고 다시 고르지 않는다(0x02119270)
   // 일반 작전의 필살기 구간은 원작 난수 103 중 31. 솔직 1.2배(37.2), 쿨 1.6배(49.6). 난수 34·43
