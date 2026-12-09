@@ -4098,17 +4098,23 @@ it('비활성 시설(미니 숲·미니 얼음·미니 공장)은 정의만 남�
 describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', () => {
   it('블루 테이머가 되면 하드 로프α·초원 케이지·모쥬라의 숲이 새로 열린다', async () => {
     const { newUnlocks, unlockLines, freshSave } = await import('../src/core/care');
+    const { TITLES, tamerRank } = await import('../src/core/titles');
     const s = freshSave(0);
-    const prev = { ...s, titles: ['m55'] }, next = { ...s, titles: ['m55', 'm4'] };
-    const u = newUnlocks({ ...s, titles: [] }, { ...s, titles: ['m4'] });
+    const ids = TITLES.map((t) => t.id).filter((id) => /^m\d+$/.test(id));
+    // 테이머 랭크는 딴 타이틀 수로 오른다: 랭크가 처음 오르는 타이틀까지 따 본다
+    let k = 1;
+    while (tamerRank({ ...s, titles: ids.slice(0, k) }) === tamerRank(s)) k++;
+    const prev = { ...s, titles: ids.slice(0, k - 1) }, next = { ...s, titles: ids.slice(0, k) };
+    const u = newUnlocks(prev, next);
     expect(u.items).toContain('하드 로프α');
     expect(u.cages).toContain('초원');
     expect(u.fields).toContain('모쥬라의 숲');
     expect(unlockLines(u)[0].startsWith('상점: ')).toBe(true);
     // 이미 열린 것은 다시 나오지 않는다
     expect(newUnlocks(next, next)).toEqual({ items: [], cages: [], cageLevels: [], fields: [] });
-    // 랭크가 그대로여도 타이틀로 열리는 케이지는 나온다
-    expect(newUnlocks({ ...s, titles: ['m4'] }, { ...s, titles: ['m4', 'm55'] }).cages).toContain('숲');
-    expect(prev.titles.length).toBe(1);
+    // 랭크가 그대로여도 타이틀로 열리는 케이지(숲 = m55)는 나온다
+    const withM55 = { ...next, titles: [...next.titles, 'm55'] };
+    expect(tamerRank(withM55)).toBe(tamerRank(next));
+    expect(newUnlocks(next, withM55).cages).toContain('숲');
   });
 });
