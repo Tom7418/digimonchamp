@@ -192,3 +192,32 @@ test('PNG 해석기 점검: 원작 스프라이트는 기준을 지킨다', () =
     }
   }
 });
+
+/**
+ * 진화 칸(동작 39가 쓰는 칸)은 원작처럼 불투명한 흰색 실루엣이다 (형규 지정 2026-12-09, docs/sprite-spec.md 3장).
+ * 원작 216종: 진화 칸이 흰색 (255,255,255) 한 색·반투명 없음. 추가 디지몬: 1배는 같고, HD는 가장자리 안티에일리어싱만 허용.
+ */
+function checkEvolveCell(meta, png, scale) {
+  const bank = animations.banks[animations.sprites[meta.id]];
+  const w = meta.width * scale, h = meta.height * scale;
+  for (const [cell] of bank[39].frames) {
+    let visible = 0, opaque = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const [r, g, b, a] = png.rgba(cell * w + x, y);
+      if (!a) continue;
+      visible++;
+      if (a === 255) opaque++;
+      assert.ok(r === 255 && g === 255 && b === 255, `${meta.id} 진화 칸 ${cell}: 흰색이 아닌 픽셀 (${r},${g},${b}) @${x},${y}`);
+    }
+    assert.ok(visible > 0, `${meta.id} 진화 칸 ${cell}: 비어 있음`);
+    if (scale === 1) assert.equal(opaque, visible, `${meta.id} 진화 칸 ${cell}: 1배는 반투명 없이`);
+    else assert.ok(opaque / visible >= 0.8, `${meta.id} 진화 칸 ${cell}: HD 불투명 비율 ${(opaque / visible).toFixed(2)} (가장자리 말고는 불투명)`);
+  }
+}
+for (const meta of metas) {
+  test(`추가 디지몬 진화 칸: ${meta.name} — 원작처럼 불투명 흰색 실루엣`, () => {
+    checkEvolveCell(meta, readPng(path.join(ASSETS, `${meta.id}.png`)), 1);
+    const hd = path.join(ASSETS, 'hd', `${meta.id}.png`);
+    if (fs.existsSync(hd)) checkEvolveCell(meta, readPng(hd), HD_SCALE);
+  });
+}
