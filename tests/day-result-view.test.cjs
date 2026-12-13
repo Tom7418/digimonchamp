@@ -50,3 +50,20 @@ test('메달 연출은 처음부터 끝까지 그리고, 누르면 끝 장면으
  const tl=p.timeline;assert.ok(tl.land<tl.b&&tl.b<tl.orb&&tl.orb<tl.hit&&tl.hit<tl.break&&tl.break<tl.upScreen&&tl.upScreen<tl.end);
  p.skip();assert.equal(p.done,true);const f=rafs.shift();f(0);f&&rafs.length===0;assert.equal(done,1);assert.ok(calls.includes('drawImage'));
 });
+test('새로 열린 항목: 랭크 업이면 랭크 업 화면에, 아니면 메달 뒤 "새로 열림" 화면에 (형규 지정 2026-12-13)',()=>{
+ const listeners={};const texts=[];
+ const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='fillText'?(s)=>texts.push(String(s)):k==='measureText'?(s)=>({width:String(s).length*27}):()=>{},set:(o,k,v)=>(o[k]=v,true)});
+ const rafs=[];const w={MEDAL_FX:null,matchMedia:()=>({matches:false})};
+ const g=vm.createContext({window:w,Image:class{constructor(){this.complete=true;this.naturalWidth=1;}},requestAnimationFrame:f=>rafs.push(f),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>''})});
+ vm.runInContext(fs.readFileSync('web/assets/day-result/medal-fx.js','utf8'),g);vm.runInContext(fs.readFileSync('web/medal-fx-view.js','utf8'),g);
+ const canvas={getContext:()=>ctx,isConnected:true,addEventListener:(k,f)=>(listeners[k]=f),getBoundingClientRect:()=>({left:0,top:0,width:448,height:192})};
+ const unlocks=['상점: 고기 세트, 고급 고기, 체력의 약, 근력의 약, 지혜의 약, 스피드 드링크','케이지: 숲 케이지','사냥터: 잉카 유적'];
+ const p=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true},rankText:[],unlocks});
+ assert.ok(p.timeline.hit<p.timeline.unlockScreen&&p.timeline.unlockScreen<p.timeline.end);
+ p.skip();rafs.shift()(0);
+ assert.ok(texts.includes('새로 열림')&&texts.includes('상점')&&texts.includes('사냥터'));
+ // 휠은 목록 칸 안에서만 막고 스크롤한다
+ let prevented=0;listeners.wheel({clientX:192+60,clientY:20,deltaY:100,preventDefault:()=>prevented++});assert.equal(prevented,0);
+ const none=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true}});
+ assert.equal(none.timeline.unlockScreen,Infinity);
+});

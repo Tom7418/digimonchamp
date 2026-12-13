@@ -51,3 +51,6 @@
 
 ## 2026-12-10 Claude (직선 탄)
 - 원작 기술 기록의 움직임 스크립트(arm9 스택 VM)를 풀었다. 연출 없는 직선 탄 25개는 엔진이 탄을 움직여 몸 상자에 닿을 때 맞힌다(core fireShot·moveShots, 이벤트 shot·hit(shot)·shotEnd). 화면은 skill-effects-player addShot·endShot. 값 재생성: `python tools/extract_battle_shots.py <원본 root>`. 확대 연출 기술은 아직 쏘는 순간 맞음(roadmap 60번 남은 것).
+
+## 2026-12-13 Claude (메달 화면 새로 열림 목록)
+- 테스터 의견으로 새로 열린 항목을 메달 연출 canvas 안에 그린다(playTitleMedalFx의 unlocks). 목록 칸만 휠·끌기 스크롤, 끌고 난 클릭은 건너뛰기로 받지 않는다. tests/day-result-view.test.cjs.

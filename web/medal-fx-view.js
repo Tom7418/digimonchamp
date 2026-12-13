@@ -6,7 +6,7 @@
   // 웹판 배치 (형규 지정 2026-12-04: DS처럼 위아래로 나누지 않음): 가로 한 화면.
   // 왼쪽 SX칸 = WIN·상금, 오른쪽 256×192 = 원작 아래 화면(금색 창, 좌표는 원본 장면 그대로). 랭크 띠는 화면 끝까지 잇는다.
   const SX = 192, SW = 256, W = SX + SW, H = 192, K = 3; // 글자를 또렷하게 쓰려고 3배로 그린다
-  const T = { fall: 46, land: 46, textIn: 54, phaseB: 140, orb: 160, fly: 24, rankUp: 40, rankScreen: 80, end: 40 };
+  const T = { fall: 46, land: 46, textIn: 54, phaseB: 140, orb: 160, fly: 24, rankUp: 40, rankScreen: 80, unlockScreen: 60, end: 40 };
   const images = {};
   const img = (name) => {
     if (!images[name]) { images[name] = new Image(); images[name].src = ART + name; }
@@ -27,7 +27,9 @@
   }
 
   /**
-   * 메달 연출을 canvas에 그린다. o = { medal: 메달 그림 경로, title, slots: medalSlots 결과, rankNames, rankText }
+   * 메달 연출을 canvas에 그린다. o = { medal: 메달 그림 경로, title, slots: medalSlots 결과, rankNames, rankText, unlocks }
+   * unlocks: 새로 열린 항목 줄('상점: …' 같은 C.unlockLines 결과). 랭크 업 화면의 용량·진화 줄 아래에,
+   * 랭크 업이 없으면 메달 뒤 '새로 열림' 화면에 보여 준다. 목록 칸만 휠·끌기로 스크롤한다 (형규 지정 2026-12-13, 테스터 의견)
    * 돌려준 skip()을 부르면 끝 장면으로 바로 간다. 화면을 닫으면 stop().
    */
   root.playTitleMedalFx = function (canvas, o) {
@@ -48,7 +50,9 @@
     tl.land = T.fall; tl.text = tl.land + 8; tl.b = tl.land + T.phaseB;
     tl.orb = tl.b + (target >= 0 ? 20 : 0); tl.hit = tl.orb + T.fly;
     tl.break = tl.hit + T.rankUp; tl.newNum = tl.break + 7; tl.upScreen = tl.break + T.rankScreen;
-    tl.end = (rankUp ? tl.upScreen : target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.end;
+    const unlocks = (o.unlocks || []).filter(Boolean);
+    tl.unlockScreen = !rankUp && unlocks.length ? (target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.unlockScreen : Infinity;
+    tl.end = (rankUp ? tl.upScreen : unlocks.length ? tl.unlockScreen : target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.end;
     const sparks = [];
     let t = 0, last = 0, raf = 0, stopped = false;
     const reduce = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -72,6 +76,78 @@
       ctx.fillStyle = color; ctx.fillText(s, x * K, y * K);
     };
     const medalPos = { x: L.medal[0], y: L.medal[1] };
+    // ---- 새로 열림 목록 (금색 창 안쪽 어두운 칸: x 18~240, y 16~150) ----
+    const LIST_SIZE = 9, LH = 12;
+    const listBox = () => (rankUp ? { x: 26, y: 114, w: 204, h: 36, head: 107 } : { x: 26, y: 44, w: 204, h: 96, head: 30 });
+    const listVisible = () => unlocks.length > 0 && (rankUp ? t >= tl.upScreen : t >= tl.unlockScreen);
+    let scroll = 0, rows = null;
+    const fontOf = (size) => `${size * K}px ${getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif"}`;
+    const measure = (str) => { ctx.font = fontOf(LIST_SIZE); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * LIST_SIZE * K * 0.9) / K; };
+    function layoutRows(w) {
+      // '머리: 이름, 이름…' → 첫 줄은 노란 머리말, 이름은 쉼표 단위로 줄바꿈 (넘치는 이름은 글자 단위)
+      const out = [];
+      for (const line of unlocks) {
+        const at = line.indexOf(': ');
+        const head = at >= 0 ? line.slice(0, at) : '', parts = (at >= 0 ? line.slice(at + 2) : line).split(', ');
+        let cur = '', x0 = head ? measure(head + ' ') : 0, first = true;
+        const push = () => { out.push({ head: first ? head : '', text: cur, x: first ? x0 : 8 }); first = false; cur = ''; };
+        for (let i = 0; i < parts.length; i++) {
+          const piece = parts[i] + (i < parts.length - 1 ? ',' : '');
+          const room = w - (first ? x0 : 8);
+          const next = cur ? cur + ' ' + piece : piece;
+          if (measure(next) <= room) { cur = next; continue; }
+          if (cur) push();
+          let chunk = '';
+          for (const ch of piece) { if (measure(chunk + ch) > w - (first ? x0 : 8) && chunk) { cur = chunk; push(); chunk = ''; } chunk += ch; }
+          cur = chunk;
+        }
+        if (cur || first) push();
+      }
+      return out;
+    }
+    const maxScroll = () => Math.max(0, (rows?.length || 0) * LH - listBox().h); // 칸 높이가 줄 높이의 배수라 끝까지 내리면 줄이 딱 맞는다
+    function drawUnlocks() {
+      const b = listBox();
+      rows ??= layoutRows(b.w - 6);
+      text('새로 열림', rankUp ? b.x : 128, b.head, { size: rankUp ? 10 : 13, color: '#ffe153', shadow: '#775a1a', align: rankUp ? 'left' : 'center' });
+      ctx.save();
+      ctx.beginPath(); ctx.rect(b.x * K, b.y * K, b.w * K, b.h * K); ctx.clip();
+      rows.forEach((r, i) => {
+        const y = b.y + 6 + i * LH - scroll;
+        if (y < b.y - LH || y > b.y + b.h + LH) return;
+        if (r.head) text(r.head, b.x, y, { size: LIST_SIZE, color: '#ffe153', align: 'left' });
+        text(r.text, b.x + r.x, y, { size: LIST_SIZE, align: 'left' });
+      });
+      ctx.restore();
+      const max = maxScroll();
+      if (max > 0) { // 스크롤 막대
+        const bar = Math.max(8, b.h * b.h / (b.h + max)), y = b.y + (b.h - bar) * (scroll / max);
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect((b.x + b.w + 2) * K, b.y * K, 2 * K, b.h * K);
+        ctx.fillStyle = '#ffe153'; ctx.fillRect((b.x + b.w + 2) * K, y * K, 2 * K, bar * K);
+      }
+    }
+    // 휠·끌기: 목록 칸 위에서만 목록을 스크롤한다 (창 전체는 움직이지 않는다)
+    const toScene = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width - SX, y: (e.clientY - r.top) * H / r.height }; };
+    const inList = (e) => { if (!listVisible()) return false; const p = toScene(e), b = listBox(); return p.x >= b.x && p.x <= b.x + b.w + 6 && p.y >= b.y && p.y <= b.y + b.h; };
+    const scrollBy = (dy) => { const next = Math.max(0, Math.min(maxScroll(), scroll + dy)); if (next !== scroll) { scroll = next; draw(); } };
+    let drag = null, dragged = false;
+    canvas.addEventListener?.('wheel', (e) => {
+      if (!inList(e) || maxScroll() <= 0) return;
+      e.preventDefault();
+      // 휠은 한 칸에 한 줄씩 (줄이 잘려 보이지 않게)
+      scrollBy(Math.sign(e.deltaY) * LH * Math.max(1, Math.round(Math.abs(e.deltaMode === 1 ? e.deltaY : e.deltaY / 100))) - (scroll % LH));
+    }, { passive: false });
+    canvas.addEventListener?.('pointerdown', (e) => { dragged = false; if (inList(e) && maxScroll() > 0) drag = { y: toScene(e).y, moved: 0 }; });
+    canvas.addEventListener?.('pointermove', (e) => {
+      if (!drag) return;
+      const y = toScene(e).y, dy = drag.y - y; drag.y = y; drag.moved += Math.abs(dy);
+      if (drag.moved > 2) dragged = true;
+      scrollBy(dy);
+    });
+    const endDrag = () => { if (drag) { drag = null; scrollBy(Math.round(scroll / LH) * LH - scroll); } }; // 놓으면 줄에 맞춘다
+    canvas.addEventListener?.('pointerup', endDrag); canvas.addEventListener?.('pointercancel', endDrag); canvas.addEventListener?.('pointerleave', endDrag);
+    // 끌어서 스크롤한 뒤의 클릭은 '건너뛰기'로 받지 않는다
+    canvas.addEventListener?.('click', (e) => { if (dragged) { e.stopImmediatePropagation(); dragged = false; } }, true);
     const slotCenter = (i) => ({ x: caseX(i) + 20, y: L.caseY + 20 });
 
     function drawSide() {
@@ -104,8 +180,8 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, W * K, H * K);
       drawSide();
-      const upScreen = rankUp && t >= tl.upScreen;
-      const scr = upScreen ? screens.up : screens.get;
+      const upScreen = rankUp && t >= tl.upScreen, unlockScreen = !rankUp && t >= tl.unlockScreen;
+      const scr = upScreen || unlockScreen ? screens.up : screens.get;
       if (ready(scr)) ctx.drawImage(scr, SX * K, 0, SW * K, H * K);
       if (t < tl.land) darken();
       ctx.save();
@@ -113,7 +189,11 @@
       if (upScreen) {
         piece('rank-name-' + slots.rankAfter, L.rankName[0], L.rankName[1]);
         piece('rank-up', L.rankUp[0], L.rankUp[1]);
-        (o.rankText || []).forEach((line, i) => text(line, L.rankText[0], L.rankText[1] + 8 + i * 16, { size: 10, align: 'left' }));
+        // 새로 열림 목록이 들어갈 자리를 남기려고 줄 간격을 16 → 12로 (웹판)
+        (o.rankText || []).forEach((line, i) => text(line, L.rankText[0], L.rankText[1] + 8 + i * (unlocks.length ? 12 : 16), { size: 10, align: 'left' }));
+        if (unlocks.length) drawUnlocks();
+      } else if (unlockScreen) {
+        drawUnlocks();
       } else {
         if (t >= tl.land) text(o.title, L.titleName[0], L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
         // 떨어지는 메달

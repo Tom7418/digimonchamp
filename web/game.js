@@ -1932,7 +1932,9 @@
       const recordPanel = modalBody.querySelector?.('.battle-log-panel');
       modalBody.innerHTML=window.titleMedalHtml(m,esc,{firstWin:firstTitleWin,prize:gained});
       // 타이틀 매치 결과 아래 '새로 열림' 목록 (상점·케이지·케이지 레벨 업·사냥터)
-      if (unlockLines.length) modalBody.insertAdjacentHTML?.('beforeend', `<section class="unlock-list"><h3>새로 열림</h3><ul>${unlockLines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>`);
+      // 메달 연출 canvas가 있으면 목록은 그 안(랭크 업 화면·'새로 열림' 화면)에 보여 준다 (형규 지정 2026-12-13)
+      const unlocksInFx = firstTitleWin && !!modalBody.querySelector?.('.medal-fx') && !!window.playTitleMedalFx && !!window.MEDAL_FX;
+      if (unlockLines.length && !unlocksInFx) modalBody.insertAdjacentHTML?.('beforeend', `<section class="unlock-list"><h3>새로 열림</h3><ul>${unlockLines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>`);
       if (recordPanel) {
         const details = document.createElement('details');
         details.className = 'battle-result-record';
@@ -1947,7 +1949,7 @@
         const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
         const rankText = after > before ? [`최대 용량 ${C.capacityOf(save)}G · 케이지 공간 ${C.cageSpaceOf(save)}칸`, `${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`] : [];
         const medalFile = (id) => window.titleMedalSrc({ id }).replace('assets/day-result/', '');
-        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText, prize: gained });
+        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText, unlocks: unlockLines, prize: gained });
         fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');
         fxCanvas.addEventListener?.('click', () => player.skip());
       }
