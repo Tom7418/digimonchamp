@@ -4168,11 +4168,11 @@ describe('지능 판단 (웹판 추가, 형규 지정 2026-12-03)', () => {
 });
 
 describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
-  it('백신 > 바이러스 > 데이터 > 백신, 유리 ×1.2·불리 ×0.9, 프리·없음·같은 속성은 그대로', () => {
-    expect([ATTR_UP, ATTR_DOWN]).toEqual([1.2, 0.9]);
-    expect(attrMultiplier('백신', '바이러스')).toBe(1.2);
-    expect(attrMultiplier('바이러스', '데이터')).toBe(1.2);
-    expect(attrMultiplier('데이터', '백신')).toBe(1.2);
+  it('백신 > 바이러스 > 데이터 > 백신, 유리 ×1.1·불리 ×0.9, 프리·없음·같은 속성은 그대로', () => {
+    expect([ATTR_UP, ATTR_DOWN]).toEqual([1.1, 0.9]);
+    expect(attrMultiplier('백신', '바이러스')).toBe(1.1);
+    expect(attrMultiplier('바이러스', '데이터')).toBe(1.1);
+    expect(attrMultiplier('데이터', '백신')).toBe(1.1);
     expect(attrMultiplier('바이러스', '백신')).toBe(0.9);
     expect(attrMultiplier('백신', '데이터')).toBe(0.9);
     expect(attrMultiplier('백신', '백신')).toBe(1);
@@ -4187,7 +4187,7 @@ describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
       return s;
     };
     const same = make('백신'), weak = make('바이러스');
-    expect(estimateDamage(weak, weak.units[0], weak.units[1], null)).toBeCloseTo(estimateDamage(same, same.units[0], same.units[1], null) * 1.2);
+    expect(estimateDamage(weak, weak.units[0], weak.units[1], null)).toBeCloseTo(estimateDamage(same, same.units[0], same.units[1], null) * 1.1);
   });
 });
 

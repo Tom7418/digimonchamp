@@ -424,7 +424,7 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
  * 속성 상성 (웹판 추가, 형규 지정 2026-12-03 — 원작 피해 계산에는 없음): 백신 > 바이러스 > 데이터 > 백신.
  * 유리하면 피해 × ATTR_UP, 불리하면 × ATTR_DOWN. 프리·없음과 같은 속성끼리는 그대로. 일반 공격·필살기 모두, 원본 피해(지형·크리티컬·난수) 뒤 성격 보정과 함께 곱한다.
  */
-export const ATTR_UP = 1.2;
+export const ATTR_UP = 1.1; // 형규 지정 2026-12-14 (예전 1.2)
 export const ATTR_DOWN = 0.9;
 const ATTR_BEATS: Record<string, string> = { 백신: '바이러스', 바이러스: '데이터', 데이터: '백신' };
 export function attrMultiplier(attacker: string | undefined, target: string | undefined) {
