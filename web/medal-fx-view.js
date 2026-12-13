@@ -75,14 +75,65 @@
       ctx.fillStyle = shadow; ctx.fillText(s, (x + 1) * K, (y + 1) * K);
       ctx.fillStyle = color; ctx.fillText(s, x * K, y * K);
     };
+    // ---- 원작 '(으)로 랭크 업!' 글자 느낌 (형규 지정 2026-12-14) ----
+    // 그 글자(원본 result_obj_main 17번)는 원작 11px 글꼴(획 1px)에 짙은 테두리 1px(대각선 포함)를 두른 도트 글자다.
+    // 같은 원작 글꼴에서 만든 Championship HD를 11px로 찍어 반투명을 없애고 테두리를 둘러 3배로 키운다(번지지 않게 nearest).
+    const PX = { size: 11, h: 13 };
+    const STYLE = {
+      pink: ['#ffa4cd', '#8b005a'], // (으)로 랭크 업! 과 같은 색 (원본 255,164,205 / 139,0,90)
+      gold: ['#ffcd00', '#5a1800'], // 랭크 이름 글자 색 (원본 255,205,0 / 90,24,0)
+      white: ['#ffffff', '#202020'],
+    };
+    const glyphCache = new Map();
+    let pixelOk = !!root.document?.createElement;
+    function pixelGlyph(str, style) {
+      const key = style + '|' + str;
+      if (glyphCache.has(key)) return glyphCache.get(key);
+      try {
+        const doc = root.document, src = doc.createElement('canvas'), g = src.getContext('2d', { willReadFrequently: true });
+        const family = getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif";
+        g.font = `${PX.size}px ${family}`;
+        const w = Math.ceil(g.measureText(str).width) + 3, h = PX.h;
+        src.width = w; src.height = h;
+        g.font = `${PX.size}px ${family}`; g.textBaseline = 'top'; g.fillStyle = '#fff'; g.fillText(str, 1, 1);
+        const a = g.getImageData(0, 0, w, h).data, ink = new Uint8Array(w * h), fill = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) ink[i] = a[i * 4 + 3] >= 128 ? 1 : 0;
+        fill.set(ink);
+        const out = g.createImageData(w, h), [fc, lc] = STYLE[style].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          let col = fill[i] ? fc : null;
+          if (!col) for (let dy = -1; dy <= 1 && !col; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < w && yy < h && fill[yy * w + xx]) { col = lc; break; }
+          }
+          if (col) { out.data.set(col, i * 4); out.data[i * 4 + 3] = 255; }
+        }
+        g.clearRect(0, 0, w, h); g.putImageData(out, 0, 0);
+        const r = { canvas: src, w, h };
+        glyphCache.set(key, r);
+        return r;
+      } catch { pixelOk = false; return null; }
+    }
+    /** 도트 글자. y는 글자 윗변(원작 화면 좌표) */
+    function ptext(str, x, y, style = 'white', align = 'left') {
+      const gl = pixelOk && pixelGlyph(str, style);
+      if (!gl) return text(str, x, y + PX.h / 2, { size: 10, color: STYLE[style][0], shadow: STYLE[style][1], align });
+      const left = align === 'center' ? x - gl.w / 2 : x;
+      ctx.drawImage(gl.canvas, Math.round(left) * K, Math.round(y) * K, gl.w * K, gl.h * K);
+    }
+    const pwidth = (str) => { const gl = pixelOk && pixelGlyph(str, 'white'); return gl ? gl.w - 3 : str.length * 11; };
+    // 글꼴을 다 받은 뒤 다시 찍는다 (받기 전 글자는 다른 글꼴로 찍혔을 수 있다)
+    root.document?.fonts?.load?.(`${PX.size}px 'Championship HD'`).then(() => { glyphCache.clear(); rows = null; draw(); }).catch(() => {});
     const medalPos = { x: L.medal[0], y: L.medal[1] };
     // ---- 새로 열림 목록 (금색 창 안쪽 어두운 칸: x 18~240, y 16~150) ----
-    const LIST_SIZE = 9, LH = 12;
-    const listBox = () => (rankUp ? { x: 26, y: 114, w: 204, h: 36, head: 107 } : { x: 26, y: 44, w: 204, h: 96, head: 30 });
+    const LIST_SIZE = 9, LH = PX.h;
+    // 랭크 업 화면: 용량·진화 2줄 아래 머리말, 목록 2줄 칸. '새로 열림' 화면: 목록 8줄 칸 (줄 높이 13 = 11px 글자 + 테두리)
+    const listBox = () => (rankUp ? { x: 26, y: 118, w: 204, h: LH * 2, head: 104 } : { x: 26, y: 42, w: 204, h: LH * 8, head: 24 });
     const listVisible = () => unlocks.length > 0 && (rankUp ? t >= tl.upScreen : t >= tl.unlockScreen);
     let scroll = 0, rows = null;
     const fontOf = (size) => `${size * K}px ${getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif"}`;
-    const measure = (str) => { ctx.font = fontOf(LIST_SIZE); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * LIST_SIZE * K * 0.9) / K; };
+    const measure = (str) => { if (pixelOk) return pwidth(str); ctx.font = fontOf(LIST_SIZE); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * LIST_SIZE * K * 0.9) / K; };
     function layoutRows(w) {
       // '머리: 이름, 이름…' → 첫 줄은 노란 머리말, 이름은 쉼표 단위로 줄바꿈 (넘치는 이름은 글자 단위)
       const out = [];
@@ -109,14 +160,14 @@
     function drawUnlocks() {
       const b = listBox();
       rows ??= layoutRows(b.w - 6);
-      text('새로 열림', rankUp ? b.x : 128, b.head, { size: rankUp ? 10 : 13, color: '#ffe153', shadow: '#775a1a', align: rankUp ? 'left' : 'center' });
+      ptext('새로 열림', rankUp ? b.x : 128, b.head, 'pink', rankUp ? 'left' : 'center');
       ctx.save();
       ctx.beginPath(); ctx.rect(b.x * K, b.y * K, b.w * K, b.h * K); ctx.clip();
       rows.forEach((r, i) => {
-        const y = b.y + 6 + i * LH - scroll;
-        if (y < b.y - LH || y > b.y + b.h + LH) return;
-        if (r.head) text(r.head, b.x, y, { size: LIST_SIZE, color: '#ffe153', align: 'left' });
-        text(r.text, b.x + r.x, y, { size: LIST_SIZE, align: 'left' });
+        const y = b.y + i * LH - scroll;
+        if (y < b.y - LH || y > b.y + b.h) return;
+        if (r.head) ptext(r.head, b.x, y, 'gold');
+        ptext(r.text, b.x + r.x, y, 'white');
       });
       ctx.restore();
       const max = maxScroll();
@@ -189,8 +240,8 @@
       if (upScreen) {
         piece('rank-name-' + slots.rankAfter, L.rankName[0], L.rankName[1]);
         piece('rank-up', L.rankUp[0], L.rankUp[1]);
-        // 새로 열림 목록이 들어갈 자리를 남기려고 줄 간격을 16 → 12로 (웹판)
-        (o.rankText || []).forEach((line, i) => text(line, L.rankText[0], L.rankText[1] + 8 + i * (unlocks.length ? 12 : 16), { size: 10, align: 'left' }));
+        // 용량·진화 줄도 같은 도트 글자로. 새로 열림 목록이 있으면 줄 간격을 16 → 13으로 (웹판)
+        (o.rankText || []).forEach((line, i) => ptext(line, L.rankText[0], L.rankText[1] + 1 + i * (unlocks.length ? LH : 16), 'white'));
         if (unlocks.length) drawUnlocks();
       } else if (unlockScreen) {
         drawUnlocks();
