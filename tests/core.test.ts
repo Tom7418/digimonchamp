@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -1899,6 +1899,22 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     expect(train(0.69).changes).toEqual(['HP +50', 'TP -3']);
     expect(train(0.70).changes).toEqual(['HP +70', '지능 -5']);
     expect(train(0.90).changes).toEqual(['민첩 +5', '방어 -7']);
+  });
+  it('내성 시설(신전·사막·얼음·발전소·동굴)도 훈련 케이지다 — 넣으면 훈련하고 원본 결과표대로 내성이 오른다 (2026-12-14 형규 확인)', () => {
+    for (const id of ['신전', '사막', '얼음', '발전소', '동굴']) {
+      expect(isTrainingCage(getCage(id))).toBe(true);
+      const d = { ...newDigimon(1, '아구몬', () => .5), cage: id };
+      expect(isTraining(d)).toBe(true);
+      expect(trainingPreview(getCage(id), 0).source).toBe('original');
+    }
+    expect(isTrainingCage(getCage('온천'))).toBe(false);
+    expect(isTrainingCage(getCage('동물원'))).toBe(false);
+    const d = newDigimon(1, '아구몬', () => .5);
+    const before = d.resistance?.천둥 ?? 0;
+    const changes = applyTraining(d, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
+    expect(changes[0]).toMatch(/^천둥 내성 \+/);
+    expect(changes[1]).toMatch(/^열 내성 -/);
+    expect(d.resistance?.천둥 ?? 0).toBeGreaterThan(before);
   });
   it('여름은 항목별 가산, HP는 원본대로10 단위 반올림한다', () => {
     expect(trainingDelta(3, 6, 0, () => 0.5)).toBe(5);

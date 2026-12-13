@@ -54,3 +54,6 @@
 
 ## 2026-12-13 Claude (메달 화면 새로 열림 목록)
 - 테스터 의견으로 새로 열린 항목을 메달 연출 canvas 안에 그린다(playTitleMedalFx의 unlocks). 목록 칸만 휠·끌기 스크롤, 끌고 난 클릭은 건너뛰기로 받지 않는다. tests/day-result-view.test.cjs.
+
+## 2026-12-14 Claude (내성 시설 훈련 버그)
+- 훈련 케이지 판정을 care.ts `isTrainingCage`(능력치·종족 수치·배틀 수·내성 시설)로 모았다. 예전 `up||apUp||battleUp` 판정 때문에 내성 시설이 훈련하지 않았다. 새 훈련 시설을 넣을 때는 이 함수만 보면 된다.

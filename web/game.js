@@ -1427,7 +1427,7 @@
     if(!chosen)return toast('설치된 케이지가 없습니다.');
     const cage=C.getCage(L.types[chosen.kind].core),date=C.dateOf(save.clock),learner=current(),level=C.cageLevelOf(save,cage.id);
     const factor=C.CAGE_LEVEL_FACTOR[level]??1;
-    const preview=cage.up||cage.apUp||cage.battleUp?C.trainingPreview(cage,date.season,learner?.personality,factor):null;
+    const preview=C.isTrainingCage(cage)?C.trainingPreview(cage,date.season,learner?.personality,factor):null;
     const signed=n=>n>0?`+${n}`:String(n);
     const range=({min,max,unit=''})=>min===max?`${signed(min)}${unit}`:`${signed(min)}${unit} ~ ${signed(max)}${unit}`;
     const rows=preview?.outcomes.map(row=>`<tr><td>${row.weight}%</td><td>${row.changes.length?row.changes.map(c=>`${esc(c.label)} ${range(c)}`).join('<br>'):'능력치·종족·속성·내성 변화 없음'}</td></tr>`).join('');

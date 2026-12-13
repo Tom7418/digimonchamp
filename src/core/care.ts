@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
-import { CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, statBounds } from './data';
+import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, statBounds } from './data';
 import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
@@ -213,10 +213,15 @@ export function relocate(d: Digimon, cage: string, instance: string | null): Dig
   const moved = d.cageInstance !== undefined && d.cageInstance !== instance;
   return { ...d, cage, cageInstance: instance, ...(moved ? { trainDone: false, trainMinutes: 0 } : {}) };
 }
+/**
+ * 훈련하는 케이지인가: 능력치·종족 수치·배틀 수를 올리는 시설과 내성 시설(신전·사막·얼음·발전소·동굴).
+ * 내성 시설은 2026-11-29부터 팔았지만 이 판정에서 빠져 있어 넣어도 훈련하지 않았다(2026-12-14 형규 확인, 원본 결과표 no.13·20·21·22·40)
+ */
+export const isTrainingCage = (cage: Pick<Cage, 'up' | 'apUp' | 'battleUp' | 'resist'>) => !!(cage.up || cage.apUp || cage.battleUp || cage.resist);
 /** 훈련 케이지에 있는데 훈련을 못 하는 이유. 할 수 있으면 null */
 export function trainingBlocker(d: Digimon): string | null {
   const cage = getCage(d.cage);
-  if (!(cage.up || cage.apUp || cage.battleUp)) return null;
+  if (!isTrainingCage(cage)) return null;
   // 원본: 알은 시설 행동 선택 전에 부화 상태 22로 분기한다(overlay18 0x0211AB8C~98).
   if (d.isEgg) return '부화한 뒤 이 케이지에서 훈련할 수 있습니다';
   if (d.trainDone) return '이미 이 케이지에서 훈련을 마쳤습니다. 다른 케이지로 옮겼다 다시 넣으면 또 훈련합니다';
@@ -229,7 +234,7 @@ export function trainingBlocker(d: Digimon): string | null {
 /** 훈련 상태 판정은 화면의 성급한 달리기와 실제 훈련이 공유한다. */
 export function isTraining(d: Digimon): boolean {
   const cage=getCage(d.cage);
-  return !!(cage.up||cage.apUp||cage.battleUp)&&!d.isEgg&&!d.trainDone&&!isSleeping(d)&&!d.sick&&!d.injured&&!d.dying;
+  return isTrainingCage(cage)&&!d.isEgg&&!d.trainDone&&!isSleeping(d)&&!d.sick&&!d.injured&&!d.dying;
 }
 function tickRestCycle(d: Digimon, rng: Rng, night: boolean): boolean {
   const real = originalSpecies(d.speciesId);
@@ -1037,7 +1042,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     }
   }
 
-  if (cage.up || cage.apUp || cage.battleUp) {
+  if (isTrainingCage(cage)) {
     // 브라우저에서는 게임 시계가 보상을 선지급하지 않고 동작 완료까지 기다린다.
     if (ctx.training === 'clock' && !sleeping && isTraining(d)) {
       d.trainMinutes = (d.trainMinutes ?? 0) + 1;
