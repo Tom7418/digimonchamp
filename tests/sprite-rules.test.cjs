@@ -141,6 +141,11 @@ function checkMeals(meta, png, scale) {
     for (const [cell] of clip.frames) {
       assert.ok(cell >= 0 && cell < meta.frames && !other.has(cell), meta.id + ' shared meal cell ' + cell);
       const pose = pixels(cell);
+      if (meta.id === 'x018_demiveemon') {
+        for (const [walk] of bank[i === 14 ? 2 : 18].frames) {
+          assert.ok(!pose.equals(pixels(walk)), '꼬마몬 식사와 걷기 중복 ' + cell);
+        }
+      }
       if (meta.capture !== false || i === 14) {
         assert.ok(seen.every(old => !old.equals(pose)), meta.id + ' duplicate meal pose ' + cell);
       }
