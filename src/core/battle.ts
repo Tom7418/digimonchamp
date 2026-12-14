@@ -1,6 +1,6 @@
 import { effectiveStats } from './stats';
 import reactionFrames from '../data/reaction-frames.json';
-import { ADDED_DIGIMON, baseResist, resistBounds, getSpecies, originalSpecies, RESIST_CURVE, RESIST_CURVE_EXT, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
+import { ADDED_DIGIMON, isJogressCurve, baseResist, resistBounds, getSpecies, originalSpecies, RESIST_CURVE, RESIST_CURVE_EXT, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import shotData from '../data/battle-shots.json';
@@ -78,8 +78,23 @@ const STAGE_TEAMS: readonly (readonly [Stage, readonly [string, string, string]]
   [6, ['별의 수호대', '황혼 연맹', '무한 원정대']],
 ];
 export const FREE_TEAM_UPSET_CHANCE = 0.08;
+/**
+ * 웹판 추가 디지몬 상대 (형규 지정 2026-12-15). 원작 NPC 표 규칙을 따라 만든다:
+ *  - 원작 프리 배틀 NPC 120명은 TP·공격·방어·지능·속도 곡선 칸이 거의 다 종 시작 칸 그대로다(세대별 590칸 중 541칸이 +0).
+ *    그래서 추가 디지몬도 종 시작 칸(종 표 곡선 번호)을 그대로 쓴다. HP는 원작처럼 종 HP 곡선 시작 값(freeFoeStats), 내성도 종 내성 칸 그대로.
+ *  - 레벨·상금은 같은 세대 원작 프리 배틀 NPC의 가운데 값(성장기 Lv3·150, 성숙기 Lv5·410, 완전체 Lv7·600, 궁극체 Lv10·1400, 유년기Ⅱ Lv1·50).
+ *  - 성격·작전은 원작 프리 배틀처럼 배틀마다 난수(freeBattleFoes).
+ *  - 조그레스 종(종 표 tops/span)은 아직 내보내지 않는다(형규 지정). 유년기Ⅰ은 프리 배틀 세대가 아니라 빠진다.
+ *  - 원작 대진표(FREE_POOLS)에는 넣지 않고 웹판 추가 팀(STAGE_TEAMS) 후보에만 섞는다. 번호는 원작 NPC와 겹치지 않게 10000부터.
+ */
+const ADDED_FOE_LEVEL: Partial<Record<Stage, [number, number]>> = { 2: [1, 50], 3: [3, 150], 4: [5, 410], 5: [7, 600], 6: [10, 1400] };
+export const ADDED_FREE_FOES: FreeFoe[] = Object.keys(ADDED_DIGIMON).filter((id) => !id.startsWith('_') && !isJogressCurve(id)).flatMap((id, i) => {
+  const sp = originalSpecies(id), stage = getSpecies(id).stage as Stage, lv = ADDED_FOE_LEVEL[stage];
+  if (!sp || !lv) return [];
+  return [{ no: 10000 + i, nick: getSpecies(id).name, speciesId: id, level: lv[0], prize: lv[1], curves: sp.stats.slice(1, 6), resist: sp.resist.slice(0, 5) }];
+});
 const extraFoesByStage = new Map(STAGE_TEAMS.map(([stage]) =>
-  [stage, [...FREE_FOES.values()].filter(foe => getSpecies(foe.speciesId).stage === stage)] as const));
+  [stage, [...FREE_FOES.values(), ...ADDED_FREE_FOES].filter(foe => getSpecies(foe.speciesId).stage === stage)] as const));
 
 export function extraFreeBattleLineup(year: number, season: number, day: number, format: 1 | 3 = 3): FreeBattle[] {
   // 추가 팀의 멤버는 원본 대진과 다른 날짜 시드로 뽑는다.

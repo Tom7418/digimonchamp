@@ -108,3 +108,6 @@
 - 불리한 지형에서 받는 피해 ×1.2를 맵 속성 내성(종 범위 안 비율)으로 ×1.1까지 줄임. battle.ts MAP_ELEMENT·terrainTakenPermille·resistTrainedRatio·fieldNote, originalDamage에 targetTerrainPermille. 초원은 속성 없음.
 - 배틀 로비(web/battle-entry.js)에 'OO 필드' 배지와 디지몬마다 유리/불리 표시(내 팀은 내성 %·받는 피해 배율). 형규가 위치를 확인하기로 함.
 - 맵 7 표시 이름 '지옥' → '묘지'. 2회차 = 이어하기(형규 결정).
+
+## 2026-12-15 Claude (추가 디지몬 상대 등장)
+- battle.ts ADDED_FREE_FOES: added-digimon.json 종 중 조그레스 종(tops/span)·유년기Ⅰ 빼고 원작 NPC 규칙으로 상대 줄을 만들어 웹판 추가 팀(STAGE_TEAMS) 후보에 섞음. 번호 10000~. 원작 대진표(FREE_POOLS)는 그대로.

@@ -2181,7 +2181,7 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
    for(const team of teams){
     expect(team.format).toBe(3);
     expect(team.prize).toBe(team.foes.reduce((sum, foe)=>sum+foe.prize,0));
-    expect(team.foes.every(foe=>FREE_FOES.get(foe.no)===foe)).toBe(true);
+    expect(team.foes.every(foe=>FREE_FOES.get(foe.no)===foe||ADDED_FREE_FOES.includes(foe))).toBe(true);
     const stages=team.foes.map(foe=>getSpecies(foe.speciesId).stage);
     expect(stages[0]).toBe(team.stage);
     const nextStage=stages.filter(stage=>stage!==team.stage);
@@ -4460,5 +4460,29 @@ describe('맵 속성 내성으로 불리 지형 피해 줄이기 (웹판, 형규
   it('fieldNote: 로비 안내용 값',()=>{
     const n=B.fieldNote({speciesId:weak,resistance:{}},2);
     expect(n.terrain).toBe(-1);expect(n.element).toBe('열');expect(n.taken).toBeGreaterThanOrEqual(1.1);expect(n.taken).toBeLessThanOrEqual(1.2);
+  });
+});
+
+import { ADDED_FREE_FOES, freeFoeStats as foeStats, freeFoeResist as foeResist, extraFreeBattleLineup as extraLineup } from '../src/core/battle';
+import { originalSpecies as origSp, isJogressCurve as jogCurve, STAT_CURVES as CURVES, getSpecies as speciesOf } from '../src/core/data';
+describe('웹판 추가 디지몬 상대 (원작 NPC 규칙, 형규 지정 2026-12-15)',()=>{
+  it('조그레스 종·유년기Ⅰ은 빠지고, 능력치는 종 시작 칸·HP 시작 값, 레벨·상금은 세대 가운데 값',()=>{
+    const ids=ADDED_FREE_FOES.map(f=>f.speciesId);
+    expect(ids).toContain('엑스브이몬');expect(ids).toContain('스팅몬');
+    for(const j of ['파일드라몬','실피드몬','토우몬','오메가몬','엑자몬','잎새몬'])expect(ids).not.toContain(j);
+    expect(ids.every(id=>!jogCurve(id))).toBe(true);
+    const x=ADDED_FREE_FOES.find(f=>f.speciesId==='엑스브이몬')!;
+    expect(x).toMatchObject({level:5,prize:410});
+    const sp=origSp('엑스브이몬')!;
+    expect(foeStats(x)).toEqual({hp:CURVES[sp.stats[0]][0],tp:CURVES[sp.stats[1]][1],atk:CURVES[sp.stats[2]][2],def:CURVES[sp.stats[3]][3],int:CURVES[sp.stats[4]][4],spd:CURVES[sp.stats[5]][5]});
+    expect(Object.keys(foeResist(x))).toHaveLength(5);
+    expect(new Set(ADDED_FREE_FOES.map(f=>f.no)).size).toBe(ADDED_FREE_FOES.length);
+  });
+  it('웹판 추가 팀에 실제로 섞여 나온다',()=>{
+    let seen=false;
+    for(let day=1;day<=8&&!seen;day++)for(let season=0;season<4&&!seen;season++)for(let year=1;year<=6&&!seen;year++)
+      seen=extraLineup(year,season,day).some(t=>t.foes.some(f=>ADDED_FREE_FOES.includes(f)));
+    expect(seen).toBe(true);
+    expect(speciesOf('엑스브이몬').stage).toBe(4);
   });
 });
