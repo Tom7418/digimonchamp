@@ -5,6 +5,7 @@ from sprite_outline import clean_outline
 from PIL import Image, ImageDraw, ImageOps
 
 from feeding_poses import feeding_cells
+from evolve_cells import whiten
 
 TOOLS = Path(__file__).resolve().parent
 ASSETS = TOOLS.parent / "web" / "assets"
@@ -54,7 +55,7 @@ def build(name, species, fall_angle, scale=1):
         idle, walk, attack, hurt, sleep = [variation(p, width=scale, height=scale) for p in (idle, walk, attack, hurt, sleep)]
     cells = [
         idle, walk, attack, hurt, variation(sleep, tilt=fall_angle, height=.86),
-        variation(idle, tilt=8, height=.92, shift=-2), sleep,
+        Image.open(TOOLS / f"{species}-hd-blink.png").convert("RGBA"), sleep,
         variation(idle, tilt=-7, height=.92, shift=3), variation(walk, tilt=6, lift=7),
         variation(attack, tilt=-5, width=1.06, shift=-4, lift=2),
         tint(hurt, "#70323d", "#ffd9ad"), tint(hurt, "#1f2432", "#323948"),
@@ -62,6 +63,8 @@ def build(name, species, fall_angle, scale=1):
     ]
     cells.extend(bound(cells[i]) for i in (0, 1, 3, 6, 5))
     save_sheets(name, cells, portrait_file=species == "leafmon")
+    whiten(ASSETS / f"{name}.png", 48, 42, 0, [12], 1)
+    whiten(ASSETS / "hd" / f"{name}.png", 48, 42, 0, [12], 4)
 
 
 def save_sheets(name, cells, portrait_file):
