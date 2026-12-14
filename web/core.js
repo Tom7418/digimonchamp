@@ -16823,17 +16823,17 @@ var ChampCore = (function(exports) {
 		return i;
 	};
 	/**
-	* 상태이상 막기 최대 확률 (웹판, 형규 지정 2026-12-14): 걸릴 확률이 103분의 이 값 아래로 내려가지 않는다(막기 최대 약 95%).
+	* 상태이상 막기 최대 확률 (웹판, 형규 지정 2026-12-14): 걸릴 확률이 103분의 이 값 아래로 내려가지 않는다(막기 최대 약 90%).
 	* 원본 표는 막는 칸이 공격 칸보다 4칸 이상 높으면 0(완전 면역)인데, 조그레스 종의 내성 확장으로 면역이 늘지 않게 한다.
 	* 다운(효과 13)은 원본 표가 '공격 칸 ≥ 막는 칸'일 때만 걸리게 짜여 있어 그대로 둔다. 숫자만 바꾸면 된다
 	*/
-	var STATUS_MIN_CHANCE = 5;
+	var STATUS_MIN_CHANCE = 10;
 	/** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 	function statusChance(effect, atkIndex, blockIndex) {
 		if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
 		const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
 		if (effect === 13) return FORMULA.downChance[k];
-		return Math.max(5, FORMULA.statusChance[k]);
+		return Math.max(10, FORMULA.statusChance[k]);
 	}
 	/** 상태 걸기 (0x2117D88): 지속은 표대로(10초, 석화·저주·다운 15초), 분노 게이지 +10 */
 	function inflictStatus(u, id, t, events) {
@@ -17115,10 +17115,13 @@ var ChampCore = (function(exports) {
 		const weak = foes.filter((f) => f.hp < f.maxHp * .2 || estimateDamage(s, u, f, null) >= f.hp);
 		return weak.length ? weak.reduce((a, b) => b.hp < a.hp ? b : a) : null;
 	}
-	/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다 */
+	/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다.
+	*  ⑤: 대상을 쓰러뜨릴 수 있는 기술이 있으면 그 가운데 TP가 가장 적은 것 */
 	function bestSkillFor(s, u, near, list) {
 		const statused = !!near.status && near.status.until > s.t;
 		const score = (k) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? .9 : 1);
+		const kills = list.filter((k) => estimateDamage(s, u, near, k) >= near.hp);
+		if (kills.length) return kills.reduce((a, b) => b.tpCost < a.tpCost || b.tpCost === a.tpCost && score(b) > score(a) ? b : a);
 		return list.reduce((a, b) => score(b) > score(a) ? b : a);
 	}
 	function stepBattle(s, rng, { deferHits = false } = {}) {

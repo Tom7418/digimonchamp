@@ -2287,7 +2287,7 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
  });
  it('상태이상: 확률 표·지속·독 피해·움직이지 못함·분노 (overlay19)',()=>{
   expect(statusChance(4,10,10)).toBe(20); // 같은 곡선 번호면 216분의 20
-  expect(statusChance(4,20,10)).toBe(40);expect(statusChance(4,0,10)).toBe(STATUS_MIN_CHANCE); // 원본 0 → 웹판 막기 최대 (형규 지정 2026-12-14)
+  expect(statusChance(4,20,10)).toBe(40);expect(statusChance(4,0,10)).toBe(STATUS_MIN_CHANCE);expect(STATUS_MIN_CHANCE).toBe(10); // 원본 0 → 웹판 막기 최대 (형규 지정 2026-12-14)
   expect(statusChance(13,0,10)).toBe(0); // 다운은 원본 그대로
   expect(statusChance(13,14,10)).toBe(24); // 다운은 따로 표
   expect(statusChance(6,10,10)).toBe(0);
@@ -4139,6 +4139,22 @@ describe('지능 판단 (웹판 추가, 형규 지정 2026-12-03)', () => {
     expect(pickSpecial('워그레이몬', 0, 216, 999, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('가이아 포스');
     // 예산(TP) 밖의 기술은 고르지 않는다
     expect(pickSpecial('워그레이몬', 0, 216, 40, () => 0, u.personality, (list) => bestSkillFor(s, u, foe, list))?.name).toBe('드라몬 킬러');
+  });
+  it('⑤ 쓰러뜨릴 수 있는 기술이 있으면 그 가운데 TP가 가장 적은 것 (형규 지정 2026-12-14)', () => {
+    const s = duel(), [u, foe] = s.units;
+    const skills = battleSkills('워그레이몬'); // 가이아 포스(빛, TP 많음) · 드라몬 킬러(추위, TP 적음)
+    const gaia = skills.find((k) => k.name === '가이아 포스')!, killer = skills.find((k) => k.name === '드라몬 킬러')!;
+    expect(killer.tpCost).toBeLessThan(gaia.tpCost);
+    foe.resist = { ...foe.resist, 빛: 10, 추위: 300 };
+    // 쓰러뜨릴 수 없으면 ①대로 더 아픈 가이아 포스
+    foe.hp = foe.maxHp * 10;
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('가이아 포스');
+    // 둘 다 쓰러뜨릴 수 있으면(부활 직후 HP 5% 같은) TP가 적은 드라몬 킬러
+    foe.hp = Math.max(1, Math.floor(estimateDamage(s, u, foe, killer)));
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('드라몬 킬러');
+    // 가이아 포스만 쓰러뜨릴 수 있으면 가이아 포스
+    foe.hp = Math.floor(estimateDamage(s, u, foe, killer)) + 1;
+    expect(bestSkillFor(s, u, foe, skills).name).toBe('가이아 포스');
   });
   it('③ 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적을 고른다', () => {
     const s = duel(), [u, foe] = s.units;
