@@ -86,3 +86,8 @@
 
 ## 2026-12-14 Claude (진화 음악 시점)
 - 형규 제보: 진화 음악이 밀려 들림. 원인: game.js onComplete에서 재생. evolution.js에 onStart(그림 다 불러온 순간 한 번)를 두고 거기서 재생, 건너뛰면 ChampSound.play가 돌려준 손잡이로 stop. tests/evolution-animation.test.cjs 8번.
+
+## 2026-12-14 Claude (일반 진화 아래 글자)
+- 일반 진화 연출 아래 글자를 'A → B'에서 진화 후 이름만으로 바꿈. 진화 중에는 없고 번쩍임(flash)부터 보인다(형규 지정). 조그레스 연출과 같은 방식.
+- 원작 연출 화면은 이름을 쓰지 않고 메시지 창 'OO(은)는 △△으로 진화했다!'(txt_list #0)로 알린다 — 웹판은 메시지 기록 줄이 그 역할.
+- 똥 간격은 원작 값 그대로임을 다시 확인: overlay9_18 0x0212B2B8에서 시간 단위×3·6·10·12·14·14를 표(0x0212B9D4)에 채움 = care.ts POOP_INTERVAL_BY_STAGE.
