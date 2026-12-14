@@ -327,7 +327,7 @@
     { meta: { id: 'x099_sistermon_noir', width: 64, height: 52, frames: 28, baseline: 39, cx: 32, body: 8, name: '시스터몬느와르' },
       portrait: { x: 21, y: 10, width: 22, height: 30 }, clips: atlasClips(8, 22, -1, 21, 20) },
     { meta: { id: 'x100_skadimon', capture: false, width: 96, height: 72, frames: 24, baseline: 63, cx: 48, body: 19, name: '스카디몬' },
-      portrait: { x: 23, y: 9, width: 50, height: 55 }, clips: atlasClips(6, -1, -1, -1, -1) },
+      portrait: { x: 21, y: 14, width: 54, height: 50 }, clips: atlasClips(6, -1, -1, -1, -1) },
     { meta: { id: 'x101_skullknightmon', width: 64, height: 52, frames: 27, baseline: 39, cx: 32, body: 13, name: '스컬나이트몬' },
       portrait: { x: 15, y: 12, width: 34, height: 28 }, clips: atlasClips(8, 21, 22, 20, -1) },
     { meta: { id: 'x103_solarmon', width: 48, height: 42, frames: 27, baseline: 34, cx: 24, body: 9, name: '솔라몬' },

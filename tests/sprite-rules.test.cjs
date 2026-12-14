@@ -148,6 +148,25 @@ function checkMeals(meta, png, scale) {
   }
   const poses = ids => ids.flatMap(i => bank[i].frames.map(([k]) => trimmed(k)));
   const movement = {14: poses([0, 2, 3]), 24: poses([16, 18, 19])};
+  // HD 좌표. 입, 팔, 투구 이외의 부분은 대기 자세를 유지한다.
+  const mealArea = {
+    x021: [56, 96, 84, 112], x022: [92, 72, 120, 84],
+    x028: [72, 104, 96, 120], x031: [72, 84, 92, 100],
+    x032: [92, 124, 160, 172], x037: [88, 32, 168, 104],
+  }[meta.id.slice(0, 4)];
+  if (mealArea && scale === 4) {
+    const [left, top, right, bottom] = mealArea;
+    const idle = pixels(bank[0].frames[0][0]);
+    for (const [k] of bank[14].frames) {
+      const pose = pixels(k);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (x >= left && x < right && y >= top && y < bottom) continue;
+        const offset = (y * w + x) * 4;
+        assert.equal(pose.readUInt32LE(offset), idle.readUInt32LE(offset),
+          meta.id + ' 식사 중 고정 부위 변경 ' + k + ' @' + x + ',' + y);
+      }
+    }
+  }
   if (/^x(061|074)_/.test(meta.id)) {
     const hit = trimmed(bank[5].frames[0][0]);
     assert.ok(movement[14].every(p => !hit.equals(p)), meta.id + ' 피격과 이동 중복');
