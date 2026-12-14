@@ -2851,6 +2851,8 @@ var ChampCore = (function(exports) {
 			apDown: ["벌레풀"]
 		}
 	];
+	/** 조그레스 케이지 값 (형규 지정 2026-12-15: 100만 ฿, 조정 가능) */
+	var JOGRESS_CAGE_PRICE = 1e6;
 	var CAGES = [
 		{
 			id: "기본 케이지",
@@ -3165,8 +3167,8 @@ var ChampCore = (function(exports) {
 		{
 			id: "조그레스 케이지",
 			no: 100,
-			price: 5e3,
-			minRank: 5,
+			price: JOGRESS_CAGE_PRICE,
+			minRank: 99,
 			capacity: 2,
 			jogress: true
 		}
@@ -8194,6 +8196,7 @@ var ChampCore = (function(exports) {
 	/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 	function cageUnlocked(save, cageId) {
 		const shop = CAGE_SHOP[cageId];
+		if (getCage(cageId).jogress) return save.champion;
 		if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
 		if (shop.unlockKind === 0) return true;
 		if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;
@@ -18957,6 +18960,7 @@ var ChampCore = (function(exports) {
 	exports.ITEM_EFFECT = ITEM_EFFECT;
 	exports.JOGRESS = JOGRESS;
 	exports.JOGRESS_BONUS = JOGRESS_BONUS;
+	exports.JOGRESS_CAGE_PRICE = JOGRESS_CAGE_PRICE;
 	exports.JOGRESS_CURVE_ROWS = JOGRESS_CURVE_ROWS;
 	exports.JOGRESS_RESIST_EXTRA = JOGRESS_RESIST_EXTRA;
 	exports.LIFESPAN = LIFESPAN;

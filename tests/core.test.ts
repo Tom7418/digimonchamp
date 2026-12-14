@@ -3871,12 +3871,13 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, eggs: 30 };
     return { ...base, titles: rankUp(rank), cages: [...base.cages, '조그레스 케이지'], digimon: [xv, st], nextUid: 20 };
   };
-  it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·브론즈부터 5,000 ฿(임시)', () => {
+  it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·챔피언십 우승부터 1,000,000 ฿', () => {
     expect(jogressResult('스팅몬', '엑스브이몬')).toBe('파일드라몬');
     expect(jogressResult('엑스브이몬', '브이드라몬')).toBeNull();
     expect(getCage('조그레스 케이지')).toMatchObject({ capacity: 2, jogress: true });
-    expect(shopItems({ ...freshEggSave(0), titles: rankUp(5) }).some((i) => i.id === 'cage:조그레스 케이지' && i.price === 5000)).toBe(true);
-    expect(shopItems({ ...freshEggSave(0), titles: rankUp(4) }).some((i) => i.id === 'cage:조그레스 케이지')).toBe(false);
+    const sold = (s: SaveData) => shopItems(s).some((i) => i.id === 'cage:조그레스 케이지' && i.price === 1_000_000 && i.available(s));
+    expect(sold({ ...freshEggSave(0), titles: rankUp(8) })).toBe(false);
+    expect(sold({ ...freshEggSave(0), titles: rankUp(5), champion: true })).toBe(true);
     expect(getSpecies('파일드라몬').stage).toBe(5);
     expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 162, max: 251 }); // 상위 특기: 16칸 → 21칸 (2026-12-14)
   });
@@ -4417,5 +4418,17 @@ describe('하루 끝 30분 전 낮잠 금지 (원본 overlay9_18 0x0211A190, 형
     // 이미 자던 디지몬은 그대로 잔다
     const sleeping={...mk(22*60+40)};sleeping.digimon[0]={...sleeping.digimon[0],restCycle:{species:'아구몬',awakeLeft:0,sleepLeft:20}};
     expect(isSleeping(tickFarm(sleeping,()=>.5).save.digimon[0])).toBe(true);
+  });
+});
+
+describe('조그레스 케이지 해금 (형규 지정 2026-12-15)',()=>{
+  it('디지몬 챔피언십 첫 우승 전에는 랭크가 높아도 안 팔고, 우승하면 100만 ฿에 판다',()=>{
+    const s0={...freshEggSave(0),bits:2_000_000};
+    const allTitles={...s0,titles:TITLES.map(t=>t.id),champion:false};
+    expect(cageUnlocked(allTitles,'조그레스 케이지')).toBe(false);
+    expect(shopItems(allTitles).some(i=>i.id==='cage:조그레스 케이지'&&i.available(allTitles))).toBe(false);
+    const champ={...allTitles,champion:true};
+    expect(cageUnlocked(champ,'조그레스 케이지')).toBe(true);
+    expect(cagePrice('조그레스 케이지')).toBe(1_000_000);
   });
 });

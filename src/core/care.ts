@@ -1601,6 +1601,8 @@ export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미�
 /** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'>, cageId: string): boolean {
   const shop = CAGE_SHOP[cageId];
+  // 조그레스 케이지(웹판): 디지몬 챔피언십 첫 우승으로 해금 (형규 지정 2026-12-15, 예전 브론즈 랭크). 이미 산 케이지는 그대로 둔다
+  if (getCage(cageId).jogress) return save.champion;
   if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
   if (shop.unlockKind === 0) return true;
   if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;

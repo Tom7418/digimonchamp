@@ -356,6 +356,8 @@ export const DISABLED_CAGES: Cage[] = [
   { id: '미니 얼음', no: 36, price: 0, minRank: 99, capacity: 2, resist: '추위' },
   { id: '미니 공장', no: 38, price: 400, minRank: 1, capacity: 2, apUp: ['기계'], apDown: ['벌레풀'] },
 ];
+/** 조그레스 케이지 값 (형규 지정 2026-12-15: 100만 ฿, 조정 가능) */
+export const JOGRESS_CAGE_PRICE = 1_000_000;
 export const CAGES: Cage[] = [
   { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 99 },
   { id: '공터', no: 1, price: 0, minRank: 1, capacity: 2, up: ['def'], down: ['atk'] },
@@ -393,8 +395,8 @@ export const CAGES: Cage[] = [
   { id: '미니 고산', no: 37, price: 400, minRank: 1, capacity: 2, apUp: ['새'], apDown: ['물'] },
   { id: '미니 해변', no: 39, price: 400, minRank: 1, capacity: 2, apUp: ['물'], apDown: ['새'] },
   { id: '동굴', no: 40, price: 0, minRank: 99, capacity: 2, resist: '어둠' },
-  // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md): 정원 2·훈련 없음·브론즈 테이머 해금. 값 5,000 ฿는 임시
-  { id: '조그레스 케이지', no: 100, price: 5000, minRank: 5, capacity: 2, jogress: true },
+  // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md): 정원 2·훈련 없음. 디지몬 챔피언십 첫 우승으로 해금, 값 1,000,000 ฿(형규 지정 2026-12-15, 조정 가능)
+  { id: '조그레스 케이지', no: 100, price: JOGRESS_CAGE_PRICE, minRank: 99, capacity: 2, jogress: true },
 ];
 // 원본 실행 코드의 popcount(시설 마스크)×2 정원을 적용한다. 도움말과 다른 동물원/양호실은 코드 우선.
 // 원본 표에 없는33/36/38은 도움말2를 유지한다. 기본 케이지(no0)는 이번 수정 제외.
