@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
-import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds } from './data';
+import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
@@ -333,6 +333,8 @@ export function upgradeSave(save: SaveData): SaveData {
   // 2026-12-03 디지에그화 보너스를 '상한 올리기'에서 '늘 더하기'로 바꿈: 예전 규칙으로 원작 최고를 넘겨 훈련한 몫은 원작 최고로 자른다
   // (넘긴 만큼은 이제 보너스로 늘 붙는다). 보너스가 없는 개체는 그대로
   s.digimon = s.digimon.map((d) => (d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d));
+  // 2026-12-14 조그레스 종 등급·능력치별 끝 칸(형규 지정): 새 최고치를 넘은 능력치는 불러올 때 새 최고치로 깎는다(낮아진 최저치로 올리지는 않음)
+  s.digimon = s.digimon.map((d) => (!d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d));
   // 2026-12-03 디지에그화 보너스가 '디지에그화 횟수 × 1%'로 바뀌어 예전 칸(ceilingBonus, 생마다 진행도 × 10%)은 쓰지 않는다
   s.digimon = s.digimon.map((d) => {
     if (!d.ceilingBonus && !d.jogress?.bonus) return d;

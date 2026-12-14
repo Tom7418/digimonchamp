@@ -75,3 +75,6 @@
 
 ## 2026-12-14 Claude (조그레스 짝 규칙 확정)
 - 형규 결정: 조그레스 완전체가 일반 궁극체로 진화해도 짝은 따라가고 수명 끝에 알 2개(기존 규칙). 진화 때 짝을 알로 푸는 82ec002는 revert(16174ec). 직접 풀기·원래 모습으로 꺼내기는 악용 우려로 안 함.
+
+## 2026-12-14 Claude (조그레스 등급·능력치 높이)
+- 종 표 `tops`(능력치마다 끝 칸)를 새로 씀: data.ts `topIndex`·`statBounds`·`naturalStatWidth`, 조그레스 판정은 `isJogressCurve`(tops 또는 span). span 칸은 tops가 없는 종을 위해 남겨 둠. upgradeSave가 조그레스 종의 넘친 능력치를 새 최고치로 깎음. 표는 docs/jogress.md '등급과 능력치 높이'.

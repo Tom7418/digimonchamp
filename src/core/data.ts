@@ -49,7 +49,7 @@ function hash(s: string) {
 }
 
 /** 원본 표의 속성·종족 (이름 → 값) */
-const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number }> = {};
+const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] }> = {};
 for (const line of speciesRaw.split(/\r?\n/)) {
   if (!line.trim() || line.startsWith('#')) continue;
   const [name, attr, family, stage, , size, life, stats, speed, awake, sleep, kind, ropeSize, ropePower, resist, era, price, itemResist] = line.split('|');
@@ -61,7 +61,7 @@ for (const line of speciesRaw.split(/\r?\n/)) {
  */
 export interface AddedDigimon {
   sources: string[];
-  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number };
+  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] };
   skills: { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] };
   support: { personalities: string[]; pairs: number[][] };
   habitat: number;
@@ -72,7 +72,7 @@ export const ADDED_DIGIMON: Readonly<Record<string, AddedDigimon>> = Object.from
 ) as Record<string, AddedDigimon>;
 for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
-  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}) };
+  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
 }
 /** 웹판 추가 디지몬인지 (원작 값이 아님) */
 export const isAddedDigimon = (id: string) => id in ADDED_DIGIMON;
@@ -207,7 +207,7 @@ export function baseResist(id: string | number): Record<ResistKey, number> {
 export function resistBounds(id: string | number, key: ResistKey): { min: number; max: number } {
   const i = curveProfile(id)?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
   // 조그레스 종(종 표 span이 있는 웹판 종)은 최고만 3칸 더 위, 확장 칸 27번까지 (형규 지정 2026-12-14)
-  if (typeof id !== 'number' && ORIGINAL[id]?.span !== undefined)
+  if (isJogressCurve(id))
     return { min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0, max: (RESIST_CURVE_EXT[Math.min(RESIST_CURVE_EXT.length - 1, i + 3 + JOGRESS_RESIST_EXTRA)] ?? 1) - 1 };
   return { min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0, max: (RESIST_CURVE[Math.min(24, i + 3)] ?? 1) - 1 };
 }
@@ -221,14 +221,23 @@ export function initialResistance(id: string | number, rng: Rng = Math.random): 
     return [k, min + (slots > 0 ? Math.floor(roll * slots) : 0) - base[k]];
   })) as Record<ResistKey, number>;
 }
+/** 조그레스 종(웹판, 종 표에 tops 또는 span이 있는 종): 확장 칸 25~27번까지 쓰고 내성 최고도 3칸 위 */
+export const isJogressCurve = (id: string | number) => typeof id !== 'number' && (ORIGINAL[id]?.tops !== undefined || ORIGINAL[id]?.span !== undefined);
+/** 능력치마다 끝 칸 (훈련 최고 = 그 칸 바로 아래). 원작 종은 시작 칸 + 3, 24번에서 막힘 */
+function topIndex(id: string | number, column: number, index: number): number {
+  if (typeof id === 'number') return Math.min(ORIGINAL_CURVE_TOP, index + 3);
+  const o = ORIGINAL[id];
+  // 조그레스 종(형규 지정 2026-12-14): 능력치마다 끝 칸을 종 표 tops에 적는다(특기·보통·약점, 등급별 특기 끝 칸 — docs/jogress.md '등급과 능력치 높이')
+  if (o?.tops) return Math.min(STAT_CURVES.length - 1, o.tops[column]);
+  if (o?.span !== undefined) return Math.min(STAT_CURVES.length - 1, index + o.span);
+  return Math.min(ORIGINAL_CURVE_TOP, index + 3);
+}
 /** 원본 종별 곡선 인덱스가 가리키는 기본 훈련 범위. */
 export function statBounds(id: string | number, key: StatKey): { min: number; max: number } {
   const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-  // 훈련 범위는 곡선 index ~ index+3 바로 아래. 조그레스 종(웹판)은 span으로 최고 칸을 더 위로 둔다(docs/jogress.md)
-  // 원작 종은 원본처럼 24번 칸에서 막히고(상위 궁극체), 조그레스 종만 확장 칸 25~27번까지 올라간다
-  const jog = typeof id !== 'number' && ORIGINAL[id]?.span !== undefined;
-  const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3, top = jog ? STAT_CURVES.length - 1 : ORIGINAL_CURVE_TOP;
-  return { min: STAT_CURVES[index][column], max: STAT_CURVES[Math.min(top, index + span)][column] - (key === 'hp' ? 10 : 1) };
+  // 훈련 범위는 곡선 index ~ 끝 칸 바로 아래. 원작 종은 index+3이고 원본처럼 24번 칸에서 막힌다(상위 궁극체).
+  // 조그레스 종(웹판)은 tops(능력치별 끝 칸)로 확장 칸 25~27번까지 올라간다(docs/jogress.md)
+  return { min: STAT_CURVES[index][column], max: STAT_CURVES[topIndex(id, column, index)][column] - (key === 'hp' ? 10 : 1) };
 }
 
 /**
@@ -239,8 +248,9 @@ export function statBounds(id: string | number, key: StatKey): { min: number; ma
  */
 export function naturalStatWidth(id: string | number, key: StatKey): number {
   const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-  const span = typeof id === 'number' ? 3 : ORIGINAL[id]?.span ?? 3;
-  return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
+  // 원작 종은 24번에서 자르지 않은 index+3, 조그레스 종은 종 표의 끝 칸
+  const top = isJogressCurve(id) ? topIndex(id, column, index) : Math.min(STAT_CURVES.length - 1, index + 3);
+  return STAT_CURVES[top][column] - STAT_CURVES[index][column];
 }
 
 export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;

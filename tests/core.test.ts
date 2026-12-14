@@ -3862,7 +3862,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(shopItems({ ...freshEggSave(0), titles: rankUp(5) }).some((i) => i.id === 'cage:조그레스 케이지' && i.price === 5000)).toBe(true);
     expect(shopItems({ ...freshEggSave(0), titles: rankUp(4) }).some((i) => i.id === 'cage:조그레스 케이지')).toBe(false);
     expect(getSpecies('파일드라몬').stage).toBe(5);
-    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
+    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 162, max: 251 }); // 상위 특기: 16칸 → 21칸 (2026-12-14)
   });
   it('짝이 같은 조그레스 케이지에 있어야 하고, 랭크 한도를 넘으면 막힌다', () => {
     expect(jogressPairs(pairSave())).toEqual([{ cage: 'j1', uids: [10, 11], result: '파일드라몬' }]);
@@ -3975,9 +3975,10 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
   it('토우몬 = 황금아르마몬 + 엔젤몬 (완전체·성·프리), 바이킹몬(물50+성30) · 세인트가르고몬(성60) 두 갈래 (2026-12-14)', () => {
     expect(jogressResult('엔젤몬', '황금아르마몬')).toBe('토우몬');
     expect(getSpecies('토우몬')).toMatchObject({ stage: 5, family: '성', attr: '프리' });
-    // 탱커형: 방어가 같은 틀(합계 82)의 파일드라몬보다 높고 민첩은 낮다
-    expect(statBounds('토우몬', 'def').max).toBeGreaterThan(statBounds('파일드라몬', 'def').max);
-    expect(statBounds('토우몬', 'spd').max).toBeLessThan(statBounds('파일드라몬', 'spd').max);
+    // 하위 탱커형: 특기 HP·방어가 19칸, 약점 민첩 16칸 (2026-12-14 등급표)
+    expect(statBounds('토우몬', 'def')).toEqual({ min: 132, max: 215 });
+    expect(statBounds('토우몬', 'hp').max).toBeGreaterThan(statBounds('토우몬', 'atk').max * 10);
+    expect(statBounds('토우몬', 'spd').max).toBeLessThan(statBounds('토우몬', 'atk').max);
     expect(getSpecies('토우몬').evos.map((e) => e.to)).toEqual(['바이킹몬', '세인트가르고몬']);
     expect(battleSkills('토우몬').map((k) => [k.name, k.rangeType])).toEqual([['니기미타마', 'ranged'], ['아라미타마', 'ranged']]);
     const evo = (edit: (d: Digimon) => void) => {
@@ -4020,12 +4021,13 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(getSpecies('엑자몬')).toMatchObject({ stage: 6, family: '용', attr: '데이터' });
     for (const id of ['오메가몬', '엑자몬']) {
       expect(getSpecies(id).evos).toEqual([]);
-      // 최고값은 조그레스 확장 끝(공격 370, HP 7400) 바로 아래, 원작 궁극체 최고(슬레이어드라몬)보다 위
+      // 특기 공격은 조그레스 확장 끝(370) 바로 아래, 원작 궁극체 최고(슬레이어드라몬)보다 위 (2026-12-14 등급표: 상위 특기 27칸)
       expect(statBounds(id, 'atk').max).toBe(369);
-      expect(statBounds(id, 'hp').max).toBe(7390);
       expect(statBounds(id, 'atk').max).toBeGreaterThan(statBounds('슬레이어드라몬', 'atk').max);
       expect(statBounds(id, 'atk').min).toBeLessThanOrEqual(statBounds('슬레이어드라몬', 'atk').min);
     }
+    expect(statBounds('엑자몬', 'hp').max).toBe(7390); // 엑자몬 특기 HP
+    expect(statBounds('오메가몬', 'hp').max).toBe(6990); // 오메가몬 보통 HP 26칸
     expect(battleSkills('오메가몬').map((k) => [k.name, k.rangeType])).toEqual([['그레이 소드', 'melee'], ['가루루 캐논', 'ranged']]);
     expect(battleSkills('엑자몬').map((k) => [k.name, k.rangeType])).toEqual([['아발론즈 게이트', 'melee'], ['펜드라건즈 글로리', 'ranged']]);
     const base = freshEggSave(0);
@@ -4143,10 +4145,41 @@ describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)
     expect(STAT_CURVES[24]).toEqual([6200, 310, 310, 310, 310, 310]);
     expect(STAT_CURVES.slice(25)).toEqual([[6600, 330, 330, 330, 330, 330], [7000, 350, 350, 350, 350, 350], [7400, 370, 370, 370, 370, 370]]);
   });
+  it('조그레스 종 등급과 능력치 높이 (형규 지정 2026-12-14): 시작 칸 완전체 12~16·궁극체 18~21, 특기 끝 칸 상위 21·중위 20·하위 19 / 궁극체 상위 27', async () => {
+    const { STAT_CURVES, isJogressCurve } = await import('../src/core/data');
+    const keys = ['hp', 'tp', 'atk', 'def', 'int', 'spd'] as const;
+    const cell = (id: string, k: typeof keys[number]) => {
+      const c = keys.indexOf(k), b = statBounds(id, k);
+      return [STAT_CURVES.findIndex((r) => r[c] === b.min), STAT_CURVES.findIndex((r) => r[c] - (k === 'hp' ? 10 : 1) === b.max)];
+    };
+    const table: Record<string, number[][]> = {
+      파일드라몬: [[14, 20], [14, 20], [16, 21], [16, 21], [12, 18], [16, 21]],
+      실피드몬: [[13, 19], [13, 19], [13, 19], [12, 17], [15, 20], [15, 20]],
+      토우몬: [[14, 19], [13, 18], [13, 18], [14, 19], [13, 18], [12, 16]],
+      오메가몬: [[20, 26], [18, 24], [21, 27], [21, 27], [20, 26], [20, 26]],
+      엑자몬: [[21, 27], [20, 26], [21, 27], [20, 26], [18, 24], [20, 26]],
+    };
+    for (const [id, rows] of Object.entries(table)) {
+      expect(isJogressCurve(id)).toBe(true);
+      expect(keys.map((k) => cell(id, k))).toEqual(rows);
+      const stage = getSpecies(id).stage, starts = rows.map((r) => r[0]);
+      expect(Math.min(...starts)).toBeGreaterThanOrEqual(stage === 5 ? 12 : 18);
+      expect(Math.max(...starts)).toBeLessThanOrEqual(stage === 5 ? 16 : 21);
+    }
+    // 특기 끝 칸이 등급을 나타낸다
+    expect(Math.max(...table.파일드라몬.map((r) => r[1]))).toBe(21);
+    expect(Math.max(...table.실피드몬.map((r) => r[1]))).toBe(20);
+    expect(Math.max(...table.토우몬.map((r) => r[1]))).toBe(19);
+    // 불러올 때 새 최고치를 넘은 능력치는 깎는다 (낮아진 최저치로 올리지는 않음)
+    const old = { ...newDigimon(5, '토우몬', () => 0.5), stats: { hp: 5000, tp: 200, atk: 230, def: 260, int: 100, spd: 210 } };
+    const up = upgradeSave({ ...freshEggSave(0), digimon: [old] }).digimon[0];
+    expect(up.stats).toEqual({ hp: 4310, tp: 197, atk: 197, def: 215, int: 100, spd: 161 });
+    expect(isJogressCurve('바이킹몬')).toBe(false);
+  });
   it('원작 종은 그대로 24번에서 막히고, 310을 넘는 지능도 400까지 대기가 더 짧아진다', () => {
     expect(statBounds('슬레이어드라몬', 'hp')).toEqual({ min: 5400, max: 6190 });
     expect(statBounds('슬레이어드라몬', 'int').max).toBe(309);
-    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 132, max: 251 });
+    expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 162, max: 251 });
     // 지능 대기는 곡선 칸이 아니라 지능 400 기준으로 다시 짰다(형규 2026-12-03): 310 < 337 < 369 < 400 = 최대
     expect(thinkSeconds(310)).toBeGreaterThan(thinkSeconds(337));
     expect(thinkSeconds(369)).toBeGreaterThan(thinkSeconds(400));

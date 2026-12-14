@@ -1547,9 +1547,9 @@ var ChampCore = (function(exports) {
 		파일드라몬: {
 			"sources": [
 				"Wikimon Paildramon: 엑스브이몬과 스팅몬이 조그레스한 완전체. 기술 데스페라도 블래스터(허리 두 포에서 에너지파 연사)·에스그리마(손목 창으로 찌르기)",
-				"docs/jogress.md: 조그레스 종 능력치 범위는 최저값을 그 세대 상위 종과 비슷하게(곡선 14칸 ≈ 132), 최고값만 세대 최고보다 3칸 위(span 7 → 곡선 21칸 ≈ 251)",
 				"속성 프리·종족 용은 같은 계열의 원작 황제드라몬(프리·용)에 맞춤. 기술 그림·위력은 원작 기록을 빌림: 데스페라도 블래스터 = 413(메가드라몬 제노사이드 어택, 위력 420·원거리), 에스그리마 = 344(사이버드라몬 사이버 네일, 위력 300·근접)",
-				"웹판 임시 수치 (원작에 없는 조그레스 종)"
+				"웹판 임시 수치 (원작에 없는 조그레스 종)",
+				"docs/jogress.md '등급과 능력치 높이'(형규 지정 2026-12-14): 시작 칸(완전체 12~16·궁극체 18~21)과 능력치마다 끝 칸(tops, 특기 = 등급 칸, 보통 = 1칸 아래, 약점 = 3칸 아래). 상위 — 특기 공격·방어·민첩(도감: 용의 힘·곤충 껍질의 단단한 방어·민첩), 약점 지능(Sunburst SPI가 가장 낮음)"
 			],
 			"species": {
 				"attr": "프리",
@@ -1560,13 +1560,12 @@ var ChampCore = (function(exports) {
 				"life": 24480,
 				"stats": [
 					14,
-					13,
 					14,
-					14,
-					13,
-					14
+					16,
+					16,
+					12,
+					16
 				],
-				"span": 7,
 				"speed": 1,
 				"awake": [1200, 1320],
 				"sleep": [60, 180],
@@ -1595,6 +1594,14 @@ var ChampCore = (function(exports) {
 					1,
 					3,
 					3
+				],
+				"tops": [
+					20,
+					20,
+					21,
+					21,
+					18,
+					21
 				]
 			},
 			"skills": {
@@ -1955,9 +1962,9 @@ var ChampCore = (function(exports) {
 			},
 			"sources": [
 				"Wikimon Silphymon: 아큐라몬과 가트몬이 조그레스한 완전체(데이터). 기술 탑건(공기 덩어리를 쏘아 빛의 폭발을 일으킴)·듀얼 소닉(하늘에서 초고속으로 내려와 충격파를 부딪침)",
-				"docs/jogress.md: 조그레스 종 능력치 범위는 파일드라몬과 같은 틀(곡선 13~15칸, span 7)",
 				"종족 새는 다음 진화 발키리몬(원작 새 종족)과 재료 아큐라몬에 맞춤. 능력치 곡선은 가루다몬·엔젤우몬 사이에서 민첩이 가장 높게, 내성은 두 종과 같은 빛 15. 기술 그림·위력은 원작 기록을 빌림: 탑건 = 332(엔젤우몬 헤븐즈 참, 위력 420·원거리·빛), 듀얼 소닉 = 397(홀리엔젤몬 엑스칼리버, 위력 300×여러 번·근접·빛)",
-				"웹판 임시 수치 (원작에 없는 조그레스 종)"
+				"웹판 임시 수치 (원작에 없는 조그레스 종)",
+				"docs/jogress.md '등급과 능력치 높이'(형규 지정 2026-12-14): 시작 칸(완전체 12~16·궁극체 18~21)과 능력치마다 끝 칸(tops, 특기 = 등급 칸, 보통 = 1칸 아래, 약점 = 3칸 아래). 중위 — 특기 지능·민첩(도감: 높이 뛰는 다리 힘·활공·귀의 레이더), 약점 방어"
 			],
 			"species": {
 				"attr": "데이터",
@@ -1993,16 +2000,23 @@ var ChampCore = (function(exports) {
 				"ropeSize": 3,
 				"size": 18,
 				"sleep": [60, 180],
-				"span": 7,
 				"speed": 1.1,
 				"stage": 5,
 				"stats": [
 					13,
 					13,
-					14,
 					13,
-					14,
+					12,
+					15,
 					15
+				],
+				"tops": [
+					19,
+					19,
+					19,
+					17,
+					20,
+					20
 				]
 			},
 			"support": {
@@ -2017,9 +2031,9 @@ var ChampCore = (function(exports) {
 		오메가몬: {
 			"sources": [
 				"Wikimon Omegamon: 워그레이몬과 메탈가루몬이 조그레스한 궁극체(백신)·성기사. 기술 그레이 소드(왼팔 워그레이몬 머리의 검으로 벰)·가루루 캐논(오른팔 메탈가루몬 머리의 포에서 절대영도 냉기탄을 쏨)",
-				"docs/jogress.md: 궁극체 조그레스 종은 최저값을 원작 궁극체 상위 종과 비슷하게(곡선 21~22칸), 최고값만 곡선 끝 3칸 위(25~27번 칸, span 6 → 27번에서 막힘)",
 				"종족 성은 원작 성기사 듀크몬(성)에 맞춤. 내성은 워그레이몬(열·천둥 20)과 메탈가루몬(추위 17)을 섞고 성기사라 빛 20. 기술 그림·위력은 원작 기록을 빌림: 그레이 소드 = 594(듀크몬 로얄 세이버, 위력 280·근접), 가루루 캐논 = 555(메탈가루몬 코퀴터스 브레스, 위력 350·원거리·추위). 일반 공격은 워그레이몬 기록 483",
-				"웹판 임시 수치 (원작에 없는 조그레스 종)"
+				"웹판 임시 수치 (원작에 없는 조그레스 종)",
+				"docs/jogress.md '등급과 능력치 높이'(형규 지정 2026-12-14): 시작 칸(완전체 12~16·궁극체 18~21)과 능력치마다 끝 칸(tops, 특기 = 등급 칸, 보통 = 1칸 아래, 약점 = 3칸 아래). 상위 — 특기 공격·방어(그레이 소드·가루루 캐논을 다 갖춘 기사), 약점 TP"
 			],
 			"species": {
 				"attr": "백신",
@@ -2029,14 +2043,13 @@ var ChampCore = (function(exports) {
 				"size": 24,
 				"life": 30240,
 				"stats": [
-					22,
+					20,
+					18,
 					21,
-					22,
-					22,
 					21,
-					22
+					20,
+					20
 				],
-				"span": 6,
 				"speed": 1,
 				"awake": [1200, 1320],
 				"sleep": [60, 180],
@@ -2065,6 +2078,14 @@ var ChampCore = (function(exports) {
 					0,
 					0,
 					0
+				],
+				"tops": [
+					26,
+					24,
+					27,
+					27,
+					26,
+					26
 				]
 			},
 			"skills": {
@@ -2101,9 +2122,9 @@ var ChampCore = (function(exports) {
 		엑자몬: {
 			"sources": [
 				"Wikimon Examon: 성기사형 궁극체(데이터), 용형 디지몬의 정점. 기술 아발론즈 게이트(창 암브로지우스로 꿰뚫고 특수탄을 모두 터뜨림)·펜드라건즈 글로리(외기권까지 올라가 고출력 레이저를 쏨). 조그레스 재료는 docs/jogress.md 후보 표(슬레이어드라몬 + 브레이크드라몬)",
-				"docs/jogress.md: 궁극체 조그레스 종은 최저값을 원작 궁극체 상위 종과 비슷하게(곡선 20~23칸), 최고값만 곡선 끝 3칸 위(25~27번 칸, span 6 → 27번에서 막힘)",
 				"속성 데이터는 Wikimon, 종족 용은 재료 두 종(용)에 맞춤. 능력치는 공격형(브레이크드라몬처럼 공격 높고 지능 낮음), 내성은 슬레이어드라몬·브레이크드라몬처럼 열 20에 나머지 고르게. 기술 그림·위력은 원작 기록을 빌림: 아발론즈 게이트 = 576(슬레이어드라몬 승룡참파, 위력 320·근접·빛), 펜드라건즈 글로리 = 592(황제드라몬 기가데스, 위력 380·원거리·열). 일반 공격은 슬레이어드라몬 기록 574",
-				"웹판 임시 수치 (원작에 없는 조그레스 종)"
+				"웹판 임시 수치 (원작에 없는 조그레스 종)",
+				"docs/jogress.md '등급과 능력치 높이'(형규 지정 2026-12-14): 시작 칸(완전체 12~16·궁극체 18~21)과 능력치마다 끝 칸(tops, 특기 = 등급 칸, 보통 = 1칸 아래, 약점 = 3칸 아래). 상위 — 특기 HP·공격(용형을 다스리는 힘, 드래고닉 임팩트), 약점 지능"
 			],
 			"species": {
 				"attr": "데이터",
@@ -2113,14 +2134,13 @@ var ChampCore = (function(exports) {
 				"size": 24,
 				"life": 30240,
 				"stats": [
-					23,
 					21,
-					23,
-					22,
 					20,
-					21
+					21,
+					20,
+					18,
+					20
 				],
-				"span": 6,
 				"speed": 1,
 				"awake": [1200, 1320],
 				"sleep": [60, 180],
@@ -2149,6 +2169,14 @@ var ChampCore = (function(exports) {
 					0,
 					0,
 					0
+				],
+				"tops": [
+					27,
+					26,
+					27,
+					26,
+					24,
+					26
 				]
 			},
 			"skills": {
@@ -2326,10 +2354,10 @@ var ChampCore = (function(exports) {
 			"sources": [
 				"https://digimon.net/reference_ko/detail.php?directory_name=shakkoumon",
 				"Wikimon Shakkoumon: 황금아르마몬 + 엔젤몬 조그레스 완전체(프리·돌연변이형). 기술 니기미타마(허리에서 발사)·아라미타마(두 눈에서 10만 도 붉은 파괴광선)",
-				"docs/jogress.md: 완전체 조그레스 종은 곡선 14칸 안팎(합계 82) + span 7. 기술 그림·위력은 원작 기록을 빌림: 니기미타마 = 331(엔젤우몬 홀리 애로우, 위력 300·빛·원거리), 아라미타마 = 416(메탈그레이몬 기가 디스트로이어, 위력 420·열·원거리). 일반 공격은 홀리엔젤몬 기록 396",
 				"그림·종 자료 초안은 제미나이(2026-12-14). 진화 루트·조건은 Claude가 다시 정함(evolutions.txt '토우몬' 줄 주석)",
 				"Grindosaur Digital Tamers Reborn: Shakkoumon → Vikemon·Cherubimon·ChaosDukemon·GranKuwagamon. 웹판에 있는 종 가운데 바이킹몬을 쓰고, 황금아르마몬 계통의 궁극체(트리세라몬 → 세인트가르고몬)를 성 갈래로 둠",
-				"웹판 임시 수치 (원작에 없는 조그레스 종)"
+				"웹판 임시 수치 (원작에 없는 조그레스 종)",
+				"docs/jogress.md '등급과 능력치 높이'(형규 지정 2026-12-14): 시작 칸(완전체 12~16·궁극체 18~21)과 능력치마다 끝 칸(tops, 특기 = 등급 칸, 보통 = 1칸 아래, 약점 = 3칸 아래). 하위 — 특기 HP·방어(Lost Evolution DEF가 가장 높음), 약점 민첩(같은 자료 SPD가 가장 낮음)"
 			],
 			"species": {
 				"attr": "프리",
@@ -2340,13 +2368,12 @@ var ChampCore = (function(exports) {
 				"life": 24480,
 				"stats": [
 					14,
+					13,
+					13,
 					14,
 					13,
-					15,
-					14,
 					12
 				],
-				"span": 7,
 				"speed": .9,
 				"awake": [1200, 1320],
 				"sleep": [60, 180],
@@ -2375,6 +2402,14 @@ var ChampCore = (function(exports) {
 					1,
 					3,
 					3
+				],
+				"tops": [
+					19,
+					18,
+					18,
+					19,
+					18,
+					16
 				]
 			},
 			"skills": {
@@ -2505,7 +2540,8 @@ var ChampCore = (function(exports) {
 			era: s.era,
 			price: s.price,
 			itemResist: s.itemResist,
-			...s.span ? { span: s.span } : {}
+			...s.span ? { span: s.span } : {},
+			...s.tops ? { tops: s.tops } : {}
 		};
 	}
 	/** 웹판 추가 디지몬인지 (원작 값이 아님) */
@@ -2675,7 +2711,7 @@ var ChampCore = (function(exports) {
 	*/
 	function resistBounds(id, key) {
 		const i = curveProfile(id)?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
-		if (typeof id !== "number" && ORIGINAL[id]?.span !== void 0) return {
+		if (isJogressCurve(id)) return {
 			min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0,
 			max: (RESIST_CURVE_EXT[Math.min(RESIST_CURVE_EXT.length - 1, i + 3 + 3)] ?? 1) - 1
 		};
@@ -2694,14 +2730,22 @@ var ChampCore = (function(exports) {
 			return [k, min + (slots > 0 ? Math.floor(roll * slots) : 0) - base[k]];
 		}));
 	}
+	/** 조그레스 종(웹판, 종 표에 tops 또는 span이 있는 종): 확장 칸 25~27번까지 쓰고 내성 최고도 3칸 위 */
+	var isJogressCurve = (id) => typeof id !== "number" && (ORIGINAL[id]?.tops !== void 0 || ORIGINAL[id]?.span !== void 0);
+	/** 능력치마다 끝 칸 (훈련 최고 = 그 칸 바로 아래). 원작 종은 시작 칸 + 3, 24번에서 막힘 */
+	function topIndex(id, column, index) {
+		if (typeof id === "number") return Math.min(ORIGINAL_CURVE_TOP, index + 3);
+		const o = ORIGINAL[id];
+		if (o?.tops) return Math.min(STAT_CURVES.length - 1, o.tops[column]);
+		if (o?.span !== void 0) return Math.min(STAT_CURVES.length - 1, index + o.span);
+		return Math.min(ORIGINAL_CURVE_TOP, index + 3);
+	}
 	/** 원본 종별 곡선 인덱스가 가리키는 기본 훈련 범위. */
 	function statBounds(id, key) {
 		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-		const jog = typeof id !== "number" && ORIGINAL[id]?.span !== void 0;
-		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3, top = jog ? STAT_CURVES.length - 1 : ORIGINAL_CURVE_TOP;
 		return {
 			min: STAT_CURVES[index][column],
-			max: STAT_CURVES[Math.min(top, index + span)][column] - (key === "hp" ? 10 : 1)
+			max: STAT_CURVES[topIndex(id, column, index)][column] - (key === "hp" ? 10 : 1)
 		};
 	}
 	/**
@@ -2712,8 +2756,7 @@ var ChampCore = (function(exports) {
 	*/
 	function naturalStatWidth(id, key) {
 		const column = STAT_KEYS.indexOf(key), index = curveProfile(id)?.stats[column] ?? 0;
-		const span = typeof id === "number" ? 3 : ORIGINAL[id]?.span ?? 3;
-		return STAT_CURVES[Math.min(STAT_CURVES.length - 1, index + span)][column] - STAT_CURVES[index][column];
+		return STAT_CURVES[isJogressCurve(id) ? topIndex(id, column, index) : Math.min(STAT_CURVES.length - 1, index + 3)][column] - STAT_CURVES[index][column];
 	}
 	var ORIGINAL_INITIAL_STAT_SPREAD = .5;
 	var RAISED_INITIAL_STAT_SPREAD = .75;
@@ -6355,6 +6398,7 @@ var ChampCore = (function(exports) {
 			cage: renamed(d.cage)
 		} : d);
 		s.digimon = s.digimon.map((d) => d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d);
+		s.digimon = s.digimon.map((d) => !d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d);
 		s.digimon = s.digimon.map((d) => {
 			if (!d.ceilingBonus && !d.jogress?.bonus) return d;
 			const { ceilingBonus: _old, ...rest } = d;
@@ -19144,6 +19188,7 @@ var ChampCore = (function(exports) {
 	exports.initialStats = initialStats;
 	exports.isAddedDigimon = isAddedDigimon;
 	exports.isFinalYear = isFinalYear;
+	exports.isJogressCurve = isJogressCurve;
 	exports.isJogressSpecies = isJogressSpecies;
 	exports.isNight = isNight;
 	exports.isSleeping = isSleeping;
