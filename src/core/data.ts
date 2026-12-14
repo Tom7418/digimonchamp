@@ -183,6 +183,13 @@ export const JOGRESS_CURVE_ROWS: number[][] = [1, 2, 3].map((n) => statTable.cur
 export const STAT_CURVES: number[][] = [...statTable.curves, ...JOGRESS_CURVE_ROWS];
 /** 내성 곡선 (같은 표의 7번째 칸). 원본 배틀은 속성 공격의 방어값으로 이 값을 쓴다(overlay19 0x2118294) */
 export const RESIST_CURVE: number[] = (statTable as { resistCurve?: number[] }).resistCurve ?? [];
+/**
+ * 내성 곡선 확장 칸 25~27번 (웹판 임시, 형규 지정 2026-12-14). 원본 곡선 끝(…·270·290·310)이 20씩 오르는 것을 이었다.
+ * 조그레스 종의 내성 최고값과, 그 값이 놓인 칸 번호(상태이상 막기·내성업 한 칸)에만 쓴다. 원작 종은 원본 25칸에서 막힌다.
+ */
+export const RESIST_CURVE_EXT: number[] = [...RESIST_CURVE, 330, 350, 370];
+/** 조그레스 종(웹판)은 내성 최고를 원작 규칙보다 이만큼 칸 위로 (능력치 span처럼 '+3칸') */
+export const JOGRESS_RESIST_EXTRA = 3;
 /** 원본 내성 칸 순서 = 공격 속성 번호 1~5 (열·추위·빛·어둠·천둥). 디지몬 칸 +0x70~+0x80, 곡선 번호 +0x94~+0xA4 */
 export const RESIST_ORDER = ['열', '추위', '빛', '어둠', '천둥'] as const;
 export type ResistKey = (typeof RESIST_ORDER)[number];
@@ -199,6 +206,9 @@ export function baseResist(id: string | number): Record<ResistKey, number> {
  */
 export function resistBounds(id: string | number, key: ResistKey): { min: number; max: number } {
   const i = curveProfile(id)?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
+  // 조그레스 종(종 표 span이 있는 웹판 종)은 최고만 3칸 더 위, 확장 칸 27번까지 (형규 지정 2026-12-14)
+  if (typeof id !== 'number' && ORIGINAL[id]?.span !== undefined)
+    return { min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0, max: (RESIST_CURVE_EXT[Math.min(RESIST_CURVE_EXT.length - 1, i + 3 + JOGRESS_RESIST_EXTRA)] ?? 1) - 1 };
   return { min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0, max: (RESIST_CURVE[Math.min(24, i + 3)] ?? 1) - 1 };
 }
 /** 원본 첫 내성 값: 최저 + (곡선[번호+1] - 최저)/2 안의 난수 (같은 함수). 웹판은 종 기본값(곡선[번호])에서의 차이로 저장한다 */

@@ -16,7 +16,7 @@ import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraini
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -2287,7 +2287,8 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
  });
  it('상태이상: 확률 표·지속·독 피해·움직이지 못함·분노 (overlay19)',()=>{
   expect(statusChance(4,10,10)).toBe(20); // 같은 곡선 번호면 216분의 20
-  expect(statusChance(4,20,10)).toBe(40);expect(statusChance(4,0,10)).toBe(0);
+  expect(statusChance(4,20,10)).toBe(40);expect(statusChance(4,0,10)).toBe(STATUS_MIN_CHANCE); // 원본 0 → 웹판 막기 최대 (형규 지정 2026-12-14)
+  expect(statusChance(13,0,10)).toBe(0); // 다운은 원본 그대로
   expect(statusChance(13,14,10)).toBe(24); // 다운은 따로 표
   expect(statusChance(6,10,10)).toBe(0);
   const e=(p:Digimon['personality'])=>({speciesId:'아구몬',stats:{hp:1000,tp:10,atk:10,def:10,int:10,spd:10},personality:p,mode:'일반' as const});
@@ -4223,6 +4224,21 @@ describe('막는 값: 속성 필살기 = 내성 + 방어 12%, 그 밖 = 방어 +
 it('비활성 시설(미니 숲·미니 얼음·미니 공장)은 정의만 남고 게임 시설 목록에 없다 (형규 지정 2026-12-09)', () => {
   expect(DISABLED_CAGES.map((c) => c.id)).toEqual(['미니 숲', '미니 얼음', '미니 공장']);
   for (const c of DISABLED_CAGES) expect(CAGES.some((x) => x.id === c.id || x.no === c.no)).toBe(false);
+});
+
+describe('조그레스 종 내성 확장·상태이상 막기 최대 (형규 지정 2026-12-14)', () => {
+  it('조그레스 종만 내성 최고가 원작 규칙보다 3칸 위(확장 칸 330·350·370), 원작 종은 그대로', async () => {
+    const { resistBounds, RESIST_CURVE, RESIST_CURVE_EXT } = await import('../src/core/data');
+    expect(RESIST_CURVE_EXT.slice(25)).toEqual([330, 350, 370]);
+    expect(RESIST_CURVE.length).toBe(25);
+    expect(resistBounds('오메가몬', '열')).toEqual({ min: 180, max: 349 });
+    expect(resistBounds('오메가몬', '어둠')).toEqual({ min: 90, max: 233 });
+    expect(resistBounds('슬레이어드라몬', '열')).toEqual({ min: 180, max: 289 });
+  });
+  it('상태이상은 막는 칸이 아무리 높아도 103분의 STATUS_MIN_CHANCE는 걸린다 (다운 제외)', () => {
+    for (const effect of [1, 2, 3, 4, 5, 7, 8, 9, 10]) expect(statusChance(effect, 10, 30)).toBe(STATUS_MIN_CHANCE);
+    expect(statusChance(13, 10, 30)).toBe(0);
+  });
 });
 
 describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', () => {

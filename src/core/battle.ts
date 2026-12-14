@@ -1,6 +1,6 @@
 import { effectiveStats } from './stats';
 import reactionFrames from '../data/reaction-frames.json';
-import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
+import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_CURVE_EXT, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import shotData from '../data/battle-shots.json';
@@ -439,7 +439,7 @@ const FORMULA = { ...FORMULA_RAW, habitat: { ...FORMULA_RAW.habitat, ...Object.f
 export const attackPower = (record: number | null | undefined) => (record == null ? 100 : FORMULA.records[String(record)]?.power ?? 100);
 /** 강화 기술은 곡선 번호를 한 칸 올린다(원본 +1). 웹판 능력치는 값이라, 지금 값이 놓인 곡선 칸의 다음 칸과의 차이만큼 더한다 */
 export function curveStep(value: number, column: number | 'resist'): number {
-  const curve = column === 'resist' ? RESIST_CURVE : STAT_CURVES.map((row) => row[column]);
+  const curve = column === 'resist' ? RESIST_CURVE_EXT : STAT_CURVES.map((row) => row[column]); // 내성 310 이상(조그레스 종)은 확장 칸
   let i = 0;
   while (i + 1 < curve.length && curve[i + 1] <= value) i++;
   return Math.max(1, (curve[Math.min(curve.length - 1, i + 1)] ?? value) - (curve[i] ?? value));
@@ -536,12 +536,19 @@ export function reactionPlan(type: number, hurtSeq = 6, animFrames = REACTION_AN
 
 export const attackEffect = (record: number | null | undefined) => (record == null ? 0 : FORMULA.records[String(record)]?.effect ?? 0);
 /** 내성 값이 놓인 곡선 칸 번호 */
-const resistIndexOf = (value: number) => { let i = 0; while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++; return i; };
+const resistIndexOf = (value: number) => { let i = 0; while (i + 1 < RESIST_CURVE_EXT.length && RESIST_CURVE_EXT[i + 1] <= value) i++; return i; };
+/**
+ * 상태이상 막기 최대 확률 (웹판, 형규 지정 2026-12-14): 걸릴 확률이 103분의 이 값 아래로 내려가지 않는다(막기 최대 약 95%).
+ * 원본 표는 막는 칸이 공격 칸보다 4칸 이상 높으면 0(완전 면역)인데, 조그레스 종의 내성 확장으로 면역이 늘지 않게 한다.
+ * 다운(효과 13)은 원본 표가 '공격 칸 ≥ 막는 칸'일 때만 걸리게 짜여 있어 그대로 둔다. 숫자만 바꾸면 된다
+ */
+export const STATUS_MIN_CHANCE = 5;
 /** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 export function statusChance(effect: number, atkIndex: number, blockIndex: number | null) {
   if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
   const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
-  return (effect === 13 ? FORMULA.downChance : FORMULA.statusChance)[k];
+  if (effect === 13) return FORMULA.downChance[k];
+  return Math.max(STATUS_MIN_CHANCE, FORMULA.statusChance[k]);
 }
 /** 상태 걸기 (0x2117D88): 지속은 표대로(10초, 석화·저주·다운 15초), 분노 게이지 +10 */
 export function inflictStatus(u: Unit, id: StatusId, t: number, events: BattleEvent[]) {
@@ -754,11 +761,12 @@ function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill |
   const def = near.stats.def + (buffMultiplier(near, 'def', s.t) > 1 ? curveStep(near.stats.def, 3) : 0);
   // 원본은 속성 필살기를 그 속성 내성으로만, 나머지를 방어로만 막는다. 웹판(형규 지정 2026-12-14)은 서로 조금씩 더한다:
   // 일반 공격·무속성 필살기 = 방어 + 다섯 내성 합 × GUARD_MIX.resistSum, 속성 필살기 = 그 속성 내성 + 방어 × GUARD_MIX.def
-  if (!resistKey) return { element, resistKey, attack, guard: Math.trunc(def + GUARD_MIX.resistSum * RESIST_ORDER.reduce((n, k) => n + (near.resist[k] ?? 0), 0)) };
+  // block = 원본 그대로의 막는 값(섞기 전). 공포·상태이상 판정은 원본처럼 이 값의 곡선 칸으로 본다
+  if (!resistKey) return { element, resistKey, attack, block: def, guard: Math.trunc(def + GUARD_MIX.resistSum * RESIST_ORDER.reduce((n, k) => n + (near.resist[k] ?? 0), 0)) };
   // 내성업이면 그 내성이 곡선 한 칸 위. 필살기 위력은 보정하지 않는다
   const base = near.resist[resistKey] ?? near.stats.def;
   const resist = base + ((near.buffs?.[element!] ?? 0) > s.t ? curveStep(base, 'resist') : 0);
-  return { element, resistKey, attack, guard: Math.trunc(resist + GUARD_MIX.def * def) };
+  return { element, resistKey, attack, block: resist, guard: Math.trunc(resist + GUARD_MIX.def * def) };
 }
 /** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
 export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {
@@ -982,7 +990,7 @@ function moveShots(s: BattleState, rng: Rng, events: BattleEvent[]) {
 function strike(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null, rng: Rng, events: BattleEvent[], deferHits: boolean, extra: Partial<BattleHit> = {}) {
   const special = !!skill;
   // 원본 피해 계산: 공격 곡선 값(공격업이면 한 칸 위), 방어 또는 속성 내성(방어업·내성업이면 한 칸 위), 기술 위력
-  const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
+  const { resistKey, attack, guard, block } = strikeNumbers(s, u, near, skill);
   const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
     attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
   });
@@ -1004,7 +1012,7 @@ function strike(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null, 
     // 분노 게이지: 일반 공격에 맞으면 +1, 필살기 +10 (0x21184F0)
     near.rage = (near.rage ?? 0) + (special ? 10 : 1);
     const atkIndex = curveIndexOf(attack, 2);
-    const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+    const guardIndex = resistKey ? resistIndexOf(block) : curveIndexOf(block, 3);
     if (damage <= 0) {
       // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
       if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);

@@ -2550,6 +2550,18 @@ var ChampCore = (function(exports) {
 	var STAT_CURVES = [...training_default.curves, ...JOGRESS_CURVE_ROWS];
 	/** 내성 곡선 (같은 표의 7번째 칸). 원본 배틀은 속성 공격의 방어값으로 이 값을 쓴다(overlay19 0x2118294) */
 	var RESIST_CURVE = training_default.resistCurve ?? [];
+	/**
+	* 내성 곡선 확장 칸 25~27번 (웹판 임시, 형규 지정 2026-12-14). 원본 곡선 끝(…·270·290·310)이 20씩 오르는 것을 이었다.
+	* 조그레스 종의 내성 최고값과, 그 값이 놓인 칸 번호(상태이상 막기·내성업 한 칸)에만 쓴다. 원작 종은 원본 25칸에서 막힌다.
+	*/
+	var RESIST_CURVE_EXT = [
+		...RESIST_CURVE,
+		330,
+		350,
+		370
+	];
+	/** 조그레스 종(웹판)은 내성 최고를 원작 규칙보다 이만큼 칸 위로 (능력치 span처럼 '+3칸') */
+	var JOGRESS_RESIST_EXTRA = 3;
 	/** 원본 내성 칸 순서 = 공격 속성 번호 1~5 (열·추위·빛·어둠·천둥). 디지몬 칸 +0x70~+0x80, 곡선 번호 +0x94~+0xA4 */
 	var RESIST_ORDER = [
 		"열",
@@ -2577,6 +2589,10 @@ var ChampCore = (function(exports) {
 	*/
 	function resistBounds(id, key) {
 		const i = curveProfile(id)?.resist?.[RESIST_ORDER.indexOf(key)] ?? 0;
+		if (typeof id !== "number" && ORIGINAL[id]?.span !== void 0) return {
+			min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0,
+			max: (RESIST_CURVE_EXT[Math.min(RESIST_CURVE_EXT.length - 1, i + 3 + 3)] ?? 1) - 1
+		};
 		return {
 			min: RESIST_CURVE[Math.max(0, i - 3)] ?? 0,
 			max: (RESIST_CURVE[Math.min(24, i + 3)] ?? 1) - 1
@@ -16574,7 +16590,7 @@ var ChampCore = (function(exports) {
 	var attackPower = (record) => record == null ? 100 : FORMULA.records[String(record)]?.power ?? 100;
 	/** 강화 기술은 곡선 번호를 한 칸 올린다(원본 +1). 웹판 능력치는 값이라, 지금 값이 놓인 곡선 칸의 다음 칸과의 차이만큼 더한다 */
 	function curveStep(value, column) {
-		const curve = column === "resist" ? RESIST_CURVE : STAT_CURVES.map((row) => row[column]);
+		const curve = column === "resist" ? RESIST_CURVE_EXT : STAT_CURVES.map((row) => row[column]);
 		let i = 0;
 		while (i + 1 < curve.length && curve[i + 1] <= value) i++;
 		return Math.max(1, (curve[Math.min(curve.length - 1, i + 1)] ?? value) - (curve[i] ?? value));
@@ -16803,14 +16819,21 @@ var ChampCore = (function(exports) {
 	/** 내성 값이 놓인 곡선 칸 번호 */
 	var resistIndexOf = (value) => {
 		let i = 0;
-		while (i + 1 < RESIST_CURVE.length && RESIST_CURVE[i + 1] <= value) i++;
+		while (i + 1 < RESIST_CURVE_EXT.length && RESIST_CURVE_EXT[i + 1] <= value) i++;
 		return i;
 	};
+	/**
+	* 상태이상 막기 최대 확률 (웹판, 형규 지정 2026-12-14): 걸릴 확률이 103분의 이 값 아래로 내려가지 않는다(막기 최대 약 95%).
+	* 원본 표는 막는 칸이 공격 칸보다 4칸 이상 높으면 0(완전 면역)인데, 조그레스 종의 내성 확장으로 면역이 늘지 않게 한다.
+	* 다운(효과 13)은 원본 표가 '공격 칸 ≥ 막는 칸'일 때만 걸리게 짜여 있어 그대로 둔다. 숫자만 바꾸면 된다
+	*/
+	var STATUS_MIN_CHANCE = 5;
 	/** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 	function statusChance(effect, atkIndex, blockIndex) {
 		if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
 		const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
-		return (effect === 13 ? FORMULA.downChance : FORMULA.statusChance)[k];
+		if (effect === 13) return FORMULA.downChance[k];
+		return Math.max(5, FORMULA.statusChance[k]);
 	}
 	/** 상태 걸기 (0x2117D88): 지속은 표대로(10초, 석화·저주·다운 15초), 분노 게이지 +10 */
 	function inflictStatus(u, id, t, events) {
@@ -17065,6 +17088,7 @@ var ChampCore = (function(exports) {
 			element,
 			resistKey,
 			attack,
+			block: def,
 			guard: Math.trunc(def + GUARD_MIX.resistSum * RESIST_ORDER.reduce((n, k) => n + (near.resist[k] ?? 0), 0))
 		};
 		const base = near.resist[resistKey] ?? near.stats.def;
@@ -17073,6 +17097,7 @@ var ChampCore = (function(exports) {
 			element,
 			resistKey,
 			attack,
+			block: resist,
 			guard: Math.trunc(resist + GUARD_MIX.def * def)
 		};
 	}
@@ -17328,7 +17353,7 @@ var ChampCore = (function(exports) {
 	/** 맞힘 하나: 원본 피해 계산과 맞은 쪽 반응·상태이상·쓰러짐. deferHits면 화면이 명중을 보여 줄 때 적용한다 */
 	function strike(s, u, near, skill, rng, events, deferHits, extra = {}) {
 		const special = !!skill;
-		const { resistKey, attack, guard } = strikeNumbers(s, u, near, skill);
+		const { resistKey, attack, guard, block } = strikeNumbers(s, u, near, skill);
 		const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
 			attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
 			targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
@@ -17365,7 +17390,7 @@ var ChampCore = (function(exports) {
 			near.intent = void 0;
 			near.rage = (near.rage ?? 0) + (special ? 10 : 1);
 			const atkIndex = curveIndexOf(attack, 2);
-			const guardIndex = resistKey ? resistIndexOf(guard) : curveIndexOf(guard, 3);
+			const guardIndex = resistKey ? resistIndexOf(block) : curveIndexOf(block, 3);
 			if (damage <= 0) {
 				if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
 			} else if (!hit.critical && near.hp > 0) {
@@ -18762,6 +18787,7 @@ var ChampCore = (function(exports) {
 	exports.JOGRESS = JOGRESS;
 	exports.JOGRESS_BONUS = JOGRESS_BONUS;
 	exports.JOGRESS_CURVE_ROWS = JOGRESS_CURVE_ROWS;
+	exports.JOGRESS_RESIST_EXTRA = JOGRESS_RESIST_EXTRA;
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIGHT_REACH = LIGHT_REACH;
 	exports.LIGHT_SECONDS = LIGHT_SECONDS;
@@ -18818,6 +18844,7 @@ var ChampCore = (function(exports) {
 	exports.REACTION_ANIM_FRAMES = REACTION_ANIM_FRAMES;
 	exports.REMOVED_CAGES = REMOVED_CAGES;
 	exports.RESIST_CURVE = RESIST_CURVE;
+	exports.RESIST_CURVE_EXT = RESIST_CURVE_EXT;
 	exports.RESIST_KEYS = RESIST_KEYS;
 	exports.RESIST_ORDER = RESIST_ORDER;
 	exports.REST_HP_BOOST = REST_HP_BOOST;
@@ -18852,6 +18879,7 @@ var ChampCore = (function(exports) {
 	exports.START_CLOCK = START_CLOCK;
 	exports.START_ROPE = START_ROPE;
 	exports.STATUS_CHANCE = STATUS_CHANCE;
+	exports.STATUS_MIN_CHANCE = STATUS_MIN_CHANCE;
 	exports.STATUS_NAMES = STATUS_NAMES;
 	exports.STATUS_TEXT = STATUS_TEXT;
 	exports.STAT_CURVES = STAT_CURVES;
