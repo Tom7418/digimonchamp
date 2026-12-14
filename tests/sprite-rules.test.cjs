@@ -193,6 +193,15 @@ function checkMeals(meta, png, scale) {
     assert.ok(!restingArt.some(p => p.equals(trimmed(attack.hitCell))), meta.id + ' 명중 시 대기·수면·쓰러짐 ' + i);
   }
   const movement = {14: poses([0, 2, 3]), 24: poses([16, 18, 19])};
+  if (id === 1 || id >= 13) {
+    for (const i of [7, 8, 9, 10]) {
+      const impact = trimmed(bank[i].hitCell);
+      assert.ok(!movement[14].some(p => p.equals(impact)), meta.id + ' 이동과 명중 중복 ' + i);
+    }
+    const fallen = trimmed(bank[37].frames.at(-1)[0]);
+    const asleep = trimmed(bank[13].frames[0][0]);
+    assert.ok(hurtArt.every(p => !p.equals(fallen) && !p.equals(asleep)), meta.id + ' 피격과 쓰러짐·수면 중복');
+  }
   // HD 좌표. 입, 팔, 투구 이외의 부분은 대기 자세를 유지한다.
   const mealArea = {
     x018: [60, 59, 98, 83], x041: [89, 95, 117, 135],

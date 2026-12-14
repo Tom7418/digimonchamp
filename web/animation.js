@@ -7,9 +7,18 @@
     function sequence(id, state) {
       return data.banks[data.sprites[id]]?.[data.states[state]] || { frames: [[0, 1]], loop: true, start: 0 };
     }
-    // 준비 자세가 여러 셀로 반복되면 실제 그림이 바뀌는 순간까지 기다린다.
+    // 추가 시트에는 준비 컷이 여러 장일 수 있다. 명중 시각이 없는 원본은 첫 변화로 판단한다.
     function attackTiming(id,state) {
-      const {frames}=sequence(id,state);
+      const {frames,hitTick,hitCell}=sequence(id,state);
+      if (hitTick != null && hitCell != null) {
+        let start=0;
+        for (const [cell,hold] of frames) {
+          if (start===hitTick && cell===hitCell) {
+            return {windup:start/data.tickRate,activeEnd:(start+hold)/data.tickRate};
+          }
+          start+=hold;
+        }
+      }
       const first=frames.findIndex(([cell])=>cell!==frames[0][0]);
       if(first<0)return {windup:0,activeEnd:0};
       const ticks=frames.slice(0,first).reduce((n,f)=>n+f[1],0);

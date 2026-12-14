@@ -57,7 +57,7 @@ const live=$('live'),duel=[5,10,7,8,9];
 const labels='대기,눈 감기,걷기,달리기,놀람,피격,피격 2,기술 1,기술 2,기술 3,기본 공격,겁먹고 달리기,눈 감고 걷기,수면,식사,수면 2,포획 대기,포획 눈 감기,포획 걷기,포획 달리기,포획 놀람,포획 겁먹고 달리기,포획 눈 감고 걷기,포획 수면,포획 식사,포획 수면 2,감전,감전 정지,기쁨,분노,환호,방어,훈련,외침,방어 2,외침 2,쓰러짐,전투 불능,점프 피격,진화'.split(',');
 labels.forEach((label,i)=>{A.states['seq_'+i]=i;seq.add(new Option('seq_'+i+' '+label,i))});
 seq.value=10;
-const changed=new Set([41, 42, 44, 46, 48, 55, 56, 63, 69, 71, 73, 74, 81, 84, 88, 90, 93, 98, 100, 101, 108, 111, 118, 120]);
+const changed=new Set([13, 14, 19, 33, 36, 37, 39, 40, 41, 43, 44, 53, 57, 59, 61, 64, 66, 74, 78, 82, 84, 90, 91, 92, 93, 96, 104, 105, 106, 107, 110, 116, 117, 118]);
 const list=window.SPRITES.map(m=>({...m,clips:A.banks[A.sprites[m.id]],num:Number(m.id.slice(1,4)),im:new Image()}));
 for(let j=0;j<list.length;j+=10)batch.add(new Option((j/10+1)+'묶음 · '+Math.min(10,list.length-j)+'종',j/10));
 let paused=false,mode='play',index=0,t=0,prev=0;
@@ -75,6 +75,7 @@ function filter(){
   for(const [j,m] of list.entries()){
     m.a.hidden=!((batch.value==='-2'?changed.has(m.num):batch.value==='-1'||Math.floor(j/10)===+batch.value)
       &&(m.name+m.id).toLowerCase().includes(q.value.trim().toLowerCase()));
+    m.a.style.order=batch.value==='-2'&&m.num===41?-1:0;
     if(!m.a.hidden)visible++;
   }
   count.textContent=visible+' / '+list.length+'종';

@@ -295,6 +295,21 @@ test('전체 종의 스킬 준비 시간은 그림이 바뀔 때까지이며 복
  let t=0;for(const [cell,ticks] of q.frames){assert.equal(player.sample(id,'attack3',t+1e-6),cell);t+=ticks/60;}
 });
 
+test('추가 시트는 여러 준비 컷을 지나 명중 컷에서 발사하고 그 컷만 연장한다',()=>{
+ const box=vm.createContext({window:{SPRITES:[],DIGIMON_ANIMATIONS:{tickRate:60,states:data.states,banks:[],sprites:{}}}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/assets/added-sprites.js'),'utf8'),box);
+ const extra=box.window.DIGIMON_ANIMATIONS,p=ctx.window.createAnimationPlayer(extra);
+ for(const [id,b] of Object.entries(extra.sprites)){
+  for(const state of ['attack1','attack2','attack3','attack4']){
+   const seq=extra.banks[b][extra.states[state]], at=seq.hitTick/60, hold=p.duration(id,state)+.5;
+   assert.equal(p.windup(id,state),at,id+' '+state);
+   assert.equal(p.sample(id,state,at+1e-6),seq.hitCell,id+' '+state);
+   assert.equal(p.sampleCast(id,state,hold-.001,hold),seq.hitCell,id+' '+state);
+  }
+ }
+ assert.equal(p.windup('x041_flarerizamon','attack4'),12/60);
+});
+
 test('복합 빔은 발사 프레임을 연장하고 기술이 끝나기 전 복귀 자세로 넘어가지 않는다',()=>{
  const id=Object.keys(data.sprites).find(x=>x.includes('victorygreymon')),q=data.banks[data.sprites[id]][9];assert.equal(q.frames.length,3);
  const activeEnd=(q.frames[0][1]+q.frames[1][1])/60,holdUntil=activeEnd+.5;
