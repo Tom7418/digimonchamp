@@ -67,3 +67,4 @@
 - 조그레스 종(span 있는 종)은 resistBounds 최고가 곡선[번호+6]−1, 확장 칸 RESIST_CURVE_EXT(330·350·370). 원작 종은 그대로. 내성 칸 번호(상태이상·내성업)도 확장 곡선으로 센다.
 - statusChance에 STATUS_MIN_CHANCE(103분의 5) 하한, 다운 제외. 공포·상태이상 판정은 strikeNumbers의 block(섞기 전 값)으로 본다 — GUARD_MIX가 판정에 끼어들던 것을 고침.
 - (같은 날 추가) STATUS_MIN_CHANCE 10(막기 최대 약 90%). 지능 판단 ⑤: bestSkillFor가 쓰러뜨릴 수 있는 기술 중 TP가 가장 적은 것을 고른다.
+- 보류 안건: 내성 진화 조건(이번 세대 훈련치 +20/+40, 갈래 후보 10개) — docs/roadmap.md 67번. 형규 지정으로 구현하지 않고 기록만.
