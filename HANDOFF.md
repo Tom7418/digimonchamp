@@ -71,3 +71,4 @@
 
 ## 2026-12-14 Claude (토우몬 적용, 검토 브랜치)
 - 제미나이가 만든 토우몬 그림·종 자료를 최신 main 위에 옮김. 번호 x015 → x121(도도몬과 충돌), 진화 칸 12는 tools/evolve_cells.py로 흰 실루엣. 진화 루트·조건은 다시 정함(docs/jogress.md '토우몬'). 브랜치 `claude/shakkoumon-review` — main 배포는 형규 승인 뒤.
+- (같은 날) 형규 승인으로 토우몬 main 배포.
