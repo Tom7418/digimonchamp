@@ -125,6 +125,22 @@
       portrait: { x: 16, y: 14, width: 16, height: 15 }, clips: wormmonLineClips },
     { meta: { id: 'x016_dorimon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 9, name: '도리몬' },
       portrait: { x: 14, y: 12, width: 20, height: 18 }, clips: wormmonLineClips },
+    { meta: { id: 'x017_chibomon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 9, name: '치코몬' },
+      portrait: { x: 15, y: 13, width: 18, height: 17 }, clips: wormmonLineClips },
+    { meta: { id: 'x018_demiveemon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 10, name: '치비몬' },
+      portrait: { x: 14, y: 9, width: 20, height: 21 }, clips: wormmonLineClips },
+    { meta: { id: 'x019_tsubumon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 9, name: '츠부몬' },
+      portrait: { x: 15, y: 12, width: 18, height: 18 }, clips: wormmonLineClips },
+    { meta: { id: 'x020_upamon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 14, name: '우파몬' },
+      portrait: { x: 10, y: 12, width: 28, height: 18 }, clips: wormmonLineClips },
+    { meta: { id: 'x021_zerimon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 12, name: '제리몬' },
+      portrait: { x: 12, y: 13, width: 24, height: 17 }, clips: wormmonLineClips },
+    { meta: { id: 'x022_gummymon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 10, name: '구미몬' },
+      portrait: { x: 14, y: 7, width: 20, height: 23 }, clips: wormmonLineClips },
+    { meta: { id: 'x023_jyarimon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 9, name: '쟈리몬' },
+      portrait: { x: 15, y: 13, width: 18, height: 17 }, clips: wormmonLineClips },
+    { meta: { id: 'x024_gigimon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 10, name: '기기몬' },
+      portrait: { x: 14, y: 10, width: 20, height: 20 }, clips: wormmonLineClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
