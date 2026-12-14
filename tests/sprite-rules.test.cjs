@@ -126,6 +126,14 @@ function checkMeals(meta, png, scale) {
     return buf;
   };
   const seen = [pixels(bank[0].frames[0][0]), pixels(bank[16].frames[0][0])];
+  if (meta.capture === false) {
+    // 궁극체의 예약 칸은 일반 자세를 그대로 보관한다.
+    for (const [normal, reserved] of [[0, 13], [1, 14], [3, 15], [6, 16], [5, 17],
+      ...bank[18].frames.filter(([cell]) => cell > 17).map(([cell]) => [cell === 19 ? 18 : 20, cell]),
+      [meta.frames - 4, meta.frames - 2], [meta.frames - 3, meta.frames - 1]]) {
+      assert.ok(pixels(normal).equals(pixels(reserved)), meta.id + ' unexpected capture art ' + reserved);
+    }
+  }
   for (const i of [14, 24]) {
     const clip = bank[i];
     assert.ok(clip.loop);
@@ -133,7 +141,9 @@ function checkMeals(meta, png, scale) {
     for (const [cell] of clip.frames) {
       assert.ok(cell >= 0 && cell < meta.frames && !other.has(cell), meta.id + ' shared meal cell ' + cell);
       const pose = pixels(cell);
-      assert.ok(seen.every(old => !old.equals(pose)), meta.id + ' duplicate meal pose ' + cell);
+      if (meta.capture !== false || i === 14) {
+        assert.ok(seen.every(old => !old.equals(pose)), meta.id + ' duplicate meal pose ' + cell);
+      }
       seen.push(pose);
     }
   }
