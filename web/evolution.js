@@ -8,9 +8,12 @@
     // 하나로 겹치고 → 결과 종 실루엣이 부풀어 오른 뒤 원작과 같은 흰 번쩍임으로 나타난다. 그림 칸(빛 구슬·발판)은 원본 effects.png를 쓴다
     const JOGRESS_TICKS={intro:30,approach:45,spiral:80,spin:54,gather:24,whiteout:4,flash:8,reveal:60};
     const JOGRESS_PHASES=Object.entries(JOGRESS_TICKS);
-    // 나선은 점점 빨라지는 회전(각도 = 4π·p^K), 결과 종은 그 끝 속도 그대로 이어 돌다가 고르게 느려져 정면(한 바퀴 더)에서 멈춘다.
-    // 끝 속도가 같도록 K = 나선 틱 / 회전 틱 (형규 지정 2026-12-14)
-    const SPIRAL_K=JOGRESS_TICKS.spiral/JOGRESS_TICKS.spin;
+    // 나선은 점점 빨라지는 회전(각도 = SPIRAL_TURNS바퀴·p^K), 두 실루엣도 그 각도로 제자리에서 돈다. 다 겹치는 순간 멈추지 않고
+    // 결과 종 실루엣으로 바뀌어 같은 속도로 이어 돌다가 고르게 느려져 RESULT_TURNS바퀴 뒤 정면에서 멈춘다.
+    // 끝 속도가 같도록 K = 2·RESULT_TURNS·나선 틱 / (SPIRAL_TURNS·회전 틱) (형규 지정 2026-12-14, 회전 수는 처음 안의 약 2.5배)
+    const SPIRAL_TURNS=5,RESULT_TURNS=3;
+    const SPIRAL_K=2*RESULT_TURNS*JOGRESS_TICKS.spiral/(SPIRAL_TURNS*JOGRESS_TICKS.spin);
+    const SPIRAL_SHRINK=.3; // 나선 끝에서 두 실루엣이 줄어드는 비율 — 결과 종은 이 크기에서 이어 부푼다
     const jogressTotal=JOGRESS_PHASES.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
     const totalOf=event=>event?.jogress&&event.partner?jogressTotal:total;
     const JOGRESS_COLORS=['#5fd8ff','#ffb347']; // 몸 쪽·짝 쪽 나선 색 (웹판)
@@ -99,6 +102,13 @@
       }
       ctx.restore();
     }
+    /** 제자리 회전: 가로 폭을 cos(각도)로 줄이고 뒷면이면 좌우를 뒤집는다. angle이 없으면 그냥 그린다 */
+    function spinDraw(ctx,id,x,y,scale,white,elapsed,flip,angle){
+      if(angle==null){drawSpecies(ctx,id,x,y,scale,white,elapsed,flip);return;}
+      const sx=Math.cos(angle);
+      ctx.save();ctx.translate(x,0);ctx.scale(Math.sign(sx||1)*Math.max(.06,Math.abs(sx)),1);ctx.translate(-x,0);
+      drawSpecies(ctx,id,x,y,scale,white,elapsed,flip);ctx.restore();
+    }
     function drawJogress(ctx,w,h,state){
       const cx=w/2,foot=h*.72,{phase,progress:p,elapsed}=state,ease=t=>t*t*(3-2*t);
       cell(ctx,data.platformCell,cx,foot+2,1.5);
@@ -108,17 +118,19 @@
       const gap=w*.24;
       if(['intro','approach','spiral'].includes(phase)){
         const sa=fitScale(state.from,w,h,.3),sb=fitScale(state.partner,w,h,.3);
-        let off=gap,lift=0,depth=0;
+        let off=gap,lift=0,depth=0,spinAngle=null;
         if(phase==='approach')off=gap-(gap*.55)*ease(p);
         if(phase==='spiral'){
-          const r=gap*.45*(1-ease(p)),th=Math.PI*4*Math.pow(p,SPIRAL_K);
-          off=r*Math.cos(th);depth=Math.sin(th);lift=-18*Math.sin(p*Math.PI);
+          const r=gap*.45*(1-ease(p));
+          spinAngle=Math.PI*2*SPIRAL_TURNS*Math.pow(p,SPIRAL_K);
+          off=r*Math.cos(spinAngle);depth=Math.sin(spinAngle);lift=-18*Math.sin(p*Math.PI);
         }
         const white=state.white,body={id:state.from,x:cx-off,s:sa,flip:true,z:-depth},mate={id:state.partner,x:cx+off,s:sb,flip:false,z:depth};
         // 마주 선 동안은 저마다 작은 발판 위에 (원본 발판 칸)
         if(phase!=='spiral'){const pad=phase==='intro'?1:1-p;ctx.save();ctx.globalAlpha=pad;cell(ctx,data.platformCell,cx-off,foot+2,.8);cell(ctx,data.platformCell,cx+off,foot+2,.8);ctx.restore();}
         if(phase!=='intro')helix(ctx,cx,foot-140,foot-10,phase==='approach'?gap*.3*p:gap*.3*(1-p*.6),elapsed,phase==='approach'?p:1);
-        for(const d of [body,mate].sort((a,b)=>a.z-b.z))drawSpecies(ctx,d.id,d.x,foot+lift,d.s*(phase==='spiral'?1-.25*p:1)*(1+.08*d.z),white,elapsed,d.flip);
+        for(const d of [body,mate].sort((a,b)=>a.z-b.z))
+          spinDraw(ctx,d.id,d.x,foot+lift,d.s*(phase==='spiral'?1-SPIRAL_SHRINK*p:1)*(1+.08*d.z),white,elapsed,d.flip,spinAngle);
         if(phase!=='intro')for(let i=0;i<8;i++){
           const owner=i%2?mate:body,angle=i*Math.PI/4+elapsed*3.2,rad=26+owner.s*6;
           cell(ctx,orbCell(elapsed,i*9),owner.x+Math.cos(angle)*rad,foot-30+Math.sin(angle)*20-i%3*14,1.2);
@@ -126,11 +138,13 @@
       }else{
         const s=fitScale(state.to,w,h,.45);
         if(phase==='spin'){
-          // 나선에 이어 결과 종 실루엣이 제자리에서 돈다(가로 폭 = cos 각도, 뒷면은 뒤집기). 고르게 느려지며 부풀고, 다 부풀면 정면에서 멈춘다
-          const phi=Math.PI*2*(2*p-p*p),sx=Math.cos(phi),swell=.55+.45*ease(p);
+          // 겹친 두 실루엣이 멈추지 않고 결과 종 실루엣으로 바뀌어 같은 속도로 이어 돈다(가로 폭 = cos 각도, 뒷면은 뒤집기).
+          // 처음 크기는 나선 끝의 두 실루엣 키에 맞추고, 고르게 느려지며 부풀어 다 부푼 순간 정면에서 멈춘다
+          const a=loadSpecies(state.from),t=loadSpecies(state.to);
+          const start=Math.max(.35,Math.min(1,(1-SPIRAL_SHRINK)*fitScale(state.from,w,h,.3)*Math.max(1,a.baseline)/(s*Math.max(1,t.baseline))));
+          const phi=Math.PI*2*RESULT_TURNS*(2*p-p*p),swell=start+(1-start)*ease(p);
           helix(ctx,cx,foot-140,foot-10,gap*.12*(1-p),elapsed,1-p);
-          ctx.save();ctx.translate(cx,0);ctx.scale(Math.sign(sx||1)*Math.max(.06,Math.abs(sx)),1);ctx.translate(-cx,0);
-          drawSpecies(ctx,state.to,cx,foot,s*swell,true,elapsed,false);ctx.restore();
+          spinDraw(ctx,state.to,cx,foot,s*swell,true,elapsed,false,phi);
         }else{
           drawSpecies(ctx,state.to,cx,foot,s,state.white,elapsed,false);
           if(phase==='gather')for(let i=0;i<12;i++){

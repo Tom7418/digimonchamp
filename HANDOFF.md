@@ -82,3 +82,4 @@
 ## 2026-12-14 Claude (조그레스 진화 연출)
 - web/evolution.js: 이벤트에 jogress+partner가 있으면 JOGRESS_PHASES(intro 30·approach 45·spiral 80·fuse 30·whiteout 4·flash 8·reveal 60틱)로 drawJogress. drawSpecies에 flip 인자 추가(game.js). 테스트 tests/evolution-animation.test.cjs 7번.
 - (같은 날) 형규 지정: 합체 단계를 spin(54틱, 나선 끝 속도로 이어 돌다 정면에서 멈추며 부풂) + gather(24틱, 빛 구슬 모임)로 나눔. 나선 각도 4π·p^K, K = 나선 틱/회전 틱이라 속도가 이어진다.
+- (같은 날) 형규 지정: 회전 수 약 2.5배(나선 5바퀴·결과 3바퀴, SPIRAL_TURNS·RESULT_TURNS), 두 실루엣도 제자리 회전(spinDraw), 나선 끝에서 멈추지 않고 결과 종이 같은 크기·속도로 이어 돈다.
