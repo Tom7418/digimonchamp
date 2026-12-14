@@ -117,6 +117,7 @@ test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', ()
 // Compare visible pixels as well as indices. A separately numbered copy of idle
 // used to pass validation even though nothing in the face or body moved.
 const fixedMealOutline = new Set([37,46,69,38,63,101,33,49,54,76,78,84,85,90,103,106,118,120,26,48,52,56,57,67,107,109,110]);
+const fixedRope = new Set([19, 21, 23, 28, 29, 30, 31, 51, 59, 66, 71, 83, 86, 87, 93, 94, 96, 104, 105, 114, 116]);
 const fixedBlinkOutline = new Set([17, 19, 20, 21, 22, 23, 24, 29, 31, 34, 40, 64, 66, 87, 88, 93, 94, 105, 112, 113]);
 
 function checkMeals(meta, png, scale) {
@@ -140,6 +141,18 @@ function checkMeals(meta, png, scale) {
             if (idle[j] !== frame[j]) assert.fail(meta.id + ' 윤곽 변경 seq_' + i + ' 셀 ' + k);
           }
         }
+      }
+    }
+  }
+  // 몸이 고정된 식사에서는 대기 때와 같은 위치에 같은 로프가 있어야 한다.
+  if (fixedRope.has(id)) {
+    const idle = pixels(0), bound = pixels(13);
+    for (const [i, [k]] of bank[14].frames.entries()) {
+      const meal = pixels(k), tied = pixels(bank[24].frames[i][0]);
+      for (let j = 0; j < idle.length; j += 4) {
+        const rope = idle.readUInt32LE(j) !== bound.readUInt32LE(j);
+        const expected = (rope ? bound : meal).readUInt32LE(j);
+        if (tied.readUInt32LE(j) !== expected) assert.fail(meta.id + ' 식사 로프 이동 @' + j / 4);
       }
     }
   }
@@ -168,6 +181,13 @@ function checkMeals(meta, png, scale) {
   const movement = {14: poses([0, 2, 3]), 24: poses([16, 18, 19])};
   // HD 좌표. 입, 팔, 투구 이외의 부분은 대기 자세를 유지한다.
   const mealArea = {
+    x018: [60, 59, 98, 83], x041: [89, 95, 117, 135],
+    x042: [97, 119, 115, 137], x058: [150, 139, 190, 163],
+    x064: [78, 69, 110, 91], x079: [113, 51, 125, 61],
+    x080: [134, 103, 152, 115], x097: [178, 71, 188, 85],
+    x098: [98, 69, 112, 79], x099: [116, 63, 130, 73],
+    x111: [135, 53, 149, 71], x112: [87, 69, 125, 93],
+    x113: [74, 75, 98, 89],
     x021: [56, 96, 84, 112], x022: [92, 72, 120, 84],
     x028: [72, 104, 96, 120], x031: [72, 84, 92, 100],
     x037: [118, 61, 138, 83], x034: [114, 90, 144, 110],
