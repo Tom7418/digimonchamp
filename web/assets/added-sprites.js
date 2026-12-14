@@ -27,6 +27,16 @@
     clip([[8, 37]]), clip([[7, 37]]), clip([[8, 37]]),
     down, down, clip([[8, 5], [3, 7]]), clip([[12, 2]]),
   ];
+  // 크랩몬은 제공된 집게 들기와 내려찍기 연속 컷을 원본 순서에 맞춰 이어 쓴다.
+  const crabClips = wormmonLineClips.slice();
+  crabClips[0] = clip([[0, 28], [1, 9], [18, 12], [1, 9]], true);
+  crabClips[2] = clip([[0, 7], [1, 6], [18, 7], [19, 6]], true);
+  crabClips[3] = clip([[0, 4], [1, 4], [18, 4], [19, 4]], true);
+  crabClips[7] = { ...clip([[7, 5], [21, 4], [22, 3], [23, 3], [24, 3], [25, 4], [26, 4], [20, 5], [0, 6]]), hitCell: 24, hitTick: 15 };
+  crabClips[8] = { ...clip([[7, 5], [27, 3], [28, 4], [29, 3], [9, 4], [26, 5], [31, 5], [0, 8]]), hitCell: 9, hitTick: 15 };
+  crabClips[9] = { ...clip([[7, 4], [30, 4], [28, 4], [27, 3], [2, 4], [25, 4], [9, 5], [20, 4], [0, 5]]), hitCell: 2, hitTick: 15 };
+  crabClips[10] = { ...clip([[0, 3], [7, 3], [21, 3], [23, 3], [2, 4], [24, 3], [31, 5], [0, 7]]), hitCell: 2, hitTick: 12 };
+  crabClips[28] = clip([[0, 9], [7, 6], [8, 12], [7, 6]], true);
   const paildramonClips = wormmonLineClips.slice();
   paildramonClips[0] = clip([[0, 28], [18, 21]], true);
   // 스팅 스트라이크(팔 찌르기)와 데스퍼라도 블래스터(허리 쌍포).
@@ -151,8 +161,8 @@
       portrait: { x: 13, y: 15, width: 22, height: 16 }, clips: wormmonLineClips },
     { meta: { id: 'x029_cotsucomon', width: 48, height: 42, frames: 22, baseline: 29, cx: 24, body: 8, name: '코츠코몬' },
       portrait: { x: 15, y: 15, width: 18, height: 15 }, clips: wormmonLineClips },
-    { meta: { id: 'x030_crabmon', width: 48, height: 42, frames: 22, baseline: 32, cx: 24, body: 12, name: '크랩몬' },
-      portrait: { x: 10, y: 10, width: 28, height: 23 }, clips: wormmonLineClips },
+    { meta: { id: 'x030_crabmon', width: 48, height: 42, frames: 36, baseline: 32, cx: 24, body: 12, name: '크랩몬' },
+      portrait: { x: 11, y: 13, width: 26, height: 20 }, clips: crabClips },
     { meta: { id: 'x031_cupimon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 8, name: '큐피몬' },
       portrait: { x: 15, y: 10, width: 18, height: 21 }, clips: wormmonLineClips },
     { meta: { id: 'x032_datamon', width: 72, height: 56, frames: 22, baseline: 42, cx: 36, body: 14, name: '나노몬' },
