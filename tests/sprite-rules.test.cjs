@@ -116,6 +116,9 @@ test('원작 기준 확인용: 추가 디지몬 목록을 읽을 수 있다', ()
 
 // Compare visible pixels as well as indices. A separately numbered copy of idle
 // used to pass validation even though nothing in the face or body moved.
+const fixedMealOutline = new Set([37,46,69,38,63,101,33,49,54,76,78,84,85,90,103,106,118,120,26,48,52,56,57,67,107,109,110]);
+const fixedBlinkOutline = new Set([17, 19, 20, 21, 22, 23, 24, 29, 31, 34, 40, 64, 66, 87, 88, 93, 94, 105, 112, 113]);
+
 function checkMeals(meta, png, scale) {
   const bank = animations.banks[animations.sprites[meta.id]];
   const other = new Set(bank.flatMap((clip, i) => i === 14 || i === 24 ? [] : clip.frames.map(([f]) => f)));
@@ -125,6 +128,21 @@ function checkMeals(meta, png, scale) {
     assert.ok(buf.some(v => v), meta.id + ' empty cell ' + cell);
     return buf;
   };
+  // 표정만 바뀌는 종은 손, 무기, 몸통, 포획 로프까지 윤곽을 유지한다.
+  const id = Number(meta.id.slice(1, 4));
+  if (fixedMealOutline.has(id) || fixedBlinkOutline.has(id)) {
+    for (const base of [0, 16]) {
+      const idle = pixels(bank[base].frames[0][0]);
+      for (const i of fixedMealOutline.has(id) ? [base + 1, base ? 24 : 14] : [base + 1]) {
+        for (const [k] of bank[i].frames) {
+          const frame = pixels(k);
+          for (let j = 3; j < idle.length; j += 4) {
+            if (idle[j] !== frame[j]) assert.fail(meta.id + ' 윤곽 변경 seq_' + i + ' 셀 ' + k);
+          }
+        }
+      }
+    }
+  }
   // 위치만 달라진 그림도 같은 자세로 비교한다.
   const cache = new Map();
   function trimmed(cell) {
@@ -152,8 +170,8 @@ function checkMeals(meta, png, scale) {
   const mealArea = {
     x021: [56, 96, 84, 112], x022: [92, 72, 120, 84],
     x028: [72, 104, 96, 120], x031: [72, 84, 92, 100],
-    x037: [88, 32, 168, 77], x034: [114, 90, 144, 110],
-    x069: [70, 54, 142, 106],
+    x037: [118, 61, 138, 83], x034: [114, 90, 144, 110],
+    x046: [109, 81, 141, 101], x069: [136, 47, 154, 55],
   }[meta.id.slice(0, 4)];
   if (mealArea && scale === 4) {
     const [left, top, right, bottom] = mealArea;
@@ -298,6 +316,25 @@ test('후보 시트의 포획 칸은 일반 동작과 겹치지 않는다', () =
       for (const [cell] of clip.frames) {
         assert.ok(!free.has(cell), m.id + ' seq_' + (index + 16) + ' shares cell ' + cell);
       }
+    }
+  }
+});
+
+test('추가 디지몬의 40개 시퀀스와 명중 시점은 실제 셀에 대응한다', () => {
+  for (const meta of metas) {
+    const bank = animations.banks[animations.sprites[meta.id]];
+    assert.equal(bank.length, 40, meta.id);
+    for (const [i, clip] of bank.entries()) {
+      const label = meta.id + ' seq_' + i;
+      assert.ok(clip.frames.length, label);
+      let elapsed = 0, hit = false;
+      for (const [k, ticks] of clip.frames) {
+        assert.ok(Number.isInteger(k) && k >= 0 && k < meta.frames, label);
+        assert.ok(Number.isInteger(ticks) && ticks > 0, label);
+        if (elapsed === clip.hitTick && k === clip.hitCell) hit = true;
+        elapsed += ticks;
+      }
+      if (clip.hitTick != null || clip.hitCell != null) assert.ok(hit, label);
     }
   }
 });

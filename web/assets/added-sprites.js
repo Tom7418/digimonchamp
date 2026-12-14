@@ -365,6 +365,14 @@
     { meta: { id: 'x120_zubamon', width: 48, height: 42, frames: 28, baseline: 32, cx: 24, body: 10, name: '즈바몬' },
       portrait: { x: 11, y: 4, width: 26, height: 29 }, clips: atlasClips(8, 22, -1, 21, 20) },
   );
+
+  // 제공 시트의 이동 후보 가운데 착지, 공격, 정면 전환이 끼는 구간을 제외한다.
+  // 일반·포획은 셀 번호가 다르므로 기존 이동 순서의 위치로 짝을 맞춘다.
+  const strideOrder = {
+    x038: [0, 1, 2, 1], x042: [2, 0, 1, 0], x044: [1, 2],
+    x057: [0, 2, 3, 2], x060: [1, 2, 3, 2], x078: [1, 2, 3, 2],
+    x079: [2, 3], x108: [1, 2], x110: [1, 2, 3, 2], x118: [1, 2, 3, 2],
+  };
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
     if (window.SPRITES.some((m) => m.id === meta.id)) continue;
@@ -377,6 +385,13 @@
       const bite = meta.frames - 4;
       bank[14] = clip([[bite, 25], [bite + 1, 31]], true);
       bank[24] = clip([[bite + 2, 25], [bite + 3, 31]], true);
+    }
+    const order = strideOrder[meta.id.slice(0, 4)];
+    if (order) {
+      for (const i of [2, 3, 18, 19]) {
+        const steps = bank[i].frames;
+        bank[i] = clip(order.map(j => [steps[j][0], steps[j][1] * (4 / order.length)]), true);
+      }
     }
     A.banks.push(bank);
   }
