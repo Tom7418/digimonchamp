@@ -46,6 +46,13 @@
   const royalKnightClips = hawkmonLineClips.slice();
   // 기술 1은 검·창을 내지르는 프레임, 기술 2는 포신·창으로 조준하는 프레임.
   royalKnightClips[7] = { ...clip([[7, 12], [2, 9], [0, 11]]), hitCell: 2, hitTick: 12 };
+  // 토우몬 (제미나이 그림, 2026-12-14): 18 대기2, 19 아라미타마 광선, 20·21 부유 이동, 22 눈 충전, 23~26 식사(끝 4칸).
+  const shakkoumonClips = hawkmonLineClips.slice();
+  shakkoumonClips[2] = clip([[0, 7], [1, 9], [20, 6], [21, 8]], true);
+  shakkoumonClips[3] = clip([[0, 4], [1, 6], [20, 4], [21, 5]], true);
+  // 기술 1(니기미타마): 허리 주위 빛 구체, 기술 2(아라미타마): 노란 눈 충전 후 붉은 광선.
+  shakkoumonClips[7] = { ...clip([[7, 12], [9, 10], [0, 11]]), hitCell: 9, hitTick: 12 };
+  shakkoumonClips[8] = { ...clip([[22, 15], [19, 11], [0, 11]]), hitCell: 19, hitTick: 15 };
   const ADDED = [
     // 엑스브이몬: 2026-11-29 Codex 도트(root/xv-mon-preview), 64×45 칸 63개
     { meta: { id: 'x001_xvmon', width: 64, height: 45, frames: 63, baseline: 31, cx: 32, body: 26, name: '엑스브이몬' },
@@ -125,6 +132,9 @@
       portrait: { x: 16, y: 14, width: 16, height: 15 }, clips: wormmonLineClips },
     { meta: { id: 'x016_dorimon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 9, name: '도리몬' },
       portrait: { x: 14, y: 12, width: 20, height: 18 }, clips: wormmonLineClips },
+    // 토우몬 (제미나이 제작 2026-12-14, 72×56 칸 27개). 번호는 검토 브랜치 후보(x017~x120) 뒤 x121
+    { meta: { id: 'x121_shakkoumon', width: 72, height: 56, frames: 27, baseline: 42, cx: 36, body: 18, name: '토우몬' },
+      portrait: { x: 24, y: 7, width: 24, height: 35 }, clips: shakkoumonClips },
   );
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {

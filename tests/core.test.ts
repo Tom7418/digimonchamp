@@ -14,7 +14,7 @@ import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDi
 import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
-import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
+import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
@@ -3971,6 +3971,32 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '실피드몬' }]);
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('실피드몬');
+  });
+  it('토우몬 = 황금아르마몬 + 엔젤몬 (완전체·성·프리), 바이킹몬(물50+성30) · 세인트가르고몬(성60) 두 갈래 (2026-12-14)', () => {
+    expect(jogressResult('엔젤몬', '황금아르마몬')).toBe('토우몬');
+    expect(getSpecies('토우몬')).toMatchObject({ stage: 5, family: '성', attr: '프리' });
+    // 탱커형: 방어가 같은 틀(합계 82)의 파일드라몬보다 높고 민첩은 낮다
+    expect(statBounds('토우몬', 'def').max).toBeGreaterThan(statBounds('파일드라몬', 'def').max);
+    expect(statBounds('토우몬', 'spd').max).toBeLessThan(statBounds('파일드라몬', 'spd').max);
+    expect(getSpecies('토우몬').evos.map((e) => e.to)).toEqual(['바이킹몬', '세인트가르고몬']);
+    expect(battleSkills('토우몬').map((k) => [k.name, k.rangeType])).toEqual([['니기미타마', 'ranged'], ['아라미타마', 'ranged']]);
+    const evo = (edit: (d: Digimon) => void) => {
+      const d = { ...newDigimon(30, '토우몬', () => 0.5), battles: 18, wins: 9 };
+      edit(d);
+      return getSpecies('토우몬').evos.find((e) => meets(d, e.cond))?.to;
+    };
+    expect(evo(() => {})).toBeUndefined();
+    expect(evo((d) => { d.ap.성 = 60; })).toBe('세인트가르고몬');
+    expect(evo((d) => { d.ap.물 = 50; d.ap.성 = 30; })).toBe('바이킹몬');
+    expect(evo((d) => { d.ap.물 = 50; d.ap.성 = 60; })).toBe('바이킹몬'); // 둘 다 채우면 위 갈래가 먼저
+    expect(evo((d) => { d.ap.성 = 60; d.wins = 8; })).toBeUndefined(); // 승률 50% 미만
+    const base = freshEggSave(0);
+    const an = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const ag = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [an, ag], nextUid: 20 };
+    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '토우몬' }]);
+    const r = jogress(save, 10, 11, () => 0.5);
+    expect(r.ok && r.save.digimon[0].speciesId).toBe('토우몬');
   });
   it('궁극체 조그레스: 오메가몬 = 워그레이몬 + 메탈가루몬, 엑자몬 = 슬레이어드라몬 + 브레이크드라몬 (곡선 27번 칸까지)', () => {
     expect(jogressResult('메탈가루몬', '워그레이몬')).toBe('오메가몬');

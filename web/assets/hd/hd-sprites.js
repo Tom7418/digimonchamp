@@ -19,3 +19,4 @@ window.HD_SPRITES.x013_omegamon = 4;
 window.HD_SPRITES.x014_examon = 4;
 window.HD_SPRITES.x015_dodomon = 4;
 window.HD_SPRITES.x016_dorimon = 4;
+window.HD_SPRITES.x121_shakkoumon = 4;
