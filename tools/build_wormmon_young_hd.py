@@ -56,7 +56,8 @@ def build(name, species, fall_angle, scale=1):
     cells = [
         idle, walk, attack, hurt, variation(sleep, tilt=fall_angle, height=.86),
         Image.open(TOOLS / f"{species}-hd-blink.png").convert("RGBA"), sleep,
-        variation(idle, tilt=-7, height=.92, shift=3), variation(walk, tilt=6, lift=7),
+        variation(idle, tilt=-7, height=.92, shift=3),
+        Image.open(TOOLS / f"{species}-hd-cheer.png").convert("RGBA"),
         variation(attack, tilt=-5, width=1.06, shift=-4, lift=2),
         tint(hurt, "#70323d", "#ffd9ad"), tint(hurt, "#1f2432", "#323948"),
         tint(idle, "#deded0", "#fffff1"),
