@@ -98,7 +98,7 @@
         {"frames":[[4,5],[5,4],[59,5],[60,4]],"loop":true,"start":0}, // 3
         {"frames":[[6,12],[8,9],[0,16]],"loop":false,"start":0}, // 4
         {"frames":[[7,4],[8,3]],"loop":false,"start":0}, // 5
-        {"frames":[[8,4],[15,3]],"loop":false,"start":0}, // 6
+        {"frames":[[8,4],[7,3]],"loop":false,"start":0}, // 6
         {"frames":[[16,15],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":15}, // 7
         {"frames":[[11,15],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":15}, // 8
         {"frames":[[13,3],[12,3],[14,3],[15,3],[14,3],[12,8],[15,10],[0,19]],"loop":false,"start":0,"hitCell":12,"hitTick":3}, // 9

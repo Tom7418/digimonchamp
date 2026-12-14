@@ -178,6 +178,16 @@ function checkMeals(meta, png, scale) {
     return result;
   }
   const poses = ids => ids.flatMap(i => bank[i].frames.map(([k]) => trimmed(k)));
+  // 셀 번호가 달라도 투명 여백을 제외한 그림이 같으면 동작이 섞여 보인다.
+  const hurtArt = poses([5, 6]).filter(p => !p.equals(trimmed(0)));
+  const restingArt = poses([0, 13, 15]).concat(trimmed(bank[37].frames.at(-1)[0]));
+  for (const i of [7, 8, 9, 10]) {
+    const attack = bank[i];
+    for (const [k] of attack.frames) {
+      assert.ok(!hurtArt.some(p => p.equals(trimmed(k))), meta.id + ' 공격 중 피격 그림 ' + i + '/' + k);
+    }
+    assert.ok(!restingArt.some(p => p.equals(trimmed(attack.hitCell))), meta.id + ' 명중 시 대기·수면·쓰러짐 ' + i);
+  }
   const movement = {14: poses([0, 2, 3]), 24: poses([16, 18, 19])};
   // HD 좌표. 입, 팔, 투구 이외의 부분은 대기 자세를 유지한다.
   const mealArea = {
