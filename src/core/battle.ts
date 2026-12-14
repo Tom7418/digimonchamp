@@ -748,10 +748,14 @@ function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill |
   const attackUp = buffMultiplier(u, 'atk', s.t) > 1 || hasStatus(u, s.t, 1);
   const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
   const resistKey = element as ResistKey | undefined;
-  const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
-  const guardUp = resistKey ? (near.buffs?.[element!] ?? 0) > s.t : buffMultiplier(near, 'def', s.t) > 1;
-  const guard = guardBase + (guardUp ? curveStep(guardBase, resistKey ? 'resist' : 3) : 0);
-  return { element, resistKey, attack, guard };
+  // 방어: 방어업이면 곡선 한 칸 위 (원본)
+  const def = near.stats.def + (buffMultiplier(near, 'def', s.t) > 1 ? curveStep(near.stats.def, 3) : 0);
+  if (!resistKey) return { element, resistKey, attack, guard: def };
+  // 속성 필살기: 원본은 방어 대신 그 속성 내성으로만 막는다. 웹판(형규 지정 2026-12-14)은 방어와 내성을 반반 —
+  // 방어가 늘 쓰이고 내성이 더해져 막는 느낌. 내성업이면 내성이 곡선 한 칸 위. 필살기 위력은 보정하지 않는다
+  const base = near.resist[resistKey] ?? near.stats.def;
+  const resist = base + ((near.buffs?.[element!] ?? 0) > s.t ? curveStep(base, 'resist') : 0);
+  return { element, resistKey, attack, guard: Math.trunc((def + resist) / 2) };
 }
 /** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
 export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {

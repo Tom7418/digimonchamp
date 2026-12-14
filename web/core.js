@@ -17020,12 +17020,20 @@ var ChampCore = (function(exports) {
 		const attackUp = buffMultiplier(u, "atk", s.t) > 1 || hasStatus(u, s.t, 1);
 		const attack = u.stats.atk + (attackUp ? curveStep(u.stats.atk, 2) : 0);
 		const resistKey = element;
-		const guardBase = resistKey ? near.resist[resistKey] ?? near.stats.def : near.stats.def;
+		const def = near.stats.def + (buffMultiplier(near, "def", s.t) > 1 ? curveStep(near.stats.def, 3) : 0);
+		if (!resistKey) return {
+			element,
+			resistKey,
+			attack,
+			guard: def
+		};
+		const base = near.resist[resistKey] ?? near.stats.def;
+		const resist = base + ((near.buffs?.[element] ?? 0) > s.t ? curveStep(base, "resist") : 0);
 		return {
 			element,
 			resistKey,
 			attack,
-			guard: guardBase + ((resistKey ? (near.buffs?.[element] ?? 0) > s.t : buffMultiplier(near, "def", s.t) > 1) ? curveStep(guardBase, resistKey ? "resist" : 3) : 0)
+			guard: Math.trunc((def + resist) / 2)
 		};
 	}
 	/** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */

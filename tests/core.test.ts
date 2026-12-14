@@ -4191,6 +4191,33 @@ describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
   });
 });
 
+describe('속성 필살기는 방어와 내성을 반반으로 막는다 (웹판, 형규 지정 2026-12-14)', () => {
+  const setup = () => {
+    const s = createBattle([{ speciesId: '아구몬', stats: { hp: 999, tp: 99, atk: 100, def: 30, int: 10, spd: 10 }, personality: '대담', mode: '특수' }],
+      [{ speciesId: '아구몬', stats: { hp: 999, tp: 99, atk: 30, def: 60, int: 10, spd: 10 }, personality: '대담', mode: '특수' }]);
+    s.units[1].attr = s.units[0].attr; // 상성 빼기
+    return s;
+  };
+  const fire = battleSkills('아구몬').find((k) => battleElement(k.record) === '열')!;
+  const power = attackPower(fire.record);
+  it('막는 값 = ⌊(방어 + 내성) ÷ 2⌋, 일반 공격은 방어만', () => {
+    const s = setup(); const [u, foe] = s.units;
+    foe.resist = { ...foe.resist, 열: 100 };
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - 80) * power / 100));
+    foe.stats.def = 120; // 방어를 올리면 속성 필살기도 덜 아프다
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - 110) * power / 100));
+    expect(estimateDamage(s, u, foe, null)).toBe(Math.trunc((250 - 120) * attackPower(basicRecordOf('아구몬')) / 100));
+  });
+  it('내성업은 내성 쪽만, 방어업은 방어 쪽만 곡선 한 칸 올린다', () => {
+    const s = setup(); const [u, foe] = s.units;
+    foe.resist = { ...foe.resist, 열: 102 }; foe.stats.def = 102;
+    foe.buffs = { 열: 999 };
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc((102 + 117) / 2)) * power / 100));
+    foe.buffs = { def: 999 } as any;
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc((117 + 102) / 2)) * power / 100));
+  });
+});
+
 it('비활성 시설(미니 숲·미니 얼음·미니 공장)은 정의만 남고 게임 시설 목록에 없다 (형규 지정 2026-12-09)', () => {
   expect(DISABLED_CAGES.map((c) => c.id)).toEqual(['미니 숲', '미니 얼음', '미니 공장']);
   for (const c of DISABLED_CAGES) expect(CAGES.some((x) => x.id === c.id || x.no === c.no)).toBe(false);
