@@ -184,7 +184,8 @@
       }
       cell(ctx,data.labelCell,cx,42,Math.min(1.8,(w-40)/data.bounds[data.labelCell][2]));
       ctx.font='bold 16px sans-serif';ctx.fillStyle='#c9f5ff';
-      ctx.fillText(`${state.from} → ${state.to}`,cx,h-24,w-30);
+      // 아래 글자는 진화가 끝난 뒤(번쩍임부터) 진화 후 이름만 (형규 지정 2026-12-14). 원작 연출 화면은 이름을 쓰지 않고 메시지 창에 'OO(은)는 △△으로 진화했다!'(txt_list #0)
+      if(state.phase==='flash'||state.phase==='reveal')ctx.fillText(state.to,cx,h-24,w-30);
       const flash=state.phase==='whiteout'?state.progress:state.phase==='flash'?1-state.progress:0;
       if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash})`;ctx.fillRect(0,0,w,h);}
     }

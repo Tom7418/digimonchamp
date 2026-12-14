@@ -94,3 +94,9 @@ test('진화 음악은 그림을 다 불러와 연출이 시작될 때 한 번 (
  s.player.update(1);s.player.update(1);assert.deepEqual([...s.starts],[1]);
  s.player.update(5);assert.equal(s.done.length,1);assert.deepEqual([...s.starts],[1]);
 });
+test('일반 진화 연출 아래 글자: 진화 중에는 없고, 번쩍임부터 진화 후 이름만 (형규 지정 2026-12-14)',()=>{
+ const s=setup();s.player.enqueue({uid:1,from:'아구몬',to:'그레이몬'});s.player.update(0);
+ const texts=()=>{const t=[];s.player.draw({fillRect(){},save(){},restore(){},translate(){},scale(){},drawImage(){},fillText:x=>t.push(x)},480,320);return t;};
+ assert.deepEqual(texts(),[]);
+ s.player.update((15+20+110+25+4)/60+1e-5);assert.equal(s.player.snapshot().phase,'flash');assert.deepEqual(texts(),['그레이몬']);
+});
