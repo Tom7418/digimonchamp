@@ -1438,7 +1438,7 @@
     const careLabel={hp:'현재 HP',stress:'스트레스',bond:'유대'};
     const interval=minutes=>minutes%60===0?`${minutes/60}시간`:`${minutes}분`;
     showModal('케이지 효과',`<label>시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
-      <p>케이지 Lv${level}${preview?` · ${esc(date.seasonName)} 기준${level?` · 훈련 결과 기본값 ×${factor}`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}`:''}</p>
+      <p>케이지 Lv${level+1}${preview?` · ${esc(date.seasonName)} 기준${level?` · 훈련 결과 기본값 ×${factor}`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}`:''}</p>
       ${preview?`<table class="training-effects-table"><caption>훈련 결과</caption><thead><tr><th>발생 비율</th><th>예상 변화 범위</th></tr></thead><tbody>${rows}</tbody></table>`:''}
       ${side.length?`<table class="training-effects-table"><caption>훈련 1회당 부가 효과</caption><tbody>${side.map(c=>`<tr><th scope="row">${esc(c.label)}</th><td>${range(c)}</td></tr>`).join('')}</tbody></table>`:''}
       ${preview?`<p class="hint">시설 동작을 세 번 마치면 훈련 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`:''}
@@ -1919,12 +1919,13 @@
       battleLog(msg);
       log(msg);
       // 원작 결과 화면처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)를 한 줄씩 (C.rankUpLines)
-      for (const line of C.rankUpLines(before, after)) { battleLog(`랭크 업 · ${line}`); log(`랭크 업 · ${line}`); }
+      for (const line of C.rankUpLines(before, after)) { const plain = line.split(C.MSG_HL).join('').replace(/\n/g, ' '); battleLog(plain); log(plain); }
       toast('랭크 업!');
       globalThis.ChampSound?.play('rankUp'); // 원작 STRM_JINGLE_ME_S_010 (음원이 있을 때만)
     }
     // 새로 열린 상점 물건·케이지·사냥터 (형규 지정 2026-12-09). 랭크 업뿐 아니라 타이틀 획득으로 열리는 것도 알린다
-    const unlockLines = won ? C.unlockLines(C.newUnlocks(saveBeforeMatch, save)) : [];
+    const unlocked = won ? C.newUnlocks(saveBeforeMatch, save) : null;
+    const unlockLines = unlocked ? C.unlockLines(unlocked) : [];
     for (const line of unlockLines) { battleLog(`새로 열림 · ${line}`); log(`새로 열림 · ${line}`); }
     for (const d of save.digimon) if (uids.has(d.uid) && d.injured) log(`${nameOf(d)}이(가) 다쳤습니다. 양호실에 넣거나 상처약으로 치료하세요.`);
     // mN corresponds to original item_badge(N+1); prelim/final have no title medal.
@@ -1949,9 +1950,9 @@
       const fxCanvas = firstTitleWin ? modalBody.querySelector?.('.medal-fx') : null;
       if (fxCanvas && window.playTitleMedalFx && window.MEDAL_FX) {
         const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
-        const rankText = C.rankUpLines(before, after);
+        const messages = C.resultMessages(before, after, unlocked);
         const medalFile = (id) => window.titleMedalSrc({ id }).replace('assets/day-result/', '');
-        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText, unlocks: unlockLines, prize: gained });
+        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, messages, prize: gained });
         fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');
         fxCanvas.addEventListener?.('click', () => player.skip());
       }

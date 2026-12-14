@@ -27,11 +27,11 @@
   }
 
   /**
-   * 메달 연출을 canvas에 그린다. o = { medal: 메달 그림 경로, title, slots: medalSlots 결과, rankNames, rankText, unlocks }
-   * rankText: 랭크 업 안내 줄(C.rankUpLines, 원본 결과 화면 갈래별 메시지). unlocks: 새로 열린 항목 줄('상점: …' 같은 C.unlockLines 결과).
-   * 랭크 업 화면에서는 안내 줄 다음 '새로 열림' 아래에 이어서,
-   * 랭크 업이 없으면 메달 뒤 '새로 열림' 화면에 보여 준다. 목록 칸만 휠·끌기로 스크롤한다 (형규 지정 2026-12-13, 테스터 의견)
-   * 돌려준 skip()을 부르면 끝 장면으로 바로 간다. 화면을 닫으면 stop().
+   * 메달 연출을 canvas에 그린다. o = { medal: 메달 그림 경로, title, slots: medalSlots 결과, messages }
+   * messages: 결과 메시지(C.resultMessages — 원작 글, 강조 칸은 \u001b로 감쌈). 랭크 업이면 랭크 업 화면에서,
+   * 아니면 메달 뒤 '새로 열림' 화면에서 원작처럼 한 메시지씩 띄우고(형규 지정 2026-12-14), 다 띄우면 전부를
+   * 스크롤 목록으로 남긴다. 목록 칸만 휠·끌기로 스크롤한다 (형규 지정 2026-12-13, 테스터 의견)
+   * 돌려준 skip()은 한 단계씩(첫 메시지 → 다음 메시지 → 목록), skipAll()은 끝으로. 화면을 닫으면 stop().
    */
   root.playTitleMedalFx = function (canvas, o) {
     const fx = root.MEDAL_FX;
@@ -51,13 +51,15 @@
     tl.land = T.fall; tl.text = tl.land + 8; tl.b = tl.land + T.phaseB;
     tl.orb = tl.b + (target >= 0 ? 20 : 0); tl.hit = tl.orb + T.fly;
     tl.break = tl.hit + T.rankUp; tl.newNum = tl.break + 7; tl.upScreen = tl.break + T.rankScreen;
-    const unlocks = (o.unlocks || []).filter(Boolean);
-    // 랭크 업 안내 줄 (C.rankUpLines — 원본 결과 화면의 갈래별 메시지). 랭크 업 화면에서 새로 열림 목록과 한 칸에 이어 보인다
-    const perks = (o.rankText || []).filter(Boolean);
-    const SECTION = '\u0000';
-    const listLines = rankUp ? [...perks, ...(unlocks.length ? [SECTION + '새로 열림', ...unlocks] : [])] : unlocks;
-    tl.unlockScreen = !rankUp && unlocks.length ? (target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.unlockScreen : Infinity;
-    tl.end = (rankUp ? tl.upScreen : unlocks.length ? tl.unlockScreen : target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.end;
+    // 결과 메시지 (C.resultMessages — 원작 결과 화면의 랭크 업 안내·상점 추가·게이트 오픈 글). 예전 호출(rankText·unlocks)도 받는다
+    const msgs = (o.messages || [...(o.rankText || []), ...(o.unlocks || [])]).filter(Boolean);
+    // 원작처럼 한 메시지씩 띄운다: 120프레임(원본 0x78) 또는 누를 때까지. 다 띄우면 전부를 스크롤 목록으로 다시 보인다
+    const MSG = 120;
+    const before = target >= 0 ? tl.hit : slots.need ? tl.b : tl.text;
+    tl.unlockScreen = !rankUp && msgs.length ? before + T.unlockScreen : Infinity;
+    tl.seq = rankUp ? tl.upScreen : tl.unlockScreen;
+    tl.end = msgs.length ? tl.seq + msgs.length * MSG : (rankUp ? tl.upScreen : before) + T.end;
+    const msgIndex = () => (t < tl.seq ? -1 : t >= tl.end ? msgs.length : Math.floor((t - tl.seq) / MSG));
     const sparks = [];
     let t = 0, last = 0, raf = 0, stopped = false;
     const reduce = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -124,56 +126,69 @@
     function ptext(str, x, y, style = 'white', align = 'left') {
       const gl = pixelOk && pixelGlyph(str, style);
       if (!gl) return text(str, x, y + PX.h / 2, { size: 10, color: STYLE[style][0], shadow: STYLE[style][1], align });
-      const left = align === 'center' ? x - gl.w / 2 : x;
+      const left = align === 'center' ? x - gl.w / 2 : align === 'right' ? x - gl.w + 3 : x;
       ctx.drawImage(gl.canvas, Math.round(left) * K, Math.round(y) * K, gl.w * K, gl.h * K);
     }
     const pwidth = (str) => { const gl = pixelOk && pixelGlyph(str, 'white'); return gl ? gl.w - 3 : str.length * 11; };
     // 글꼴을 다 받은 뒤 다시 찍는다 (받기 전 글자는 다른 글꼴로 찍혔을 수 있다)
     root.document?.fonts?.load?.(`${PX.size}px 'Championship HD'`).then(() => { glyphCache.clear(); rows = null; draw(); }).catch(() => {});
     const medalPos = { x: L.medal[0], y: L.medal[1] };
-    // ---- 새로 열림 목록 (금색 창 안쪽 어두운 칸: x 18~240, y 16~150) ----
-    const LIST_SIZE = 9, LH = PX.h;
-    // 랭크 업 화면: 랭크 이름·RANK UP 아래 5줄 칸(랭크 업 안내 → '새로 열림' → 목록). '새로 열림' 화면: 머리말 아래 8줄 칸 (줄 높이 13 = 11px 글자 + 테두리)
+    // ---- 결과 메시지 칸 (금색 창 안쪽 어두운 칸: x 18~240, y 16~150) ----
+    const LH = PX.h;
+    // 랭크 업 화면: 랭크 이름·RANK UP 아래 5줄 칸. '새로 열림' 화면: 머리말 아래 8줄 칸 (줄 높이 13 = 11px 글자 + 테두리)
     const listBox = () => (rankUp ? { x: 26, y: 78, w: 204, h: LH * 5, head: 0 } : { x: 26, y: 42, w: 204, h: LH * 8, head: 24 });
-    const listVisible = () => listLines.length > 0 && (rankUp ? t >= tl.upScreen : t >= tl.unlockScreen);
+    const listVisible = () => msgs.length > 0 && t >= tl.end;
     let scroll = 0, rows = null;
     const fontOf = (size) => `${size * K}px ${getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif"}`;
-    const measure = (str) => { if (pixelOk) return pwidth(str); ctx.font = fontOf(LIST_SIZE); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * LIST_SIZE * K * 0.9) / K; };
-    function layoutRows(w) {
-      // '머리: 이름, 이름…' → 첫 줄은 노란 머리말, 이름은 쉼표 단위로 줄바꿈 (넘치는 이름은 글자 단위)
-      const out = [];
-      for (const line of listLines) {
-        if (line.startsWith(SECTION)) { out.push({ head: '', text: line.slice(1), x: 0, section: true }); continue; }
-        const at = line.indexOf(': ');
-        const head = at >= 0 ? line.slice(0, at) : '', parts = (at >= 0 ? line.slice(at + 2) : line).split(', ');
-        let cur = '', x0 = head ? measure(head + ' ') : 0, first = true;
-        const push = () => { out.push({ head: first ? head : '', text: cur, x: first ? x0 : 8 }); first = false; cur = ''; };
-        for (let i = 0; i < parts.length; i++) {
-          const piece = parts[i] + (i < parts.length - 1 ? ',' : '');
-          const room = w - (first ? x0 : 8);
-          const next = cur ? cur + ' ' + piece : piece;
-          if (measure(next) <= room) { cur = next; continue; }
-          if (cur) push();
-          let chunk = '';
-          for (const ch of piece) { if (measure(chunk + ch) > w - (first ? x0 : 8) && chunk) { cur = chunk; push(); chunk = ''; } chunk += ch; }
-          cur = chunk;
+    const measure = (str) => { if (pixelOk) return pwidth(str); ctx.font = fontOf(10); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * 10 * K * 0.9) / K; };
+    const HL = '\u001b';
+    /** 강조 칸(원작 0x1B 자리)을 나눈 글을 폭 w에 맞춰 줄로. 줄 = [{ text, hl }], '\n'은 원작 줄바꿈 */
+    function wrapRich(str, w) {
+      const lines = [];
+      for (const para of str.split('\n')) {
+        const chars = [];
+        let on = false;
+        for (const ch of para) { if (ch === HL) on = !on; else chars.push({ ch, hl: on }); }
+        if (!chars.length) { lines.push([]); continue; }
+        let start = 0;
+        while (start < chars.length) {
+          let end = start, lastSpace = -1;
+          while (end < chars.length && measure(chars.slice(start, end + 1).map((c) => c.ch).join('')) <= w) { if (chars[end].ch === ' ') lastSpace = end; end++; }
+          if (end < chars.length && lastSpace > start) end = lastSpace + 1;
+          if (end === start) end = start + 1;
+          const segs = [];
+          for (const c of chars.slice(start, end)) { const lastSeg = segs[segs.length - 1]; if (lastSeg && lastSeg.hl === c.hl) lastSeg.text += c.ch; else segs.push({ text: c.ch, hl: c.hl }); }
+          if (segs.length) segs[segs.length - 1].text = segs[segs.length - 1].text.replace(/ +$/, '');
+          lines.push(segs);
+          start = end;
+          while (start < chars.length && chars[start].ch === ' ') start++;
         }
-        if (cur || first) push();
       }
-      return out;
+      return lines;
     }
+    function drawRich(segs, x, y) {
+      let cx = x;
+      for (const sg of segs) { if (!sg.text) continue; ptext(sg.text, cx, y, sg.hl ? 'gold' : 'white'); cx += measure(sg.text) + (sg.hl ? 1 : 0); } // 강조 칸 뒤 1px (테두리가 겹치지 않게)
+    }
+    // 목록: 메시지마다 첫 줄은 칸 왼쪽, 넘친 줄은 8px 들여 쓴다
+    const layoutRows = (w) => msgs.flatMap((m) => wrapRich(m, w - 8).map((segs, k) => ({ segs, x: k ? 8 : 0 })));
     const maxScroll = () => Math.max(0, (rows?.length || 0) * LH - listBox().h); // 칸 높이가 줄 높이의 배수라 끝까지 내리면 줄이 딱 맞는다
-    function drawUnlocks() {
+    function drawMessages() {
       const b = listBox();
-      rows ??= layoutRows(b.w - 6);
       if (!rankUp) ptext('새로 열림', 128, b.head, 'pink', 'center');
+      const i = msgIndex();
+      if (i < msgs.length) { // 지금 메시지 하나 + 몇 번째인지
+        wrapRich(msgs[i], b.w).forEach((segs, k) => drawRich(segs, b.x, b.y + k * LH));
+        ptext(`${i + 1}/${msgs.length}`, b.x + b.w, b.y + b.h - LH, 'pink', 'right');
+        return;
+      }
+      rows ??= layoutRows(b.w - 6);
       ctx.save();
       ctx.beginPath(); ctx.rect(b.x * K, b.y * K, b.w * K, b.h * K); ctx.clip();
-      rows.forEach((r, i) => {
-        const y = b.y + i * LH - scroll;
+      rows.forEach((r, k) => {
+        const y = b.y + k * LH - scroll;
         if (y < b.y - LH || y > b.y + b.h) return;
-        if (r.head) ptext(r.head, b.x, y, 'gold');
-        ptext(r.text, b.x + r.x, y, r.section ? 'pink' : 'white');
+        drawRich(r.segs, b.x + r.x, y);
       });
       ctx.restore();
       const max = maxScroll();
@@ -237,7 +252,7 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, W * K, H * K);
       drawSide();
-      const upScreen = rankUp && t >= tl.upScreen, unlockScreen = !rankUp && t >= tl.unlockScreen;
+      const upScreen = rankUp && t >= tl.upScreen, unlockScreen = !rankUp && t >= tl.seq;
       const scr = upScreen || unlockScreen ? screens.up : screens.get;
       if (ready(scr)) ctx.drawImage(scr, SX * K, 0, SW * K, H * K);
       if (t < tl.land) darken();
@@ -246,10 +261,9 @@
       if (upScreen) {
         piece('rank-name-' + slots.rankAfter, L.rankName[0], L.rankName[1]);
         piece('rank-up', L.rankUp[0], L.rankUp[1]);
-        // 랭크 업 안내·새로 열림 목록은 같은 도트 글자로 한 칸에서 휠 스크롤 (웹판)
-        if (listLines.length) drawUnlocks();
+        if (msgs.length) drawMessages();
       } else if (unlockScreen) {
-        drawUnlocks();
+        drawMessages();
       } else {
         if (t >= tl.land) text(o.title, L.titleName[0], L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
         // 떨어지는 메달
@@ -298,7 +312,16 @@
     raf = requestAnimationFrame(frame);
     for (const im of [atlas, medal, screens.get, screens.up, side.bg, side.win, ...ownedImgs]) im.onload = () => { if (t >= tl.end) draw(); };
     return {
-      skip() { if (t < tl.end) { t = tl.end; sparks.length = 0; } },
+      // 누르면 한 단계씩: 메시지 앞이면 첫 메시지로, 메시지 중이면 다음 메시지로, 마지막 뒤면 목록(끝)으로
+      skip() {
+        if (t >= tl.end) return;
+        sparks.length = 0;
+        if (!msgs.length) t = tl.end;
+        else if (t < tl.seq) t = tl.seq;
+        else t = Math.min(tl.end, tl.seq + (msgIndex() + 1) * MSG);
+        draw();
+      },
+      skipAll() { if (t < tl.end) { t = tl.end; sparks.length = 0; draw(); } },
       stop() { stopped = true; cancelAnimationFrame(raf); },
       get done() { return t >= tl.end; },
       timeline: tl,

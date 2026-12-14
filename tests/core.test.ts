@@ -4247,20 +4247,24 @@ describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', ()
     expect(tamerRank(withM55)).toBe(tamerRank(next));
     expect(newUnlocks(next, withM55).cages).toContain('숲');
   });
-  it('랭크 업 안내: 원작처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)만 한 줄씩 (overlay9_8 0x2110BC4)', async () => {
-    const { rankUpLines } = await import('../src/core/care');
+  it('랭크 업 안내: 원작처럼 바뀐 갈래만, 원작 문장에 웹판 값 (overlay9_8 0x2110BC4, txt_list #1667~#1715)', async () => {
+    const { rankUpLines, resultMessages, MSG_HL } = await import('../src/core/care');
+    const plain = (l: string[]) => l.map((x) => x.split(MSG_HL).join(''));
     expect(rankUpLines(3, 3)).toEqual([]);
-    // 블루→레드: 원작 글이 있는 칸(용량·공간·플러그인 3칸·성숙기)
-    expect(rankUpLines(2, 3)).toEqual(['최대 용량: 96G로 늘어남', '케이지 공간: 18칸으로 늘어남', '플러그인 칸: 3칸으로 늘어남', '육성 라이센스: 성숙기까지 진화 가능']);
+    // 블루→레드: 원작 글이 있는 칸(용량·공간·플러그인 3·성숙기)
+    expect(plain(rankUpLines(2, 3))).toEqual(['최대용량이 96G로 상승!', '케이지 공간이 18으로 상승!', '플러그인 슬롯이 3으로 상승!', '육성 라이센스가 상승!\n디지몬이 성숙기까지 진화할 수 있게 되었다!']);
+    expect(rankUpLines(2, 3)[0]).toBe(`최대용량이 ${MSG_HL}96${MSG_HL}G로 상승!`);
     // 실버→골드: 케이지 레벨 업이 처음 열린다
-    expect(rankUpLines(6, 7)).toContain('케이지 레벨 업: Lv1까지 가능');
-    expect(rankUpLines(6, 7)).toContain('육성 라이센스: 궁극체까지 진화 가능');
-    // 화이트→브론즈: 플러그인 4칸, 예선 참가권
-    expect(rankUpLines(4, 5)).toEqual(expect.arrayContaining(['플러그인 칸: 4칸으로 늘어남', '챔피언십: 예선 참가권 획득']));
+    expect(plain(rankUpLines(6, 7))).toContain('케이지의 레벨 업이 가능해졌다!');
+    // 화이트→브론즈: 플러그인 4, 예선 참가권
+    expect(plain(rankUpLines(4, 5))).toEqual(expect.arrayContaining(['플러그인 슬롯이 4으로 상승!', '「챔피언십 예선」의\n참가권을 획득!']));
     // 한 번에 여러 랭크를 오르면 갈래마다 마지막 값 하나만
-    const jump = rankUpLines(1, 9);
-    expect(jump.filter((l) => l.startsWith('최대 용량')).length).toBe(1);
-    expect(jump).toContain('케이지 레벨 업: Lv2까지 가능');
+    const jump = plain(rankUpLines(1, 9));
+    expect(jump.filter((l) => l.startsWith('최대용량')).length).toBe(1);
+    expect(jump).toContain('케이지의 레벨 업이 3까지 가능!');
+    // 상점·사냥터는 하나에 한 줄, 케이지 레벨 업 항목은 따로 알리지 않는다
+    const msgs = resultMessages(2, 2, { items: ['하드 로프α'], cages: ['초원'], cageLevels: ['초원 Lv2'], fields: ['모쥬라의 숲'] });
+    expect(msgs).toEqual(['「하드 로프α」(이)가 상점에 추가되었습니다!', '「초원」(이)가 상점에 추가되었습니다!', '「모쥬라의 숲」의 게이트가 오픈!']);
   });
 });
 

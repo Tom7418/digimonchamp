@@ -7921,7 +7921,7 @@ var ChampCore = (function(exports) {
 			const up = cageLevelUp(save, c.id);
 			if (up.ok) items.push({
 				id: `cagelv:${c.id}`,
-				name: `케이지 레벨 업: ${c.id} Lv${up.next} (훈련 효과 ×${CAGE_LEVEL_FACTOR[up.next]})`,
+				name: `케이지 레벨 업: ${c.id} Lv${up.next + 1} (훈련 효과 ×${CAGE_LEVEL_FACTOR[up.next]})`,
 				price: up.price,
 				apply: (s) => ({
 					...s,
@@ -7962,25 +7962,40 @@ var ChampCore = (function(exports) {
 			u.fields.length ? `사냥터: ${u.fields.join(", ")}` : ""
 		].filter(Boolean);
 	}
+	/** 결과 메시지의 강조 칸 표시 (원작 글의 0x1B 색 바꾸기 자리). 화면은 이 글자 사이를 노란색으로 그린다 */
+	var MSG_HL = "\x1B";
+	var hl = (v) => `${v}`;
 	/**
-	* 랭크 업 안내 줄 (원본 결과 화면 overlay9_8 0x2110BC4·0x21115EC, 글 txt_list #1667~#1715).
-	* 원본은 다섯 갈래(최대 용량·케이지 공간·케이지 레벨 업·플러그인 칸·육성 라이센스)마다 랭크 10칸짜리 글 줄을 두고,
+	* 랭크 업 안내 (원본 결과 화면 overlay9_8 0x2110BC4·0x21115EC, 글 txt_list #1667~#1715).
+	* 원본은 다섯 갈래(최대 용량·케이지 공간·케이지 레벨 업·플러그인 슬롯·육성 라이센스)마다 랭크 10칸짜리 글 줄을 두고,
 	* 새 랭크에서 이전 랭크+1까지 거꾸로 내려가며 'n/a'가 아닌 첫 글을 한 갈래에 하나씩 메시지 창에 띄운다.
-	* 글이 있는 칸 = 그 랭크에서 값이 바뀌는 칸이므로, 웹판은 웹판 표로 '이전 랭크 값 ≠ 새 랭크 값'인 갈래만 보인다.
-	* 글은 원문을 옮기지 않고 새로 썼다. 브론즈에서 받는 챔피언십 예선 참가권(#1665, overlay9_8 0x2111A88)도 함께 알린다.
+	* 글이 있는 칸 = 그 랭크에서 값이 바뀌는 칸이므로, 웹판은 웹판 표로 '이전 랭크 값 ≠ 새 랭크 값'인 갈래만 고른다.
+	* 글은 원작 문장(형규 지정 2026-12-14)에 웹판 값만 넣는다. 브론즈 예선 참가권(#1665, overlay9_8 0x2111A88)도 원작처럼 알린다.
 	*/
 	function rankUpLines(before, after) {
 		if (after <= before) return [];
 		const at = (table, r) => table[Math.max(1, Math.min(table.length - 1, r))];
 		const lvRow = (r) => CAGE_LEVEL_ROWS[Math.max(0, Math.min(CAGE_LEVEL_ROWS.length - 1, r - 1))] ?? 1;
 		const lines = [];
-		if (at(CAPACITY_BY_RANK, after) !== at(CAPACITY_BY_RANK, before)) lines.push(`최대 용량: ${at(CAPACITY_BY_RANK, after)}G로 늘어남`);
-		if (at(CAGE_SPACE_BY_RANK, after) !== at(CAGE_SPACE_BY_RANK, before)) lines.push(`케이지 공간: ${at(CAGE_SPACE_BY_RANK, after)}칸으로 늘어남`);
-		if (lvRow(after) !== lvRow(before)) lines.push(`케이지 레벨 업: Lv${lvRow(after) - 1}까지 가능`);
-		if (at(PLUGIN_SLOTS, after) !== at(PLUGIN_SLOTS, before)) lines.push(`플러그인 칸: ${at(PLUGIN_SLOTS, after)}칸으로 늘어남`);
-		if (maxStageForRank(after) !== maxStageForRank(before)) lines.push(`육성 라이센스: ${STAGE_LABEL[maxStageForRank(after)]}까지 진화 가능`);
-		if (before < 5 && after >= 5) lines.push("챔피언십: 예선 참가권 획득");
+		if (at(CAPACITY_BY_RANK, after) !== at(CAPACITY_BY_RANK, before)) lines.push(`최대용량이 ${hl(at(CAPACITY_BY_RANK, after))}G로 상승!`);
+		if (at(CAGE_SPACE_BY_RANK, after) !== at(CAGE_SPACE_BY_RANK, before)) lines.push(`케이지 공간이 ${hl(at(CAGE_SPACE_BY_RANK, after))}으로 상승!`);
+		if (lvRow(after) !== lvRow(before)) lines.push(lvRow(after) <= 2 ? "케이지의 레벨 업이 가능해졌다!" : `케이지의 레벨 업이 ${hl(lvRow(after))}까지 가능!`);
+		if (at(PLUGIN_SLOTS, after) !== at(PLUGIN_SLOTS, before)) lines.push(`플러그인 슬롯이 ${hl(at(PLUGIN_SLOTS, after))}으로 상승!`);
+		if (maxStageForRank(after) !== maxStageForRank(before)) lines.push(`육성 라이센스가 상승!\n디지몬이 ${hl(STAGE_LABEL[maxStageForRank(after)])}까지 진화할 수 있게 되었다!`);
+		if (before < 5 && after >= 5) lines.push("「챔피언십 예선」의\n참가권을 획득!");
 		return lines;
+	}
+	/**
+	* 타이틀 매치 결과 메시지 차례 (원본 overlay9_8 0x21115EC 랭크 업 → 0x2111A1C 참가권·상점·게이트).
+	* 상점에 새로 들어온 물건(케이지 포함)은 하나에 한 줄 #1663, 새로 열린 사냥터는 하나에 한 줄 #1664.
+	* 케이지 레벨 업은 원작처럼 랭크 업 안내(#1693·#1695)로만 알린다.
+	*/
+	function resultMessages(before, after, u) {
+		return [
+			...rankUpLines(before, after),
+			...[...u.items, ...u.cages].map((name) => `「${name}」(이)가 상점에 추가되었습니다!`),
+			...u.fields.map((name) => `「${name}」의 게이트가 오픈!`)
+		];
 	}
 	/**
 	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 내성 시설도 해금되면 판다.
@@ -18766,6 +18781,7 @@ var ChampCore = (function(exports) {
 	exports.MINUTES_PER_SECOND = MINUTES_PER_SECOND;
 	exports.MIN_PER_DAY = MIN_PER_DAY;
 	exports.MONEY_MAX = MONEY_MAX;
+	exports.MSG_HL = MSG_HL;
 	exports.NEGLECT_MINUTES = NEGLECT_MINUTES;
 	exports.NEXT_ROUND_HEAL = NEXT_ROUND_HEAL;
 	exports.OFFER_HOURS = OFFER_HOURS;
@@ -19094,6 +19110,7 @@ var ChampCore = (function(exports) {
 	exports.resistBounds = resistBounds;
 	exports.resolveBattleHit = resolveBattleHit;
 	exports.restoreFloorFood = restoreFloorFood;
+	exports.resultMessages = resultMessages;
 	exports.reviveSupport = reviveSupport;
 	exports.rivalBeaten = rivalBeaten;
 	exports.roll103 = roll103;

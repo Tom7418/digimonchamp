@@ -48,21 +48,26 @@ test('메달 연출은 처음부터 끝까지 그리고, 누르면 끝 장면으
  assert.ok(made.some(i=>/medal-05\.png$/.test(i.src)));assert.equal(made.filter(i=>/medal-01\.png$/.test(i.src)).length,1);
  assert.equal(canvas.width,1344);assert.equal(canvas.height,576);assert.equal(p.done,false);
  const tl=p.timeline;assert.ok(tl.land<tl.b&&tl.b<tl.orb&&tl.orb<tl.hit&&tl.hit<tl.break&&tl.break<tl.upScreen&&tl.upScreen<tl.end);
- p.skip();assert.equal(p.done,true);const f=rafs.shift();f(0);f&&rafs.length===0;assert.equal(done,1);assert.ok(calls.includes('drawImage'));
+ p.skip();assert.equal(p.done,false);p.skip();assert.equal(p.done,true);const f=rafs.shift();f(0);f&&rafs.length===0;assert.equal(done,1);assert.ok(calls.includes('drawImage'));
 });
-test('새로 열린 항목: 랭크 업이면 랭크 업 화면에, 아니면 메달 뒤 "새로 열림" 화면에 (형규 지정 2026-12-13)',()=>{
- const listeners={};const texts=[];
+test('결과 메시지: 원작처럼 하나씩 띄우고, 다 띄우면 스크롤 목록 (형규 지정 2026-12-14)',()=>{
+ const listeners={};let texts=[];
  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='fillText'?(s)=>texts.push(String(s)):k==='measureText'?(s)=>({width:String(s).length*27}):()=>{},set:(o,k,v)=>(o[k]=v,true)});
  const rafs=[];const w={MEDAL_FX:null,matchMedia:()=>({matches:false})};
  const g=vm.createContext({window:w,Image:class{constructor(){this.complete=true;this.naturalWidth=1;}},requestAnimationFrame:f=>rafs.push(f),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>''})});
  vm.runInContext(fs.readFileSync('web/assets/day-result/medal-fx.js','utf8'),g);vm.runInContext(fs.readFileSync('web/medal-fx-view.js','utf8'),g);
  const canvas={getContext:()=>ctx,isConnected:true,addEventListener:(k,f)=>(listeners[k]=f),getBoundingClientRect:()=>({left:0,top:0,width:448,height:192})};
- const unlocks=['상점: 고기 세트, 고급 고기, 체력의 약, 근력의 약, 지혜의 약, 스피드 드링크','케이지: 숲 케이지','사냥터: 잉카 유적'];
- const p=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true},rankText:[],unlocks});
- assert.ok(p.timeline.hit<p.timeline.unlockScreen&&p.timeline.unlockScreen<p.timeline.end);
- p.skip();rafs.shift()(0);
- assert.ok(texts.includes('새로 열림')&&texts.includes('상점')&&texts.includes('사냥터'));
- // 휠은 목록 칸 안에서만 막고 스크롤한다
+ const messages=['「고기 세트」(이)가 상점에 추가되었습니다!','「숲」(이)가 상점에 추가되었습니다!','「잉카 유적」의 게이트가 오픈!','최대용량이 \u001b96\u001bG로 상승!'];
+ const p=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true},messages});
+ const tl=p.timeline;assert.ok(tl.hit<tl.unlockScreen&&tl.unlockScreen===tl.seq&&tl.seq<tl.end);
+ assert.equal(tl.end-tl.seq,messages.length*120); // 한 메시지 120프레임 (원본 0x78)
+ p.skip();texts=[];rafs.shift()(0); // 첫 메시지만
+ assert.ok(texts.includes('새로 열림')&&texts.includes('1/4')&&texts.some(s=>s.includes('고기'))&&!texts.some(s=>s.includes('잉카')));
+ p.skip();p.skip();p.skip();texts=[];rafs.shift()?.(0); // 마지막 메시지: 강조 칸은 따로 찍힌다
+ assert.ok(texts.includes('96')&&texts.includes('4/4'));
+ texts=[];p.skip();assert.equal(p.done,true); // 목록: 전부 다시 보인다 (번호 없이)
+ assert.ok(texts.some(s=>s.includes('고기'))&&texts.some(s=>s.includes('잉카'))&&texts.includes('96')&&!texts.includes('4/4'));
+ // 휠은 목록 칸 안에서만 막는다
  let prevented=0;listeners.wheel({clientX:192+60,clientY:20,deltaY:100,preventDefault:()=>prevented++});assert.equal(prevented,0);
  const none=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true}});
  assert.equal(none.timeline.unlockScreen,Infinity);
