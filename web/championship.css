@@ -532,6 +532,11 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .entry-teams li small{color:#bad0e3}
 /* 배틀 로비: 디지몬 그림은 모두 왼쪽을 보므로 왼쪽의 내 팀만 뒤집어 상대 팀과 마주 보게 한다 (형규 지정 2026-12-02) */
 .entry-teams section:first-child .dex-portrait{transform:scaleX(-1)}
+/* 맵 속성·지형 안내 (2026-12-15) */
+.entry-field{display:block;padding:1px 6px;border-radius:4px;font-size:12px;line-height:1.4}
+.entry-teams li small.entry-field.good{background:#1f4a32;color:#a9f0c0}
+.entry-teams li small.entry-field.bad{background:#4f2430;color:#ffc2cc}
+.entry-field-element{padding:0 5px;border-radius:4px;background:#ffd36a;color:#112339;font-weight:bold}
 .entry-tactics{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:3px}
 .entry-tactics button{padding:3px 7px;border:1px solid #5f80a0;border-radius:4px;background:#172e45;color:#eef6ff;cursor:pointer}
 .entry-tactics [aria-pressed=true]{background:#ffd36a;border-color:#ffd36a;color:#112339}

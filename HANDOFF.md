@@ -103,3 +103,8 @@
 ## 2026-12-15 Claude (조그레스 케이지 해금)
 - 조그레스 케이지 해금 = 디지몬 챔피언십 첫 우승(save.champion), 값 1,000,000 ฿(data.ts JOGRESS_CAGE_PRICE, 형규 지정·조정 가능). 예전 브론즈 해금으로 이미 산 케이지는 그대로.
 - 원작 엔딩 지점 = 챔피언십 본선 우승(챔피언 장면 21 → 엔딩 장면 10). 근거 roadmap 76. 형규 할 일 목록 77~79 기록.
+
+## 2026-12-15 Claude (맵 속성 내성)
+- 불리한 지형에서 받는 피해 ×1.2를 맵 속성 내성(종 범위 안 비율)으로 ×1.1까지 줄임. battle.ts MAP_ELEMENT·terrainTakenPermille·resistTrainedRatio·fieldNote, originalDamage에 targetTerrainPermille. 초원은 속성 없음.
+- 배틀 로비(web/battle-entry.js)에 'OO 필드' 배지와 디지몬마다 유리/불리 표시(내 팀은 내성 %·받는 피해 배율). 형규가 위치를 확인하기로 함.
+- 맵 7 표시 이름 '지옥' → '묘지'. 2회차 = 이어하기(형규 결정).

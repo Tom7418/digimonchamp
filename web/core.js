@@ -16769,6 +16769,48 @@ var ChampCore = (function(exports) {
 	/** 지형 상성: 종의 지형 번호(종 표 +72) × 배틀 맵 번호 → +1 유리, -1 불리 */
 	var terrainOf = (speciesId, field) => FORMULA.terrain[FORMULA.habitat[getSpecies(speciesId).id] ?? 0]?.[field] ?? 0;
 	/**
+	* 맵 속성과 내성 (웹판, 형규 지정 2026-12-15). 원본 지형 표는 그대로 두고, 맞는 쪽이 불리한 지형일 때 받는 피해 ×1.2를
+	* 그 맵 속성의 내성으로 줄인다: 배율 = 1.2 − 0.1 × (그 종 내성 범위 안에서 훈련한 정도 0~1) → 최대로 훈련해도 ×1.1은 남긴다.
+	* 내성 크기가 세대마다 크게 달라서(아구몬 열 26~77, 워그레이몬 180~289) 값이 아니라 범위 안 비율로 본다.
+	* 초원·훈련장·경기장 3곳은 속성 없음(초원은 원본 지형 불리가 있어도 ×1.2 그대로). 유리한 쪽 공격 ×1.2와 맵 속성 필살기 강화는 손대지 않는다.
+	* 맵 번호: 2 화산·3 섬·4 설원·5 사막·6 사이버 공간·7 묘지(원본 BATTLE_HELL)
+	*/
+	var MAP_ELEMENT = {
+		2: "열",
+		3: "천둥",
+		4: "추위",
+		5: "열",
+		6: "천둥",
+		7: "어둠"
+	};
+	var TERRAIN_HIT = {
+		base: 1200,
+		resistCut: 100
+	};
+	/** 불리한 지형에서 받는 피해 배율(천분율). 불리가 아니면 1000 */
+	function terrainTakenPermille(speciesId, field, resist) {
+		if (terrainOf(speciesId, field) >= 0) return 1e3;
+		const key = MAP_ELEMENT[field];
+		if (!key) return TERRAIN_HIT.base;
+		return TERRAIN_HIT.base - Math.round(TERRAIN_HIT.resistCut * resistTrainedRatio(speciesId, key, resist[key] ?? 0));
+	}
+	/** 그 종 내성 범위(최저~최고) 안에서 지금 값이 어디쯤인지 0~1 */
+	function resistTrainedRatio(speciesId, key, value) {
+		const { min, max } = resistBounds(speciesId, key);
+		return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : value >= max ? 1 : 0;
+	}
+	/** 배틀 로비 안내: 이 디지몬이 이 맵에서 유리/불리한지, 맵 속성 내성 비율과 받는 피해 배율 */
+	function fieldNote(d, field) {
+		const terrain = terrainOf(d.speciesId, field), element = MAP_ELEMENT[field] ?? null;
+		const resist = digimonResist(d);
+		return {
+			terrain,
+			element,
+			ratio: element ? resistTrainedRatio(d.speciesId, element, resist[element]) : null,
+			taken: terrainTakenPermille(d.speciesId, field, resist) / 1e3
+		};
+	}
+	/**
 	* 원본 피해 = ⌊(⌊공격×5/2⌋ − 방어) × 위력 / 100⌋. 속성 공격은 방어 대신 그 속성 내성.
 	* 공격 쪽이 유리한 지형이면 ×1.2, 맞는 쪽이 불리한 지형이면 ×1.2. 0 이하이면 튕겨 낸다(피해 0).
 	* 크리티컬 103분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (원작 난수 0~102 % 100)/1000만큼 더한다(최대 +9.9%).
@@ -17198,7 +17240,7 @@ var ChampCore = (function(exports) {
 			critical: false
 		};
 		if ((opts.attackerTerrain ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
-		if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
+		if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc(dmg * (opts.targetTerrainPermille ?? TERRAIN_HIT.base) / 1e3);
 		const critical = roll103(rng) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
 		if (critical) dmg = Math.trunc(dmg * 15 / 10);
 		const roll = roll103(rng) % 100;
@@ -17278,7 +17320,7 @@ var ChampCore = (function(exports) {
 		let dmg = Math.trunc((Math.trunc(attack * 5 / 2) - guard) * attackPower(skill ? skill.record : basicRecordOf(u.speciesId)) / 100);
 		if (dmg <= 0) return 0;
 		if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc(dmg * 120 / 100);
-		if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc(dmg * 120 / 100);
+		if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc(dmg * terrainTakenPermille(near.speciesId, s.field ?? 0, near.resist) / 1e3);
 		return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === "열혈" ? 1.2 : 1) * (u.personality === "제멋대로" ? 1.1 : 1);
 	}
 	/** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
@@ -17531,6 +17573,7 @@ var ChampCore = (function(exports) {
 		const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
 			attackerTerrain: terrainOf(u.speciesId, s.field ?? 0),
 			targetTerrain: terrainOf(near.speciesId, s.field ?? 0),
+			targetTerrainPermille: terrainTakenPermille(near.speciesId, s.field ?? 0, near.resist),
 			critUp: buffMultiplier(u, "int", s.t) > 1,
 			critLevel: critLevelOf(near.speciesId)
 		});
@@ -18198,7 +18241,7 @@ var ChampCore = (function(exports) {
 			},
 			{
 				"id": 7,
-				"name": "지옥",
+				"name": "묘지",
 				"originalName": "BATTLE_HELL",
 				"stem": "field_bm08_01",
 				"asset": "assets/battle/maps/7.png",
@@ -18971,6 +19014,7 @@ var ChampCore = (function(exports) {
 	exports.LINK_NAME_MAX = LINK_NAME_MAX;
 	exports.LINK_TEAM_SIZES = LINK_TEAM_SIZES;
 	exports.LURE_REACH = LURE_REACH;
+	exports.MAP_ELEMENT = MAP_ELEMENT;
 	exports.MEAT_AMOUNT = MEAT_AMOUNT;
 	exports.MEAT_MAX = MEAT_MAX;
 	exports.MEAT_REACH = MEAT_REACH;
@@ -19063,6 +19107,7 @@ var ChampCore = (function(exports) {
 	exports.STAT_LABEL = STAT_LABEL;
 	exports.STRESS = STRESS;
 	exports.SUMMER = SUMMER;
+	exports.TERRAIN_HIT = TERRAIN_HIT;
 	exports.THINK_INT_MAX = THINK_INT_MAX;
 	exports.THINK_MIN_SECONDS = THINK_MIN_SECONDS;
 	exports.TIME_LIMIT = TIME_LIMIT;
@@ -19188,6 +19233,7 @@ var ChampCore = (function(exports) {
 	exports.feed = feed;
 	exports.feedFromTray = feedFromTray;
 	exports.feedRotten = feedRotten;
+	exports.fieldNote = fieldNote;
 	exports.findEvolution = findEvolution;
 	exports.finishHunt = finishHunt;
 	exports.finishTarget = finishTarget;
@@ -19318,6 +19364,7 @@ var ChampCore = (function(exports) {
 	exports.remember = remember;
 	exports.reqScale = reqScale;
 	exports.resistBounds = resistBounds;
+	exports.resistTrainedRatio = resistTrainedRatio;
 	exports.resolveBattleHit = resolveBattleHit;
 	exports.restoreFloorFood = restoreFloorFood;
 	exports.resultMessages = resultMessages;
@@ -19359,6 +19406,7 @@ var ChampCore = (function(exports) {
 	exports.supportSkills = supportSkills;
 	exports.tamerRank = tamerRank;
 	exports.terrainOf = terrainOf;
+	exports.terrainTakenPermille = terrainTakenPermille;
 	exports.thinkIndex = thinkIndex;
 	exports.thinkSeconds = thinkSeconds;
 	exports.tickFarm = tickFarm;

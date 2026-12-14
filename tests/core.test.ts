@@ -4432,3 +4432,33 @@ describe('조그레스 케이지 해금 (형규 지정 2026-12-15)',()=>{
     expect(cagePrice('조그레스 케이지')).toBe(1_000_000);
   });
 });
+
+import * as BattleCore from '../src/core/battle';
+import { SPECIES as ALL_SPECIES, resistBounds as resistRange } from '../src/core/data';
+describe('맵 속성 내성으로 불리 지형 피해 줄이기 (웹판, 형규 지정 2026-12-15)',()=>{
+  const B=BattleCore;
+  const weak=Object.keys(ALL_SPECIES).find(id=>B.terrainOf(id,2)<0&&resistRange(id,'열').max>resistRange(id,'열').min)!;
+  it('화산(열)에서 불리한 종: 열 내성 훈련 0% ×1.2, 50% ×1.15, 최대 ×1.1. 불리가 아니면 ×1',()=>{
+    const {min,max}=resistRange(weak,'열');
+    expect(B.terrainTakenPermille(weak,2,{열:min})).toBe(1200);
+    expect(B.terrainTakenPermille(weak,2,{열:max})).toBe(1100);
+    expect(B.terrainTakenPermille(weak,2,{열:max+999})).toBe(1100);
+    expect(B.terrainTakenPermille(weak,2,{열:min+(max-min)/2})).toBe(1150);
+    const neutral=Object.keys(ALL_SPECIES).find(id=>B.terrainOf(id,2)===0)!;
+    expect(B.terrainTakenPermille(neutral,2,{열:0})).toBe(1000);
+  });
+  it('속성 없는 초원에서 불리하면 원본 ×1.2 그대로, 맵 속성 표',()=>{
+    const grassWeak=Object.keys(ALL_SPECIES).find(id=>B.terrainOf(id,1)<0)!;
+    expect(B.terrainTakenPermille(grassWeak,1,{열:9999,추위:9999,천둥:9999,빛:9999,어둠:9999})).toBe(1200);
+    expect(B.MAP_ELEMENT).toEqual({2:'열',3:'천둥',4:'추위',5:'열',6:'천둥',7:'어둠'});
+  });
+  it('originalDamage가 받는 쪽 배율을 쓴다',()=>{
+    const seq=(...v:number[])=>{let i=0;return()=>v[i++%v.length];};
+    expect(B.originalDamage(100,50,100,seq(0.999,0),{targetTerrain:-1}).damage).toBe(240);
+    expect(B.originalDamage(100,50,100,seq(0.999,0),{targetTerrain:-1,targetTerrainPermille:1100}).damage).toBe(220);
+  });
+  it('fieldNote: 로비 안내용 값',()=>{
+    const n=B.fieldNote({speciesId:weak,resistance:{}},2);
+    expect(n.terrain).toBe(-1);expect(n.element).toBe('열');expect(n.taken).toBeGreaterThanOrEqual(1.1);expect(n.taken).toBeLessThanOrEqual(1.2);
+  });
+});

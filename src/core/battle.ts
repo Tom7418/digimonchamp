@@ -1,6 +1,6 @@
 import { effectiveStats } from './stats';
 import reactionFrames from '../data/reaction-frames.json';
-import { ADDED_DIGIMON, baseResist, getSpecies, originalSpecies, RESIST_CURVE, RESIST_CURVE_EXT, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
+import { ADDED_DIGIMON, baseResist, resistBounds, getSpecies, originalSpecies, RESIST_CURVE, RESIST_CURVE_EXT, RESIST_ORDER, speciesByStage, STAT_CURVES, ORIGINAL_CURVE_TOP, typicalStats, type ResistKey } from './data';
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import shotData from '../data/battle-shots.json';
@@ -447,6 +447,33 @@ export function curveStep(value: number, column: number | 'resist'): number {
 /** 지형 상성: 종의 지형 번호(종 표 +72) × 배틀 맵 번호 → +1 유리, -1 불리 */
 export const terrainOf = (speciesId: string, field: number) => FORMULA.terrain[FORMULA.habitat[getSpecies(speciesId).id] ?? 0]?.[field] ?? 0;
 /**
+ * 맵 속성과 내성 (웹판, 형규 지정 2026-12-15). 원본 지형 표는 그대로 두고, 맞는 쪽이 불리한 지형일 때 받는 피해 ×1.2를
+ * 그 맵 속성의 내성으로 줄인다: 배율 = 1.2 − 0.1 × (그 종 내성 범위 안에서 훈련한 정도 0~1) → 최대로 훈련해도 ×1.1은 남긴다.
+ * 내성 크기가 세대마다 크게 달라서(아구몬 열 26~77, 워그레이몬 180~289) 값이 아니라 범위 안 비율로 본다.
+ * 초원·훈련장·경기장 3곳은 속성 없음(초원은 원본 지형 불리가 있어도 ×1.2 그대로). 유리한 쪽 공격 ×1.2와 맵 속성 필살기 강화는 손대지 않는다.
+ * 맵 번호: 2 화산·3 섬·4 설원·5 사막·6 사이버 공간·7 묘지(원본 BATTLE_HELL)
+ */
+export const MAP_ELEMENT: Readonly<Record<number, ResistKey>> = { 2: '열', 3: '천둥', 4: '추위', 5: '열', 6: '천둥', 7: '어둠' };
+export const TERRAIN_HIT = { base: 1200, resistCut: 100 } as const;
+/** 불리한 지형에서 받는 피해 배율(천분율). 불리가 아니면 1000 */
+export function terrainTakenPermille(speciesId: string, field: number, resist: Partial<Record<ResistKey, number>>): number {
+  if (terrainOf(speciesId, field) >= 0) return 1000;
+  const key = MAP_ELEMENT[field];
+  if (!key) return TERRAIN_HIT.base;
+  return TERRAIN_HIT.base - Math.round(TERRAIN_HIT.resistCut * resistTrainedRatio(speciesId, key, resist[key] ?? 0));
+}
+/** 그 종 내성 범위(최저~최고) 안에서 지금 값이 어디쯤인지 0~1 */
+export function resistTrainedRatio(speciesId: string, key: ResistKey, value: number): number {
+  const { min, max } = resistBounds(speciesId, key);
+  return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : value >= max ? 1 : 0;
+}
+/** 배틀 로비 안내: 이 디지몬이 이 맵에서 유리/불리한지, 맵 속성 내성 비율과 받는 피해 배율 */
+export function fieldNote(d: Pick<Digimon, 'speciesId' | 'resistance'>, field: number) {
+  const terrain = terrainOf(d.speciesId, field), element = MAP_ELEMENT[field] ?? null;
+  const resist = digimonResist(d as Digimon);
+  return { terrain, element, ratio: element ? resistTrainedRatio(d.speciesId, element, resist[element]) : null, taken: terrainTakenPermille(d.speciesId, field, resist) / 1000 };
+}
+/**
  * 원본 피해 = ⌊(⌊공격×5/2⌋ − 방어) × 위력 / 100⌋. 속성 공격은 방어 대신 그 속성 내성.
  * 공격 쪽이 유리한 지형이면 ×1.2, 맞는 쪽이 불리한 지형이면 ×1.2. 0 이하이면 튕겨 낸다(피해 0).
  * 크리티컬 103분의 2(크리티컬업이면 3) → ×1.5. 마지막에 (원작 난수 0~102 % 100)/1000만큼 더한다(최대 +9.9%).
@@ -693,11 +720,12 @@ export function pickSpecial(speciesId: string, roll: number, meleeBelow: number,
   if (ranged.length) { const k = from(ranged); if (k.tpCost < budget) return k; }
   return null;
 }
-export function originalDamage(attack: number, guard: number, power: number, rng: Rng, opts: { attackerTerrain?: number; targetTerrain?: number; critUp?: boolean; critLevel?: number } = {}) {
+export function originalDamage(attack: number, guard: number, power: number, rng: Rng, opts: { attackerTerrain?: number; targetTerrain?: number; targetTerrainPermille?: number; critUp?: boolean; critLevel?: number } = {}) {
   let dmg = Math.trunc(((Math.trunc((attack * 5) / 2) - guard) * power) / 100);
   if (dmg <= 0) return { damage: 0, critical: false };
   if ((opts.attackerTerrain ?? 0) > 0) dmg = Math.trunc((dmg * 120) / 100);
-  if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc((dmg * 120) / 100);
+  // 맞는 쪽 불리 지형: 원본 ×1.2, 웹판은 맵 속성 내성으로 ×1.1까지 줄임(targetTerrainPermille, terrainTakenPermille)
+  if ((opts.targetTerrain ?? 0) < 0) dmg = Math.trunc((dmg * (opts.targetTerrainPermille ?? TERRAIN_HIT.base)) / 1000);
   const critical = roll103(rng) < FORMULA.critTable[Math.min(3, (opts.critLevel ?? 0) + (opts.critUp ? 1 : 0))];
   if (critical) dmg = Math.trunc((dmg * 15) / 10);
   const roll = roll103(rng) % 100;
@@ -774,7 +802,7 @@ export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: Battl
   let dmg = Math.trunc(((Math.trunc((attack * 5) / 2) - guard) * attackPower(skill ? skill.record : basicRecordOf(u.speciesId))) / 100);
   if (dmg <= 0) return 0;
   if (terrainOf(u.speciesId, s.field ?? 0) > 0) dmg = Math.trunc((dmg * 120) / 100);
-  if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc((dmg * 120) / 100);
+  if (terrainOf(near.speciesId, s.field ?? 0) < 0) dmg = Math.trunc((dmg * terrainTakenPermille(near.speciesId, s.field ?? 0, near.resist)) / 1000);
   return dmg * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);
 }
 /** 지능 판단 ③: 쓰러지기 직전(HP 20% 미만이거나 일반 공격 한 번에 쓰러질) 적 가운데 HP가 가장 낮은 적. 없으면 null */
@@ -997,7 +1025,7 @@ function strike(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null, 
   // 원본 피해 계산: 공격 곡선 값(공격업이면 한 칸 위), 방어 또는 속성 내성(방어업·내성업이면 한 칸 위), 기술 위력
   const { resistKey, attack, guard, block } = strikeNumbers(s, u, near, skill);
   const hit = originalDamage(attack, guard, attackPower(skill ? skill.record : basicRecordOf(u.speciesId)), rng, {
-    attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
+    attackerTerrain: terrainOf(u.speciesId, s.field ?? 0), targetTerrain: terrainOf(near.speciesId, s.field ?? 0), targetTerrainPermille: terrainTakenPermille(near.speciesId, s.field ?? 0, near.resist), critUp: buffMultiplier(u, 'int', s.t) > 1, critLevel: critLevelOf(near.speciesId),
   });
   // 형규가 정한 성격 효과는 원본 피해 위에 그대로 곱한다: 열혈 ×1.2, 제멋대로 ×1.1. 속성 상성(웹판)도 여기서 곱한다
   const dmg = hit.damage * attrMultiplier(u.attr, near.attr) * (u.personality === '열혈' ? 1.2 : 1) * (u.personality === '제멋대로' ? 1.1 : 1);

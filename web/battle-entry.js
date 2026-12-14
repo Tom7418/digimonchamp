@@ -266,14 +266,23 @@
       // 로비에 표시한 상대와 경기장을 출전 시에도 그대로 사용한다.
       prepared ??= prepare(offer.setup);
       const { map, foes } = prepared, fee = offer.setup.match?.fee ?? 0;
-      const allies = team().map((d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b>
+      // 맵 속성·지형 안내 (형규 지정 2026-12-15): 불리한 지형이면 맵 속성 내성을 훈련한 정도와 받는 피해 배율
+      const fieldId = map?.id ?? 0, element = C.MAP_ELEMENT?.[fieldId];
+      const fieldTag = (d, mine) => {
+        const n = C.fieldNote?.(d, fieldId);
+        if (!n || !n.terrain) return '';
+        if (n.terrain > 0) return '<small class="entry-field good">유리한 지형 · 주는 피해 ×1.2</small>';
+        const taken = `받는 피해 ×${n.taken.toFixed(2).replace(/0$/, '')}`;
+        return `<small class="entry-field bad">불리한 지형 · ${mine && n.element ? `${n.element} 내성 ${Math.round(n.ratio * 100)}% → ` : ''}${mine || !n.element ? taken : '내성으로 줄어듦'}</small>`;
+      };
+      const allies = team().map((d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b>${fieldTag(d, true)}
         <div class="entry-tactics" role="group" aria-label="${esc(nameOf(d))} 작전">${tactics.map(t =>
           `<button type="button" data-tactic="${d.uid}" data-mode="${t}" aria-pressed="${(d.tactic ?? '일반') === t}">${t}</button>`).join('')}</div></li>`).join('');
       const enemies = foes.map((f, i) => {
         const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
-        return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}</li>`;
+        return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}${fieldTag(f, false)}</li>`;
       }).join('');
-      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '훈련장')} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);
