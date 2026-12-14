@@ -152,7 +152,8 @@ function checkMeals(meta, png, scale) {
   const mealArea = {
     x021: [56, 96, 84, 112], x022: [92, 72, 120, 84],
     x028: [72, 104, 96, 120], x031: [72, 84, 92, 100],
-    x032: [92, 124, 160, 172], x037: [88, 32, 168, 104],
+    x037: [88, 32, 168, 77], x034: [114, 90, 144, 110],
+    x069: [70, 54, 142, 106],
   }[meta.id.slice(0, 4)];
   if (mealArea && scale === 4) {
     const [left, top, right, bottom] = mealArea;

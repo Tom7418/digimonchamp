@@ -33,7 +33,6 @@ window.HD_SPRITES.x028_budmon = 4;
 window.HD_SPRITES.x029_cotsucomon = 4;
 window.HD_SPRITES.x030_crabmon = 4;
 window.HD_SPRITES.x031_cupimon = 4;
-window.HD_SPRITES.x032_datamon = 4;
 window.HD_SPRITES.x033_diablomon = 4;
 window.HD_SPRITES.x034_digitamamon = 4;
 window.HD_SPRITES.x035_dokugumon = 4;

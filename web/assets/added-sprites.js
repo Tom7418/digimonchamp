@@ -194,8 +194,6 @@
       portrait: { x: 11, y: 13, width: 26, height: 20 }, clips: crabClips },
     { meta: { id: 'x031_cupimon', width: 48, height: 42, frames: 28, baseline: 30, cx: 24, body: 6, name: '큐피몬' },
       portrait: { x: 16, y: 11, width: 16, height: 20 }, clips: atlasClips(6, -1, 22, 21, 20) },
-    { meta: { id: 'x032_datamon', width: 72, height: 56, frames: 28, baseline: 42, cx: 36, body: 10, name: '나노몬' },
-      portrait: { x: 23, y: 20, width: 26, height: 23 }, clips: atlasClips(8, 22, -1, 21, 20) },
     { meta: { id: 'x033_diablomon', capture: false, width: 96, height: 72, frames: 25, baseline: 55, cx: 48, body: 13, name: '디아블로몬' },
       portrait: { x: 31, y: 31, width: 34, height: 25 }, clips: atlasClips(6, -1, -1, 20, -1) },
     { meta: { id: 'x034_digitamamon', width: 72, height: 56, frames: 27, baseline: 42, cx: 36, body: 10, name: '디지타몬' },

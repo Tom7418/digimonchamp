@@ -2366,5 +2366,613 @@
     "start": 0
    }
   ]
+ },
+ {
+  "id": "x032_datamon",
+  "width": 72,
+  "height": 56,
+  "frames": 28,
+  "baseline": 42,
+  "cx": 36,
+  "body": 10,
+  "name": "나노몬",
+  "clips": [
+   {
+    "frames": [
+     [
+      0,
+      31
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      5,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      0,
+      8
+     ],
+     [
+      20,
+      8
+     ],
+     [
+      1,
+      8
+     ],
+     [
+      18,
+      8
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      0,
+      4
+     ],
+     [
+      20,
+      4
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      18,
+      4
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      3,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      3,
+      10
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      3,
+      7
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      0,
+      5
+     ],
+     [
+      7,
+      5
+     ],
+     [
+      22,
+      5
+     ],
+     [
+      9,
+      10
+     ],
+     [
+      7,
+      4
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    "loop": false,
+    "start": 0,
+    "hitCell": 9,
+    "hitTick": 15
+   },
+   {
+    "frames": [
+     [
+      7,
+      15
+     ],
+     [
+      9,
+      10
+     ],
+     [
+      0,
+      12
+     ]
+    ],
+    "loop": false,
+    "start": 0,
+    "hitCell": 9,
+    "hitTick": 15
+   },
+   {
+    "frames": [
+     [
+      0,
+      6
+     ],
+     [
+      7,
+      9
+     ],
+     [
+      9,
+      12
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    "loop": false,
+    "start": 0,
+    "hitCell": 9,
+    "hitTick": 15
+   },
+   {
+    "frames": [
+     [
+      0,
+      5
+     ],
+     [
+      7,
+      4
+     ],
+     [
+      22,
+      3
+     ],
+     [
+      2,
+      7
+     ],
+     [
+      7,
+      4
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    "loop": false,
+    "start": 0,
+    "hitCell": 2,
+    "hitTick": 12
+   },
+   {
+    "frames": [
+     [
+      3,
+      5
+     ],
+     [
+      1,
+      6
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      5,
+      15
+     ],
+     [
+      1,
+      12
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      6,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      24,
+      25
+     ],
+     [
+      25,
+      31
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      6,
+      31
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      13,
+      31
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      17,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      13,
+      8
+     ],
+     [
+      23,
+      8
+     ],
+     [
+      14,
+      8
+     ],
+     [
+      19,
+      8
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      13,
+      4
+     ],
+     [
+      23,
+      4
+     ],
+     [
+      14,
+      4
+     ],
+     [
+      19,
+      4
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      15,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      15,
+      5
+     ],
+     [
+      14,
+      6
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      17,
+      15
+     ],
+     [
+      14,
+      12
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      16,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      26,
+      25
+     ],
+     [
+      27,
+      31
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      16,
+      31
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      10,
+      6
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      10,
+      9
+     ],
+     [
+      11,
+      9
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      11,
+      2
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      0,
+      9
+     ],
+     [
+      21,
+      6
+     ],
+     [
+      8,
+      15
+     ],
+     [
+      21,
+      6
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      0,
+      11
+     ],
+     [
+      7,
+      16
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      8,
+      10
+     ],
+     [
+      0,
+      37
+     ]
+    ],
+    "loop": true,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      7,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      7,
+      12
+     ],
+     [
+      2,
+      7
+     ],
+     [
+      0,
+      12
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      8,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      7,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      8,
+      37
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      3,
+      9
+     ],
+     [
+      4,
+      30
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      3,
+      9
+     ],
+     [
+      4,
+      30
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      8,
+      5
+     ],
+     [
+      3,
+      7
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   },
+   {
+    "frames": [
+     [
+      12,
+      2
+     ]
+    ],
+    "loop": false,
+    "start": 0
+   }
+  ]
  }
 ]
