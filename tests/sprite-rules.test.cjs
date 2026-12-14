@@ -125,6 +125,39 @@ function checkMeals(meta, png, scale) {
     assert.ok(buf.some(v => v), meta.id + ' empty cell ' + cell);
     return buf;
   };
+  // 위치만 달라진 그림도 같은 자세로 비교한다.
+  const cache = new Map();
+  function trimmed(cell) {
+    if (cache.has(cell)) return cache.get(cell);
+    const buf = pixels(cell);
+    let left = w, right = 0, top = h, bottom = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!buf[(y * w + x) * 4 + 3]) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+    const lines = [Buffer.from((right - left) + 'x' + (bottom - top) + ':')];
+    for (let y = top; y < bottom; y++) {
+      lines.push(buf.subarray((y * w + left) * 4, (y * w + right) * 4));
+    }
+    const result = Buffer.concat(lines);
+    cache.set(cell, result);
+    return result;
+  }
+  const poses = ids => ids.flatMap(i => bank[i].frames.map(([k]) => trimmed(k)));
+  const movement = {14: poses([0, 2, 3]), 24: poses([16, 18, 19])};
+  if (/^x(061|074)_/.test(meta.id)) {
+    const hit = trimmed(bank[5].frames[0][0]);
+    assert.ok(movement[14].every(p => !hit.equals(p)), meta.id + ' 피격과 이동 중복');
+    for (const k of [10, 11]) {
+      const normal = pixels(bank[5].frames[0][0]), effect = pixels(k);
+      for (let j = 3; j < normal.length; j += 4) {
+        assert.equal(normal[j], effect[j], meta.id + ' 피격 효과 실루엣 ' + k);
+      }
+    }
+  }
   const seen = [pixels(bank[0].frames[0][0]), pixels(bank[16].frames[0][0])];
   if (meta.capture === false) {
     // 궁극체의 예약 칸은 일반 자세를 그대로 보관한다.
@@ -141,10 +174,9 @@ function checkMeals(meta, png, scale) {
     for (const [cell] of clip.frames) {
       assert.ok(cell >= 0 && cell < meta.frames && !other.has(cell), meta.id + ' shared meal cell ' + cell);
       const pose = pixels(cell);
-      if (meta.id === 'x018_demiveemon') {
-        for (const [walk] of bank[i === 14 ? 2 : 18].frames) {
-          assert.ok(!pose.equals(pixels(walk)), '꼬마몬 식사와 걷기 중복 ' + cell);
-        }
+      const art = trimmed(cell);
+      for (const walk of movement[i]) {
+        assert.ok(!art.equals(walk), meta.id + ' 식사와 이동 중복 ' + cell);
       }
       if (meta.capture !== false || i === 14) {
         assert.ok(seen.every(old => !old.equals(pose)), meta.id + ' duplicate meal pose ' + cell);
