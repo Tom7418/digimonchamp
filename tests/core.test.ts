@@ -16,7 +16,7 @@ import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraini
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -4191,30 +4191,32 @@ describe('속성 상성 (웹판 추가, 형규 지정 2026-12-03)', () => {
   });
 });
 
-describe('속성 필살기는 방어와 내성을 반반으로 막는다 (웹판, 형규 지정 2026-12-14)', () => {
+describe('막는 값: 속성 필살기 = 내성 + 방어 12%, 그 밖 = 방어 + 내성 합 4% (웹판, 형규 지정 2026-12-14)', () => {
   const setup = () => {
     const s = createBattle([{ speciesId: '아구몬', stats: { hp: 999, tp: 99, atk: 100, def: 30, int: 10, spd: 10 }, personality: '대담', mode: '특수' }],
-      [{ speciesId: '아구몬', stats: { hp: 999, tp: 99, atk: 30, def: 60, int: 10, spd: 10 }, personality: '대담', mode: '특수' }]);
+      [{ speciesId: '아구몬', stats: { hp: 999, tp: 99, atk: 30, def: 100, int: 10, spd: 10 }, personality: '대담', mode: '특수' }]);
     s.units[1].attr = s.units[0].attr; // 상성 빼기
+    s.units[1].resist = { 열: 50, 추위: 20, 빛: 30, 어둠: 40, 천둥: 60 }; // 합 200
     return s;
   };
   const fire = battleSkills('아구몬').find((k) => battleElement(k.record) === '열')!;
-  const power = attackPower(fire.record);
-  it('막는 값 = ⌊(방어 + 내성) ÷ 2⌋, 일반 공격은 방어만', () => {
+  const power = attackPower(fire.record), basic = attackPower(basicRecordOf('아구몬'));
+  it('비율은 GUARD_MIX 한곳', () => expect(GUARD_MIX).toEqual({ def: 0.12, resistSum: 0.04 }));
+  it('속성 필살기는 그 속성 내성 + 방어 × 12%', () => {
     const s = setup(); const [u, foe] = s.units;
-    foe.resist = { ...foe.resist, 열: 100 };
-    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - 80) * power / 100));
-    foe.stats.def = 120; // 방어를 올리면 속성 필살기도 덜 아프다
-    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - 110) * power / 100));
-    expect(estimateDamage(s, u, foe, null)).toBe(Math.trunc((250 - 120) * attackPower(basicRecordOf('아구몬')) / 100));
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc(50 + 12)) * power / 100));
   });
-  it('내성업은 내성 쪽만, 방어업은 방어 쪽만 곡선 한 칸 올린다', () => {
+  it('일반 공격은 방어 + 다섯 내성 합 × 4%', () => {
+    const s = setup(); const [u, foe] = s.units;
+    expect(estimateDamage(s, u, foe, null)).toBe(Math.trunc((250 - Math.trunc(100 + 8)) * basic / 100));
+  });
+  it('내성업은 그 내성만, 방어업은 방어만 곡선 한 칸 올린다', () => {
     const s = setup(); const [u, foe] = s.units;
     foe.resist = { ...foe.resist, 열: 102 }; foe.stats.def = 102;
     foe.buffs = { 열: 999 };
-    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc((102 + 117) / 2)) * power / 100));
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc(117 + 0.12 * 102)) * power / 100));
     foe.buffs = { def: 999 } as any;
-    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc((117 + 102) / 2)) * power / 100));
+    expect(estimateDamage(s, u, foe, fire)).toBe(Math.trunc((250 - Math.trunc(102 + 0.12 * 117)) * power / 100));
   });
 });
 
@@ -4244,6 +4246,21 @@ describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', ()
     const withM55 = { ...next, titles: [...next.titles, 'm55'] };
     expect(tamerRank(withM55)).toBe(tamerRank(next));
     expect(newUnlocks(next, withM55).cages).toContain('숲');
+  });
+  it('랭크 업 안내: 원작처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)만 한 줄씩 (overlay9_8 0x2110BC4)', async () => {
+    const { rankUpLines } = await import('../src/core/care');
+    expect(rankUpLines(3, 3)).toEqual([]);
+    // 블루→레드: 원작 글이 있는 칸(용량·공간·플러그인 3칸·성숙기)
+    expect(rankUpLines(2, 3)).toEqual(['최대 용량: 96G로 늘어남', '케이지 공간: 18칸으로 늘어남', '플러그인 칸: 3칸으로 늘어남', '육성 라이센스: 성숙기까지 진화 가능']);
+    // 실버→골드: 케이지 레벨 업이 처음 열린다
+    expect(rankUpLines(6, 7)).toContain('케이지 레벨 업: Lv1까지 가능');
+    expect(rankUpLines(6, 7)).toContain('육성 라이센스: 궁극체까지 진화 가능');
+    // 화이트→브론즈: 플러그인 4칸, 예선 참가권
+    expect(rankUpLines(4, 5)).toEqual(expect.arrayContaining(['플러그인 칸: 4칸으로 늘어남', '챔피언십: 예선 참가권 획득']));
+    // 한 번에 여러 랭크를 오르면 갈래마다 마지막 값 하나만
+    const jump = rankUpLines(1, 9);
+    expect(jump.filter((l) => l.startsWith('최대 용량')).length).toBe(1);
+    expect(jump).toContain('케이지 레벨 업: Lv2까지 가능');
   });
 });
 

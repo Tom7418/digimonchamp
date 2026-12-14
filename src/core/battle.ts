@@ -741,6 +741,8 @@ export function cancelBattleHit(s: BattleState, hit: BattleHit): boolean {
 }
 
 /** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
+/** 막는 값에 서로 더하는 비율 (웹판, 형규 지정 2026-12-14 — 12%·4%). 숫자만 바꾸면 된다 */
+export const GUARD_MIX = { def: 0.12, resistSum: 0.04 };
 /** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
 function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {
   const element = skill ? battleElement(skill.record) : undefined;
@@ -750,12 +752,13 @@ function strikeNumbers(s: BattleState, u: Unit, near: Unit, skill: BattleSkill |
   const resistKey = element as ResistKey | undefined;
   // 방어: 방어업이면 곡선 한 칸 위 (원본)
   const def = near.stats.def + (buffMultiplier(near, 'def', s.t) > 1 ? curveStep(near.stats.def, 3) : 0);
-  if (!resistKey) return { element, resistKey, attack, guard: def };
-  // 속성 필살기: 원본은 방어 대신 그 속성 내성으로만 막는다. 웹판(형규 지정 2026-12-14)은 방어와 내성을 반반 —
-  // 방어가 늘 쓰이고 내성이 더해져 막는 느낌. 내성업이면 내성이 곡선 한 칸 위. 필살기 위력은 보정하지 않는다
+  // 원본은 속성 필살기를 그 속성 내성으로만, 나머지를 방어로만 막는다. 웹판(형규 지정 2026-12-14)은 서로 조금씩 더한다:
+  // 일반 공격·무속성 필살기 = 방어 + 다섯 내성 합 × GUARD_MIX.resistSum, 속성 필살기 = 그 속성 내성 + 방어 × GUARD_MIX.def
+  if (!resistKey) return { element, resistKey, attack, guard: Math.trunc(def + GUARD_MIX.resistSum * RESIST_ORDER.reduce((n, k) => n + (near.resist[k] ?? 0), 0)) };
+  // 내성업이면 그 내성이 곡선 한 칸 위. 필살기 위력은 보정하지 않는다
   const base = near.resist[resistKey] ?? near.stats.def;
   const resist = base + ((near.buffs?.[element!] ?? 0) > s.t ? curveStep(base, 'resist') : 0);
-  return { element, resistKey, attack, guard: Math.trunc((def + resist) / 2) };
+  return { element, resistKey, attack, guard: Math.trunc(resist + GUARD_MIX.def * def) };
 }
 /** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
 export function estimateDamage(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null) {

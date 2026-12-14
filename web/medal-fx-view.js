@@ -28,7 +28,8 @@
 
   /**
    * 메달 연출을 canvas에 그린다. o = { medal: 메달 그림 경로, title, slots: medalSlots 결과, rankNames, rankText, unlocks }
-   * unlocks: 새로 열린 항목 줄('상점: …' 같은 C.unlockLines 결과). 랭크 업 화면의 용량·진화 줄 아래에,
+   * rankText: 랭크 업 안내 줄(C.rankUpLines, 원본 결과 화면 갈래별 메시지). unlocks: 새로 열린 항목 줄('상점: …' 같은 C.unlockLines 결과).
+   * 랭크 업 화면에서는 안내 줄 다음 '새로 열림' 아래에 이어서,
    * 랭크 업이 없으면 메달 뒤 '새로 열림' 화면에 보여 준다. 목록 칸만 휠·끌기로 스크롤한다 (형규 지정 2026-12-13, 테스터 의견)
    * 돌려준 skip()을 부르면 끝 장면으로 바로 간다. 화면을 닫으면 stop().
    */
@@ -51,6 +52,10 @@
     tl.orb = tl.b + (target >= 0 ? 20 : 0); tl.hit = tl.orb + T.fly;
     tl.break = tl.hit + T.rankUp; tl.newNum = tl.break + 7; tl.upScreen = tl.break + T.rankScreen;
     const unlocks = (o.unlocks || []).filter(Boolean);
+    // 랭크 업 안내 줄 (C.rankUpLines — 원본 결과 화면의 갈래별 메시지). 랭크 업 화면에서 새로 열림 목록과 한 칸에 이어 보인다
+    const perks = (o.rankText || []).filter(Boolean);
+    const SECTION = '\u0000';
+    const listLines = rankUp ? [...perks, ...(unlocks.length ? [SECTION + '새로 열림', ...unlocks] : [])] : unlocks;
     tl.unlockScreen = !rankUp && unlocks.length ? (target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.unlockScreen : Infinity;
     tl.end = (rankUp ? tl.upScreen : unlocks.length ? tl.unlockScreen : target >= 0 ? tl.hit : slots.need ? tl.b : tl.text) + T.end;
     const sparks = [];
@@ -128,16 +133,17 @@
     const medalPos = { x: L.medal[0], y: L.medal[1] };
     // ---- 새로 열림 목록 (금색 창 안쪽 어두운 칸: x 18~240, y 16~150) ----
     const LIST_SIZE = 9, LH = PX.h;
-    // 랭크 업 화면: 용량·진화 2줄 아래 머리말, 목록 2줄 칸. '새로 열림' 화면: 목록 8줄 칸 (줄 높이 13 = 11px 글자 + 테두리)
-    const listBox = () => (rankUp ? { x: 26, y: 118, w: 204, h: LH * 2, head: 104 } : { x: 26, y: 42, w: 204, h: LH * 8, head: 24 });
-    const listVisible = () => unlocks.length > 0 && (rankUp ? t >= tl.upScreen : t >= tl.unlockScreen);
+    // 랭크 업 화면: 랭크 이름·RANK UP 아래 5줄 칸(랭크 업 안내 → '새로 열림' → 목록). '새로 열림' 화면: 머리말 아래 8줄 칸 (줄 높이 13 = 11px 글자 + 테두리)
+    const listBox = () => (rankUp ? { x: 26, y: 78, w: 204, h: LH * 5, head: 0 } : { x: 26, y: 42, w: 204, h: LH * 8, head: 24 });
+    const listVisible = () => listLines.length > 0 && (rankUp ? t >= tl.upScreen : t >= tl.unlockScreen);
     let scroll = 0, rows = null;
     const fontOf = (size) => `${size * K}px ${getComputedStyle(canvas).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif"}`;
     const measure = (str) => { if (pixelOk) return pwidth(str); ctx.font = fontOf(LIST_SIZE); const m = ctx.measureText?.(str); return (typeof m?.width === 'number' ? m.width : str.length * LIST_SIZE * K * 0.9) / K; };
     function layoutRows(w) {
       // '머리: 이름, 이름…' → 첫 줄은 노란 머리말, 이름은 쉼표 단위로 줄바꿈 (넘치는 이름은 글자 단위)
       const out = [];
-      for (const line of unlocks) {
+      for (const line of listLines) {
+        if (line.startsWith(SECTION)) { out.push({ head: '', text: line.slice(1), x: 0, section: true }); continue; }
         const at = line.indexOf(': ');
         const head = at >= 0 ? line.slice(0, at) : '', parts = (at >= 0 ? line.slice(at + 2) : line).split(', ');
         let cur = '', x0 = head ? measure(head + ' ') : 0, first = true;
@@ -160,14 +166,14 @@
     function drawUnlocks() {
       const b = listBox();
       rows ??= layoutRows(b.w - 6);
-      ptext('새로 열림', rankUp ? b.x : 128, b.head, 'pink', rankUp ? 'left' : 'center');
+      if (!rankUp) ptext('새로 열림', 128, b.head, 'pink', 'center');
       ctx.save();
       ctx.beginPath(); ctx.rect(b.x * K, b.y * K, b.w * K, b.h * K); ctx.clip();
       rows.forEach((r, i) => {
         const y = b.y + i * LH - scroll;
         if (y < b.y - LH || y > b.y + b.h) return;
         if (r.head) ptext(r.head, b.x, y, 'gold');
-        ptext(r.text, b.x + r.x, y, 'white');
+        ptext(r.text, b.x + r.x, y, r.section ? 'pink' : 'white');
       });
       ctx.restore();
       const max = maxScroll();
@@ -240,9 +246,8 @@
       if (upScreen) {
         piece('rank-name-' + slots.rankAfter, L.rankName[0], L.rankName[1]);
         piece('rank-up', L.rankUp[0], L.rankUp[1]);
-        // 용량·진화 줄도 같은 도트 글자로. 새로 열림 목록이 있으면 줄 간격을 16 → 13으로 (웹판)
-        (o.rankText || []).forEach((line, i) => ptext(line, L.rankText[0], L.rankText[1] + 1 + i * (unlocks.length ? LH : 16), 'white'));
-        if (unlocks.length) drawUnlocks();
+        // 랭크 업 안내·새로 열림 목록은 같은 도트 글자로 한 칸에서 휠 스크롤 (웹판)
+        if (listLines.length) drawUnlocks();
       } else if (unlockScreen) {
         drawUnlocks();
       } else {

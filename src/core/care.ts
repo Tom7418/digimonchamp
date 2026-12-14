@@ -1,12 +1,12 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
-import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, statBounds } from './data';
-import { endOfLife, findEvolution, lifespanOf, type EvoResult } from './evolution';
+import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds } from './data';
+import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
-import { capacityOf, migrateTitleIds, MONEY_MAX, tamerRank } from './titles';
+import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
 import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
-import { pluginPrice, shopPlugins, togglePlugin } from './plugins';
+import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
@@ -1515,6 +1515,27 @@ export function unlockLines(u: Unlocks): string[] {
     u.cageLevels.length ? `케이지 레벨 업: ${u.cageLevels.join(', ')}` : '',
     u.fields.length ? `사냥터: ${u.fields.join(', ')}` : '',
   ].filter(Boolean);
+}
+
+/**
+ * 랭크 업 안내 줄 (원본 결과 화면 overlay9_8 0x2110BC4·0x21115EC, 글 txt_list #1667~#1715).
+ * 원본은 다섯 갈래(최대 용량·케이지 공간·케이지 레벨 업·플러그인 칸·육성 라이센스)마다 랭크 10칸짜리 글 줄을 두고,
+ * 새 랭크에서 이전 랭크+1까지 거꾸로 내려가며 'n/a'가 아닌 첫 글을 한 갈래에 하나씩 메시지 창에 띄운다.
+ * 글이 있는 칸 = 그 랭크에서 값이 바뀌는 칸이므로, 웹판은 웹판 표로 '이전 랭크 값 ≠ 새 랭크 값'인 갈래만 보인다.
+ * 글은 원문을 옮기지 않고 새로 썼다. 브론즈에서 받는 챔피언십 예선 참가권(#1665, overlay9_8 0x2111A88)도 함께 알린다.
+ */
+export function rankUpLines(before: number, after: number): string[] {
+  if (after <= before) return [];
+  const at = <T,>(table: readonly T[], r: number) => table[Math.max(1, Math.min(table.length - 1, r))];
+  const lvRow = (r: number) => CAGE_LEVEL_ROWS[Math.max(0, Math.min(CAGE_LEVEL_ROWS.length - 1, r - 1))] ?? 1;
+  const lines: string[] = [];
+  if (at(CAPACITY_BY_RANK, after) !== at(CAPACITY_BY_RANK, before)) lines.push(`최대 용량: ${at(CAPACITY_BY_RANK, after)}G로 늘어남`);
+  if (at(CAGE_SPACE_BY_RANK, after) !== at(CAGE_SPACE_BY_RANK, before)) lines.push(`케이지 공간: ${at(CAGE_SPACE_BY_RANK, after)}칸으로 늘어남`);
+  if (lvRow(after) !== lvRow(before)) lines.push(`케이지 레벨 업: Lv${lvRow(after) - 1}까지 가능`);
+  if (at(PLUGIN_SLOTS, after) !== at(PLUGIN_SLOTS, before)) lines.push(`플러그인 칸: ${at(PLUGIN_SLOTS, after)}칸으로 늘어남`);
+  if (maxStageForRank(after) !== maxStageForRank(before)) lines.push(`육성 라이센스: ${STAGE_LABEL[maxStageForRank(after)]}까지 진화 가능`);
+  if (before < PRELIM_MIN_RANK && after >= PRELIM_MIN_RANK) lines.push('챔피언십: 예선 참가권 획득');
+  return lines;
 }
 
 /**

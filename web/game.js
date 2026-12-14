@@ -1915,9 +1915,11 @@
       } else champLine(`${m.id === 'prelim' ? '예선' : '본선'} 탈락… 오늘 다시 1회전부터 출전할 수 있습니다.`);
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
-      const msg = `${C.rankName(after)}(으)로 랭크 업! 최대 용량 ${C.capacityOf(save)}G, 케이지 공간 ${C.cageSpaceOf(save)}칸, ${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`;
+      const msg = `${C.rankName(after)}(으)로 랭크 업!`;
       battleLog(msg);
       log(msg);
+      // 원작 결과 화면처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)를 한 줄씩 (C.rankUpLines)
+      for (const line of C.rankUpLines(before, after)) { battleLog(`랭크 업 · ${line}`); log(`랭크 업 · ${line}`); }
       toast('랭크 업!');
       globalThis.ChampSound?.play('rankUp'); // 원작 STRM_JINGLE_ME_S_010 (음원이 있을 때만)
     }
@@ -1947,7 +1949,7 @@
       const fxCanvas = firstTitleWin ? modalBody.querySelector?.('.medal-fx') : null;
       if (fxCanvas && window.playTitleMedalFx && window.MEDAL_FX) {
         const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
-        const rankText = after > before ? [`최대 용량 ${C.capacityOf(save)}G · 케이지 공간 ${C.cageSpaceOf(save)}칸`, `${C.STAGE_LABEL[C.maxStageForRank(after)]}까지 진화 가능`] : [];
+        const rankText = C.rankUpLines(before, after);
         const medalFile = (id) => window.titleMedalSrc({ id }).replace('assets/day-result/', '');
         const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, rankText, unlocks: unlockLines, prize: gained });
         fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');

@@ -7963,6 +7963,26 @@ var ChampCore = (function(exports) {
 		].filter(Boolean);
 	}
 	/**
+	* 랭크 업 안내 줄 (원본 결과 화면 overlay9_8 0x2110BC4·0x21115EC, 글 txt_list #1667~#1715).
+	* 원본은 다섯 갈래(최대 용량·케이지 공간·케이지 레벨 업·플러그인 칸·육성 라이센스)마다 랭크 10칸짜리 글 줄을 두고,
+	* 새 랭크에서 이전 랭크+1까지 거꾸로 내려가며 'n/a'가 아닌 첫 글을 한 갈래에 하나씩 메시지 창에 띄운다.
+	* 글이 있는 칸 = 그 랭크에서 값이 바뀌는 칸이므로, 웹판은 웹판 표로 '이전 랭크 값 ≠ 새 랭크 값'인 갈래만 보인다.
+	* 글은 원문을 옮기지 않고 새로 썼다. 브론즈에서 받는 챔피언십 예선 참가권(#1665, overlay9_8 0x2111A88)도 함께 알린다.
+	*/
+	function rankUpLines(before, after) {
+		if (after <= before) return [];
+		const at = (table, r) => table[Math.max(1, Math.min(table.length - 1, r))];
+		const lvRow = (r) => CAGE_LEVEL_ROWS[Math.max(0, Math.min(CAGE_LEVEL_ROWS.length - 1, r - 1))] ?? 1;
+		const lines = [];
+		if (at(CAPACITY_BY_RANK, after) !== at(CAPACITY_BY_RANK, before)) lines.push(`최대 용량: ${at(CAPACITY_BY_RANK, after)}G로 늘어남`);
+		if (at(CAGE_SPACE_BY_RANK, after) !== at(CAGE_SPACE_BY_RANK, before)) lines.push(`케이지 공간: ${at(CAGE_SPACE_BY_RANK, after)}칸으로 늘어남`);
+		if (lvRow(after) !== lvRow(before)) lines.push(`케이지 레벨 업: Lv${lvRow(after) - 1}까지 가능`);
+		if (at(PLUGIN_SLOTS, after) !== at(PLUGIN_SLOTS, before)) lines.push(`플러그인 칸: ${at(PLUGIN_SLOTS, after)}칸으로 늘어남`);
+		if (maxStageForRank(after) !== maxStageForRank(before)) lines.push(`육성 라이센스: ${STAGE_LABEL[maxStageForRank(after)]}까지 진화 가능`);
+		if (before < 5 && after >= 5) lines.push("챔피언십: 예선 참가권 획득");
+		return lines;
+	}
+	/**
 	* 케이지 사는 값 (원본 아이템 표 분류 3의 '사는 값', cage-shop.txt). 내성 시설도 해금되면 판다.
 	* 원본 사는 값이 0인 케이지(공터·운동장·미니 양호실)는 처음부터 가진 것이라 팔지 않는다. 표에 없는 기본 케이지는 팔지 않는다.
 	*/
@@ -17014,6 +17034,11 @@ var ChampCore = (function(exports) {
 		return true;
 	}
 	/** 전투를 0.1초 진행한다. state를 직접 바꾸고 이번 스텝의 이벤트를 돌려준다 */
+	/** 막는 값에 서로 더하는 비율 (웹판, 형규 지정 2026-12-14 — 12%·4%). 숫자만 바꾸면 된다 */
+	var GUARD_MIX = {
+		def: .12,
+		resistSum: .04
+	};
 	/** 공격 쪽 공격 값과 막는 쪽 방어(또는 속성 내성) 값 — 강화·분노 반영 (원본 0x2118218 등) */
 	function strikeNumbers(s, u, near, skill) {
 		const element = skill ? battleElement(skill.record) : void 0;
@@ -17025,7 +17050,7 @@ var ChampCore = (function(exports) {
 			element,
 			resistKey,
 			attack,
-			guard: def
+			guard: Math.trunc(def + GUARD_MIX.resistSum * RESIST_ORDER.reduce((n, k) => n + (near.resist[k] ?? 0), 0))
 		};
 		const base = near.resist[resistKey] ?? near.stats.def;
 		const resist = base + ((near.buffs?.[element] ?? 0) > s.t ? curveStep(base, "resist") : 0);
@@ -17033,7 +17058,7 @@ var ChampCore = (function(exports) {
 			element,
 			resistKey,
 			attack,
-			guard: Math.trunc((def + resist) / 2)
+			guard: Math.trunc(resist + GUARD_MIX.def * def)
 		};
 	}
 	/** 지능 판단용 예상 피해: 원본 식에서 크리티컬·난수 가산(0~21.5%)을 뺀 최저값 (웹판 추가) */
@@ -18703,6 +18728,7 @@ var ChampCore = (function(exports) {
 	exports.FREE_TEAM_UPSET_CHANCE = FREE_TEAM_UPSET_CHANCE;
 	exports.GEARS = GEARS;
 	exports.GRUMBLE = GRUMBLE;
+	exports.GUARD_MIX = GUARD_MIX;
 	exports.HP_REGEN_EVERY = HP_REGEN_EVERY;
 	exports.HUNGER_TIMER = HUNGER_TIMER;
 	exports.HUNT_CATCH_MAX = HUNT_CATCH_MAX;
@@ -19055,6 +19081,7 @@ var ChampCore = (function(exports) {
 	exports.randomFoeTactic = randomFoeTactic;
 	exports.range = range;
 	exports.rankName = rankName;
+	exports.rankUpLines = rankUpLines;
 	exports.rankUpMails = rankUpMails;
 	exports.reactionPlan = reactionPlan;
 	exports.reactionSpecies = reactionSpecies;
