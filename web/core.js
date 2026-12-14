@@ -5827,8 +5827,8 @@ var ChampCore = (function(exports) {
 	/**
 	* 조그레스 진화 (웹판 규칙, 원작 디지몬 챔피언십에는 없음 — docs/jogress.md '한눈에 보기'가 기준).
 	* 정해진 짝 두 마리가 조그레스 케이지에 함께 있고 결과 세대가 랭크 진화 한도 안이면 합칠 수 있다.
-	* 먼저 넣은 쪽이 몸(uid·이름·성격·유대), 나중 쪽은 몸 안 jogress.partner에 통째로 보관한다. 분리 기능은 없다.
-	* 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg).
+	* 먼저 넣은 쪽이 몸(uid·이름·성격·유대), 나중 쪽은 몸 안 jogress.partner에 통째로 보관한다. 직접 나누는 기능은 없다.
+	* 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg). 조그레스 계열이 아닌 종으로 진화하면 그때 짝이 알로 풀린다(isJogressLine).
 	*/
 	var JOGRESS = "# 조그레스 조합 (웹판, 원작에 없음 — docs/jogress.md). 결과|재료1,재료2 (순서 상관없음)\n# 그림이 준비된 조합만 넣는다. 결과 종은 src/data/added-digimon.json에 span(훈련 범위 칸 수)과 함께 둔다\n파일드라몬|엑스브이몬,스팅몬\n실피드몬|아큐라몬,가트몬\n오메가몬|워그레이몬,메탈가루몬\n엑자몬|슬레이어드라몬,브레이크드라몬\n토우몬|황금아르마몬,엔젤몬\n".split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
 		const [result, parts] = l.split("|");
@@ -5841,6 +5841,30 @@ var ChampCore = (function(exports) {
 	/** 시작 능력치 보너스: 두 부모 평균 × 1.15 (형규 2026-11-30) */
 	var JOGRESS_BONUS = .15;
 	var isJogressSpecies = (id) => JOGRESS.some((r) => r.result === id);
+	/**
+	* 조그레스 계열 종 (형규 지정 2026-12-14): 조그레스 결과 종, 그리고 조그레스 계열 종에서만 진화해 오는 종(파일드라몬 → 황제드라몬).
+	* 조그레스한 몸이 이 계열로 진화하면 짝을 계속 품고, 계열이 아닌 종(토우몬 → 바이킹몬, 실피드몬 → 발키리몬처럼
+	* 다른 종에서도 오는 일반 궁극체)으로 진화하면 그 순간 짝이 자기 알로 돌아간다(care.ts evolveDigimon).
+	*/
+	var jogressLine = null;
+	function isJogressLine(id) {
+		if (!jogressLine) {
+			const all = Object.values(SPECIES), line = new Set(JOGRESS.map((r) => r.result));
+			for (let grew = true; grew;) {
+				grew = false;
+				for (const s of all) {
+					if (line.has(s.id)) continue;
+					const from = all.filter((o) => o.evos.some((e) => e.to === s.id));
+					if (from.length && from.every((o) => line.has(o.id))) {
+						line.add(s.id);
+						grew = true;
+					}
+				}
+			}
+			jogressLine = line;
+		}
+		return jogressLine.has(id);
+	}
 	/** 두 종이 짝이면 결과 종 */
 	function jogressResult(a, b) {
 		return JOGRESS.find((r) => r.parts[0] === a && r.parts[1] === b || r.parts[0] === b && r.parts[1] === a)?.result ?? null;
@@ -6500,6 +6524,25 @@ var ChampCore = (function(exports) {
 			stress: Math.min(50, d.stress ?? 0)
 		};
 		if (bonus) addBond(next, BOND.evolve);
+		if (d.jogress && !isJogressLine(to)) {
+			const { partner } = d.jogress;
+			const mate = toEgg({
+				...partner,
+				memory: remember(partner),
+				jogress: void 0,
+				pendingEgg: void 0,
+				speciesId: d.speciesId,
+				stats: d.stats,
+				resistance: d.resistance,
+				cageInstance: null
+			}, rng);
+			return {
+				...next,
+				jogress: void 0,
+				pendingEgg: mate,
+				pendingEggFrom: partner.speciesId
+			};
+		}
 		return next;
 	}
 	/** 진화표에서 이 후보가 마지막이 아닌가 (원본 +0x1F0 = 고른 후보가 마지막, 0x21167AC) */
@@ -6556,11 +6599,29 @@ var ChampCore = (function(exports) {
 				digimon[i] = evolveDigimon(d, evo.to, rng, evo.bonus);
 			});
 		}
+		let nextUid = save.nextUid;
+		for (let i = 0; i < digimon.length; i++) {
+			const { pendingEgg, pendingEggFrom, ...own } = digimon[i];
+			if (!pendingEgg) continue;
+			digimon[i] = own;
+			digimon.push({
+				...pendingEgg,
+				uid: nextUid
+			});
+			events.push({
+				type: "egg",
+				uid: nextUid,
+				from: pendingEggFrom ?? own.speciesId,
+				reason: "jogress"
+			});
+			nextUid++;
+		}
 		return {
 			save: events.length ? {
 				...save,
 				digimon,
-				seen: [...seen]
+				seen: [...seen],
+				nextUid
 			} : save,
 			events
 		};
@@ -7400,12 +7461,17 @@ var ChampCore = (function(exports) {
 			free -= (r.isEgg ? 0 : getSpecies(r.speciesId).size) - before;
 			seen.add(r.speciesId);
 			if (r.pendingEgg) {
-				const { pendingEgg, ...own } = r;
+				const { pendingEgg, pendingEggFrom, ...own } = r;
 				next.push(own, {
 					...pendingEgg,
 					uid: nextUid
 				});
-				events.push({
+				events.push(pendingEggFrom ? {
+					type: "egg",
+					uid: nextUid,
+					from: pendingEggFrom,
+					reason: "jogress"
+				} : {
 					type: "egg",
 					uid: nextUid,
 					from: r.speciesId
@@ -19144,6 +19210,7 @@ var ChampCore = (function(exports) {
 	exports.initialStats = initialStats;
 	exports.isAddedDigimon = isAddedDigimon;
 	exports.isFinalYear = isFinalYear;
+	exports.isJogressLine = isJogressLine;
 	exports.isJogressSpecies = isJogressSpecies;
 	exports.isNight = isNight;
 	exports.isSleeping = isSleeping;
