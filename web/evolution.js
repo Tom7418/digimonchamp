@@ -6,7 +6,11 @@
     const queue=[],phases=Object.entries(data.phases),total=phases.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
     // 조그레스 진화 연출 (웹판, 원작에 없음 — 형규 지정 2026-12-14): 두 디지몬이 마주 보고 → 흰 실루엣으로 다가가 → 이중나선을 그리며 돌다
     // 하나로 겹치고 → 결과 종 실루엣이 부풀어 오른 뒤 원작과 같은 흰 번쩍임으로 나타난다. 그림 칸(빛 구슬·발판)은 원본 effects.png를 쓴다
-    const JOGRESS_PHASES=Object.entries({intro:30,approach:45,spiral:80,fuse:30,whiteout:4,flash:8,reveal:60});
+    const JOGRESS_TICKS={intro:30,approach:45,spiral:80,spin:54,gather:24,whiteout:4,flash:8,reveal:60};
+    const JOGRESS_PHASES=Object.entries(JOGRESS_TICKS);
+    // 나선은 점점 빨라지는 회전(각도 = 4π·p^K), 결과 종은 그 끝 속도 그대로 이어 돌다가 고르게 느려져 정면(한 바퀴 더)에서 멈춘다.
+    // 끝 속도가 같도록 K = 나선 틱 / 회전 틱 (형규 지정 2026-12-14)
+    const SPIRAL_K=JOGRESS_TICKS.spiral/JOGRESS_TICKS.spin;
     const jogressTotal=JOGRESS_PHASES.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
     const totalOf=event=>event?.jogress&&event.partner?jogressTotal:total;
     const JOGRESS_COLORS=['#5fd8ff','#ffb347']; // 몸 쪽·짝 쪽 나선 색 (웹판)
@@ -32,7 +36,7 @@
       for(const [name,ticks] of (jog?JOGRESS_PHASES:phases)){if(tick<ticks){phase=name;progress=tick/ticks;break;}tick-=ticks;}
       if(jog){
         const speciesId=['intro','approach','spiral'].includes(phase)?active.event.from:active.event.to;
-        const white=['approach','spiral','fuse'].includes(phase);
+        const white=['approach','spiral','spin','gather'].includes(phase);
         return {...active.event,elapsed:active.elapsed,phase,progress,speciesId,white,loading:active.loading};
       }
       let speciesId=active.event.from;
@@ -107,7 +111,7 @@
         let off=gap,lift=0,depth=0;
         if(phase==='approach')off=gap-(gap*.55)*ease(p);
         if(phase==='spiral'){
-          const r=gap*.45*(1-ease(p)),th=ease(p)*Math.PI*4;
+          const r=gap*.45*(1-ease(p)),th=Math.PI*4*Math.pow(p,SPIRAL_K);
           off=r*Math.cos(th);depth=Math.sin(th);lift=-18*Math.sin(p*Math.PI);
         }
         const white=state.white,body={id:state.from,x:cx-off,s:sa,flip:true,z:-depth},mate={id:state.partner,x:cx+off,s:sb,flip:false,z:depth};
@@ -120,11 +124,20 @@
           cell(ctx,orbCell(elapsed,i*9),owner.x+Math.cos(angle)*rad,foot-30+Math.sin(angle)*20-i%3*14,1.2);
         }
       }else{
-        const s=fitScale(state.to,w,h,.45),swell=phase==='fuse'?.55+.45*ease(p):1;
-        drawSpecies(ctx,state.to,cx,foot,s*swell,state.white,elapsed,false);
-        if(phase==='fuse'){
-          helix(ctx,cx,foot-130,foot-10,gap*.1*(1-p),elapsed,1-p);
-          for(let i=0;i<12;i++){const angle=i*Math.PI/6+elapsed*4,rad=(1-p)*90+20;cell(ctx,orbCell(elapsed,i*9),cx+Math.cos(angle)*rad,foot-40+Math.sin(angle)*rad*.5,1.3);}
+        const s=fitScale(state.to,w,h,.45);
+        if(phase==='spin'){
+          // 나선에 이어 결과 종 실루엣이 제자리에서 돈다(가로 폭 = cos 각도, 뒷면은 뒤집기). 고르게 느려지며 부풀고, 다 부풀면 정면에서 멈춘다
+          const phi=Math.PI*2*(2*p-p*p),sx=Math.cos(phi),swell=.55+.45*ease(p);
+          helix(ctx,cx,foot-140,foot-10,gap*.12*(1-p),elapsed,1-p);
+          ctx.save();ctx.translate(cx,0);ctx.scale(Math.sign(sx||1)*Math.max(.06,Math.abs(sx)),1);ctx.translate(-cx,0);
+          drawSpecies(ctx,state.to,cx,foot,s*swell,true,elapsed,false);ctx.restore();
+        }else{
+          drawSpecies(ctx,state.to,cx,foot,s,state.white,elapsed,false);
+          if(phase==='gather')for(let i=0;i<12;i++){
+            // 멈춘 실루엣으로 빛 구슬이 모여든다
+            const angle=i*Math.PI/6+elapsed*4,rad=(1-ease(p))*110+12;
+            cell(ctx,orbCell(elapsed,i*9),cx+Math.cos(angle)*rad,foot-40+Math.sin(angle)*rad*.5,1.3);
+          }
         }
       }
       ctx.font='bold 16px sans-serif';ctx.fillStyle='#c9f5ff';
