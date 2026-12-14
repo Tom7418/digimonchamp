@@ -32,7 +32,7 @@ figcaption{padding:6px 1px;font-size:13px;overflow-wrap:anywhere}
 <input id="q" aria-label="이름 또는 ID" placeholder="이름 또는 ID">
 <select id="seq" aria-label="동작"></select>
 <select id="res" aria-label="해상도"><option value="4">HD</option><option value="1">1배</option></select>
-<button id="battle">공격·피격 비교</button><button id="trio">식사 3컷</button>
+<button id="live">전투 동시 재생</button><button id="battle">공격·피격 비교</button><button id="trio">식사 3컷</button>
 <button id="play">일시 정지</button><button id="step">동작 한 칸</button>
 <button id="raw">시트 한 칸</button><button id="idleRef">대기 비교</button>
 </nav></header>
@@ -50,10 +50,11 @@ const $=id=>document.getElementById(id);
 const [batch,q,seq,res,battle,trio,play,step,raw,idleRef,count]=
   ['batch','q','seq','res','battle','trio','play','step','raw','idleRef','count'].map($);
 const main=document.querySelector('main');
+const live=$('live'),duel=[5,10,7,8,9];
 const labels='대기,눈 감기,걷기,달리기,놀람,피격,피격 2,기술 1,기술 2,기술 3,기본 공격,겁먹고 달리기,눈 감고 걷기,수면,식사,수면 2,포획 대기,포획 눈 감기,포획 걷기,포획 달리기,포획 놀람,포획 겁먹고 달리기,포획 눈 감고 걷기,포획 수면,포획 식사,포획 수면 2,감전,감전 정지,기쁨,분노,환호,방어,훈련,외침,방어 2,외침 2,쓰러짐,전투 불능,점프 피격,진화'.split(',');
 labels.forEach((label,i)=>{A.states['seq_'+i]=i;seq.add(new Option('seq_'+i+' '+label,i))});
 seq.value=10;
-const changed=new Set([21, 24, 39, 42, 43, 53, 59, 60, 61, 62, 74, 75, 80, 86, 90, 93, 96, 103, 104, 110, 118]);
+const changed=new Set([1, 7, 11, 13, 14, 24, 30, 34, 35, 36, 37, 39, 41, 42, 44, 45, 46, 47, 48, 51, 56, 60, 62, 64, 68, 69, 74, 76, 79, 82, 85, 88, 90, 92, 95, 98, 99, 101, 111, 118, 119, 120]);
 const list=window.SPRITES.map(m=>({...m,clips:A.banks[A.sprites[m.id]],num:Number(m.id.slice(1,4)),im:new Image()}));
 for(let j=0;j<list.length;j+=10)batch.add(new Option((j/10+1)+'묶음 · '+Math.min(10,list.length-j)+'종',j/10));
 let paused=false,mode='play',index=0,t=0,prev=0;
@@ -77,16 +78,17 @@ function filter(){
   count.textContent=visible+' / '+list.length+'종';
 }
 function reset(next='play'){
-  mode=next;index=0;t=0;paused=mode!=='play';
+  mode=next;index=0;t=0;paused=mode!=='play'&&mode!=='live';
+  live.setAttribute('aria-pressed',mode==='live');
   play.textContent=paused?'재생':'일시 정지';
   battle.setAttribute('aria-pressed',mode==='battle');trio.setAttribute('aria-pressed',mode==='meal');
-  const multi=mode==='battle'||mode==='meal';
+  const multi=mode==='live'||mode==='battle'||mode==='meal';
   main.classList.toggle('wide',multi);
   for(const m of list){
     const i=+seq.value,clip=m.clips[i],first=j=>m.clips[j].frames[0][0];
     const hit=j=>m.clips[j].hitCell;
     const skill=i>=7&&i<=9?i:8;
-    m.fixed=mode==='battle'?[['대기',first(0)],['피격',first(5)],['기본 공격',hit(10)],[labels[skill],hit(skill)]]:
+    m.fixed=mode==='live'?duel.map(j=>[labels[j],0]):mode==='battle'?[['대기',first(0)],['피격',first(5)],['기본 공격',hit(10)],[labels[skill],hit(skill)]]:
       mode==='meal'?[['대기',first(i===24?16:0)],['한입',clip.frames[0][0]],['씹기',clip.frames[1][0]]]:null;
     m.stage.replaceChildren();
     m.views=Array.from({length:m.fixed?.length||1},()=>{
@@ -95,16 +97,17 @@ function reset(next='play'){
       figure.append(canvas,caption);m.stage.append(figure);
       const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;return {ctx,caption};
     });
-    m.note.textContent=mode==='battle'?'피격 seq_5 · 기본 공격 seq_10 · '+labels[skill]+' seq_'+skill:
+    m.note.textContent=mode==='live'?duel.map(j=>'seq_'+j+' '+labels[j]).join(' · '):mode==='battle'?'피격 seq_5 · 기본 공격 seq_10 · '+labels[skill]+' seq_'+skill:
       mode==='raw'?'시트 저장 순서':mode==='idle'?'대기 자세':'seq_'+i+' · '+clip.frames.map(([k,d])=>k+'('+d+'틱)').join(' → ')+(clip.hitTick!=null?' · 명중 '+clip.hitTick+'틱':'');
   }
 }
 function advance(next){if(mode!==next)reset(next);else index++}
+live.onclick=()=>reset(mode==='live'?'play':'live');
 battle.onclick=()=>reset(mode==='battle'?'play':'battle');
 trio.onclick=()=>{if(![14,24].includes(+seq.value))seq.value=14;reset(mode==='meal'?'play':'meal')};
 step.onclick=()=>advance('step');raw.onclick=()=>advance('raw');
 idleRef.onclick=()=>reset(mode==='idle'?'play':'idle');
-play.onclick=()=>{if(mode!=='play')return reset();paused=!paused;play.textContent=paused?'재생':'일시 정지'};
+play.onclick=()=>{if(mode!=='play'&&mode!=='live')return reset();paused=!paused;play.textContent=paused?'재생':'일시 정지'};
 seq.onchange=()=>reset(mode==='meal'&&[14,24].includes(+seq.value)?'meal':mode==='battle'&&[7,8,9,10].includes(+seq.value)?'battle':'play');
 batch.onchange=filter;q.oninput=()=>{if(q.value)batch.value=-1;filter()};res.onchange=load;
 function render(now){
@@ -117,7 +120,12 @@ function render(now){
     const k=mode==='step'?clip.frames[index%clip.frames.length][0]:mode==='raw'?index%m.frames:
       mode==='idle'?m.clips[i>=16&&i<=25?16:0].frames[0][0]:player.sample(m.id,state,clip.loop?t:t%(player.duration(m.id,state)+.28));
     m.views.forEach((view,j)=>{
-      const [label,f]=m.fixed?.[j]||[mode==='raw'?'시트':mode==='idle'?'대기':labels[i],k];
+      let [label,f]=m.fixed?.[j]||[mode==='raw'?'시트':mode==='idle'?'대기':labels[i],k];
+      if(mode==='live'){
+        const duration=Math.max(...duel.map(s=>player.duration(m.id,'seq_'+s)));
+        const clock=t%(duration+.28),action='seq_'+duel[j];
+        f=clock>=player.duration(m.id,action)?m.clips[0].frames[0][0]:player.sample(m.id,action,clock);
+      }
       const key=label+' · 셀 '+f;
       if(view.key===key&&view.scale===r)return;
       view.key=key;view.scale=r;

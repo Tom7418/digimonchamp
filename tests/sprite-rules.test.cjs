@@ -183,6 +183,10 @@ function checkMeals(meta, png, scale) {
   const restingArt = poses([0, 13, 15]).concat(trimmed(bank[37].frames.at(-1)[0]));
   for (const i of [7, 8, 9, 10]) {
     const attack = bank[i];
+    if (i !== 10) {
+      assert.ok(!trimmed(attack.hitCell).equals(trimmed(bank[10].hitCell)),
+        meta.id + ' 기본 공격과 기술의 명중 그림 중복 seq_' + i);
+    }
     for (const [k] of attack.frames) {
       assert.ok(!hurtArt.some(p => p.equals(trimmed(k))), meta.id + ' 공격 중 피격 그림 ' + i + '/' + k);
     }
