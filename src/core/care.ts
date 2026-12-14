@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
-import { type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
+import { hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
@@ -120,7 +120,10 @@ export function seedMemory(speciesId: string, rng: Rng): Digimon['memory'] | und
  *    표는 초기화 0x0212B2B8이 시간 단위(arm9 0x020C7F78 = 60분) × [유년기Ⅰ 3, Ⅱ 6, 성장기 10, 성숙기 12, 완전체 14, 궁극체 14]로 채운다.
  *  - 똥을 만들면 타이머 0(0x0211ED54), 못 만들면 스트레스 +1(100까지)·타이머 절반(0x0211ED74).
  *  - 식사와는 관계없고 하루 횟수 제한도 없다. 예전 웹판 사용자 지정(5시간·식후 2~3시간·하루 4회, 2026-11-14)은 폐기.
- * 웹판: 똥을 '못 만드는' 경우는 그 디지몬 몫 똥이 바닥에 5개 있을 때로 본다(웹판 상한, 원작 상한 미확인).
+ *  - 못 만드는 경우 = 그 시설 바닥 똥이 상한일 때(2026-12-14 원본 확인·형규 지정으로 적용): 똥은 시설마다 따로 세고(시설 물체 +0x50 똥 목록),
+ *    상한은 시설 정원과 같은 값 '모양 칸 수 × 2'(arm9 0x0204F318 → +9, 생성 0x02111944가 +9 ≤ 똥 수면 실패). 그 시설 디지몬 모두의 똥을 합쳐 센다.
+ *    바닥 물체 칸 전체 40개 한도(0x02111944)는 웹판에 두지 않는다.
+ * 웹판: 원본 표가 없는 기본 케이지·자유 활동 구역은 예전처럼 디지몬마다 5개(POOP_MAX). 조그레스 케이지(웹판)는 정원 2를 그대로 상한으로 쓴다.
  */
 export const POOP_INTERVAL_BY_STAGE = [0, 180, 360, 600, 720, 840, 840] as const;
 export function poopInterval(stage: number): number {
@@ -143,9 +146,25 @@ export function poopDue(d: Digimon): boolean {
   if (d.isEgg || d.dying || isSleeping(d)) return false;
   return d.poopTimer > poopInterval(getSpecies(d.speciesId).stage);
 }
+/** 이 디지몬이 있는 곳의 똥 상한. null이면 시설 상한이 없는 곳(기본 케이지·자유 활동 구역)이라 디지몬마다 POOP_MAX */
+export function poopCap(d: Pick<Digimon, 'cage' | 'cageInstance'>): number | null {
+  if (d.cageInstance === null) return null;
+  const cage = getCage(d.cage);
+  return hasOriginalCapacity(cage) || cage.jogress ? cage.capacity : null;
+}
+/** 지금 똥을 하나 더 놓을 자리가 있는가. cagePoop = 같은 시설(dirtKey) 바닥 똥 합계 */
+export function poopRoom(d: Digimon, cagePoop: number): boolean {
+  const cap = poopCap(d);
+  return cap === null ? d.poop < POOP_MAX : cagePoop < cap;
+}
+/** 같은 시설(dirtKey)에 있는 디지몬들의 바닥 똥 합계 */
+export function cagePoopCount(save: SaveData, d: Digimon): number {
+  const k = dirtKey(d);
+  return save.digimon.reduce((n, o) => n + (dirtKey(o) === k ? o.poop ?? 0 : 0), 0);
+}
 /** 똥 한 번: 바닥 상한이면 못 누고 스트레스 +1·타이머 절반 (원본 0x0211ED54·0x0211ED74) */
-function poopOnce(d: Digimon, events: FarmEvent[]): void {
-  if (d.poop < POOP_MAX) {
+function poopOnce(d: Digimon, events: FarmEvent[], room: boolean): void {
+  if (room) {
     d.poopTimer = 0;
     d.poop += 1;
     events.push({ type: 'poop', uid: d.uid });
@@ -160,7 +179,7 @@ export function poopNow(save: SaveData, uid: number): { save: SaveData; events: 
   const at = save.digimon.findIndex((d) => d.uid === uid);
   if (at < 0 || !poopDue(save.digimon[at])) return { save, events };
   const d = { ...save.digimon[at] };
-  poopOnce(d, events);
+  poopOnce(d, events, poopRoom(d, cagePoopCount(save, d)));
   const digimon = save.digimon.slice();
   digimon[at] = d;
   return { save: { ...save, digimon }, events };
@@ -236,7 +255,18 @@ export function isTraining(d: Digimon): boolean {
   const cage=getCage(d.cage);
   return isTrainingCage(cage)&&!d.isEgg&&!d.trainDone&&!isSleeping(d)&&!d.sick&&!d.injured&&!d.dying;
 }
-function tickRestCycle(d: Digimon, rng: Rng, night: boolean): boolean {
+/**
+ * 하루 끝 30분 전부터는 새로 낮잠에 들지 않는다 (2026-12-14 원본 확인·형규 지정으로 적용).
+ * 원본 overlay9_18 0x0211A190: 21시이고 30분 이상이면 0 → 졸음이 찬 디지몬이 잠으로 가는 판정(0x0211AFD4~0x0211AFF8, 0x0211B0A8, 0x0211D5CC)을 막는다.
+ * 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판 하루 마감은 23:00(형규 지정)이므로 같은 30분을 22:30~22:59로 맞춘다.
+ * 이미 자고 있는 디지몬은 그대로 잔다. 막힌 동안 깨어 있는 시간은 0에 머물러 있다가 다음 날 아침 주기를 새로 시작한다.
+ */
+export const NAP_BLOCK_MINUTES = 30;
+export function napBlocked(clock: number): boolean {
+  const m = ((clock % MIN_PER_DAY) + MIN_PER_DAY) % MIN_PER_DAY;
+  return m >= DAY_END_MINUTE - NAP_BLOCK_MINUTES && m < DAY_END_MINUTE;
+}
+function tickRestCycle(d: Digimon, rng: Rng, night: boolean, clock?: number): boolean {
   const real = originalSpecies(d.speciesId);
   if (!real) return false;
   // 밤에는 기존 하루 마감을 유지한다. 낮잠 잔여를 아침으로 넘기지 않고 각성 주기를 새로 시작.
@@ -252,7 +282,7 @@ function tickRestCycle(d: Digimon, rng: Rng, night: boolean): boolean {
     if (!cycle.sleepLeft) cycle.awakeLeft = cycleMinutes(real.awake, rng);
   } else if (--cycle.awakeLeft <= 0) {
     cycle.awakeLeft = 0;
-    cycle.sleepLeft = cycleMinutes(real.sleep, rng);
+    if (clock === undefined || !napBlocked(clock)) cycle.sleepLeft = cycleMinutes(real.sleep, rng);
   }
   return isSleeping(d);
 }
@@ -876,7 +906,7 @@ export function completeTraining(save: SaveData, uids: ReadonlySet<number>, rng:
 }
 
 /** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
-function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean }, events: FarmEvent[]): Digimon | null {
+function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
   let d: Digimon = { ...prev, stats: { ...prev.stats }, ap: { ...prev.ap } };
   d.stageAge += 1;
 
@@ -898,7 +928,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   const sp = getSpecies(d.speciesId);
   const cage = getCage(d.cage);
   const wasSleeping = isSleeping(prev);
-  const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep) || !!ctx.sleep;
+  const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep, ctx.clock) || !!ctx.sleep;
   // 현재 HP 자연 회복: HP_REGEN_EVERY분마다 최대의 1%
   const maxHp = d.stats.hp;
   let hp = hpOf(d);
@@ -984,7 +1014,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   if (!ctx.sleep) hungerTick(d, ctx.clock);
   // 깨어 있을 때 타이머가 세대별 간격보다 크면 똥(원본 쉬는 상태 판정). 잠에서 깨면 밀린 만큼 바로 눈다.
   // 화면이 자리를 판정하면(poopReady) 쉬는 중·안쪽 칸일 때만 — 아니면 타이머를 둔 채 기다린다
-  if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
+  if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events, ctx.poopRoom ?? d.poop < POOP_MAX);
   // 배고픔 스트레스는 없다(원본 배고픔 함수 0x02118058은 스트레스를 건드리지 않음. 예전 웹판 '20 아래부터 1당 +1.5'는 2026-12-08 형규 지정으로 없앰)
   d.hungerStress = 0;
   // 원본 0x0211874C~0x021187E4: 병이 아니고 스트레스 100이면 병(유대 −5, 페널티 +2, 7까지). 한 번만이 아니라 병이 아닐 때마다 다시 본다
@@ -1130,7 +1160,9 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     const dirt = (poops.get(dk) ?? 0) + dirtyCages.filter((id) => id === dk).length;
     const dirty = !!d.cageInstance && dirtyCages.includes(d.cageInstance);
     const mates = key === null || d.isEgg ? [] : save.digimon.filter((o) => o.uid !== d.uid && !o.isEgg && group(o) === key);
-    const r = tickOne(candidate, { rank, free, isLast, rng, sleep, season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady }, events);
+    const r = tickOne(candidate, { rank, free, isLast, rng, sleep, season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    // 같은 분에 같은 시설 디지몬이 차례로 눠도 상한을 넘지 않게 합계를 바로 고친다
+    if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
     if (!r) {
       free += before;
       return;

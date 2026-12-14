@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -396,6 +396,22 @@ describe('똥 누는 자리: 쉬는 중·바닥 깊이 2 이상일 때만 (원�
     expect(poopNow(s,99).save).toBe(s);
     const full=poopNow({...s,digimon:[{...only(s),poop:POOP_MAX,stress:10}]},1);
     expect(full.events).toEqual([]);expect(only(full.save)).toMatchObject({poop:POOP_MAX,poopTimer:350,stress:11});
+  });
+  it('똥 상한은 시설마다 정원(모양 칸 수 × 2), 그 시설 디지몬 똥을 합쳐 센다 (원본 0x02111944·arm9 0x0204F318, 형규 지정 2026-12-14)',()=>{
+    const base=only(awake());
+    const inLot=(uid:number,poop:number,patch:Partial<typeof base>={})=>({...base,uid,cage:'공터',cageInstance:'공터#1',poop,...patch});
+    expect(poopCap(inLot(1,0))).toBe(2);expect(poopCap({...base,cage:'운동장',cageInstance:'운동장#1'})).toBe(6);
+    expect(poopCap({...base,cageInstance:null})).toBe(null);expect(poopCap({...base,cage:'기본 케이지',cageInstance:'기본 케이지#1'})).toBe(null);
+    // 공터(1칸, 상한 2)에 다른 디지몬 똥 2개 → 못 누고 스트레스 +1·타이머 절반
+    const full={...awake(),digimon:[inLot(1,0,{stress:0}),inLot(2,2,{poopTimer:0})]};
+    const r=poopNow(full,1);expect(r.events).toEqual([]);expect(r.save.digimon[0]).toMatchObject({poop:0,poopTimer:350,stress:1});
+    // 같은 분에 둘 다 똥 시간이면 하나만 누고 나머지는 상한
+    const both={...awake(),digimon:[inLot(1,1,{stress:0}),inLot(2,0,{stress:0})]};
+    const t=tickFarm(both,()=>.5,false,[],new Set(),'clock',()=>true);
+    expect(poops(t)).toBe(1);expect(t.save.digimon.reduce((n,d)=>n+d.poop,0)).toBe(2);
+    expect(t.save.digimon[1]).toMatchObject({poop:0,stress:expect.any(Number)});expect(t.save.digimon[1].poopTimer).toBeLessThan(700);
+    // 다른 시설 똥은 세지 않는다
+    expect(poopNow({...awake(),digimon:[inLot(1,0),{...inLot(2,2),cageInstance:'공터#2'}]},1).events).toEqual([{type:'poop',uid:1}]);
   });
 });
 
@@ -4388,5 +4404,18 @@ describe('끊긴 공격 (원작 경직)', () => {
     expect(b.resolveBattleHit(s, hit)).toBeNull();
     expect(s.units[hit.to].hp).toBe(hp);
     expect(b.cancelBattleHit(s, hit)).toBe(false);
+  });
+});
+
+describe('하루 끝 30분 전 낮잠 금지 (원본 overlay9_18 0x0211A190, 형규 지정 2026-12-14)',()=>{
+  it('22:30~22:59(웹판 마감 23:00 기준)에는 깨어 있는 시간이 다 돼도 잠들지 않고, 그 전에는 잠든다',()=>{
+    expect(napBlocked(22*60+29)).toBe(false);expect(napBlocked(22*60+30)).toBe(true);expect(napBlocked(22*60+59)).toBe(true);expect(napBlocked(23*60)).toBe(false);
+    const mk=(clock:number):SaveData=>({...freshEggSave(0),clock,digimon:[{...newDigimon(1,'아구몬',()=>.5),hunger:100,restCycle:{species:'아구몬',awakeLeft:1,sleepLeft:0}}]});
+    const blocked=tickFarm(mk(22*60+40),()=>.5).save.digimon[0];
+    expect(isSleeping(blocked)).toBe(false);expect(blocked.restCycle).toMatchObject({awakeLeft:0,sleepLeft:0});
+    expect(isSleeping(tickFarm(mk(14*60),()=>.5).save.digimon[0])).toBe(true);
+    // 이미 자던 디지몬은 그대로 잔다
+    const sleeping={...mk(22*60+40)};sleeping.digimon[0]={...sleeping.digimon[0],restCycle:{species:'아구몬',awakeLeft:0,sleepLeft:20}};
+    expect(isSleeping(tickFarm(sleeping,()=>.5).save.digimon[0])).toBe(true);
   });
 });

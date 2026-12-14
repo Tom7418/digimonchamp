@@ -399,6 +399,8 @@ export const CAGES: Cage[] = [
 // 원본 실행 코드의 popcount(시설 마스크)×2 정원을 적용한다. 도움말과 다른 동물원/양호실은 코드 우선.
 // 원본 표에 없는33/36/38은 도움말2를 유지한다. 기본 케이지(no0)는 이번 수정 제외.
 for(const cage of CAGES){const original=(cageCapacity as Record<string,number>)[String(cage.no)];if(original!==undefined)cage.capacity=original;}
+/** 원본 시설 표에 있는 시설인가 (정원 = 모양 칸 수 × 2를 원본에서 가져온 시설) */
+export const hasOriginalCapacity = (cage: Pick<Cage, 'no'>) => (cageCapacity as Record<string, number>)[String(cage.no)] !== undefined;
 /** 예전 임시 케이지 이름 → 원작 이름 (저장 데이터 이전용) */
 export const CAGE_RENAMES: Record<string, string> = {
   '미니 수영장': '미니 해변',

@@ -3175,6 +3175,8 @@ var ChampCore = (function(exports) {
 		const original = cage_capacity_default[String(cage.no)];
 		if (original !== void 0) cage.capacity = original;
 	}
+	/** 원본 시설 표에 있는 시설인가 (정원 = 모양 칸 수 × 2를 원본에서 가져온 시설) */
+	var hasOriginalCapacity = (cage) => cage_capacity_default[String(cage.no)] !== void 0;
 	/** 예전 임시 케이지 이름 → 원작 이름 (저장 데이터 이전용) */
 	var CAGE_RENAMES = {
 		"미니 수영장": "미니 해변",
@@ -6124,7 +6126,10 @@ var ChampCore = (function(exports) {
 	*    표는 초기화 0x0212B2B8이 시간 단위(arm9 0x020C7F78 = 60분) × [유년기Ⅰ 3, Ⅱ 6, 성장기 10, 성숙기 12, 완전체 14, 궁극체 14]로 채운다.
 	*  - 똥을 만들면 타이머 0(0x0211ED54), 못 만들면 스트레스 +1(100까지)·타이머 절반(0x0211ED74).
 	*  - 식사와는 관계없고 하루 횟수 제한도 없다. 예전 웹판 사용자 지정(5시간·식후 2~3시간·하루 4회, 2026-11-14)은 폐기.
-	* 웹판: 똥을 '못 만드는' 경우는 그 디지몬 몫 똥이 바닥에 5개 있을 때로 본다(웹판 상한, 원작 상한 미확인).
+	*  - 못 만드는 경우 = 그 시설 바닥 똥이 상한일 때(2026-12-14 원본 확인·형규 지정으로 적용): 똥은 시설마다 따로 세고(시설 물체 +0x50 똥 목록),
+	*    상한은 시설 정원과 같은 값 '모양 칸 수 × 2'(arm9 0x0204F318 → +9, 생성 0x02111944가 +9 ≤ 똥 수면 실패). 그 시설 디지몬 모두의 똥을 합쳐 센다.
+	*    바닥 물체 칸 전체 40개 한도(0x02111944)는 웹판에 두지 않는다.
+	* 웹판: 원본 표가 없는 기본 케이지·자유 활동 구역은 예전처럼 디지몬마다 5개(POOP_MAX). 조그레스 케이지(웹판)는 정원 2를 그대로 상한으로 쓴다.
 	*/
 	var POOP_INTERVAL_BY_STAGE = [
 		0,
@@ -6155,9 +6160,25 @@ var ChampCore = (function(exports) {
 		if (d.isEgg || d.dying || isSleeping(d)) return false;
 		return d.poopTimer > poopInterval(getSpecies(d.speciesId).stage);
 	}
+	/** 이 디지몬이 있는 곳의 똥 상한. null이면 시설 상한이 없는 곳(기본 케이지·자유 활동 구역)이라 디지몬마다 POOP_MAX */
+	function poopCap(d) {
+		if (d.cageInstance === null) return null;
+		const cage = getCage(d.cage);
+		return hasOriginalCapacity(cage) || cage.jogress ? cage.capacity : null;
+	}
+	/** 지금 똥을 하나 더 놓을 자리가 있는가. cagePoop = 같은 시설(dirtKey) 바닥 똥 합계 */
+	function poopRoom(d, cagePoop) {
+		const cap = poopCap(d);
+		return cap === null ? d.poop < 5 : cagePoop < cap;
+	}
+	/** 같은 시설(dirtKey)에 있는 디지몬들의 바닥 똥 합계 */
+	function cagePoopCount(save, d) {
+		const k = dirtKey(d);
+		return save.digimon.reduce((n, o) => n + (dirtKey(o) === k ? o.poop ?? 0 : 0), 0);
+	}
 	/** 똥 한 번: 바닥 상한이면 못 누고 스트레스 +1·타이머 절반 (원본 0x0211ED54·0x0211ED74) */
-	function poopOnce(d, events) {
-		if (d.poop < 5) {
+	function poopOnce(d, events, room) {
+		if (room) {
 			d.poopTimer = 0;
 			d.poop += 1;
 			events.push({
@@ -6178,7 +6199,7 @@ var ChampCore = (function(exports) {
 			events
 		};
 		const d = { ...save.digimon[at] };
-		poopOnce(d, events);
+		poopOnce(d, events, poopRoom(d, cagePoopCount(save, d)));
 		const digimon = save.digimon.slice();
 		digimon[at] = d;
 		return {
@@ -6270,7 +6291,18 @@ var ChampCore = (function(exports) {
 	function isTraining(d) {
 		return isTrainingCage(getCage(d.cage)) && !d.isEgg && !d.trainDone && !isSleeping(d) && !d.sick && !d.injured && !d.dying;
 	}
-	function tickRestCycle(d, rng, night) {
+	/**
+	* 하루 끝 30분 전부터는 새로 낮잠에 들지 않는다 (2026-12-14 원본 확인·형규 지정으로 적용).
+	* 원본 overlay9_18 0x0211A190: 21시이고 30분 이상이면 0 → 졸음이 찬 디지몬이 잠으로 가는 판정(0x0211AFD4~0x0211AFF8, 0x0211B0A8, 0x0211D5CC)을 막는다.
+	* 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판 하루 마감은 23:00(형규 지정)이므로 같은 30분을 22:30~22:59로 맞춘다.
+	* 이미 자고 있는 디지몬은 그대로 잔다. 막힌 동안 깨어 있는 시간은 0에 머물러 있다가 다음 날 아침 주기를 새로 시작한다.
+	*/
+	var NAP_BLOCK_MINUTES = 30;
+	function napBlocked(clock) {
+		const m = (clock % MIN_PER_DAY + MIN_PER_DAY) % MIN_PER_DAY;
+		return m >= 1350 && m < 1380;
+	}
+	function tickRestCycle(d, rng, night, clock) {
 		const real = originalSpecies(d.speciesId);
 		if (!real) return false;
 		if (night) {
@@ -6288,7 +6320,7 @@ var ChampCore = (function(exports) {
 			if (!cycle.sleepLeft) cycle.awakeLeft = cycleMinutes(real.awake, rng);
 		} else if (--cycle.awakeLeft <= 0) {
 			cycle.awakeLeft = 0;
-			cycle.sleepLeft = cycleMinutes(real.sleep, rng);
+			if (clock === void 0 || !napBlocked(clock)) cycle.sleepLeft = cycleMinutes(real.sleep, rng);
 		}
 		return isSleeping(d);
 	}
@@ -7137,7 +7169,7 @@ var ChampCore = (function(exports) {
 		const sp = getSpecies(d.speciesId);
 		const cage = getCage(d.cage);
 		const wasSleeping = isSleeping(prev);
-		const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep) || !!ctx.sleep;
+		const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep, ctx.clock) || !!ctx.sleep;
 		const maxHp = d.stats.hp;
 		let hp = hpOf(d);
 		if (wasSleeping && !sleeping) hp += Math.trunc(maxHp / 30);
@@ -7228,7 +7260,7 @@ var ChampCore = (function(exports) {
 		else d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
 		if (!ctx.sleep) d.poopTimer += 1;
 		if (!ctx.sleep) hungerTick(d, ctx.clock);
-		if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events);
+		if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events, ctx.poopRoom ?? d.poop < 5);
 		d.hungerStress = 0;
 		if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
 		d.stressSick = false;
@@ -7435,8 +7467,10 @@ var ChampCore = (function(exports) {
 				dirt,
 				over,
 				training,
-				poopReady
+				poopReady,
+				poopRoom: poopRoom(candidate, poops.get(dk) ?? 0)
 			}, events);
+			if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
 			if (!r) {
 				free += before;
 				return;
@@ -18945,6 +18979,7 @@ var ChampCore = (function(exports) {
 	exports.MIN_PER_DAY = MIN_PER_DAY;
 	exports.MONEY_MAX = MONEY_MAX;
 	exports.MSG_HL = MSG_HL;
+	exports.NAP_BLOCK_MINUTES = NAP_BLOCK_MINUTES;
 	exports.NEGLECT_MINUTES = NEGLECT_MINUTES;
 	exports.NEXT_ROUND_HEAL = NEXT_ROUND_HEAL;
 	exports.OFFER_HOURS = OFFER_HOURS;
@@ -19083,6 +19118,7 @@ var ChampCore = (function(exports) {
 	exports.buy = buy;
 	exports.cageLevelOf = cageLevelOf;
 	exports.cageLevelUp = cageLevelUp;
+	exports.cagePoopCount = cagePoopCount;
 	exports.cagePrice = cagePrice;
 	exports.cageSpaceOf = cageSpaceOf;
 	exports.cageUnlocked = cageUnlocked;
@@ -19165,6 +19201,7 @@ var ChampCore = (function(exports) {
 	exports.getSpecies = getSpecies;
 	exports.globeSunAngle = globeSunAngle;
 	exports.hasFinalTicket = hasFinalTicket;
+	exports.hasOriginalCapacity = hasOriginalCapacity;
 	exports.hasStatus = hasStatus;
 	exports.heal = heal;
 	exports.hints = hints;
@@ -19222,6 +19259,7 @@ var ChampCore = (function(exports) {
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
+	exports.napBlocked = napBlocked;
 	exports.naturalStatWidth = naturalStatWidth;
 	exports.newDigimon = newDigimon;
 	exports.newUnlocks = newUnlocks;
@@ -19253,9 +19291,11 @@ var ChampCore = (function(exports) {
 	exports.pluginSlots = pluginSlots;
 	exports.pluginView = pluginView;
 	exports.poisonSeconds = poisonSeconds;
+	exports.poopCap = poopCap;
 	exports.poopDue = poopDue;
 	exports.poopInterval = poopInterval;
 	exports.poopNow = poopNow;
+	exports.poopRoom = poopRoom;
 	exports.preEvolutions = preEvolutions;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;
