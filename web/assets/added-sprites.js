@@ -52,7 +52,9 @@
     if (strideCell >= 0) {
       bank[2] = clip([[0, step], [strideCell, step], [1, step], [18, step]], true);
       bank[3] = clip(bank[2].frames.map(([k]) => [k, Math.ceil(step / 2)]), true);
-      bank[18] = clip([[13, step], [strideCell + 1, step], [14, step], [19, step]], true);
+      // 포획 이동 칸은 일반 중간 자세를 모두 배치한 뒤에 붙인다.
+      const boundStride = Math.max(windup, recovery, cheer, strideCell) + 1;
+      bank[18] = clip([[13, step], [boundStride, step], [14, step], [19, step]], true);
       bank[19] = clip(bank[18].frames.map(([k]) => [k, Math.ceil(step / 2)]), true);
     }
     if (windup >= 0) {

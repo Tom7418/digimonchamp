@@ -221,3 +221,16 @@ for (const meta of metas) {
     if (fs.existsSync(hd)) checkEvolveCell(meta, readPng(hd), HD_SCALE);
   });
 }
+
+test('후보 시트의 포획 칸은 일반 동작과 겹치지 않는다', () => {
+  for (const m of metas.filter(m => /^x\d{3}_/.test(m.id) && Number(m.id.slice(1, 4)) >= 17)) {
+    const bank = animations.banks[animations.sprites[m.id]];
+    const free = new Set(bank.flatMap((clip, i) =>
+      i >= 16 && i <= 25 ? [] : clip.frames.map(([cell]) => cell)));
+    for (const [index, clip] of bank.slice(16, 26).entries()) {
+      for (const [cell] of clip.frames) {
+        assert.ok(!free.has(cell), m.id + ' seq_' + (index + 16) + ' shares cell ' + cell);
+      }
+    }
+  }
+});
