@@ -70,6 +70,7 @@
     toastTimer,
     effect = null;
   // 진화 결과는 엔진이 먼저 확정한다. 연출은 원본 그림을 재생하는 화면 전용 큐다.
+  let evolutionMusic=null;
   const evolutionScene=window.createEvolutionPlayer({
     data:window.EVOLUTION_DATA,dialog:$('#evolution-dialog'),canvas:$('#evolution-canvas'),skipButton:$('#evolution-skip'),
     loadSpecies:id=>spriteOf(id,false),
@@ -79,8 +80,11 @@
       const spriteId=SPRITE_BY_NAME[C.getSpecies(id).id];
       sprite(context,spriteId,x,y,scale,animations.sample(spriteId,white?'evolving':'idle',elapsed),flip);
     },
+    // 진화 음악은 원작처럼 연출이 시작될 때 튼다(예전엔 연출이 끝난 뒤에 틀어 밀려 들렸다). 건너뛰면 끊는다
+    onStart:()=>{evolutionMusic?.stop?.();evolutionMusic=globalThis.ChampSound?.play('evolution');},
     onComplete:(event,skipped)=>{
-      if(!skipped)globalThis.ChampSound?.play('evolution');
+      if(skipped){evolutionMusic?.stop?.();}
+      evolutionMusic=null;
       toast(`${C.getSpecies(event.from).name} → ${C.getSpecies(event.to).name} ${event.jogress ? '조그레스' : '진화'}!`);
     },
     onDrain:event=>{

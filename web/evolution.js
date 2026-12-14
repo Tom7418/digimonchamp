@@ -2,7 +2,7 @@
 (function(root){
   /** 결과는 이미 엔진에 반영되어 있다. 이 큐는 저장/진화 규칙을 다시 실행하지 않는다. */
   root.createEvolutionPlayer=function(options){
-    const {data,loadSpecies,drawSpecies,valid=()=>true,canStart=()=>true,onComplete=()=>{},onDrain=()=>{},dialog,canvas,skipButton}=options;
+    const {data,loadSpecies,drawSpecies,valid=()=>true,canStart=()=>true,onStart=()=>{},onComplete=()=>{},onDrain=()=>{},dialog,canvas,skipButton}=options;
     const queue=[],phases=Object.entries(data.phases),total=phases.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
     // 조그레스 진화 연출 (웹판, 원작에 없음 — 형규 지정 2026-12-14): 두 디지몬이 마주 보고 → 흰 실루엣으로 다가가 → 이중나선을 그리며 돌다
     // 하나로 겹치고 → 결과 종 실루엣이 부풀어 오른 뒤 원작과 같은 흰 번쩍임으로 나타난다. 그림 칸(빛 구슬·발판)은 원본 effects.png를 쓴다
@@ -69,6 +69,8 @@
       const mate=active.event.partner?loadSpecies(active.event.partner):to;
       if(failed(from)||failed(to)||failed(mate)||(fx.complete&&!fx.naturalWidth)){finish(true);return;}
       active.loading=!(ready(from)&&ready(to)&&ready(mate)&&fx.complete&&fx.naturalWidth>0);
+      // 그림을 다 불러와 연출이 실제로 시작되는 순간 (원작은 진화 연출 시작에 진화 음악을 튼다 — overlay9_18 0x0211E8AC)
+      if(!active.loading&&!active.started){active.started=true;onStart(active.event);}
       const delta=Math.max(0,Number.isFinite(dt)?dt:0);
       if(active.loading){active.waiting+=delta;if(active.waiting>=8){finish(true);return;}}
       else active.elapsed+=delta;

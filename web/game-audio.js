@@ -296,7 +296,8 @@
     // 3:3 동시 명중과 일괄 시간 진행에서 같은 효과음이 겹쳐 커지지 않게 한다.
     if (!place && now - (lastPlayed.get(name) ?? -Infinity) < .085) return;
     lastPlayed.set(name, now);
-    if (hasFile(original)) { playFile(original, false, place, buses[kind]); return; }
+    // 원작 음원이면 손잡이(stop)를 돌려준다 — 진화 연출을 건너뛰면 진화 음악을 끊는 데 쓴다
+    if (hasFile(original)) return playFile(original, false, place, buses[kind]);
     for (const [wave, from, to, duration, level, offset = 0] of layers) {
       const start = now + .008 + offset;
       let source, output;

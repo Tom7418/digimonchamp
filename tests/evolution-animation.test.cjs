@@ -1,14 +1,14 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup({loaded=true,failed=false,canStart=()=>true,valid=()=>true}={}){
- const images=[],done=[],drains=[],draws=[],species=[];
+ const images=[],done=[],drains=[],draws=[],species=[],starts=[];
  const sandbox=vm.createContext({window:{},Image:function(){this.complete=loaded;this.naturalWidth=failed?0:4378;images.push(this);}});
  for(const f of ['assets/evolution/effects.js','evolution.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),sandbox);
  const assets=new Map(),dialog={open:false,showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}};
  const player=sandbox.window.createEvolutionPlayer({data:sandbox.window.EVOLUTION_DATA,
   loadSpecies:id=>{if(!assets.has(id))assets.set(id,{baseline:60,body:50,image:{complete:loaded,naturalWidth:failed?0:64}});return assets.get(id);},
-  drawSpecies:(...a)=>species.push(a),canStart,valid,dialog,onComplete:(...a)=>done.push(a),onDrain:e=>drains.push(e)});
+  drawSpecies:(...a)=>species.push(a),canStart,valid,dialog,onStart:e=>starts.push(e.uid),onComplete:(...a)=>done.push(a),onDrain:e=>drains.push(e)});
  const ctx={fillRect(){},fillText(){},save(){},restore(){},translate(){},scale(){},drawImage:(...a)=>draws.push(a)};
- return {player,images,assets,done,drains,draws,species,dialog,data:sandbox.window.EVOLUTION_DATA,draw:()=>player.draw(ctx,480,320)};
+ return {player,images,assets,done,drains,draws,species,dialog,starts,data:sandbox.window.EVOLUTION_DATA,draw:()=>player.draw(ctx,480,320)};
 }
 test('원본 셀·유지 시간과 확인된 진화 실루엣39를 사용한다',()=>{
  const s=setup();assert.equal(s.data.silhouetteSequence,39);assert.equal(s.data.cells,22);
@@ -82,4 +82,12 @@ test('조그레스 진화: 두 디지몬이 다가가 나선으로 겹친 뒤 �
  // 짝 없는 예전 이벤트는 일반 진화 연출
  const old=setup();old.player.enqueue({uid:2,from:'a',to:'b',jogress:true});old.player.update(0);assert.equal(old.player.snapshot().phase,'intro');
  old.player.update(15/60+1e-5);assert.equal(old.player.snapshot().phase,'gather');
+});
+test('진화 음악은 그림을 다 불러와 연출이 시작될 때 한 번 (원작 overlay9_18 0x0211E8AC), 끝날 때가 아니다',()=>{
+ const s=setup({loaded:false});s.player.enqueue({uid:1,from:'a',to:'b'});s.player.update(1);
+ assert.deepEqual([...s.starts],[]);
+ s.assets.forEach(a=>a.image.complete=true);s.images[0].complete=true;s.player.update(0);
+ assert.deepEqual([...s.starts],[1]);assert.equal(s.done.length,0);
+ s.player.update(1);s.player.update(1);assert.deepEqual([...s.starts],[1]);
+ s.player.update(5);assert.equal(s.done.length,1);assert.deepEqual([...s.starts],[1]);
 });
