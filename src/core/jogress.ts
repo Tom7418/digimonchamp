@@ -1,11 +1,11 @@
 /**
  * 조그레스 진화 (웹판 규칙, 원작 디지몬 챔피언십에는 없음 — docs/jogress.md '한눈에 보기'가 기준).
  * 정해진 짝 두 마리가 조그레스 케이지에 함께 있고 결과 세대가 랭크 진화 한도 안이면 합칠 수 있다.
- * 먼저 넣은 쪽이 몸(uid·이름·성격·유대), 나중 쪽은 몸 안 jogress.partner에 통째로 보관한다. 직접 나누는 기능은 없다.
- * 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg). 조그레스 계열이 아닌 종으로 진화하면 그때 짝이 알로 풀린다(isJogressLine).
+ * 먼저 넣은 쪽이 몸(uid·이름·성격·유대), 나중 쪽은 몸 안 jogress.partner에 통째로 보관한다. 분리 기능은 없다.
+ * 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg).
  */
 import jogressRaw from '../data/jogress.txt?raw';
-import { baseResist, getCage, getSpecies, resistBounds, RESIST_ORDER, SPECIES, type ResistKey } from './data';
+import { baseResist, getCage, getSpecies, resistBounds, RESIST_ORDER, type ResistKey } from './data';
 import { maxStageForRank } from './evolution';
 import { digimonBounds, evolvedResistance, evolvedStats } from './stats';
 import { capacityOf, tamerRank } from './titles';
@@ -23,27 +23,6 @@ export const JOGRESS: JogressRecipe[] = jogressRaw.split(/\r?\n/).filter((l) => 
 export const JOGRESS_BONUS = 0.15;
 
 export const isJogressSpecies = (id: string) => JOGRESS.some((r) => r.result === id);
-/**
- * 조그레스 계열 종 (형규 지정 2026-12-14): 조그레스 결과 종, 그리고 조그레스 계열 종에서만 진화해 오는 종(파일드라몬 → 황제드라몬).
- * 조그레스한 몸이 이 계열로 진화하면 짝을 계속 품고, 계열이 아닌 종(토우몬 → 바이킹몬, 실피드몬 → 발키리몬처럼
- * 다른 종에서도 오는 일반 궁극체)으로 진화하면 그 순간 짝이 자기 알로 돌아간다(care.ts evolveDigimon).
- */
-let jogressLine: Set<string> | null = null;
-export function isJogressLine(id: string): boolean {
-  if (!jogressLine) {
-    const all = Object.values(SPECIES), line = new Set(JOGRESS.map((r) => r.result));
-    for (let grew = true; grew;) {
-      grew = false;
-      for (const s of all) {
-        if (line.has(s.id)) continue;
-        const from = all.filter((o) => o.evos.some((e) => e.to === s.id));
-        if (from.length && from.every((o) => line.has(o.id))) { line.add(s.id); grew = true; }
-      }
-    }
-    jogressLine = line;
-  }
-  return jogressLine.has(id);
-}
 /** 두 종이 짝이면 결과 종 */
 export function jogressResult(a: string, b: string): string | null {
   return JOGRESS.find((r) => (r.parts[0] === a && r.parts[1] === b) || (r.parts[0] === b && r.parts[1] === a))?.result ?? null;

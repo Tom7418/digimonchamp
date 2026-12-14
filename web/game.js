@@ -209,8 +209,7 @@
     } else if (e.type === 'egg' && e.reason === 'sick') {
       log(`${n(e.from)}이(가) 빈사 상태로 방치되어 쓰러졌습니다… 디지에그로 돌아갔습니다.`);
       toast(`${n(e.from)} → 디지에그`);
-    } else if (e.type === 'egg' && e.reason === 'jogress') log(`조그레스가 풀려 ${n(e.from)}이(가) 디지에그로 돌아갔습니다.`);
-    else if (e.type === 'egg') log(`${n(e.from)}이(가) 수명을 다해 디지에그로 돌아갔습니다.`);
+    } else if (e.type === 'egg') log(`${n(e.from)}이(가) 수명을 다해 디지에그로 돌아갔습니다.`);
     else if (e.type === 'lost') {
       log(`${e.name}을(를) 잃었습니다… (${e.reason})`);
       toast(`${e.name} 로스트…`);
@@ -483,7 +482,7 @@
                 .map(
                   (h) =>
                     // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}${d.jogress && C.isJogressLine && !C.isJogressLine(h.id) ? `<li class="note">※ 진화하면 조그레스가 풀려 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}은(는) 디지에그로 돌아갑니다</li>` : ''}</ul></div></div>`,
+                    `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                 )
                 .join('')
             : '<p class="hint">더 이상 진화하지 않습니다.</p>') +

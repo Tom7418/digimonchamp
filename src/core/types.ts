@@ -149,8 +149,6 @@ export interface Digimon {
   jogress?: { partner: Digimon; bonus?: Partial<Record<StatKey, number>> };
   /** 알로 돌아갈 때 함께 나온 짝의 알 (tickFarm이 새 uid를 붙여 목록에 넣는다, 저장하지 않음) */
   pendingEgg?: Digimon;
-  /** pendingEgg가 조그레스가 풀려 나온 짝 알이면 짝의 조그레스 전 종 (알림용, 저장하지 않음) */
-  pendingEggFrom?: string;
   /** 쓰다듬은 분 (원본 +0x198). 5를 넘으면 유대 +1·스트레스 -1 후 0. 옛 저장은 없음 = 0 */
   petMinutes?: number;
 }

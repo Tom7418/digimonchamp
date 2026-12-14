@@ -73,5 +73,5 @@
 - 제미나이가 만든 토우몬 그림·종 자료를 최신 main 위에 옮김. 번호 x015 → x121(도도몬과 충돌), 진화 칸 12는 tools/evolve_cells.py로 흰 실루엣. 진화 루트·조건은 다시 정함(docs/jogress.md '토우몬'). 브랜치 `claude/shakkoumon-review` — main 배포는 형규 승인 뒤.
 - (같은 날) 형규 승인으로 토우몬 main 배포.
 
-## 2026-12-14 Claude (조그레스 짝 분리)
-- `isJogressLine`(jogress.ts): 조그레스 결과 종 + 조그레스 계열에서만 진화해 오는 종(진화표에서 자동 계산, 지금은 황제드라몬). evolveDigimon이 계열 밖으로 진화하면 짝을 pendingEgg(+pendingEggFrom)로 내고, evaluateEvolutions·tickFarm이 새 uid로 넣는다(egg 이벤트 reason 'jogress'). 이미 일반 궁극체로 진화해 짝을 품은 기존 저장은 그대로 수명 끝에 알 2개.
+## 2026-12-14 Claude (조그레스 짝 규칙 확정)
+- 형규 결정: 조그레스 완전체가 일반 궁극체로 진화해도 짝은 따라가고 수명 끝에 알 2개(기존 규칙). 진화 때 짝을 알로 푸는 82ec002는 revert(16174ec). 직접 풀기·원래 모습으로 꺼내기는 악용 우려로 안 함.

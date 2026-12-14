@@ -3998,38 +3998,19 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('토우몬');
   });
-  it('조그레스 계열이 아닌 종으로 진화하면 짝이 그 순간 알로 돌아간다, 황제드라몬은 계열이라 계속 품는다 (형규 지정 2026-12-14)', async () => {
-    const { isJogressLine } = await import('../src/core/jogress');
-    expect(['토우몬', '실피드몬', '파일드라몬', '오메가몬', '황제드라몬'].every(isJogressLine)).toBe(true);
-    expect(['바이킹몬', '세인트가르고몬', '발키리몬', '엔젤몬'].some(isJogressLine)).toBe(false);
-    const make = (a: string, b: string) => {
-      const base = freshEggSave(0);
-      const x = { ...newDigimon(10, a, () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1', eggs: 3 };
-      const y = { ...newDigimon(11, b, () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1', eggs: 7 };
-      const save = { ...base, titles: rankUp(8), cages: [...base.cages, '조그레스 케이지'], digimon: [x, y], nextUid: 20 };
-      const r = jogress(save, 10, 11, () => 0.5);
-      if (!r.ok) throw new Error(r.reason);
-      return r.save;
-    };
-    // 토우몬 → 세인트가르고몬: 짝(엔젤몬) 알이 새로 나온다
-    let save = make('황금아르마몬', '엔젤몬');
+  it('조그레스 완전체가 일반 궁극체로 진화해도 짝은 따라가고, 수명 끝에 알 2개 (형규 확정 2026-12-14)', () => {
+    const base = freshEggSave(0);
+    const x = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const y = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    let save: SaveData = { ...base, champion: true, cages: [...base.cages, '조그레스 케이지'], digimon: [x, y], nextUid: 20 };
+    const j = jogress(save, 10, 11, () => 0.5);
+    if (!j.ok) throw new Error(j.reason);
+    save = j.save;
     save.digimon[0] = { ...save.digimon[0], battles: 18, wins: 9, ap: { ...save.digimon[0].ap, 성: 60 } };
     const r = evaluateEvolutions(save, () => 0.5);
-    const body = r.save.digimon.find((d) => d.uid === 10)!, egg = r.save.digimon.find((d) => d.uid === 20)!;
-    expect(body.speciesId).toBe('세인트가르고몬');
-    expect(body.jogress).toBeUndefined();
-    expect(body.pendingEgg).toBeUndefined();
-    expect(egg).toMatchObject({ isEgg: true, eggs: 8 });
-    expect(egg.memory?.first[4]).toBe('엔젤몬'); // 짝은 조그레스 전 자기 모습(성숙기 엔젤몬)을 기억
-    expect(r.save.nextUid).toBe(21);
-    expect(r.events).toContainEqual({ type: 'egg', uid: 20, from: '엔젤몬', reason: 'jogress' });
-    // 파일드라몬 → 황제드라몬은 짝을 계속 품는다
-    save = make('엑스브이몬', '스팅몬');
-    save.digimon[0] = { ...save.digimon[0], battles: 20, wins: 12, eggs: 2, ap: { ...save.digimon[0].ap, 용: 100, 백신: 60, 성: 50 } };
-    const p = evaluateEvolutions(save, () => 0.5);
-    expect(p.save.digimon).toHaveLength(1);
-    expect(p.save.digimon[0].speciesId).toBe('황제드라몬');
-    expect(p.save.digimon[0].jogress?.partner.speciesId).toBe('스팅몬');
+    expect(r.save.digimon).toHaveLength(1);
+    expect(r.save.digimon[0].speciesId).toBe('세인트가르고몬');
+    expect(r.save.digimon[0].jogress?.partner.speciesId).toBe('엔젤몬');
   });
   it('궁극체 조그레스: 오메가몬 = 워그레이몬 + 메탈가루몬, 엑자몬 = 슬레이어드라몬 + 브레이크드라몬 (곡선 27번 칸까지)', () => {
     expect(jogressResult('메탈가루몬', '워그레이몬')).toBe('오메가몬');

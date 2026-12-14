@@ -7,7 +7,7 @@ import { defaultRng, pick, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
 import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
-import { isJogressLine, isJogressSpecies } from './jogress';
+import { isJogressSpecies } from './jogress';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
  * 형규 지시(2026-11-22)로 2분마다로 줄였다 — 원작보다 5.5배 빠름.
@@ -396,7 +396,7 @@ export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s 
 
 export type FarmEvent =
   | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean }
-  | { type: 'egg'; uid: number; from: string; reason?: 'sick' | 'jogress' }
+  | { type: 'egg'; uid: number; from: string; reason?: 'sick' }
   | { type: 'lost'; uid: number; name: string; reason: string }
   | { type: 'sick'; uid: number; name: string }
   | { type: 'injured'; uid: number; name: string }
@@ -454,13 +454,6 @@ function evolveDigimon(d: Digimon, to: string, rng: Rng, bonus = false): Digimon
   // 부상 위험도(원본 +0x40)·수명 연장(+0x4C)·동거/전염 시간은 이월하지 않아 0. 스트레스(+0x1C)는 50까지만, 유대(+0x20)는 그대로(0x2062660~0x2062694)
   const next: Digimon = { ...d, speciesId: to, stageAge: 0, stats: evolvedStats(d, to, d.eggs, rng), resistance: evolvedResistance(d, to, d.eggs, rng), statVersion: 1, ap, rottenEaten: 0, memory: remember(d), injuryRisk: 0, lifeExtended: false, mateMinutes: 0, contagionMinutes: 0, lonelyMinutes: 0, crampedMinutes: 0, stress: Math.min(50, d.stress ?? 0) };
   if (bonus) addBond(next, BOND.evolve);
-  // 조그레스 몸이 계열이 아닌 종으로 진화하면 짝은 그 순간 자기 알로 돌아간다 (형규 지정 2026-12-14, docs/jogress.md).
-  // 짝 알은 수명 끝과 같은 규칙: 알 내부 능력치는 함께 산 몸(진화 전)에서, 기억·성격·디지에그 횟수·유대는 짝 것
-  if (d.jogress && !isJogressLine(to)) {
-    const { partner } = d.jogress;
-    const mate = toEgg({ ...partner, memory: remember(partner), jogress: undefined, pendingEgg: undefined, speciesId: d.speciesId, stats: d.stats, resistance: d.resistance, cageInstance: null }, rng);
-    return { ...next, jogress: undefined, pendingEgg: mate, pendingEggFrom: partner.speciesId };
-  }
   return next;
 }
 
@@ -506,17 +499,7 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
       digimon[i] = evolveDigimon(d, evo.to, rng, evo.bonus);
     });
   }
-  // 조그레스가 풀려 나온 짝 알은 새 uid로 목록에 넣는다 (알은 용량을 차지하지 않는다)
-  let nextUid = save.nextUid;
-  for (let i = 0; i < digimon.length; i++) {
-    const { pendingEgg, pendingEggFrom, ...own } = digimon[i];
-    if (!pendingEgg) continue;
-    digimon[i] = own as Digimon;
-    digimon.push({ ...pendingEgg, uid: nextUid });
-    events.push({ type: 'egg', uid: nextUid, from: pendingEggFrom ?? own.speciesId, reason: 'jogress' });
-    nextUid++;
-  }
-  return { save: events.length ? { ...save, digimon, seen: [...seen], nextUid } : save, events };
+  return { save: events.length ? { ...save, digimon, seen: [...seen] } : save, events };
 }
 
 /**
@@ -1154,9 +1137,9 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     seen.add(r.speciesId);
     if (r.pendingEgg) {
       // 조그레스 몸이 알로 돌아가면 짝의 알도 함께 나온다(웹판). 알은 용량을 차지하지 않는다
-      const { pendingEgg, pendingEggFrom, ...own } = r;
+      const { pendingEgg, ...own } = r;
       next.push(own as Digimon, { ...pendingEgg, uid: nextUid });
-      events.push(pendingEggFrom ? { type: 'egg', uid: nextUid, from: pendingEggFrom, reason: 'jogress' } : { type: 'egg', uid: nextUid, from: r.speciesId });
+      events.push({ type: 'egg', uid: nextUid, from: r.speciesId });
       nextUid++;
       return;
     }
