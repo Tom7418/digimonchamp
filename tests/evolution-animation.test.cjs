@@ -7,7 +7,7 @@ function setup({loaded=true,failed=false,canStart=()=>true,valid=()=>true}={}){
  const player=sandbox.window.createEvolutionPlayer({data:sandbox.window.EVOLUTION_DATA,
   loadSpecies:id=>{if(!assets.has(id))assets.set(id,{baseline:60,body:50,image:{complete:loaded,naturalWidth:failed?0:64}});return assets.get(id);},
   drawSpecies:(...a)=>species.push(a),canStart,valid,dialog,onComplete:(...a)=>done.push(a),onDrain:e=>drains.push(e)});
- const ctx={fillRect(){},fillText(){},drawImage:(...a)=>draws.push(a)};
+ const ctx={fillRect(){},fillText(){},save(){},restore(){},drawImage:(...a)=>draws.push(a)};
  return {player,images,assets,done,drains,draws,species,dialog,data:sandbox.window.EVOLUTION_DATA,draw:()=>player.draw(ctx,480,320)};
 }
 test('원본 셀·유지 시간과 확인된 진화 실루엣39를 사용한다',()=>{
@@ -65,4 +65,20 @@ test('실제 화면 프레임은 진화 동안 시간을 멈추고 편지·숨�
  let huntTicks=0;ctx.document.hidden=false;ctx.mailOpen=false;ctx.paused=false;ctx.hunt={};
  ctx.huntTick=()=>huntTicks++;ctx.drawHunt=()=>{};ctx.frame(10081);
  assert.equal(huntTicks,1);assert.ok(ctx.clock>1);assert.equal(updates.length,count);
+});
+test('조그레스 진화: 두 디지몬이 다가가 나선으로 겹친 뒤 결과 종으로, 짝 그림까지 불러와야 시작 (웹판)',()=>{
+ const s=setup(),event={uid:1,from:'엑스브이몬',to:'파일드라몬',jogress:true,partner:'스팅몬'};s.player.enqueue(event);
+ assert.ok(s.assets.has('스팅몬'));
+ s.player.update(0);assert.equal(s.player.snapshot().phase,'intro');assert.equal(s.player.snapshot().white,false);
+ assert.equal(s.player.total,s.player.jogressTotal);
+ s.draw();assert.ok(s.species.some(a=>a[1]==='엑스브이몬'&&a[7]===true));assert.ok(s.species.some(a=>a[1]==='스팅몬'&&a[7]===false));
+ s.player.update(30/60+1e-5);assert.equal(s.player.snapshot().phase,'approach');assert.equal(s.player.snapshot().white,true);
+ s.player.update(45/60);assert.equal(s.player.snapshot().phase,'spiral');
+ s.player.update(80/60);assert.equal(s.player.snapshot().phase,'fuse');assert.equal(s.player.snapshot().speciesId,'파일드라몬');
+ s.species.length=0;s.draw();assert.ok(s.species.every(a=>a[1]==='파일드라몬'));
+ s.player.update(30/60+4/60+8/60);assert.equal(s.player.snapshot().phase,'reveal');assert.equal(s.player.snapshot().white,false);
+ s.player.update(2);assert.equal(s.player.busy,false);assert.equal(JSON.stringify(s.done[0][0]),JSON.stringify(event));
+ // 짝 없는 예전 이벤트는 일반 진화 연출
+ const old=setup();old.player.enqueue({uid:2,from:'a',to:'b',jogress:true});old.player.update(0);assert.equal(old.player.snapshot().phase,'intro');
+ old.player.update(15/60+1e-5);assert.equal(old.player.snapshot().phase,'gather');
 });

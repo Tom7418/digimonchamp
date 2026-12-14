@@ -78,3 +78,6 @@
 
 ## 2026-12-14 Claude (조그레스 등급·능력치 높이)
 - 종 표 `tops`(능력치마다 끝 칸)를 새로 씀: data.ts `topIndex`·`statBounds`·`naturalStatWidth`, 조그레스 판정은 `isJogressCurve`(tops 또는 span). span 칸은 tops가 없는 종을 위해 남겨 둠. upgradeSave가 조그레스 종의 넘친 능력치를 새 최고치로 깎음. 표는 docs/jogress.md '등급과 능력치 높이'.
+
+## 2026-12-14 Claude (조그레스 진화 연출)
+- web/evolution.js: 이벤트에 jogress+partner가 있으면 JOGRESS_PHASES(intro 30·approach 45·spiral 80·fuse 30·whiteout 4·flash 8·reveal 60틱)로 drawJogress. drawSpecies에 flip 인자 추가(game.js). 테스트 tests/evolution-animation.test.cjs 7번.

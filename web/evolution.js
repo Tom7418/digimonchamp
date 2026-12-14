@@ -4,14 +4,20 @@
   root.createEvolutionPlayer=function(options){
     const {data,loadSpecies,drawSpecies,valid=()=>true,canStart=()=>true,onComplete=()=>{},onDrain=()=>{},dialog,canvas,skipButton}=options;
     const queue=[],phases=Object.entries(data.phases),total=phases.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
+    // 조그레스 진화 연출 (웹판, 원작에 없음 — 형규 지정 2026-12-14): 두 디지몬이 마주 보고 → 흰 실루엣으로 다가가 → 이중나선을 그리며 돌다
+    // 하나로 겹치고 → 결과 종 실루엣이 부풀어 오른 뒤 원작과 같은 흰 번쩍임으로 나타난다. 그림 칸(빛 구슬·발판)은 원본 effects.png를 쓴다
+    const JOGRESS_PHASES=Object.entries({intro:30,approach:45,spiral:80,fuse:30,whiteout:4,flash:8,reveal:60});
+    const jogressTotal=JOGRESS_PHASES.reduce((n,[,ticks])=>n+ticks,0)/data.tickRate;
+    const totalOf=event=>event?.jogress&&event.partner?jogressTotal:total;
+    const JOGRESS_COLORS=['#5fd8ff','#ffb347']; // 몸 쪽·짝 쪽 나선 색 (웹판)
     let active=null,last=null,image=null;
     function artwork(){
       if(!image){image=new Image();image.src='assets/evolution/effects.png';}
       return image;
     }
     function enqueue(event){
-      const copy={uid:event.uid,from:event.from,to:event.to,jogress:!!event.jogress};
-      queue.push(copy);loadSpecies(copy.from);loadSpecies(copy.to);artwork();
+      const copy={uid:event.uid,from:event.from,to:event.to,jogress:!!event.jogress,...(event.partner?{partner:event.partner}:{})};
+      queue.push(copy);loadSpecies(copy.from);loadSpecies(copy.to);if(copy.partner)loadSpecies(copy.partner);artwork();
     }
     function finish(skipped=false){
       if(active){last={...active.event};active=null;onComplete(last,skipped);}
@@ -22,7 +28,13 @@
     function snapshot(){
       if(!active)return null;
       let tick=active.elapsed*data.tickRate,phase='reveal',progress=1;
-      for(const [name,ticks] of phases){if(tick<ticks){phase=name;progress=tick/ticks;break;}tick-=ticks;}
+      const jog=active.event.jogress&&!!active.event.partner;
+      for(const [name,ticks] of (jog?JOGRESS_PHASES:phases)){if(tick<ticks){phase=name;progress=tick/ticks;break;}tick-=ticks;}
+      if(jog){
+        const speciesId=['intro','approach','spiral'].includes(phase)?active.event.from:active.event.to;
+        const white=['approach','spiral','fuse'].includes(phase);
+        return {...active.event,elapsed:active.elapsed,phase,progress,speciesId,white,loading:active.loading};
+      }
       let speciesId=active.event.from;
       if(phase==='morph'){
         // 원본의20,18,…,2 틱 간격과 반주기 교대를 사용한다.
@@ -47,12 +59,13 @@
       if(!valid(active.event.uid)){finish(true);return;}
       if(dialog&&!dialog.open)dialog.showModal();
       const from=loadSpecies(active.event.from),to=loadSpecies(active.event.to),fx=artwork();
-      if(failed(from)||failed(to)||(fx.complete&&!fx.naturalWidth)){finish(true);return;}
-      active.loading=!(ready(from)&&ready(to)&&fx.complete&&fx.naturalWidth>0);
+      const mate=active.event.partner?loadSpecies(active.event.partner):to;
+      if(failed(from)||failed(to)||failed(mate)||(fx.complete&&!fx.naturalWidth)){finish(true);return;}
+      active.loading=!(ready(from)&&ready(to)&&ready(mate)&&fx.complete&&fx.naturalWidth>0);
       const delta=Math.max(0,Number.isFinite(dt)?dt:0);
       if(active.loading){active.waiting+=delta;if(active.waiting>=8){finish(true);return;}}
       else active.elapsed+=delta;
-      if(active.elapsed>=total){finish();return;}
+      if(active.elapsed>=totalOf(active.event)){finish();return;}
       if(canvas)draw(canvas.getContext('2d'),canvas.width,canvas.height);
     }
     function cell(ctx,index,x,y,scale=1){
@@ -60,11 +73,71 @@
       const [bx,by,bw,bh]=data.bounds[index];
       ctx.drawImage(image,index*data.width+bx,by,bw,bh,x-bw*scale/2,y-bh*scale/2,bw*scale,bh*scale);
     }
+    /** 원본 빛 구슬 시퀀스(0번)의 지금 칸 */
+    function orbCell(elapsed,offset){
+      const seq=data.sequences[0],duration=seq.frames.reduce((n,f)=>n+f[1],0);
+      let tick=(elapsed*data.tickRate+offset)%duration,index=seq.frames.at(-1)[0];
+      for(const [frame,hold] of seq.frames){if(tick<hold){index=frame;break;}tick-=hold;}
+      return index;
+    }
+    function fitScale(id,w,h,share){const a=loadSpecies(id);return Math.min(3.2,(h*.45)/Math.max(1,a.baseline),(w*share)/Math.max(1,a.body));}
+    /** DNA 이중나선: 두 가닥(몸 쪽 파랑·짝 쪽 주황)과 가로대를 점으로 찍는다 */
+    function helix(ctx,cx,top,bottom,radius,elapsed,alpha){
+      if(alpha<=0||radius<1)return;
+      ctx.save();ctx.globalAlpha=Math.min(1,alpha);
+      const steps=18,dot=4;
+      for(let i=0;i<=steps;i++){
+        const y=top+(bottom-top)*i/steps,phi=i*.55+elapsed*5.5,sx=Math.sin(phi)*radius;
+        const front=Math.cos(phi)>=0;
+        if(i%3===0){ctx.fillStyle='rgba(230,252,255,.45)';for(let x=-Math.abs(sx);x<=Math.abs(sx);x+=4)ctx.fillRect(Math.round(cx+x),Math.round(y),2,2);}
+        ctx.fillStyle=JOGRESS_COLORS[front?0:1];ctx.fillRect(Math.round(cx+sx-dot/2),Math.round(y-dot/2),dot,dot);
+        ctx.fillStyle=JOGRESS_COLORS[front?1:0];ctx.fillRect(Math.round(cx-sx-dot/2),Math.round(y-dot/2),dot,dot);
+      }
+      ctx.restore();
+    }
+    function drawJogress(ctx,w,h,state){
+      const cx=w/2,foot=h*.72,{phase,progress:p,elapsed}=state,ease=t=>t*t*(3-2*t);
+      cell(ctx,data.platformCell,cx,foot+2,1.5);
+      // 머리글: 원본 '디지몬 진화!!' 글자와 같은 파랑 도트 글자로 '조그레스 진화!!'
+      ctx.save();ctx.font=`bold ${Math.round(Math.min(24,w/18))}px 'Championship HD','Malgun Gothic',sans-serif`;ctx.fillStyle='#007bff';
+      ctx.shadowColor='#00244d';ctx.shadowOffsetX=1;ctx.shadowOffsetY=1;ctx.fillText('조그레스 진화!!',cx,48,w-40);ctx.restore();
+      const gap=w*.24;
+      if(['intro','approach','spiral'].includes(phase)){
+        const sa=fitScale(state.from,w,h,.3),sb=fitScale(state.partner,w,h,.3);
+        let off=gap,lift=0,depth=0;
+        if(phase==='approach')off=gap-(gap*.55)*ease(p);
+        if(phase==='spiral'){
+          const r=gap*.45*(1-ease(p)),th=ease(p)*Math.PI*4;
+          off=r*Math.cos(th);depth=Math.sin(th);lift=-18*Math.sin(p*Math.PI);
+        }
+        const white=state.white,body={id:state.from,x:cx-off,s:sa,flip:true,z:-depth},mate={id:state.partner,x:cx+off,s:sb,flip:false,z:depth};
+        // 마주 선 동안은 저마다 작은 발판 위에 (원본 발판 칸)
+        if(phase!=='spiral'){const pad=phase==='intro'?1:1-p;ctx.save();ctx.globalAlpha=pad;cell(ctx,data.platformCell,cx-off,foot+2,.8);cell(ctx,data.platformCell,cx+off,foot+2,.8);ctx.restore();}
+        if(phase!=='intro')helix(ctx,cx,foot-140,foot-10,phase==='approach'?gap*.3*p:gap*.3*(1-p*.6),elapsed,phase==='approach'?p:1);
+        for(const d of [body,mate].sort((a,b)=>a.z-b.z))drawSpecies(ctx,d.id,d.x,foot+lift,d.s*(phase==='spiral'?1-.25*p:1)*(1+.08*d.z),white,elapsed,d.flip);
+        if(phase!=='intro')for(let i=0;i<8;i++){
+          const owner=i%2?mate:body,angle=i*Math.PI/4+elapsed*3.2,rad=26+owner.s*6;
+          cell(ctx,orbCell(elapsed,i*9),owner.x+Math.cos(angle)*rad,foot-30+Math.sin(angle)*20-i%3*14,1.2);
+        }
+      }else{
+        const s=fitScale(state.to,w,h,.45),swell=phase==='fuse'?.55+.45*ease(p):1;
+        drawSpecies(ctx,state.to,cx,foot,s*swell,state.white,elapsed,false);
+        if(phase==='fuse'){
+          helix(ctx,cx,foot-130,foot-10,gap*.1*(1-p),elapsed,1-p);
+          for(let i=0;i<12;i++){const angle=i*Math.PI/6+elapsed*4,rad=(1-p)*90+20;cell(ctx,orbCell(elapsed,i*9),cx+Math.cos(angle)*rad,foot-40+Math.sin(angle)*rad*.5,1.3);}
+        }
+      }
+      ctx.font='bold 16px sans-serif';ctx.fillStyle='#c9f5ff';
+      ctx.fillText(phase==='reveal'||phase==='flash'?`${state.from} + ${state.partner} → ${state.to}`:`${state.from} + ${state.partner}`,cx,h-24,w-30);
+      const flash=phase==='whiteout'?p:phase==='flash'?1-p:0;
+      if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash})`;ctx.fillRect(0,0,w,h);}
+    }
     function draw(ctx,w,h){
       const state=snapshot();if(!state)return;
       ctx.imageSmoothingEnabled=false;ctx.fillStyle='#071d2b';ctx.fillRect(0,0,w,h);
       ctx.textAlign='center';ctx.fillStyle='#e6fcff';ctx.font='16px sans-serif';
-      if(state.loading){ctx.fillText('진화 모습을 불러오는 중…',w/2,h/2);return;}
+      if(state.loading){ctx.fillText(state.jogress?'조그레스 모습을 불러오는 중…':'진화 모습을 불러오는 중…',w/2,h/2);return;}
+      if(state.jogress&&state.partner){drawJogress(ctx,w,h,state);return;}
       const cx=w/2,foot=h*.72;
       const a=loadSpecies(state.speciesId),scale=Math.min(3.2,(h*.45)/Math.max(1,a.baseline),(w*.45)/Math.max(1,a.body));
       cell(ctx,data.platformCell,cx,foot+2,1.5);
@@ -90,6 +163,6 @@
     function appearance(uid){
       return active?.event.uid===uid?active.event.from:queue.find(event=>event.uid===uid)?.from;
     }
-    return {enqueue,update,draw,skip,clear,snapshot,appearance,get busy(){return !!active||queue.length>0;},get total(){return total;}};
+    return {enqueue,update,draw,skip,clear,snapshot,appearance,get busy(){return !!active||queue.length>0;},get total(){return totalOf(active?.event);},jogressTotal};
   };
 })(window);

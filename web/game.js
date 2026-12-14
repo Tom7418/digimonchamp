@@ -75,9 +75,9 @@
     loadSpecies:id=>spriteOf(id,false),
     valid:uid=>!!digi(uid)&&!digi(uid).isEgg,
     canStart:uid=>!hatching.has(uid), // 오프라인 중 부화→진화했어도 부화부터 보여 준다.
-    drawSpecies:(context,id,x,y,scale,white,elapsed)=>{
+    drawSpecies:(context,id,x,y,scale,white,elapsed,flip=false)=>{
       const spriteId=SPRITE_BY_NAME[C.getSpecies(id).id];
-      sprite(context,spriteId,x,y,scale,animations.sample(spriteId,white?'evolving':'idle',elapsed),false);
+      sprite(context,spriteId,x,y,scale,animations.sample(spriteId,white?'evolving':'idle',elapsed),flip);
     },
     onComplete:(event,skipped)=>{
       if(!skipped)globalThis.ChampSound?.play('evolution');
@@ -356,7 +356,7 @@
       view.team = view.team.filter((t) => t.uid !== partnerUid);
       feeding.delete(partnerUid);
       log(`✦ 조그레스! ${nameOf(body)}와(과) ${nameOf(partner)}이(가) 합쳐져 ${result.name}이(가) 되었습니다!`);
-      evolutionScene.enqueue({ uid: bodyUid, from, to: result.id, jogress: true });
+      evolutionScene.enqueue({ uid: bodyUid, from, to: result.id, jogress: true, partner: partner.speciesId });
       render();
       persist();
     }));
