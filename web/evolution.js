@@ -157,7 +157,8 @@
         }
       }
       ctx.font='bold 16px sans-serif';ctx.fillStyle='#c9f5ff';
-      ctx.fillText(phase==='reveal'||phase==='flash'?`${state.from} + ${state.partner} → ${state.to}`:`${state.from} + ${state.partner}`,cx,h-24,w-30);
+      // 아래 글자는 조그레스가 끝난 뒤 결과 종 이름만 (형규 지정 2026-12-14 — 재료 두 종 이름은 쓰지 않음)
+      if(phase==='reveal'||phase==='flash')ctx.fillText(state.to,cx,h-24,w-30);
       const flash=phase==='whiteout'?p:phase==='flash'?1-p:0;
       if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash})`;ctx.fillRect(0,0,w,h);}
     }

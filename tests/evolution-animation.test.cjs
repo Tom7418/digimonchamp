@@ -71,6 +71,7 @@ test('조그레스 진화: 두 디지몬이 다가가 나선으로 겹친 뒤 �
  assert.ok(s.assets.has('스팅몬'));
  s.player.update(0);assert.equal(s.player.snapshot().phase,'intro');assert.equal(s.player.snapshot().white,false);
  assert.equal(s.player.total,s.player.jogressTotal);
+ {const texts=[];s.player.draw({fillRect(){},save(){},restore(){},translate(){},scale(){},drawImage(){},fillText:t=>texts.push(t)},480,320);assert.ok(!texts.some(t=>/스팅몬|엑스브이몬|파일드라몬/.test(t)));} // 합체 중에는 아래 글자 없음
  s.draw();assert.ok(s.species.some(a=>a[1]==='엑스브이몬'&&a[7]===true));assert.ok(s.species.some(a=>a[1]==='스팅몬'&&a[7]===false));
  s.player.update(30/60+1e-5);assert.equal(s.player.snapshot().phase,'approach');assert.equal(s.player.snapshot().white,true);
  s.player.update(45/60);assert.equal(s.player.snapshot().phase,'spiral');
@@ -78,6 +79,8 @@ test('조그레스 진화: 두 디지몬이 다가가 나선으로 겹친 뒤 �
  s.species.length=0;s.draw();assert.ok(s.species.length&&s.species.every(a=>a[1]==='파일드라몬'));
  s.player.update(54/60);assert.equal(s.player.snapshot().phase,'gather');assert.equal(s.player.snapshot().white,true);
  s.player.update(24/60+4/60+8/60);assert.equal(s.player.snapshot().phase,'reveal');assert.equal(s.player.snapshot().white,false);
+ const texts=[];const ctx={fillRect(){},save(){},restore(){},translate(){},scale(){},drawImage(){},fillText:t=>texts.push(t)};
+ s.player.draw(ctx,480,320);assert.deepEqual(texts.filter(t=>t!=='조그레스 진화!!'),['파일드라몬']); // 결과 종 이름만
  s.player.update(2);assert.equal(s.player.busy,false);assert.equal(JSON.stringify(s.done[0][0]),JSON.stringify(event));
  // 짝 없는 예전 이벤트는 일반 진화 연출
  const old=setup();old.player.enqueue({uid:2,from:'a',to:'b',jogress:true});old.player.update(0);assert.equal(old.player.snapshot().phase,'intro');
