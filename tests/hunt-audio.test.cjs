@@ -56,7 +56,7 @@ test('실제 게임 프레임이 현재 사냥터, 야간, 일시 정지를 환�
  const calls=[],noop=()=>{},c=vm.createContext({
   window:{},document:{hidden:false},ChampSound:{setHunt:(...args)=>calls.push(args)},
   titleOpen:false,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,selectedItem:null,
-  lastTime:1,speed:1,clock:0,hunt:{field:{id:'다이나 초원'}},huntTick:noop,drawHunt:noop,drawPortrait:noop,requestAnimationFrame:noop,
+  lastTime:1,speed:1,clock:0,hunt:{field:{id:'다이나 초원'}},huntTick:noop,drawHunt:noop,drawPortrait:noop,requestAnimationFrame:noop,$:()=>({open:false}),
  });
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),c);
  vm.runInContext(`const C=ChampCore,MINUTES_PER_SECOND=C.MINUTES_PER_SECOND,HUNT_MAP=C.HUNT_MAP;

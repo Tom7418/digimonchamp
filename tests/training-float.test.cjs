@@ -38,6 +38,7 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
    lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
    spoilFoods(){},checkSchedule(){},render(){},persist(){},poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},drawPortrait(){},requestAnimationFrame(){}});
+ ctx.$=()=>({open:!!ctx.menuOpen});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('const C=ChampCore;globalThis.save={...C.freshSave(0),clock:510};const MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;'+source.slice(a,b),ctx);
  for(let i=1;i<=95;i++)ctx.frame(1+i*1000/60);
@@ -49,6 +50,12 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  ctx.paused=true;for(let i=1;i<=480;i++)ctx.frame(8001+i*1000/60);
  assert.equal(ctx.save.clock,520);
  ctx.paused=false;
+ // 메뉴 창(상점·도감·사냥터 고르기 등)이 열린 동안에도 멈춘다 (형규 지정 2026-12-14, 원작은 이 장면들에서 시계를 끔)
+ let huntTicks=0;ctx.huntTick=()=>huntTicks++;
+ ctx.menuOpen=true;for(let i=1;i<=480;i++)ctx.frame(8001+i*1000/60);
+ assert.equal(ctx.save.clock,520);
+ ctx.hunt={};for(let i=1;i<=80;i++)ctx.frame(16001+i*100);assert.equal(ctx.save.clock,520);assert.equal(huntTicks,0);
+ ctx.menuOpen=false;ctx.hunt=null;ctx.lastTime=16001;
  ctx.hunt={};
  for(let i=1;i<=80;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 8초에 10분
  assert.equal(ctx.save.clock,530);

@@ -2255,8 +2255,9 @@
   function drawFarm(t, dt) {
     farmHealth?.begin();
     window.HDText?.begin(ctx);
-    const animDt = !titleOpen && !battle && !hunt && !paused && !mailOpen && !dayEnding && !board.editing && !window.evolutionScene?.busy ? dt : 0;
-    const trainingDt = $('#modal').open ? 0 : animDt;
+    // 메뉴 창(상점·도감·사냥터 고르기·배틀 엔트리·테이머 정보·옵션 등)이 열린 동안은 사육장 움직임도 멈춘다 — 원작은 이 화면들이 따로 된 장면이라 사육장이 돌지 않는다
+    const animDt = !titleOpen && !battle && !hunt && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0;
+    const trainingDt = animDt;
     const finishedTraining = new Set();
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
@@ -2361,7 +2362,7 @@
       // 안내 편지/다른 창 때문에 연출이 대기 중이어도 진화 후 모습을 먼저 보여 주지 않는다.
       const evolutionFrom=window.evolutionScene?.appearance(d.uid);
       if (hatching.has(d.uid)) {
-        const hatchDt=!titleOpen&&!battle&&!hunt&&!paused&&!mailOpen&&!dayEnding&&!board.editing&&!window.evolutionScene?.snapshot()?dt:0;
+        const hatchDt=!titleOpen&&!battle&&!hunt&&!paused&&!mailOpen&&!dayEnding&&!board.editing&&!$('#modal').open&&!window.evolutionScene?.snapshot()?dt:0;
         const elapsed = hatching.get(d.uid) + hatchDt;
         hatching.set(d.uid, elapsed);
         const born = asset(SPRITE_BY_NAME[C.getSpecies(evolutionFrom||d.speciesId).id]);
@@ -4332,7 +4333,9 @@
         // 배틀 화면이 닫힌 뒤 첫 프레임에 쌓인 분만큼 한꺼번에 처리한다(아래 while, '다음 날'과 같은 방식)
         if (battle && !battle.paused && !battle.state?.over && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND;
       }
-      else if (!titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && (!window.evolutionScene?.busy || !!hunt)) {
+      // 메뉴 창이 열린 동안 게임 시간은 멈춘다(형규 지정 2026-12-14). 원작: 장면을 들어가고 나갈 때 시계를 멈추고(arm9 0x0207A2A4·0x0207A380 → 0x0207B004)
+      // 다시 켜는 곳은 육성(overlay9_18)·사냥(overlay9_0 0x0211A21C)·배틀(overlay9_19 0x021136A0)뿐이다. 상점·도감·사냥터 지구본(overlay12)·케이지 편집(overlay15) 등은 시계가 멈춘 채로 돈다
+      else if (!titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && !$('#modal').open && (!window.evolutionScene?.busy || !!hunt)) {
         if (hunt) huntTick(dt);
         clock += elapsed * speed * MINUTES_PER_SECOND;
         let changed = false;
@@ -4361,7 +4364,7 @@
       if(window.evolutionScene?.busy&&!titleOpen&&!battle&&!hunt&&!mailOpen&&!dayEnding&&!board.editing&&!$('#modal').open)
         window.evolutionScene.update(paused?0:dt);
       if (hunt) {
-        const active = !titleOpen && !paused && !board.editing && !mailOpen && !dayEnding;
+        const active = !titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && !$('#modal').open;
         // 입장 후 시간이 18시를 지나면 같은 사냥 세션 안에서도 야간 환경음으로 바꾼다.
         // 멈춘 동안(메일·일시정지)은 합성 환경음만 멈추고 사냥터 곡은 유지한다(전에는 육성 곡이 대신 나왔다).
         globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), !active);
@@ -4370,7 +4373,7 @@
         globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
         drawHunt(now / 1000, active ? dt : 0);
       } else { farmSounds(dt); globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560)); drawFarm(now / 1000, dt); }
-      drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !window.evolutionScene?.busy ? dt : 0);
+      drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);
   }
