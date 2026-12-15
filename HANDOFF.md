@@ -148,7 +148,7 @@
 
 C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터로 변환한 C00-scene5를 사용한다. 펜스는 web/cage-fence.js에서 그린다. C00만 다시 만들 때는 python tools/prepare_cage_scenes.py --basic-source "기본케이지.png"를 실행한다. 이전 C00-scene4는 보존했다.
 
-## 2026-12-16 Claude (기본 케이지 못 가는 곳, 검토 브랜치 claude/basic-cage-terrain)
+## 2026-12-16 Claude (기본 케이지 못 가는 곳 — 형규 지정으로 main 반영)
 - Codex 기본 케이지 그림(C00-scene5, codex/wormmon-line-review 51b09c4) 위에 못 가는 곳을 만듦. 원본 시설은 field_cmNN_01.col 깊이로 걷기·똥 자리를 정하는데 기본 케이지는 원본 자료가 없어 벽까지 거리만 썼다.
 - tools/web-cage-terrain.json(장애물 도형: 나무·알 껍데기·바구니·미끄럼틀·블록·장난감 상자·연못(깊은 물)·바위 4개) → tools/make_web_cage_terrain.py → web/assets/facilities/terrain-web.js(window.FARM_TERRAIN.free, 원본과 같은 형식). 깊이 규칙은 원본 COL 32개를 다시 계산해 모두 같았던 8방향 거리. 떨어진 작은 섬은 깊이 1로 낮춤. 미리보기 docs/web-cage-terrain-preview/free.png(빨강 벽·파랑 깊은 물·주황 벽에 붙은 칸).
 - 담요 두 장(왼쪽 위 소풍 담요, 오른쪽 이불)은 디지몬이 올라갈 수 있게 둠. 장애물을 바꾸려면 json 도형만 고치고 도구를 다시 돌린다.
