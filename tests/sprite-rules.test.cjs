@@ -144,14 +144,15 @@ function checkMeals(meta, png, scale) {
       }
     }
   }
-  // 몸이 고정된 식사에서는 대기 때와 같은 위치에 같은 로프가 있어야 한다.
+  // 해바라기몬은 식사 때 양손을 가리지 않도록 로프를 허리로 내린다.
   if (fixedRope.has(id)) {
     const idle = pixels(0), bound = pixels(13);
     for (const [i, [k]] of bank[14].frames.entries()) {
       const meal = pixels(k), tied = pixels(bank[24].frames[i][0]);
       for (let j = 0; j < idle.length; j += 4) {
-        const rope = idle.readUInt32LE(j) !== bound.readUInt32LE(j);
-        const expected = (rope ? bound : meal).readUInt32LE(j);
+        const from = id === 104 ? j - 4 * scale * w * 4 : j;
+        const rope = from >= 0 && idle.readUInt32LE(from) !== bound.readUInt32LE(from);
+        const expected = rope ? bound.readUInt32LE(from) : meal.readUInt32LE(j);
         if (tied.readUInt32LE(j) !== expected) assert.fail(meta.id + ' 식사 로프 이동 @' + j / 4);
       }
     }
