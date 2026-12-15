@@ -168,3 +168,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-16 Claude (놓아준 디지몬 3마리·4%)
 - types huntReleasedList(최대 3, care.ts HUNT_RELEASED_MAX), release는 목록 끝에 더하고 넘치면 앞을 지움. hunt.ts HUNT_RELEASED_CHANCE 0.04: 사냥 시작마다 저마다 굴려 나온 것만 놓고 기록에서 뺌. upgradeSave가 예전 huntReleased 한 마리를 목록으로 옮김. 놓아주기 확인 창에 안내 한 줄.
+
+## 2026-12-16 Claude (사냥터 물체)
+- 사냥터 걷기 막힘은 원본 ATR(src/data/hunt-terrain.json bit0)로 이미 적용돼 있었음. 그려지지 않던 원본 물체(field_hmNN_MM_obj)를 tools/extract_hunt_objects.py로 변환(web/assets/fields/objects/*.png, objects.js), game.js drawHunt가 야생과 y 순서로 섞어 그림(huntObjectsFor·drawHuntObject). 밤 그림 없는 지도(09·10·11)는 낮 그림. 테스트 tests/hunt-objects.test.cjs.

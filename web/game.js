@@ -2579,6 +2579,35 @@
     const no = HUNT_MAP[field.id];
     return no ? `${no}_${huntUsesNightMap(field) ? '02' : '01'}` : null;
   }
+  // 사냥터 위 물체(원본 field_hmNN_MM_obj, tools/extract_hunt_objects.py → assets/fields/objects.js): 나무 윗부분·가로등·표지·울타리 등.
+  // 걷는 판정은 원본처럼 지형 ATR(벽)로 하고, 그림만 야생 디지몬과 발 위치(y) 순서로 섞어 그린다(디지몬이 나무 뒤로 가면 가려짐)
+  const huntObjectSheets = {};
+  function huntObjectsFor(key) {
+    const all = window.HUNT_OBJECTS;
+    if (!all || !key) return null;
+    const data = all[key] ?? all[key.replace(/_02$/, '_01')];
+    if (!data) return null;
+    if (!huntObjectSheets[data.sheet]) { const img = new Image(); img.src = `assets/fields/${data.sheet}`; huntObjectSheets[data.sheet] = img; }
+    return { data, img: huntObjectSheets[data.sheet] };
+  }
+  function drawHuntObject(layer, o, t) {
+    const { data, img } = layer;
+    if (!img.complete || !img.naturalWidth) return;
+    const frames = data.seqs[o[2]] || [[0, 1]];
+    let cell = frames[0][0];
+    if (frames.length > 1) {
+      // 움직이는 물체(늪 거품·공장 기계 등): NANR 프레임 길이(1/60초)대로 돈다
+      const total = frames.reduce((n, f) => n + Math.max(1, f[1]), 0);
+      let at = Math.floor(t * 60) % total;
+      for (const f of frames) { if (at < Math.max(1, f[1])) { cell = f[0]; break; } at -= Math.max(1, f[1]); }
+    }
+    const x = o[0] + data.ox, y = o[1] + data.oy;
+    if (o[3]) {
+      ctx.save(); ctx.translate(o[0] * 2, 0); ctx.scale(-1, 1);
+      ctx.drawImage(img, cell * data.w, 0, data.w, data.h, x, y, data.w, data.h);
+      ctx.restore();
+    } else ctx.drawImage(img, cell * data.w, 0, data.w, data.h, x, y, data.w, data.h);
+  }
   function huntMapImage(field) {
     const key = huntMapKey(field);
     if (!key) return null;
@@ -3817,7 +3846,12 @@
       huntEquipmentArt.draw(ctx,b,dt);
     }
     const order = [...hunt.wilds].sort((a, b) => a.y - b.y);
+    const objectLayer = huntObjectsFor(hunt.mapKey);
+    const objects = objectLayer?.data.objs ?? [];
+    let nextObject = 0;
     for (const w of order) {
+      // 발이 이 디지몬보다 위(뒤)에 있는 물체를 먼저 그린다
+      while (nextObject < objects.length && objects[nextObject][1] <= w.y) drawHuntObject(objectLayer, objects[nextObject++], t);
       const rx = footprint(w.id, false, HUNT_SPRITE_SCALE);
       ctx.fillStyle = '#00000033';
       ctx.beginPath();
@@ -3857,6 +3891,7 @@
         ctx.fillText(w.stunKind === '수면' ? 'Zzz' : w.stunKind || '멈춤', w.x, w.y - 34);
       }
     }
+    while (nextObject < objects.length) drawHuntObject(objectLayer, objects[nextObject++], t);
     for (const f of hunt.fx) {
       if(f.explosion){huntEquipmentArt.drawExplosion(ctx,f,dt);continue;}
       if(f.retiring){huntEquipmentArt.drawRetiring(ctx,f,dt);continue;}
