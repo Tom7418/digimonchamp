@@ -981,3 +981,7 @@
 ## 2026-12-16 기본 케이지 교체 (Codex 51b09c4, 형규 지정으로 main 반영)
 
 C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터로 변환한 C00-scene5를 사용한다. 펜스는 web/cage-fence.js에서 그린다. C00만 다시 만들 때는 python tools/prepare_cage_scenes.py --basic-source "기본케이지.png"를 실행한다. 이전 C00-scene4는 보존했다.
+
+## 2026-12-16 기본 케이지 못 가는 곳 (Claude, 검토 브랜치 claude/basic-cage-terrain)
+
+새 기본 케이지 그림(C00-scene5)에 나무·알 껍데기·바구니·미끄럼틀·블록·장난감 상자·연못·바위를 못 가는 곳으로 넣었다. 원본 시설과 같은 깊이 규칙(벽 0·붙은 칸 1·안쪽 2~, 걷기·똥 자리 2 이상). tools/web-cage-terrain.json → tools/make_web_cage_terrain.py → web/assets/facilities/terrain-web.js. 형규 검토 뒤 기본 케이지 그림과 함께 main 반영.
