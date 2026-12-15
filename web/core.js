@@ -16476,7 +16476,11 @@ var ChampCore = (function(exports) {
 			};
 		}));
 	}
-	/** 웹판 일일 대진. 각 세대에서 두 경기씩 고른 뒤 남은 후보 중 한 경기를 더 뽑는다. */
+	/**
+	* 웹판 일일 대진 (형규 지정 2026-12-16 'C'). 원작 대진(freeBattleLineup, 하루 형식마다 5~9경기)을 모두 넣고,
+	* 대표 세대마다 2경기가 안 되는 곳만 웹판 추가 팀으로 채운다(1대1 윗세대 편성으로 모자라면 같은 세대 NPC 후보).
+	* 예전(~12-15)은 세대마다 원작 1·추가 1·아무거나 1로 11경기를 맞춰 원작 경기 일부가 빠지고 추가 팀이 54%였다. 지금은 원작 약 67%.
+	*/
 	function dailyFreeBattleLineup(year, season, day, format) {
 		const rng = seeded(Math.imul((year * 4 + season) * 32 + day, 668265261) ^ format);
 		const original = freeBattleLineup(year, season, day).filter((match) => match.format === format);
@@ -16484,26 +16488,24 @@ var ChampCore = (function(exports) {
 			...match,
 			stage: getSpecies(match.foes[0].speciesId).stage
 		}));
-		const all = [...original, ...extra];
 		const line = [];
 		const key = (match) => format === 1 ? match.foes[0].speciesId : match.label;
 		const used = /* @__PURE__ */ new Set();
-		const take = (pool) => {
-			const available = pool.filter((match) => !used.has(key(match)));
-			if (!available.length) return false;
-			const match = pick(rng, available);
+		const add = (match) => {
+			if (used.has(key(match))) return false;
 			line.push(match);
 			used.add(key(match));
 			return true;
 		};
+		const take = (pool) => {
+			const available = pool.filter((match) => !used.has(key(match)));
+			return available.length ? add(pick(rng, available)) : false;
+		};
+		for (const match of original) add(match);
 		for (const [stage] of STAGE_TEAMS) {
-			const regular = original.filter((match) => match.stage === stage);
-			const additional = extra.filter((match) => match.stage === stage);
-			const target = line.length + 2;
-			take(regular);
-			if (line.length < target) take(additional);
-			if (line.length < target) take([...regular, ...additional]);
-			while (line.length < target) if (!take(extraFoesByStage.get(stage).map((foe) => ({
+			const count = () => line.filter((match) => match.stage === stage).length;
+			while (count() < 2 && take(extra.filter((match) => match.stage === stage)));
+			while (count() < 2) if (!take(extraFoesByStage.get(stage).map((foe) => ({
 				label: `Lv${foe.level + 1} ${foe.nick}`,
 				format,
 				level: foe.level + 1,
@@ -16512,7 +16514,6 @@ var ChampCore = (function(exports) {
 				prize: foe.prize
 			})))) break;
 		}
-		take(all);
 		return line.sort((a, b) => a.stage - b.stage || a.level - b.level);
 	}
 	/** 프리 배틀 상대의 원본 능력치 (arm9 0x02061DA8): HP는 종 HP 곡선의 시작값, 나머지는 NPC 표의 곡선 번호 값. 난수 없음 */

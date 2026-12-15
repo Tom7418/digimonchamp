@@ -2215,27 +2215,38 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   }
   expect(Math.abs(upsets/eligible-FREE_TEAM_UPSET_CHANCE)).toBeLessThan(.04);
  });
- it('일일 프리 배틀은 형식별 11경기로 원본과 추가 대진을 섞고 실제 대표 세대별로 최소 두 경기씩 배정한다',()=>{
+ it('일일 프리 배틀은 원작 대진을 모두 넣고, 세대마다 2경기가 안 되는 곳만 추가 팀으로 채운다 (형규 지정 2026-12-16)',()=>{
+  let orig=0,total=0;
   for(const format of [1,3] as const){
    const first=dailyFreeBattleLineup(1,0,1,format);
    expect(dailyFreeBattleLineup(1,0,1,format)).toEqual(first);
    expect(dailyFreeBattleLineup(1,0,2,format)).not.toEqual(first);
    for(let year=1;year<=3;year++)for(let season=0;season<4;season++)for(let day=1;day<=8;day++){
     const matches=dailyFreeBattleLineup(year,season,day,format);
-    expect(matches).toHaveLength(11);
-    expect(new Set(matches.map(match=>format===1?match.foes[0].speciesId:match.label)).size).toBe(11);
-    for(const stage of [2,3,4,5,6])expect(matches.filter(match=>match.stage===stage).length).toBeGreaterThanOrEqual(2);
+    expect(new Set(matches.map(match=>format===1?match.foes[0].speciesId:match.label)).size).toBe(matches.length);
+    const original=freeBattleLineup(year,season,day).filter(match=>match.format===format);
+    const same=(a:any,b:any)=>a.label===b.label&&a.foes.every((foe:any,i:number)=>foe.no===b.foes[i]?.no);
+    const isOriginal=(match:any)=>original.some(other=>same(other,match));
+    const keyOf=(m:any)=>format===1?m.foes[0].speciesId:m.label;
+    // 원작 경기는 (같은 종 1대1 중복만 빼고) 모두 나온다
+    const uniq=new Set(original.map(keyOf));
+    expect(matches.filter(isOriginal).length).toBe(uniq.size);
+    for(const stage of [2,3,4,5,6]){
+     const here=matches.filter(match=>match.stage===stage);
+     expect(here.length).toBeGreaterThanOrEqual(2);
+     // 추가 경기는 그 세대 원작이 2경기 미만일 때 모자란 만큼만
+     const origHere=here.filter(isOriginal).length;
+     expect(here.length-origHere).toBe(Math.max(0,2-origHere));
+    }
     for(const match of matches){
      expect(match.foes).toHaveLength(format);
      expect(match.stage).toBe(getSpecies(match.foes[0].speciesId).stage);
      expect(match.prize).toBe(match.foes.reduce((n,foe)=>n+foe.prize,0));
     }
-    const original=freeBattleLineup(year,season,day).filter(match=>match.format===format);
-    const isOriginal=(match: (typeof matches)[number])=>original.some(other=>other.label===match.label&&other.foes.every((foe,i)=>foe.no===match.foes[i]?.no));
-    expect(matches.some(isOriginal)).toBe(true);
-    expect(matches.some(match=>!isOriginal(match))).toBe(true);
+    orig+=matches.filter(isOriginal).length;total+=matches.length;
    }
   }
+  expect(orig/total).toBeGreaterThan(.6);
  });
  it('프리 배틀 상대 능력치는 원본 NPC 표의 곡선 번호대로 (0x02061DA8)',()=>{
   expect(freeFoeStats(FREE_FOES.get(456)!)).toEqual({hp:280,tp:14,atk:14,def:14,int:14,spd:14});
