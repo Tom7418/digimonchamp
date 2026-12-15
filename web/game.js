@@ -2594,10 +2594,8 @@
   const ROPE_BODY_Y = 15;
   /** 로프에 묶인 디지몬이 끌고 도망치는 속도(지도 px/초). 임시 */
   const BOUND_RUN_SPEED = 38;
-  /** 기절에서 깨어나 회복하는 동안의 달아나는 속도 (임시): 10~40% 졸린 걸음, 40~80% 걷기, 80%부터 BOUND_RUN_SPEED로 뜀 */
+  /** 졸린 걸음 속도(지도 px/초, 임시): 졸음이 쌓일수록 걸음이 이 속도 쪽으로 느려진다 */
   const WAKE_DROWSY_SPEED = 10;
-  const WAKE_WALK_SPEED = 24;
-  const WAKE_RUN_SECONDS = 3;
   /**
    * 로프 색: 디지 파랑·하드 노랑·클론 초록·알테마 빨강(형규 지정), α·β·γ로 갈수록 진하게.
    */
@@ -2655,6 +2653,16 @@
     return `${date.seasonName} ${date.day}일 ${pad(date.hour)}:${pad(date.minute - date.minute % 10)}`;
   }
 
+  // 맵에 데려갈 디지몬 고르기 (원작 사냥 준비, txt #1823 '맵에 데려갈 디지몬을 선택합니다', #1825, 확인 #638 '이 디지몬을 놓아줄까요?')
+  function huntTakeHtml(uid){
+    const list=save.digimon.filter(d=>!d.isEgg);
+    if(!list.length)return '';
+    const chosen=uid!=null&&save.digimon.find(d=>d.uid===uid);
+    const options=list.map(d=>{const why=C.takeToHuntReason(save,d);
+      return `<option value="${d.uid}"${why?' disabled':''}${chosen&&chosen.uid===d.uid?' selected':''}>${esc(nameOf(d))}${why?` — ${esc(why)}`:''}</option>`;}).join('');
+    return `<div class="hunt-take"><label>맵에 데려갈 디지몬 <select data-hunt-take><option value="">데려가지 않음</option>${options}</select></label>
+      ${chosen?`<p class="warn">이 디지몬을 놓아줄까요? 출발하면 ${esc(nameOf(chosen))}은(는) 사육장을 떠나 이 사냥터에 풀려납니다. 사냥 중에 다시 잡을 수 있고, 못 잡으면 이곳에 남아 살아갑니다.</p>`:'<p class="hint">디지몬을 1마리 선택해 주십시오. 데려간 맵에 놓아줄 수 있습니다.</p>'}</div>`;
+  }
   // 지구본과 목록에서 고른 사냥터는 같은 정보창과 출발 판정을 사용한다.
   function mountHuntGlobe(fields, date, initialSelection) {
     huntPrep?.destroy();
@@ -2662,6 +2670,8 @@
     const clockLabel=$('#hunt-prep-clock');
     const buttons=$('#modal-body').querySelectorAll('[data-field]');
     let selected=null, hour=date.hour, season=date.season;
+    // 맵에 데려갈 디지몬(원작 txt #1823·#1825, 형규 지정 2026-12-16). 고른 디지몬은 출발할 때 사육장을 떠나 그 사냥터에 풀려난다(core takeToHunt)
+    let takeUid=null;
     const reason=(f)=>{
       const can=C.canHuntNow(save);
       return !f?.open ? f?.reason || '지금은 출발할 수 없어요.' : !can.ok ? can.reason : save.bits<f.fee ? '비트가 부족해요.' : '';
@@ -2688,7 +2698,10 @@
           `<div><dt>${label}</dt><dd>${names.map(name=>esc(name)+(pool.rare.includes(name)?' <small>(드묾)</small>':'')).join(', ')}</dd></div>`
         ).join('')}</dl>` : '<p>지금 출현하는 디지몬이 없어요.</p>'}
         ${why?`<p class="warn">${esc(why)}</p>`:''}
+        ${huntTakeHtml(takeUid)}
         <button type="button" data-globe-go${why?' disabled':''}>이 사냥터로 출발</button>`;
+      const pick=info.querySelector('[data-hunt-take]');
+      if(pick)pick.onchange=()=>{takeUid=pick.value?Number(pick.value):null;show(index);info.querySelector('[data-hunt-take]')?.focus({preventScroll:true});};
       const go=info.querySelector('[data-globe-go]');
       go.onclick=()=>{if(globe?.selected()===index)globe.confirm();else depart(index);};
       if(focused)(go.disabled?info:go).focus({preventScroll:true});
@@ -2701,7 +2714,7 @@
     const depart=(i)=>{
       if(!info.isConnected || !$('#modal').open)return false;
       const field=C.huntFields(save)[i];
-      if(!reason(field))return startHunt(field);
+      if(!reason(field))return startHunt(field,takeUid);
       show(i);
       return false;
     };
@@ -2833,7 +2846,7 @@
       belly: C.wildBellyStart(id), sleepy: 0, hungerTick: C.WILD_HUNGER_TICK,
     };
   }
-  function startHunt(field) {
+  function startHunt(field, takeUid = null) {
     const terrain=C.huntTerrain(field.id);
     if(!terrain){toast('사냥터 지형을 찾을 수 없습니다.');return false;}
     // 지도 전체를 쓴다 (예전에는 화면 크기만큼 잘라 썼다). 지도 좌표 = 사냥 좌표
@@ -2842,6 +2855,14 @@
     Object.assign(AREA,{x0:24,y0:24,x1:W-24,y1:H-24});
     const spawnPoints=C.huntSpawnPoints(terrain,{x0:AREA.x0+24,y0:AREA.y0+24,x1:AREA.x1-24,y1:AREA.y1-24});
     if(!spawnPoints.length){toast('이 구역에 출현 가능한 바닥이 없습니다. 다시 선택해 주세요.');return false;}
+    // 데려갈 디지몬: 출발할 때 사육장에서 빼서 이 사냥터에 풀어 준다(원작 arm9 0x02057F78 → overlay9_0 0x0211DC1C)
+    let taken = null;
+    if (takeUid != null) {
+      const t = C.takeToHunt(save, takeUid);
+      if (!t.ok) { toast(t.message); return false; }
+      taken = t.taken;
+      save = t.save;
+    }
     if (typeof board !== 'undefined') board.close?.(); // 케이지 편집 중에 사냥을 나가면 편집을 끝낸다(편집 중에는 사냥 시간도 멈춘다)
     save = { ...save, bits: save.bits - field.fee };
     hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
@@ -2857,15 +2878,18 @@
     // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20). 고른 칸은 다시 안 고르고,
     // 3번에 1번은 같은 종이 한 마리 더 나온다(무리, 마릿수 +1). 놓아준 디지몬과 이 사냥터의 특별 출현도 여기서 놓는다
     // (core startHuntSpawns, 원본 0x0211DAE0)
-    const roll = C.startHuntSpawns(save, field, save.clock, Math.random, hunt.night);
+    const roll = C.startHuntSpawns(save, field, save.clock, Math.random, hunt.night, taken);
     save = roll.save;
     hunt.wildCount = roll.count;
     hunt.released = roll.released;
     hunt.caught = [];
-    if (roll.released) {
-      const w = spawnWild(field, roll.released.speciesId);
-      if (w) { w.released = true; w.personality = roll.released.personality; hunt.wilds.push(w); }
+    // 데려간 디지몬은 사냥 동안 메모리 카드 용량을 차지한다(원본 포획 때 카드 목록 용량을 합침, 0x02114F84~)
+    if (taken) hunt.carried += C.getSpecies(taken.speciesId).size;
+    for (const d of roll.released) {
+      const w = spawnWild(field, d.speciesId);
+      if (w) { w.released = d; w.taken = d === taken; w.personality = d.personality; hunt.wilds.push(w); }
     }
+    if (taken) log(`${nameOf(taken)}을(를) ${field.id}에 놓아주었습니다.`);
     roll.names.forEach((id, i) => {
       const w = spawnWild(field, id);
       if (!w) return;
@@ -3114,19 +3138,23 @@
       const oldX = w.x, oldY = w.y;
       w.flash = Math.max(0, w.flash - dt);
       if (w.ko) {
-        // 기절: 쓰러져 있다. 테이머가 5초 동안 손대지 않으면 천천히 회복하고 80%가 되면 깨어나 달아난다
+        // 기절(원본 두뇌 상태 11): 2.5초 뒤 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8).
+        // 깨어난 뒤에도 80%까지는 회복이 이어진다(0x0210FD3C). core FAINT_RECOVER_DELAY·WILD_WAKE_RATIO 참고
         w.koTime = (w.koTime || 0) + dt;
         if (w.koTime >= C.FAINT_RECOVER_DELAY) {
           w.hp = C.wildRegen(w.id, w.hp, w.max, dt);
           if (w.hp >= w.max * C.WILD_WAKE_RATIO - 1e-9) {
-            // 10%: 비틀거리며 일어나 천천히 달아나기 시작한다
             w.ko = false;
             w.koTime = 0;
-            w.waking = true;
-            huntNote(`${C.getSpecies(w.id).name}이(가) 비틀거리며 일어났다!`);
+            w.recovering = true;
+            huntNote(`${C.getSpecies(w.id).name}이(가) 정신을 차렸다!`);
           }
         }
         continue;
+      }
+      if (w.recovering) {
+        w.hp = C.wildRegen(w.id, w.hp, w.max, dt);
+        if (w.hp >= w.max * C.WILD_RUN_RATIO - 1e-9) w.recovering = false;
       }
       if (w.bound > 0) {
         // 로프에 묶이면 로프 끝(테이머가 쥔 곳) 반대쪽으로 끌고 도망친다. 원작 로프 표대로 거리에 따라 게이지·체력이 준다
@@ -3230,14 +3258,14 @@
         continue;
       }
       // 졸음: 깨어 있는 동안 1초에 1씩 오르고(배가 가득이면 2씩), 최대치에 닿으면 그 자리에서 잠든다 (원본 상태 1·2 → 4)
-      if (!w.waking) {
+      if (!w.recovering) {
         w.sleepy = (w.sleepy || 0) + dt * ((w.belly ?? 0) >= C.wildBellyMax(w.id) ? 2 : 1);
         if (w.sleepy >= wildSleepMax(w)) {
           w.stun = C.wildSleepSeconds(); w.stunKind = '수면'; w.flee = 0; w.vx = 0; w.vy = 0; w.scatter = null;
           continue;
         }
       }
-      const sleepyRatio = !w.waking ? w.sleepy / wildSleepMax(w) : 0;
+      const sleepyRatio = !w.recovering ? w.sleepy / wildSleepMax(w) : 0;
       const drowsiness = Math.max(0, Math.min(1, (sleepyRatio - C.SLEEP_DROWSY_RATIO) / (1 - C.SLEEP_DROWSY_RATIO)));
       // 마인은 밟으면 터지고, 함정은 밟은 디지몬을 붙잡는다
       // 원본: 마인·함정 그림 첫 셀 크기의 절반 상자 안에 들어오면 발동
@@ -3259,31 +3287,6 @@
         w.flee = 0;
         huntNote(`${C.getSpecies(w.id).name}이(가) ${trap.g.name}에 걸렸다! 로프로 감으세요.`);
         continue;
-      }
-      if (w.waking) {
-        // 회복하며 로프 끝(없으면 화면 가운데) 반대쪽으로 달아난다. 체력 비율에 따라 졸린 걸음 → 걷기 → 뛰기
-        w.hp = C.wildRegen(w.id, w.hp, w.max, dt);
-        const from = w.anchor || (hunt.cam ? { x: hunt.cam.x + 480 / hunt.zoom, y: hunt.cam.y + 280 / hunt.zoom } : { x: (AREA.x0 + AREA.x1) / 2, y: (AREA.y0 + AREA.y1) / 2 });
-        // 벽에 막혀 지난 틱에 거의 못 움직였으면 옆으로 비켜 간다
-        if (w.wakeBlocked) w.wakeTurn = ((w.wakeTurn || 0) + 1) % 4;
-        w.wakeBlocked = false;
-        const turn = [0, Math.PI / 2, -Math.PI / 2, Math.PI][w.wakeTurn || 0];
-        const base = Math.atan2(w.y - from.y, w.x - from.x) + turn;
-        const dx = Math.cos(base), dy = Math.sin(base);
-        const ratio = w.hp / w.max;
-        if (ratio >= C.WILD_RUN_RATIO - 1e-9) {
-          w.waking = false;
-          w.runAway = WAKE_RUN_SECONDS;
-          w.flee = WAKE_RUN_SECONDS;
-          w.vx = dx * BOUND_RUN_SPEED;
-          w.vy = dy * BOUND_RUN_SPEED;
-          huntNote(`${C.getSpecies(w.id).name}이(가) 기운을 되찾고 뛰어 달아난다!`);
-        } else {
-          const speed = ratio >= C.WILD_WALK_RATIO ? WAKE_WALK_SPEED : WAKE_DROWSY_SPEED;
-          w.vx = dx * speed;
-          w.vy = dy * speed;
-          w.flee = 0.5;
-        }
       }
       if (w.runAway > 0) w.runAway -= dt;
       const lure = !(w.flee > 0) && hunt.baits.find((b) => Math.hypot(b.x - w.x, b.y - w.y) < b.range && lureTakes(w, b, dt));
@@ -3324,7 +3327,7 @@
       }
       // 졸음이 깊어질수록 이동을 줄인다. 도주·회복·먹이 접근은 별도 속도를 쓴다.
       const speed = Math.hypot(w.vx,w.vy);
-      w.drowsyProgress = lure || w.flee>0 || w.waking || w.runAway>0 ? 0 : drowsiness;
+      w.drowsyProgress = lure || w.flee>0 || w.recovering || w.runAway>0 ? 0 : drowsiness;
       w.drowsyAge = w.drowsyProgress ? (w.drowsyAge ?? 0)+dt : 0;
       const stride = w.drowsyProgress > 0 && speed > WAKE_DROWSY_SPEED
         ? 1-w.drowsyProgress*(1-WAKE_DROWSY_SPEED/speed) : 1;
@@ -3350,7 +3353,6 @@
       if(next.blockedX||edgeX)w.vx=-w.vx;
       if(next.blockedY||edgeY)w.vy=-w.vy;
       if(next.blockedX||next.blockedY)w.turn=Math.min(w.turn,0.3);
-      if((next.blockedX||next.blockedY)&&w.waking)w.wakeBlocked=true;
       w.x = next.x;
       w.y = next.y;
       // 도망치다 사냥 지도 끝(바깥)에 닿으면 놓친다. 테이머가 보고 있는 화면 밖으로 나가는 것은 상관없다
@@ -3463,7 +3465,7 @@
       }
       w.bound = w.boundMax = C.ropeHoldSeconds(save);
       globalThis.ChampSound?.play('rope');
-      w.waking = false;
+      w.recovering = false;
       w.runAway = 0;
       w.anchor = { x: end.x, y: end.y };
       huntNote(`${name}에게 로프를 감았다! 화면을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
@@ -3493,16 +3495,18 @@
     w.vx = 0; w.vy = 0;
     if (hunt.pull?.w === w) hunt.pull = null;
     globalThis.ChampSound?.play('faint'); // 원작 HUNT_SE_002 (음원이 있을 때만)
-    huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (5초가 지나면 회복하기 시작해요)`);
+    huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (2.5초가 지나면 회복하기 시작해요)`);
   }
   function captureFainted(w) {
-    const r = w.released && hunt.released ? C.captureReleased(save, hunt.released, Math.random, hunt.carried) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
+    // 데려간 개체는 이미 카드 용량을 차지하고 있으니 다시 잡아도 더하지 않는다
+    const own = w.taken ? C.getSpecies(w.id).size : 0;
+    const r = w.released ? C.captureReleased(save, w.released, Math.random, hunt.carried - own) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
     if (r.ok) {
       globalThis.ChampSound?.play('capture');
       save = r.save;
       // 잡은 횟수는 사냥을 마칠 때 센다(원본 0x0211CAD4). 놓아준 개체·특별 출현은 세지 않는다
-      (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special });
-      hunt.carried += C.getSpecies(w.id).size;
+      (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special, uid: w.released?.uid });
+      if (!w.taken) hunt.carried += C.getSpecies(w.id).size;
       w.gone = true;
       huntNote(r.message);
       log(r.message);
@@ -3831,7 +3835,7 @@
       const spriteId = SPRITE_BY_NAME[C.getSpecies(w.id).id];
       const pose = wildPose(w);
       const motion = animations.movement(w, spriteId, w.movedX || 0, w.movedY || 0,
-        w.waking && w.hp < w.max*C.WILD_WALK_RATIO ? dt*.5 : dt, !w.movedX&&!w.movedY, pose);
+        dt, !w.movedX&&!w.movedY, pose);
       spriteFrames.set(w,{frame:motion.frame,speciesId:w.id,flip:motion.flip});
       body(ctx, w.id, false, w.x, w.y, HUNT_SPRITE_SCALE, motion.frame, motion.flip);
       ctx.globalAlpha = 1;

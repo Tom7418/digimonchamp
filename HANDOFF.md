@@ -161,3 +161,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-16 Claude (사냥 기절 회복 원본 재조사)
 - 확인: 회복 매 프레임 1/5 확률 +1(평균 초당 12), 80%에서 회복 끝, 기절 두뇌는 HP 50% 이상이면 깨어나 보통 상태로(0x021153B8), 기절 2.5초 뒤 단계 0→1(의미 미확인), 포획 때 카드 용량 검사. 원작 코드에 10%·40% 비교는 없음. 웹판(5초 뒤 시작, 10%·40%·80% 단계)을 바꿀지는 형규 결정 대기. 근거 docs/design.md '사냥 HP'.
 - 메일 #62 '사냥에서 놓아준 디지몬과 같은 장소에서 재회했다는 도시전설', #105 '사냥 맵에 놓아주거나 디지몬 리스트에서 삭제' — 원작 놓아주기 = 사냥 맵에 풀어 주기(삭제와 별개)를 받침.
+
+## 2026-12-16 Claude (기절 회복 원작화·사냥에 데려가 놓아주기)
+- hunt.ts FAINT_RECOVER_DELAY 2.5·WILD_WAKE_RATIO 0.5(깨어나면 평소처럼, w.recovering으로 80%까지 회복). game.js 예전 waking(비틀거림·걷기·뛰기) 제거.
+- care.ts takeToHuntReason·takeToHunt, hunt.ts startHuntSpawns(…, taken)·released 배열·HuntCaught.uid. game.js 사냥터 정보창 huntTakeHtml(선택 상자) → startHunt(field, takeUid). 데려간 개체는 카드 용량을 처음부터 차지하고 다시 잡아도 더하지 않음.

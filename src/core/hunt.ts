@@ -178,22 +178,24 @@ export function rollHuntSpawns(field: Field, clock: number, rng: () => number, n
  *  - 사냥을 마칠 때 그 개체를 다시 잡지 않았으면 칸 3을 특별 출현 칸 0~2 중 다음 칸(+0x30, 돌아가며)에 옮긴다(0x0211CB48~0x0211CC74).
  *  - 그 뒤 그 사냥터에서는 특별 출현 칸의 종이 출현 후보에 칸 하나로 더해지고(rollHuntSpawns), 잡으면 칸을 비운다(0x0211C9BC: 종 0xE4·사냥터 0x21).
  *  - 놓아준 개체를 다시 잡거나 특별 출현을 잡으면 잡은 횟수는 세지 않는다(0x0211C9A8·0x0211C9B4 분기).
- * 놓아주기가 목록에 넣는 코드는 못 찾았다(형규 확인으로 넣음). 웹판은 마지막에 놓아준 한 마리만 기억한다.
+ * 목록에 넣는 곳(2026-12-16 확인): 사냥을 떠날 때 '맵에 데려갈 디지몬' 1마리를 고르면 0번 칸에 덮어쓰고 개수 1(arm9 0x02057F78·0x02058338,
+ * care.ts takeToHunt). 웹판은 여기에 사육장 '놓아주기'(마지막 한 마리 기억, 형규가 처음 정한 기능)도 함께 둔다 — 둘 다 있으면 둘 다 나온다.
  * 원본은 놓아준 개체가 그 사냥에서 안 잡히면 그 종의 잡은 횟수를 2 줄이는 코드가 있으나 종을 0x700으로 가려 비교해 실제로는 맞지 않는다 — 넣지 않음.
  */
 export const HUNT_SPECIAL_SLOTS = 3;
-export interface HuntStart { save: SaveData; names: string[]; count: number; released: Digimon | null; special: { slot: number; at: number } | null }
-export function startHuntSpawns(save: SaveData, field: Field, clock: number, rng: () => number, night?: boolean): HuntStart {
-  const released = save.huntReleased ?? null;
+export interface HuntStart { save: SaveData; names: string[]; count: number; released: Digimon[]; special: { slot: number; at: number } | null }
+/** taken: 이번에 데려간 디지몬(이미 사육장에서 뺀 것, care.ts takeToHunt). 사육장에서 놓아준 디지몬(huntReleased)과 함께 이 사냥터에 놓는다 */
+export function startHuntSpawns(save: SaveData, field: Field, clock: number, rng: () => number, night?: boolean, taken: Digimon | null = null): HuntStart {
+  const released = [save.huntReleased ?? null, taken].filter((d): d is Digimon => !!d);
   const specials = save.huntSpecials ?? [];
   const slot = specials.findIndex((x) => x?.field === field.id);
-  const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot]!.speciesId : undefined, released ? 1 : 0);
-  return { save: released ? { ...save, huntReleased: null } : save, names: r.names, count: r.count, released,
+  const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot]!.speciesId : undefined, released.length);
+  return { save: save.huntReleased ? { ...save, huntReleased: null } : save, names: r.names, count: r.count, released,
     special: slot >= 0 && r.specialAt !== undefined ? { slot, at: r.specialAt } : null };
 }
-/** 사냥을 마칠 때 (원본 0x0211C060~0x0211CC74). caught: 잡은 디지몬마다 어떤 출현이었는지 */
-export interface HuntCaught { speciesId: string; kind: 'normal' | 'released' | 'special'; slot?: number }
-export function finishHunt(save: SaveData, fieldId: string, caught: readonly HuntCaught[], released: Digimon | null): SaveData {
+/** 사냥을 마칠 때 (원본 0x0211C060~0x0211CC74). caught: 잡은 디지몬마다 어떤 출현이었는지(놓아준 개체는 uid로 구분) */
+export interface HuntCaught { speciesId: string; kind: 'normal' | 'released' | 'special'; slot?: number; uid?: number }
+export function finishHunt(save: SaveData, fieldId: string, caught: readonly HuntCaught[], released: readonly Digimon[] | Digimon | null): SaveData {
   let next = save;
   const specials = [...(save.huntSpecials ?? [null, null, null])];
   for (const c of caught) {
@@ -201,8 +203,11 @@ export function finishHunt(save: SaveData, fieldId: string, caught: readonly Hun
     else if (c.kind === 'special' && c.slot !== undefined) specials[c.slot] = null;
   }
   let at = save.huntSpecialNext ?? 0;
-  if (released && !caught.some((c) => c.kind === 'released')) {
-    specials[at] = { field: fieldId, speciesId: released.speciesId };
+  const list = Array.isArray(released) ? released : released ? [released as Digimon] : [];
+  for (const d of list) {
+    const back = caught.some((c) => c.kind === 'released' && (c.uid === undefined ? c.speciesId === d.speciesId : c.uid === d.uid));
+    if (back) continue;
+    specials[at] = { field: fieldId, speciesId: d.speciesId };
     at = (at + 1) % HUNT_SPECIAL_SLOTS;
   }
   return { ...next, huntSpecials: specials, huntSpecialNext: at };
@@ -260,25 +265,27 @@ export function wildHp(speciesId: string): number {
 }
 
 /**
- * 기절한 야생 디지몬의 회복.
- *  - 회복량: overlay9_0 0x149C. 프레임마다 1/5 확률로 HP +1(평균 초당 12), 최대치의 8/10에 닿으면 회복 상태를 끝낸다.
+ * 기절한 야생 디지몬의 회복 (2026-12-16 원본 다시 확인, 형규 지정으로 원작에 맞춤).
+ *  - 몸 상태표 0x0212CE70(칸 = 판정·들어감·나감·매 프레임), 두뇌 상태표 0x0212CF48(11 = 기절).
+ *  - 회복량: 매 프레임 1/5 확률로 HP +1(평균 초당 12, 0x0210FD3C), 최대치의 8/10에 닿으면 회복을 끝낸다(0x0210FD8C).
  *    원본 야생 체력은 그 개체의 HP 능력치(+0x110 구조체 +0x50/+0x58)라, 칸 비율은 종 표준 초기 HP로 환산한다.
- *  - 언제 회복하는가: 로프로 기절시킨 뒤 테이머가 5초 동안 아무것도 하지 않으면 회복을 시작한다(형규 지정).
- *  - 회복 중 움직임(형규 지정, 원작 플레이 관찰): 10%에서 일어나 졸릴 때처럼 천천히 달아나고, 40%부터 걷고,
- *    80%(원본 회복 종료)가 되면 처음 로프에 묶였을 때처럼 뛰어 달아난다. 10% 전까지는 쓰러져 있어 누르면 포획된다.
+ *  - 기절 두뇌는 150프레임(2.5초) 뒤 단계 0 → 1로 넘어간다(0x02115474). 단계 1이 무엇을 바꾸는지는 못 찾아,
+ *    웹판은 이 2.5초를 회복이 시작되기 전 기다림으로 쓴다(형규 지정 2026-12-16, 예전 웹판 5초).
+ *  - 깨어남: 기절 두뇌는 누르기(포획)가 없을 때마다 HP가 최대치의 50% 이상이면 보통 상태(두뇌 1)로 돌아간다(0x021153B8).
+ *    원본에 있는 비율 비교는 50%·80%뿐이라 예전 웹판의 10%(비틀거림)·40%(걷기)·80%(뛰어 달아남) 단계는 없앴다.
+ *    깨어난 뒤에도 80%까지는 계속 회복하고, 누르기로는 못 잡아 다시 로프를 감아야 한다.
  */
 export const WILD_REGEN_PER_SECOND = 12;
-export const FAINT_RECOVER_DELAY = 5;
-export const WILD_WAKE_RATIO = 0.1;
-export const WILD_WALK_RATIO = 0.4;
+export const FAINT_RECOVER_DELAY = 2.5;
+export const WILD_WAKE_RATIO = 0.5;
 export const WILD_RUN_RATIO = 0.8;
 export function wildRegen(speciesId: string, hp: number, max: number, dt: number): number {
   const cap = max * WILD_RUN_RATIO;
   if (hp >= cap) return hp;
   return Math.min(cap, hp + (max * WILD_REGEN_PER_SECOND * dt) / typicalStats(speciesId).hp);
 }
-/** 기절한 뒤 그 비율(0.1 일어남 · 0.4 걷기 · 0.8 뛰기)에 닿기까지 걸리는 초 (5초 대기 포함) */
-export const faintWakeSeconds = (speciesId: string, ratio = WILD_RUN_RATIO) => FAINT_RECOVER_DELAY + (typicalStats(speciesId).hp * ratio) / WILD_REGEN_PER_SECOND;
+/** 기절한 뒤 그 비율(0.5 깨어남 · 0.8 회복 끝)에 닿기까지 걸리는 초 (2.5초 대기 포함) */
+export const faintWakeSeconds = (speciesId: string, ratio = WILD_WAKE_RATIO) => FAINT_RECOVER_DELAY + (typicalStats(speciesId).hp * ratio) / WILD_REGEN_PER_SECOND;
 
 /**
  * 원본 로프 표 arm9.bin 0xC8DCC (40바이트 × 12, 디지α~알테마γ). overlay9_0에서 읽는 곳을 확인했다.

@@ -119,3 +119,15 @@ test('래피드 건은 누른 포인터만 따라가고 손을 떼거나 취소�
  c.huntPointer('down',e(260,240));c.tickRapidShot(true);
  assert.equal(fires.length,5);assert.equal(c.hunt.rapidShot,null);
 });
+// 원본 기절 회복 (형규 지정 2026-12-16): 2.5초 뒤 회복 시작(0x02115474), 50%에서 깨어나 평소처럼(0x021153B8), 80%까지 회복(0x0210FD8C)
+test('기절한 야생 디지몬은 2.5초 기다린 뒤 회복해 50%에서 깨어나고, 깨어난 뒤에도 80%까지 회복한다',()=>{
+ const {ctx:c,notes}=setup();c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};
+ const noop=()=>{};Object.assign(c,{wildSleepMax:()=>10,lureTakes:()=>false,eatLoopSeconds:()=>1,itemHit:()=>false,WAKE_DROWSY_SPEED:10,huntGroundLine:()=>true});
+ const w={id:'깜몬',x:350,y:400,hp:0,max:1,ko:true,koTime:0,vx:0,vy:0,stun:0,flash:0,bound:0};c.hunt.wilds=[w];
+ for(let i=0;i<24;i++)c.huntTick(.1);assert.equal(w.hp,0);assert.equal(w.ko,true);
+ let t=0;while(w.ko&&t<600){c.huntTick(.1);t++;}
+ assert.equal(w.ko,false);assert.equal(w.recovering,true);assert.ok(w.hp>=.5-1e-9&&w.hp<.55);assert.ok(notes.some(n=>n.includes('정신을 차렸다')));
+ assert.ok(!w.runAway,'예전 웹판처럼 뛰어 달아나지 않는다');
+ t=0;while(w.recovering&&t<600){c.huntTick(.1);t++;}
+ assert.equal(w.recovering,false);assert.ok(Math.abs(w.hp-.8)<1e-9);
+});

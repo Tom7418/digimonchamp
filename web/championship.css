@@ -702,6 +702,7 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .hunt-globe-info:focus-visible{outline:2px solid #b9a6ff;outline-offset:2px}
 .hunt-globe-info h3,.hunt-globe-info p,.hunt-globe-info dl,.hunt-globe-info dd{margin:0}
 .hunt-globe-info h3{color:#ffd36a;font-size:1.25em}
+.hunt-take{display:flex;flex-direction:column;gap:6px}.hunt-take label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#b5d4e8;font-size:.9em}.hunt-take select{flex:1 1 160px;min-width:0;padding:4px 6px;border-radius:6px;border:1px solid #496782;background:#0d2440;color:#eef6f8}.hunt-take .hint{color:#9fb8c8;font-size:.85em}
 .hunt-gate-facts{display:flex;flex-wrap:wrap;gap:10px 20px}
 .hunt-gate-facts div{display:flex;align-items:baseline;gap:8px}
 .hunt-gate-facts dt,.hunt-gate-spawns dt{color:#b5d4e8;font-size:.85em}

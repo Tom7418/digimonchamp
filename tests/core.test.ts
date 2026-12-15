@@ -929,8 +929,9 @@ describe('hunting', () => {
     expect(wildRegen('즈루몬', 0, 1, 1)).toBeCloseTo(12 / 220);
     expect(wildRegen('즈루몬', 0.5, 1, 100)).toBe(0.8);
     expect(wildRegen('즈루몬', 0.9, 1, 1)).toBe(0.9);
-    expect(faintWakeSeconds('즈루몬')).toBeCloseTo(5 + 220 * 0.8 / 12);
-    expect(faintWakeSeconds('즈루몬', 0.1)).toBeCloseTo(5 + 22 / 12);
+    // 원본 0x02115474(2.5초)·0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝), 형규 지정 2026-12-16
+    expect(faintWakeSeconds('즈루몬')).toBeCloseTo(2.5 + 220 * 0.5 / 12);
+    expect(faintWakeSeconds('즈루몬', 0.8)).toBeCloseTo(2.5 + 220 * 0.8 / 12);
   });
   it('rope follows the original rope table (gauge, drain, distance zones)', () => {
     // 원본 0xC8DCC: α 6초 · β 12초 · γ 17초
@@ -1033,7 +1034,7 @@ describe('hunting', () => {
     const rel = release(base, 2);
     expect(rel.save.huntReleased?.speciesId).toBe('가오몬');
     const st = startHuntSpawns(rel.save, f, at(0, 10), () => 0.5, false);
-    expect(st.released?.speciesId).toBe('가오몬');
+    expect(st.released.map((d) => d.speciesId)).toEqual(['가오몬']);
     expect(st.save.huntReleased).toBeNull();
     expect(st.names.length).toBe(st.count - 1);
     // 그 사냥에서 못 잡음 → 칸 0에 이 사냥터로
@@ -4495,5 +4496,29 @@ describe('웹판 추가 디지몬 상대 (원작 NPC 규칙, 형규 지정 2026-
       seen=extraLineup(year,season,day).some(t=>t.foes.some(f=>ADDED_FREE_FOES.includes(f)));
     expect(seen).toBe(true);
     expect(speciesOf('엑스브이몬').stage).toBe(4);
+  });
+});
+
+import { takeToHunt, takeToHuntReason } from '../src/core/care';
+describe('사냥에 데려가 놓아주기 (원작 arm9 0x02057F78·overlay9_0 0x0211DC1C, 형규 지정 2026-12-16)',()=>{
+  it('1마리를 데려가면 사육장에서 빠지고 그 사냥터에 놓이며, 사육장에서 놓아준 디지몬과 함께 나온다. 못 잡으면 특별 출현 칸',()=>{
+    const fld=huntFields(freshSave(0)).find((x)=>x.id==='다이나 초원')!;
+    const base={...freshSave(0),digimon:[newDigimon(1,'아구몬'),newDigimon(2,'가오몬'),newDigimon(3,'파닥몬')]} as SaveData;
+    const t=takeToHunt(base,3);expect(t.ok).toBe(true);expect(t.save.digimon.map((d)=>d.uid)).toEqual([1,2]);expect(t.taken!.speciesId).toBe('파닥몬');
+    const rel=release(t.save,2);
+    const st=startHuntSpawns(rel.save,fld,0,()=>0.5,false,t.taken!);
+    expect(st.released.map((d)=>d.speciesId)).toEqual(['가오몬','파닥몬']);expect(st.names.length).toBe(st.count-2);
+    // 데려간 것만 다시 잡음 → 사육장에서 놓아준 가오몬만 자리 잡는다
+    const end=finishHunt(st.save,fld.id,[{speciesId:'파닥몬',kind:'released',uid:3}],st.released);
+    expect(end.huntSpecials!.filter(Boolean).map((x)=>x!.speciesId)).toEqual(['가오몬']);
+  });
+  it('디지에그·궁극체(원작 글 #652·#653)·조그레스한 몸·마지막 한 마리는 데려갈 수 없다',()=>{
+    const s0={...freshSave(0),digimon:[newDigimon(1,'아구몬'),newDigimon(2,'워그레이몬'),{...newDigimon(3,'아구몬'),isEgg:true},{...newDigimon(4,'파일드라몬'),jogress:{partner:newDigimon(5,'스팅몬')}}]} as SaveData;
+    expect(takeToHuntReason(s0,s0.digimon[1])).toBe('궁극체는 가져갈 수 없습니다.');
+    expect(takeToHuntReason(s0,s0.digimon[2])).toBe('디지에그는 가져갈 수 없습니다.');
+    expect(takeToHuntReason(s0,s0.digimon[3])).toBe('조그레스한 디지몬은 데려갈 수 없습니다.');
+    expect(takeToHuntReason(s0,s0.digimon[0])).toBeNull();
+    const one={...freshSave(0),digimon:[newDigimon(1,'아구몬')]} as SaveData;
+    expect(takeToHunt(one,1).ok).toBe(false);
   });
 });

@@ -1428,6 +1428,28 @@ export function release(save: SaveData, uid: number): ActionResult {
 
 /** 놓아준 디지몬을 사냥터에서 다시 잡기: 원본은 놓아준 개체 자료(0x1C8바이트)를 그대로 사냥터에 놓으므로 능력치·성격·내성·기억을 되찾는다.
  *  사육 기록(나이·배·병 등)은 새로 잡은 디지몬처럼 시작한다(웹판) */
+/**
+ * 사냥에 데려가 놓아주기 (원작, 형규 지정 2026-12-16). 사냥을 떠날 때 '맵에 데려갈 디지몬'(txt #1823)을 1마리 골라
+ * 그 사냥터에 풀어 준다(#1825 '디지몬을 1마리 선택해 주십시오. 데려간 맵에 놓아줄 수 있습니다', 확인 #638 '이 디지몬을 놓아줄까요?').
+ * 원본: 고른 디지몬을 세이브 목록(+0x20) 0번에 덮어쓰고 개수 1(arm9 0x02057F78·0x02058338) → 사냥 시작 때 풀어 놓음(overlay9_0 0x0211DC1C).
+ * 디지에그(#652)·궁극체(#653)는 데려갈 수 없다(종 표 +0xC 세대 0 이하·6). 데려간 디지몬은 사냥 동안 메모리 카드 용량을 차지한다
+ * (포획 때 카드 목록 용량을 합침, 0x02114F84~). 웹판: 조그레스한 디지몬(짝을 품은 몸)은 짝이 함께 사라지므로 데려갈 수 없다.
+ * 사육장의 '놓아주기'(release, 다음 사냥에 나옴)는 형규가 처음 정한 웹판 기능으로 함께 둔다.
+ */
+export function takeToHuntReason(save: SaveData, d: Digimon | undefined): string | null {
+  if (!d) return '디지몬을 찾을 수 없습니다.';
+  if (d.isEgg) return '디지에그는 가져갈 수 없습니다.';
+  if (getSpecies(d.speciesId).stage === 6) return '궁극체는 가져갈 수 없습니다.';
+  if (d.jogress?.partner) return '조그레스한 디지몬은 데려갈 수 없습니다.';
+  if (save.digimon.length <= 1) return '마지막 디지몬은 데려갈 수 없어요.';
+  if (getSpecies(d.speciesId).size > save.memoryCard) return '메모리카드 용량이 부족합니다.';
+  return null;
+}
+export function takeToHunt(save: SaveData, uid: number): ActionResult & { taken?: Digimon } {
+  const d = find(save, uid), why = takeToHuntReason(save, d);
+  if (why) return fail(save, why);
+  return { ok: true, message: `${getSpecies(d!.speciesId).name}을(를) 데려갔다.`, taken: { ...d! }, save: { ...save, digimon: save.digimon.filter((x) => x.uid !== uid) } };
+}
 export function captureReleased(save: SaveData, stored: Digimon, rng: Rng = defaultRng, carried = 0): ActionResult {
   const r = capture(save, stored.speciesId, rng, carried, stored.personality);
   if (!r.ok) return r;
