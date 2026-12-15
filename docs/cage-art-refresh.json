@@ -23,18 +23,18 @@
           1
         ]
       ],
-      "asset": "assets/facilities/polished/C00-scene4.png",
+      "asset": "assets/facilities/polished/C00-scene5.png",
       "size": [
         520,
         420
       ],
-      "sha256": "7003a5032e30aecd067b0d5cb73b8ade5ac12c4518e00221c7348514086f825d",
-      "webpAsset": "assets/facilities/polished/C00-scene4.webp",
-      "webpSha256": "80d616e27584c9783cacbbe069654c676cc7aa85eb5fdcd632b98c38ec5385a6",
+      "sha256": "b7f4f6e5ec4a31b59b59c969d7409f39441e08000d85cbc3bf62d98829f77499",
+      "webpAsset": "assets/facilities/polished/C00-scene5.webp",
+      "webpSha256": "a2ca7d32ca11ba915d6e30b332cc2551f5f78df772ae914b04b7285b2dbaa6d7",
       "originalReference": "web/assets/facilities/free-ground.png",
-      "restoredContents": "Keep the current four-cell wooden floor and perimeter rail. This is the existing fan-game basic enclosure, not the vacant lot. Do not add the vacant-lot pipes or tree here.",
-      "generatedSourceSha256": "dd06308b118b030e7984bd7f48ec0e7c11047be51d34bb9e462e028d30a249a9",
-      "prompt": "Use case: precise-object-edit / style-transfer. Produce ONE final game cage asset C00 (기본 케이지). The provided reference board has THREE labeled PANELS: panel1 at LEFT is the original facility with its separately extracted OPM/NANR structures restored (design/content reference); panel2 in CENTER is the EXACT current floor footprint (geometry requirement); panel3 at RIGHT is the approved mini infirmary (STYLE reference only). Output ONLY the facility from panel1, redesigned to fit the EXACT multi-hex perimeter shape in panel2, in the SAME clean crisp polished pixel-art style, consistent outlined cyan/blue perimeter rail and evenly spaced luminous pale cyan posts as panel3. DO NOT output the reference board or the infirmary unless this facility is medical. No collage, no panel labels, no annotations.\nSpecific original contents that MUST remain visible: Keep the current four-cell wooden floor and perimeter rail. This is the existing fan-game basic enclosure, not the vacant lot. Do not add the vacant-lot pipes or tree here.\nFloor geometry: 4 point-up regular hexagonal cells, axial coordinates [[0, 0], [1, 0], [0, 1], [1, 1]]. The union footprint can be elongated, L/U-shaped or concave: KEEP EVERY indent, notch, lobe and occupied cell, do NOT replace it by a single hexagon, rectangle or convex hull. Use one continuous OUTER rail, no rails between joined cells. Keep scenery/equipment entirely inside the footprint so none will be cropped by the game. Slightly reposition or proportionally scale equipment inward to avoid clipping; never discard structures. Preserve clear playable floor. Keep the original theme/materials/colors and floor patterns, not the infirmary beige palette in unrelated rooms.\nHandcrafted coherent pixel-art cluster shading, clear uniform edge definition like the approved infirmary, tasteful restrained detail, clean complete corners. No photographic/3D/painted textures, no blur, no broken outlines, no random fragments, no added new structures, no Digimon/people. Same overhead/isometric view as reference. Frame the entire footprint with a small transparent safety margin, no cast shadow outside it. Transparent alpha outside the entire cage, no backdrop, no ground plane, no text. One isolated complete production game asset.",
+      "restoredContents": "사용자 제공 잔디 놀이터와 알껍데기, 나무, 장난감, 이불, 연못",
+      "generatedSourceSha256": "ad34d1cc5b59fe37f73953b5b2fddb194a69462dc4dd2cf8ba3d41b6bb70b80b",
+      "prompt": "기본케이지.png에 게임 공통 펜스 적용",
       "fenceStyle": "mini-forest-fence-v1",
       "fenceBaseAsset": "assets/facilities/polished/C00.png",
       "sceneBaseAsset": "assets/facilities/polished/C00-fence3.png",

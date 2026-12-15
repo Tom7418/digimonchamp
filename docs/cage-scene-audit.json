@@ -1,12 +1,12 @@
 {
-  "method": "Only confirmed damaged perimeter strips are filled from image_gen edits. Central RGBA preserved. All displayed fences use web/cage-fence.js.",
+  "method": "C00 uses supplied artwork, C16 a single scene, C05 and C31 repaired perimeter strips. All displayed fences use web/cage-fence.js.",
   "facilities": {
     "C00": {
+      "method": "user-art",
       "baseAsset": "assets/facilities/polished/C00-fence3.png",
       "baseSha256": "0a3b5ed3fb417f701abf63bf257d2490b8b8cc102820592d19ac8e45d38c0f87",
-      "maskSha256": "cbe36451fb07900cb7c1849527b361ba48bbf3cb9cb3dd4e94df25eef054bf25",
-      "prompt": "Use case: precise-object-edit. This is a pixel-art game facility C00. Remove ONLY the entire OUTERMOST cyan/blue metal cage perimeter fence, all its posts, shadows and glow, and any blocky editing remnants from removing those old posts. The game will draw a NEW fence separately; your output must contain NO cyan perimeter rail or perimeter posts at all. Replace where the outer fence stood with seamless matching adjacent floor/terrain/wall texture. Remove ALL brown rectangular post-shadow squares, blocky clone seams and dark/orange blemishes immediately along the outer border. Fill with continuous matching natural orange dirt texture. Keep EXACT same complete multi-hex floor silhouette, dimensions/aspect, framing, materials, viewpoint, colors, all INTERNAL structures, original internal fences/handrails/sports nets, objects and scene layout. Keep all the existing interior detail unchanged. No new structures, no relocation, no text, no cast shadow outside. Fill the entire interior floor up to the original outer silhouette, no transparent gaps within the floor. Transparent alpha ONLY outside the complete original footprint. Do not simplify a multi-cell shape into a single hexagon. No borders or grid or decorative background. Output ONE cleaned scene with no outer fence.",
-      "generatedSha256": "ed2859a215bb5a3d0b2fc5b6aa94309f64bb402e28725dc21d6ad44d6abe8b3c"
+      "sourceSha256": "ad34d1cc5b59fe37f73953b5b2fddb194a69462dc4dd2cf8ba3d41b6bb70b80b",
+      "preparedSha256": "b7f4f6e5ec4a31b59b59c969d7409f39441e08000d85cbc3bf62d98829f77499"
     },
     "C05": {
       "baseAsset": "assets/facilities/polished/C05-fence3.png",

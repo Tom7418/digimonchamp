@@ -9,7 +9,7 @@ window.CageLayout = {
     // 그림은 육각 점유 모양에 맞춘 전용 그림(<이름>-hex.png, tools/make_hex_facilities.py. clinic·field는 Codex가 만든 것).
     // 시설 크기는 개별 확인한다. 기본 케이지 4칸, 미니 운동장 3칸 (사용자 확인).
     // free·clinic·field·gym은 예전 저장과 맞추려고 남긴 이름이다 (field=미니 운동장, gym=미니 체육관).
-    free: {name:'기본 케이지',core:'기본 케이지',img:'polished/C00-scene4',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1],[1,1]],capacity:99},
+    free: {name:'기본 케이지',core:'기본 케이지',img:'polished/C00-scene5',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1],[1,1]],capacity:99},
     cm01: {name:'공터',core:'공터',img:'polished/C01-fence3',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
     cm02: {name:'운동장',core:'운동장',img:'polished/C02-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1]],capacity:6},
     cm03: {name:'경기장',core:'경기장',img:'polished/C03-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[2,0],[0,1],[1,1]],capacity:10},

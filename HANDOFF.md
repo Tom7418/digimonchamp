@@ -143,3 +143,7 @@
 
 ## 2026-12-16 Claude (몸 폭도 케이지 안)
 - cage-editor.js standable: 머리 한 점에 더해 몸 양옆(반폭 85%)을 높이 15·50·85%에서 검사. 시설에 몸 폭이 들어갈 자리가 없으면 높이만(갇힘 방지, 시설 모양·회전·몸 크기별 캐시). game.js board.bodyHalfWidth 추가(bodySize). 테스트 3개 추가.
+
+## 2026-12-16 기본 케이지 교체 (Codex 51b09c4, 형규 지정으로 main 반영)
+
+C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터로 변환한 C00-scene5를 사용한다. 펜스는 web/cage-fence.js에서 그린다. C00만 다시 만들 때는 python tools/prepare_cage_scenes.py --basic-source "기본케이지.png"를 실행한다. 이전 C00-scene4는 보존했다.
