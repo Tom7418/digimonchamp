@@ -28,10 +28,11 @@ test('자율 이동은 몸이 케이지 안에 들어오는 자리로만 간다:
  for(let i=0;i<60*120;i++){board.roamPet(pet,1/60);if(i>60*15){frames++;if(!inHex({x:pet.x,y:pet.y-h*0.85},cells))out++;}}
  assert.equal(out,0,`${out}/${frames} 프레임에서 머리 쪽이 케이지 밖`);
 });
-test('사육장 화면이 종마다 몸 높이를 알려 준다(대기 첫 칸 실제 도트 높이 × 3, 그림을 못 읽었으면 시트 높이로 넉넉히)',()=>{
+test('사육장 화면이 종마다 몸 높이·반폭을 알려 준다(대기 첫 칸 실제 도트 × 3, 그림을 못 읽었으면 시트 높이로 넉넉히·폭은 안 봄)',()=>{
  const src=fs.readFileSync('web/game.js','utf8');
- assert.match(src,/board\.bodyHeight = \(p\) => \{/);
- assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale;/);
+ assert.match(src,/board\.bodyHeight = \(p\) => bodySize\(p\)\.height;/);
+ assert.match(src,/board\.bodyHalfWidth = \(p\) => bodySize\(p\)\.half;/);
+ assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \{ height: \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale, half: 0 \};/);
  assert.match(src,/out:\(board\.standable\?\.\(p,spot\)===false\?1:0\)\+\(board\.walkable\?\.\(p,spot\)===false\?1:0\)/);
 });
 
@@ -79,4 +80,28 @@ test('원작 걷기: 방향 하나로 180프레임(3초) 걷고 쉰다, 막히�
  for(let i=0;i<60*5;i++)c2.board.roamPet(p2,1/60);
  let bad=0;for(let i=0;i<60*120;i++){c2.board.roamPet(p2,1/60);const d=c2.board.floorDepthAt(p2);if(d!=null&&d<2)bad++;}
  assert.equal(bad,0);
+});
+
+// 몸 폭 (형규 지정 2026-12-16): 넓은 디지몬이 옆벽에 붙어 날개·꼬리가 테두리 밖으로 나가지 않게
+test('옆벽 바로 안쪽은 발이 안이어도 몸 폭이 나가면 설 수 없고, 폭을 모르면(0) 예전처럼 선다',()=>{
+ const {board,cells}=editor(),pet={uid:1,cageId:'b'};
+ board.bodyHeight=()=>60;board.bodyHalfWidth=()=>50;
+ const xs=cells.map(c=>c.x),left=Math.min(...xs)-Math.sqrt(3)*R/2,o=cells.find(c=>c.x===Math.min(...xs));
+ const nearLeft={x:left+20,y:o.y};
+ assert.equal(board.standable(pet,nearLeft),false);
+ assert.equal(board.standable(pet,{x:o.x,y:o.y+20}),true);
+ board.bodyHalfWidth=()=>0;assert.equal(board.standable(pet,nearLeft),true);
+});
+test('자율 이동: 몸 폭이 넓어도 몸 양옆이 케이지 밖으로 나가지 않는다',()=>{
+ const {ctx,view,board,cells}=editor();let seed=3;ctx.Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const h=70,half=55;board.bodyHeight=()=>h;board.bodyHalfWidth=()=>half;
+ const xs=cells.map(c=>c.x),o=cells.find(c=>c.x===Math.min(...xs)),pet={uid:1,cageId:'b',cage:'free',x:o.x-Math.sqrt(3)*R/2+25,y:o.y,direction:1};view.team.push(pet);
+ let out=0,frames=0;
+ for(let i=0;i<60*120;i++){board.roamPet(pet,1/60);if(i>60*15){frames++;for(const k of [0.15,0.5,0.85])for(const s of [-1,1])if(!inHex({x:pet.x+s*half*0.85,y:pet.y-h*k},cells))out++;}}
+ assert.equal(out,0,`${out}/${frames} 몸 옆이 케이지 밖`);
+});
+test('작은 시설에 몸 폭이 들어갈 자리가 아예 없으면 폭은 보지 않는다(갇히지 않게)',()=>{
+ const {board,cells}=cageEditor('cm01');const pet={uid:1,cageId:'k'};
+ board.bodyHeight=()=>60;board.bodyHalfWidth=()=>400;
+ assert.equal(board.standable(pet,{x:cells[0].x,y:cells[0].y+20}),true);
 });

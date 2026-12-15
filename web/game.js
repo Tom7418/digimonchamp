@@ -3956,21 +3956,23 @@
   // 편집 화면에서는 아이템 칸·메뉴 단추·오른쪽 창이 감춰지고(championship.css .cage-editing) 육성 시간·진화 연출은 멈춘다
   board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); render(); };
   boardRef = board;
-  // 몸 높이: 그 종 대기 첫 칸의 실제 도트 높이(발끝 위) × 사육장 배율. 종마다 한 번만 잰다
-  const bodyHeights = new Map();
-  board.bodyHeight = (p) => {
+  // 몸 크기: 그 종 대기 첫 칸의 실제 도트 높이(발끝 위)와 발 기준 반폭(좌우 중 넓은 쪽, 뒤집어도 같게) × 사육장 배율. 종마다 한 번만 잰다
+  const bodySizes = new Map();
+  const bodySize = (p) => {
     const d = digi(p.uid);
-    if (!d) return 0;
+    if (!d) return { height: 0, half: 0 };
     const key = `${d.speciesId}|${!!d.isEgg}`;
-    if (!bodyHeights.has(key)) {
+    if (!bodySizes.has(key)) {
       const a = spriteOf(d.speciesId, d.isEgg), scale = d.isEgg ? FARM_EGG_SCALE : FARM_SCALE;
-      // 그림을 아직 못 읽었으면 시트 발끝 줄 높이로 넉넉히 잡고 저장하지 않는다
-      if (!spriteFrameGeometry(a, 0)) return (a?.baseline ?? a?.height ?? 24) * scale;
+      // 그림을 아직 못 읽었으면 시트 발끝 줄 높이로 넉넉히 잡고(폭은 보지 않음) 저장하지 않는다
+      if (!spriteFrameGeometry(a, 0)) return { height: (a?.baseline ?? a?.height ?? 24) * scale, half: 0 };
       const b = spriteVisualBounds(a, { x: 0, y: 0, scale, flip: false, frame: 0, radius: 16 });
-      bodyHeights.set(key, Math.max(0, -b.top));
+      bodySizes.set(key, { height: Math.max(0, -b.top), half: Math.max(0, -b.left, b.right) });
     }
-    return bodyHeights.get(key);
+    return bodySizes.get(key);
   };
+  board.bodyHeight = (p) => bodySize(p).height;
+  board.bodyHalfWidth = (p) => bodySize(p).half;
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');
   // 원작 상태7 진입: 놓거나 던지면 스트레스 +1, 위로 던졌으면 그대로 (0x0211CAE4)
   board.onThrow = (uid, up) => { if (!digi(uid)) return; save = C.dropped(save, uid, up); persist(); };

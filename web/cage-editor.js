@@ -50,9 +50,22 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)));
    for(let i=1;i<=n;i++){const v=floorDepth({x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n,cageId:c.id});if(!depthOk(v,from))return false;}return true;}
  // 몸이 케이지 안에 서는지(형규 지정 2026-12-06): 발(p)만 보면 위쪽 벽 바로 밑에 설 때 몸 전체가 케이지 위로 튀어나온다.
- // 발이 안전 영역이고 머리 쪽(발에서 몸 높이의 85% 위)도 케이지 안이어야 선다. 몸 높이는 화면(game.js)이 bodyHeight로 알려 준다
- let bodyHeight=()=>0;const HEAD_INSIDE=0.85;
- const standable=(p,c,pet)=>{if(!safeInCage(p,c))return false;const h=pet?Number(bodyHeight(pet))||0:0;return h<=0||inCage({x:p.x,y:p.y-h*HEAD_INSIDE},c);};
+ // 발이 안전 영역이고 머리 쪽(발에서 몸 높이의 85% 위)도 케이지 안이어야 선다(형규 지정 2026-12-06).
+ // 몸 폭(형규 지정 2026-12-16): 머리 한 점만 보면 날개·꼬리가 넓은 디지몬이 옆벽에 붙을 때 테두리 밖으로 나가므로
+ // 몸 왼쪽·오른쪽(반폭의 85%)도 아래·가운데·위 높이에서 케이지 안이어야 한다. 다만 그 시설에 몸 폭까지 들어가는 자리가
+ // 하나도 없으면(작은 시설의 큰 디지몬) 예전처럼 높이만 본다 — 갇혀 못 움직이지 않게.
+ // 몸 높이·반폭은 화면(game.js)이 bodyHeight·bodyHalfWidth로 알려 준다
+ let bodyHeight=()=>0,bodyHalfWidth=()=>0;const HEAD_INSIDE=0.85,SIDE_INSIDE=0.85,SIDE_LEVELS=[0.15,0.5,0.85];
+ const headInside=(p,c,h)=>h<=0||inCage({x:p.x,y:p.y-h*HEAD_INSIDE},c);
+ const sidesInside=(p,c,h,half)=>half<=0||SIDE_LEVELS.every(k=>[-1,1].every(s=>inCage({x:p.x+s*half*SIDE_INSIDE,y:p.y-Math.max(h,1)*k},c)));
+ const widthFits=new Map();
+ // 그 시설 안에 몸 폭까지 들어가는 자리가 있는지(시설 칸 모양·몸 크기마다 한 번 계산)
+ function anyWideSpot(c,h,half){const key=`${c.kind}|${c.rotation||0}|${Math.round(h)}|${Math.round(half)}`;if(widthFits.has(key))return widthFits.get(key);
+   const local=L.cells(c).map(([q,r])=>center(q,r));let found=false;
+   for(const o of local){for(let dx=-R;dx<=R&&!found;dx+=10)for(let dy=-R;dy<=R&&!found;dy+=10){const q={x:o.x+dx,y:o.y+dy};if(safeInCage(q,c)&&headInside(q,c,h)&&sidesInside(q,c,h,half))found=true;}if(found)break;}
+   widthFits.set(key,found);return found;}
+ const standable=(p,c,pet)=>{if(!safeInCage(p,c))return false;const h=pet?Number(bodyHeight(pet))||0:0;if(!headInside(p,c,h))return false;
+   const half=pet?Number(bodyHalfWidth(pet))||0:0;return half<=0||sidesInside(p,c,h,half)||!anyWideSpot(c,h,half);};
  // 설 수 없는 자리면 아래로 내려 가며 처음으로 설 수 있는 자리를 찾는다. 못 찾으면 가장 가까운 칸 중앙
  function standPoint(p,c,pet){if(standable(p,c,pet))return p;
    for(let dy=4;dy<=2*R;dy+=4){const q={x:p.x,y:p.y+dy};if(standable(q,c,pet))return q;}
@@ -285,6 +298,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    set onEditChange(f){onEditChange=f;},
    // 몸 높이(발에서 머리 끝까지 화면 px). 몸이 케이지 위로 튀어나오지 않게 설 자리를 고를 때 쓴다
    set bodyHeight(f){bodyHeight=typeof f==='function'?f:()=>0;},
+   set bodyHalfWidth(f){bodyHalfWidth=typeof f==='function'?f:()=>0;},
    bodyHeightOf(p){return Number(bodyHeight(p))||0;},
    standable(p,point){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&standable(point,c,p);},
    isThrown(uid){return throws.has(uid);},

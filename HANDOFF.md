@@ -140,3 +140,6 @@
 
 ## 2026-12-16 Claude (프리 배틀 대진 원작 우선)
 - battle.ts dailyFreeBattleLineup: 원작 대진을 모두 넣고 세대마다 2경기가 안 되는 곳만 추가 팀(모자라면 같은 세대 NPC). 경기 수는 날마다 바뀜(고정 11 아님). 테스트 갱신.
+
+## 2026-12-16 Claude (몸 폭도 케이지 안)
+- cage-editor.js standable: 머리 한 점에 더해 몸 양옆(반폭 85%)을 높이 15·50·85%에서 검사. 시설에 몸 폭이 들어갈 자리가 없으면 높이만(갇힘 방지, 시설 모양·회전·몸 크기별 캐시). game.js board.bodyHalfWidth 추가(bodySize). 테스트 3개 추가.
