@@ -1,0 +1,142 @@
+{
+  "_설명": "웹판 시설(원본 .atr/.col이 없는 시설)의 못 가는 곳. 좌표는 시설 그림(px) 기준. tools/make_web_cage_terrain.py가 web/assets/facilities/terrain-web.js를 만든다. kind = web/cage-layout.js 시설 이름. grid = 원본과 같은 약 8px(원본 화면) 칸 수. 도형: ellipse [cx,cy,rx,ry], rect [x0,y0,x1,y1]. bits: 1 벽(못 감), 2 물(소리), 3 깊은 물(못 감)",
+  "free": {
+    "image": "web/assets/facilities/polished/C00-scene5.png",
+    "grid": [
+      30,
+      24
+    ],
+    "shapes": [
+      {
+        "name": "큰 나무 줄기",
+        "bits": 1,
+        "ellipse": [
+          311,
+          124,
+          30,
+          18
+        ]
+      },
+      {
+        "name": "큰 나무 잎",
+        "bits": 1,
+        "rect": [
+          272,
+          40,
+          350,
+          100
+        ]
+      },
+      {
+        "name": "나무 옆 바위",
+        "bits": 1,
+        "ellipse": [
+          365,
+          60,
+          9,
+          10
+        ]
+      },
+      {
+        "name": "왼쪽 알 껍데기",
+        "bits": 1,
+        "ellipse": [
+          84,
+          110,
+          20,
+          24
+        ]
+      },
+      {
+        "name": "오른쪽 알 껍데기",
+        "bits": 1,
+        "ellipse": [
+          128,
+          96,
+          18,
+          20
+        ]
+      },
+      {
+        "name": "바구니",
+        "bits": 1,
+        "ellipse": [
+          165,
+          117,
+          14,
+          13
+        ]
+      },
+      {
+        "name": "왼쪽 위 바위",
+        "bits": 1,
+        "ellipse": [
+          53,
+          80,
+          12,
+          8
+        ]
+      },
+      {
+        "name": "미끄럼틀",
+        "bits": 1,
+        "rect": [
+          176,
+          192,
+          220,
+          232
+        ]
+      },
+      {
+        "name": "쌓기 블록",
+        "bits": 1,
+        "ellipse": [
+          240,
+          203,
+          19,
+          15
+        ]
+      },
+      {
+        "name": "장난감 상자",
+        "bits": 1,
+        "ellipse": [
+          175,
+          240,
+          11,
+          9
+        ]
+      },
+      {
+        "name": "연못",
+        "bits": 3,
+        "ellipse": [
+          202,
+          318,
+          56,
+          30
+        ]
+      },
+      {
+        "name": "왼쪽 아래 바위",
+        "bits": 1,
+        "ellipse": [
+          156,
+          352,
+          13,
+          9
+        ]
+      },
+      {
+        "name": "오른쪽 아래 바위",
+        "bits": 1,
+        "ellipse": [
+          467,
+          350,
+          14,
+          9
+        ]
+      }
+    ]
+  }
+}
