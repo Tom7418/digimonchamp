@@ -10,6 +10,44 @@ from unify_cage_fences import geometry
 CODES=['C00','C05','C16','C31']
 sha=lambda x:hashlib.sha256(x).hexdigest()
 
+def basic_scene(source,cells,size):
+    """첨부 그림의 기존 펜스 중심에 맞춰 자르고 게임이 덮는 경계를 잔디색으로 정리한다."""
+    raw=Image.open(source)
+    if raw.size!=(2210,1792):raise ValueError("Expected 2210x1792 C00 artwork")
+    scene=raw.convert('RGBA').crop((85,103,2134,1750)).resize(size,Image.Resampling.LANCZOS)
+    shape,inner,_,_=geometry(cells,size,15)
+    # 실제 공통 펜스 폭은 10px. 모서리 안쪽까지 남은 옛 펜스 색도 제거한다.
+    pixels=scene.load();safe=inner.load()
+    for y in range(size[1]):
+        for x in range(size[0]):
+            if not safe[x,y]:
+                r,g,b,_=pixels[x,y]
+                if b+42>=g or g<115:pixels[x,y]=(118,155,71,255)
+    return Image.composite(scene,Image.new('RGBA',size),shape)
+
+def install_basic(source):
+    path=REPO/'docs/cage-art-refresh.json'
+    audit_path=REPO/'docs/cage-scene-audit.json'
+    data=json.loads(path.read_text(encoding='utf-8'))
+    audit=json.loads(audit_path.read_text(encoding='utf-8'))
+    row=data['facilities']['C00']
+    out=basic_scene(source,row['cells'],tuple(row['size']))
+    name='assets/facilities/polished/C00-scene5.png'
+    png=REPO/'web'/name
+    webp=png.with_suffix('.webp')
+    out.save(png,optimize=True)
+    out.save(webp,lossless=True,method=6,exact=True)
+    row.update(asset=name,webpAsset=webp.relative_to(REPO/'web').as_posix(),
+               sha256=sha(png.read_bytes()),webpSha256=sha(webp.read_bytes()),
+               restoredContents='사용자 제공 잔디 놀이터와 알껍데기, 나무, 장난감, 이불, 연못',
+               generatedSourceSha256=sha(source.read_bytes()),prompt='기본케이지.png에 게임 공통 펜스 적용')
+    base=row['sceneBaseAsset']
+    audit['facilities']['C00']=dict(method='user-art',baseAsset=base,
+        baseSha256=sha((REPO/'web'/base).read_bytes()),sourceSha256=row['generatedSourceSha256'],
+        preparedSha256=row['sha256'])
+    for target,content in [(path,data),(audit_path,audit)]:
+        target.write_text(json.dumps(content,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+
 def continuous_scene(source,cells,size):
     """이미지 편집 결과를 한 좌표계로 변환한다. 다른 그림과 경계 띠를 섞지 않는다."""
     image=Image.open(source).convert('RGBA')
@@ -29,12 +67,19 @@ def edge_mask(cells,size):
 
 def run(check=False):
     path=REPO/'docs/cage-art-refresh.json';data=json.loads(path.read_text(encoding='utf-8'))
-    audit={'method':'Only confirmed damaged perimeter strips are filled from image_gen edits. Central RGBA preserved. All displayed fences use web/cage-fence.js.','facilities':{}}
+    audit={'method':'C00 uses supplied artwork, C16 a single scene, C05 and C31 repaired perimeter strips. All displayed fences use web/cage-fence.js.','facilities':{}}
     previous_path=REPO/'docs/cage-scene-audit.json'
-    previous=json.loads(previous_path.read_text(encoding='utf-8')) if check else None
+    previous=json.loads(previous_path.read_text(encoding='utf-8'))
     for code,row in data['facilities'].items():
         if code not in CODES:
             if not check:row['fenceLayer']='shared-vector-v4'
+            continue
+        if code=='C00':
+            info=previous['facilities'][code]
+            audit['facilities'][code]=info
+            assert info['method']=='user-art' and info['sourceSha256']==row['generatedSourceSha256']
+            assert sha((REPO/'web'/row['asset']).read_bytes())==info['preparedSha256']
+            assert sha((REPO/'web'/row['webpAsset']).read_bytes())==row['webpSha256']
             continue
         if check:
             info=previous['facilities'][code];base=Image.open(REPO/'web'/info['baseAsset']).convert('RGBA')
@@ -87,8 +132,14 @@ def run(check=False):
         path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');previous_path.write_text(json.dumps(audit,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         return run(True)
     assert all(r.get('fenceLayer')=='shared-vector-v4' for r in data['facilities'].values())
-    print('C16 single-source scene verified; other 3 perimeter strips preserve central RGBA; 33 shared fences.')
+    print('C00 user artwork and C16 single-source scene verified; 2 perimeter strips preserve central RGBA; 33 shared fences.')
 
 if __name__=='__main__':
     import argparse
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');run(p.parse_args().check)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true')
+    p.add_argument('--basic-source',type=Path,help='기본 케이지 단일 원본 PNG')
+    args=p.parse_args()
+    if args.basic_source:
+        if args.check:p.error('--check cannot update artwork')
+        install_basic(args.basic_source)
+    run(args.check or bool(args.basic_source))
