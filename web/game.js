@@ -1499,7 +1499,7 @@
     const d = current();
     showModal(
       '디지몬을 놓아줄까요?',
-      `<p>${esc(nameOf(d))}을(를) 놓아주면 되돌릴 수 없습니다. 사육 용량이 그만큼 비워집니다.</p>${d.jogress ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<button class="primary" id="confirm-release" style="background:#ad654d">놓아주기</button>`,
+      `<p>${esc(nameOf(d))}을(를) 놓아주면 되돌릴 수 없습니다. 사육 용량이 그만큼 비워집니다.</p>${d.isEgg?'':'<p class="hint">놓아준 디지몬은 가끔 사냥터에서 다시 만날 수 있습니다. 최근에 놓아준 3마리까지 기억합니다.</p>'}${d.jogress ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<button class="primary" id="confirm-release" style="background:#ad654d">놓아주기</button>`,
       'RELEASE',
     );
     $('#confirm-release').onclick = () => {

@@ -184,13 +184,20 @@ export function rollHuntSpawns(field: Field, clock: number, rng: () => number, n
  */
 export const HUNT_SPECIAL_SLOTS = 3;
 export interface HuntStart { save: SaveData; names: string[]; count: number; released: Digimon[]; special: { slot: number; at: number } | null }
-/** taken: 이번에 데려간 디지몬(이미 사육장에서 뺀 것, care.ts takeToHunt). 사육장에서 놓아준 디지몬(huntReleased)과 함께 이 사냥터에 놓는다 */
+/** 사육장에서 놓아준 디지몬이 사냥에 나올 확률(웹판, 형규 지정 2026-12-16 — 형규 기억으로 원작 약 4%) */
+export const HUNT_RELEASED_CHANCE = 0.04;
+/**
+ * taken: 이번에 데려간 디지몬(이미 사육장에서 뺀 것, care.ts takeToHunt) — 늘 이 사냥터에 놓는다.
+ * 사육장에서 놓아준 디지몬 기록(huntReleasedList, 최대 3)은 저마다 4% 확률로 이 사냥터에 나오고, 나오면 기록에서 빠진다.
+ */
 export function startHuntSpawns(save: SaveData, field: Field, clock: number, rng: () => number, night?: boolean, taken: Digimon | null = null): HuntStart {
-  const released = [save.huntReleased ?? null, taken].filter((d): d is Digimon => !!d);
+  const list = save.huntReleasedList ?? [];
+  const appear = list.filter(() => rng() < HUNT_RELEASED_CHANCE);
+  const released = [...appear, taken].filter((d): d is Digimon => !!d);
   const specials = save.huntSpecials ?? [];
   const slot = specials.findIndex((x) => x?.field === field.id);
   const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot]!.speciesId : undefined, released.length);
-  return { save: save.huntReleased ? { ...save, huntReleased: null } : save, names: r.names, count: r.count, released,
+  return { save: appear.length ? { ...save, huntReleasedList: list.filter((d) => !appear.includes(d)) } : save, names: r.names, count: r.count, released,
     special: slot >= 0 && r.specialAt !== undefined ? { slot, at: r.specialAt } : null };
 }
 /** 사냥을 마칠 때 (원본 0x0211C060~0x0211CC74). caught: 잡은 디지몬마다 어떤 출현이었는지(놓아준 개체는 uid로 구분) */

@@ -1032,10 +1032,14 @@ describe('hunting', () => {
     const f = field('다이나 초원');
     const base = { ...freshSave(0), digimon: [newDigimon(1, '아구몬'), { ...newDigimon(2, '가오몬'), personality: '열혈' as const }] } as SaveData;
     const rel = release(base, 2);
-    expect(rel.save.huntReleased?.speciesId).toBe('가오몬');
-    const st = startHuntSpawns(rel.save, f, at(0, 10), () => 0.5, false);
+    expect(rel.save.huntReleasedList!.map((d) => d.speciesId)).toEqual(['가오몬']);
+    // 4% 확률(웹판, 형규 지정 2026-12-16): 0.5면 안 나오고 기록은 남는다, 0.01이면 나오고 기록에서 빠진다
+    const miss = startHuntSpawns(rel.save, f, at(0, 10), () => 0.5, false);
+    expect(miss.released).toEqual([]);expect(miss.save.huntReleasedList!.length).toBe(1);
+    let first = true;
+    const st = startHuntSpawns(rel.save, f, at(0, 10), () => (first ? ((first = false), 0.01) : 0.5), false);
     expect(st.released.map((d) => d.speciesId)).toEqual(['가오몬']);
-    expect(st.save.huntReleased).toBeNull();
+    expect(st.save.huntReleasedList).toEqual([]);
     expect(st.names.length).toBe(st.count - 1);
     // 그 사냥에서 못 잡음 → 칸 0에 이 사냥터로
     const end = finishHunt(st.save, f.id, [], st.released);
@@ -1067,7 +1071,10 @@ describe('hunting', () => {
   });
   it('옛 저장은 특별 출현 빈 3칸·다음 칸 0·놓아준 디지몬 없음으로 읽는다', () => {
     const u = upgradeSave({ ...freshSave(0) });
-    expect(u).toMatchObject({ huntSpecials: [null, null, null], huntSpecialNext: 0, huntReleased: null });
+    expect(u).toMatchObject({ huntSpecials: [null, null, null], huntSpecialNext: 0, huntReleased: null, huntReleasedList: [] });
+    // 예전 한 마리 기록은 목록으로 옮긴다
+    const old = upgradeSave({ ...freshSave(0), huntReleased: newDigimon(7, '가오몬') } as SaveData);
+    expect(old.huntReleasedList!.map((d) => d.uid)).toEqual([7]);expect(old.huntReleased).toBeNull();
   });
   it('푸치몬은 뽑혀도 10번에 1번만 놓는다', () => {
     const f = field('잉카 유적');
@@ -4506,7 +4513,7 @@ describe('사냥에 데려가 놓아주기 (원작 arm9 0x02057F78·overlay9_0 0
     const base={...freshSave(0),digimon:[newDigimon(1,'아구몬'),newDigimon(2,'가오몬'),newDigimon(3,'파닥몬')]} as SaveData;
     const t=takeToHunt(base,3);expect(t.ok).toBe(true);expect(t.save.digimon.map((d)=>d.uid)).toEqual([1,2]);expect(t.taken!.speciesId).toBe('파닥몬');
     const rel=release(t.save,2);
-    const st=startHuntSpawns(rel.save,fld,0,()=>0.5,false,t.taken!);
+    let k=0;const st=startHuntSpawns(rel.save,fld,0,()=>(k++===0?0.01:0.5),false,t.taken!);
     expect(st.released.map((d)=>d.speciesId)).toEqual(['가오몬','파닥몬']);expect(st.names.length).toBe(st.count-2);
     // 데려간 것만 다시 잡음 → 사육장에서 놓아준 가오몬만 자리 잡는다
     const end=finishHunt(st.save,fld.id,[{speciesId:'파닥몬',kind:'released',uid:3}],st.released);
@@ -4520,5 +4527,21 @@ describe('사냥에 데려가 놓아주기 (원작 arm9 0x02057F78·overlay9_0 0
     expect(takeToHuntReason(s0,s0.digimon[0])).toBeNull();
     const one={...freshSave(0),digimon:[newDigimon(1,'아구몬')]} as SaveData;
     expect(takeToHunt(one,1).ok).toBe(false);
+  });
+});
+
+describe('사육장 놓아주기 기록 최대 3마리·사냥마다 4% (웹판, 형규 지정 2026-12-16)',()=>{
+  it('넷째를 놓아주면 가장 오래된 기록이 지워지고, 각자 4%로 나온다',()=>{
+    let s={...freshSave(0),digimon:[1,2,3,4,5].map((u)=>newDigimon(u,'아구몬'))} as SaveData;
+    for(const u of [1,2,3,4])s=release(s,u).save;
+    expect(s.huntReleasedList!.map((d)=>d.uid)).toEqual([2,3,4]);
+    const fld=huntFields(freshSave(0)).find((x)=>x.id==='다이나 초원')!;
+    let n=0;const rolls=[0.5,0.03,0.9];
+    const st=startHuntSpawns(s,fld,0,()=>(n<3?rolls[n++]:0.5),false);
+    expect(st.released.map((d)=>d.uid)).toEqual([3]);expect(st.save.huntReleasedList!.map((d)=>d.uid)).toEqual([2,4]);
+    // 많이 돌리면 약 4%
+    let hits=0;const N=4000;let seed=1;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+    for(let i=0;i<N;i++)hits+=startHuntSpawns({...s,huntReleasedList:[s.huntReleasedList![0]]},fld,0,rnd,false).released.length;
+    expect(Math.abs(hits/N-0.04)).toBeLessThan(0.012);
   });
 });

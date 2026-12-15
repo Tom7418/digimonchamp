@@ -172,7 +172,10 @@ export interface SaveData {
   /** 사냥터별로 잡은 횟수(종 이름 → 0~8). 많이 잡은 종은 그 사냥터에서 덜 나온다(hunt.ts recordHuntCatch, 원본 RAM 0x0210E4EC~ 4비트 칸).
    *  없으면 모두 0 — 옛 저장은 그대로 읽힌다 */
   huntCatches?: Record<string, Record<string, number>>;
-  /** 놓아준 디지몬(원본 세이브 +0x1C 목록). 다음 사냥에 그 개체가 나온다(hunt.ts startHuntSpawns). 웹판은 마지막에 놓아준 한 마리만 둔다 */
+  /** 사육장에서 놓아준 디지몬 기록(웹판, 형규 지정 2026-12-16): 최대 3마리, 넘으면 가장 오래된 기록이 지워진다.
+   *  사냥을 시작할 때 저마다 4% 확률로 그 사냥터에 나오고, 나오면 기록에서 빠진다(hunt.ts startHuntSpawns) */
+  huntReleasedList?: Digimon[];
+  /** 예전 저장(~2026-12-16): 마지막에 놓아준 한 마리. 불러올 때 huntReleasedList로 옮긴다 */
   huntReleased?: Digimon | null;
   /** 특별 출현 3칸(원본 세이브 +0x28, 종·사냥터). 놓아준 디지몬을 그 사냥에서 다시 잡지 않으면 그 사냥터에 자리 잡는다 */
   huntSpecials?: ({ field: string; speciesId: string } | null)[];

@@ -4806,16 +4806,23 @@ var ChampCore = (function(exports) {
 	* 원본은 놓아준 개체가 그 사냥에서 안 잡히면 그 종의 잡은 횟수를 2 줄이는 코드가 있으나 종을 0x700으로 가려 비교해 실제로는 맞지 않는다 — 넣지 않음.
 	*/
 	var HUNT_SPECIAL_SLOTS = 3;
-	/** taken: 이번에 데려간 디지몬(이미 사육장에서 뺀 것, care.ts takeToHunt). 사육장에서 놓아준 디지몬(huntReleased)과 함께 이 사냥터에 놓는다 */
+	/** 사육장에서 놓아준 디지몬이 사냥에 나올 확률(웹판, 형규 지정 2026-12-16 — 형규 기억으로 원작 약 4%) */
+	var HUNT_RELEASED_CHANCE = .04;
+	/**
+	* taken: 이번에 데려간 디지몬(이미 사육장에서 뺀 것, care.ts takeToHunt) — 늘 이 사냥터에 놓는다.
+	* 사육장에서 놓아준 디지몬 기록(huntReleasedList, 최대 3)은 저마다 4% 확률로 이 사냥터에 나오고, 나오면 기록에서 빠진다.
+	*/
 	function startHuntSpawns(save, field, clock, rng, night, taken = null) {
-		const released = [save.huntReleased ?? null, taken].filter((d) => !!d);
+		const list = save.huntReleasedList ?? [];
+		const appear = list.filter(() => rng() < HUNT_RELEASED_CHANCE);
+		const released = [...appear, taken].filter((d) => !!d);
 		const specials = save.huntSpecials ?? [];
 		const slot = specials.findIndex((x) => x?.field === field.id);
 		const r = rollHuntSpawns(field, clock, rng, night, save.huntCatches?.[field.id] ?? {}, slot >= 0 ? specials[slot].speciesId : void 0, released.length);
 		return {
-			save: save.huntReleased ? {
+			save: appear.length ? {
 				...save,
-				huntReleased: null
+				huntReleasedList: list.filter((d) => !appear.includes(d))
 			} : save,
 			names: r.names,
 			count: r.count,
@@ -6373,7 +6380,9 @@ var ChampCore = (function(exports) {
 			} : null;
 		});
 		s.huntSpecialNext = Number.isInteger(s.huntSpecialNext) ? (s.huntSpecialNext % 3 + 3) % 3 : 0;
-		s.huntReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? s.huntReleased : null;
+		const oldReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? [s.huntReleased] : [];
+		s.huntReleasedList = [...Array.isArray(s.huntReleasedList) ? s.huntReleasedList : [], ...oldReleased].filter((d) => d && SPECIES[d.speciesId] && !d.isEgg).slice(-3);
+		s.huntReleased = null;
 		if (!Array.isArray(s.ropes) || !s.ropes.length) {
 			const level = Math.max(1, Math.min(4, s.ropeLevel ?? 1));
 			s.ropes = [
@@ -7869,13 +7878,14 @@ var ChampCore = (function(exports) {
 	function release(save, uid) {
 		if (save.digimon.length <= 1) return fail(save, "마지막 디지몬은 놓아줄 수 없어요.");
 		const d = find(save, uid);
-		const huntReleased = d && !d.isEgg ? { ...d } : save.huntReleased ?? null;
+		const list = save.huntReleasedList ?? [];
+		const huntReleasedList = d && !d.isEgg ? [...list, { ...d }].slice(-3) : list;
 		return {
 			ok: true,
 			message: "디지몬을 놓아주었다.",
 			save: {
 				...save,
-				huntReleased,
+				huntReleasedList,
 				digimon: save.digimon.filter((x) => x.uid !== uid)
 			}
 		};
@@ -7890,6 +7900,8 @@ var ChampCore = (function(exports) {
 	* (포획 때 카드 목록 용량을 합침, 0x02114F84~). 웹판: 조그레스한 디지몬(짝을 품은 몸)은 짝이 함께 사라지므로 데려갈 수 없다.
 	* 사육장의 '놓아주기'(release, 다음 사냥에 나옴)는 형규가 처음 정한 웹판 기능으로 함께 둔다.
 	*/
+	/** 사육장에서 놓아준 디지몬 기록 수(웹판, 형규 지정 2026-12-16) */
+	var HUNT_RELEASED_MAX = 3;
 	function takeToHuntReason(save, d) {
 		if (!d) return "디지몬을 찾을 수 없습니다.";
 		if (d.isEgg) return "디지에그는 가져갈 수 없습니다.";
@@ -19062,6 +19074,8 @@ var ChampCore = (function(exports) {
 	exports.HUNT_MAP = HUNT_MAP;
 	exports.HUNT_OPEN_HOUR = HUNT_OPEN_HOUR;
 	exports.HUNT_PAIR_CHANCE = HUNT_PAIR_CHANCE;
+	exports.HUNT_RELEASED_CHANCE = HUNT_RELEASED_CHANCE;
+	exports.HUNT_RELEASED_MAX = HUNT_RELEASED_MAX;
 	exports.HUNT_SPECIAL_SLOTS = HUNT_SPECIAL_SLOTS;
 	exports.HUNT_WEATHER_ROLL = HUNT_WEATHER_ROLL;
 	exports.HUNT_WILD_COUNT = HUNT_WILD_COUNT;

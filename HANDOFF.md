@@ -165,3 +165,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-16 Claude (기절 회복 원작화·사냥에 데려가 놓아주기)
 - hunt.ts FAINT_RECOVER_DELAY 2.5·WILD_WAKE_RATIO 0.5(깨어나면 평소처럼, w.recovering으로 80%까지 회복). game.js 예전 waking(비틀거림·걷기·뛰기) 제거.
 - care.ts takeToHuntReason·takeToHunt, hunt.ts startHuntSpawns(…, taken)·released 배열·HuntCaught.uid. game.js 사냥터 정보창 huntTakeHtml(선택 상자) → startHunt(field, takeUid). 데려간 개체는 카드 용량을 처음부터 차지하고 다시 잡아도 더하지 않음.
+
+## 2026-12-16 Claude (놓아준 디지몬 3마리·4%)
+- types huntReleasedList(최대 3, care.ts HUNT_RELEASED_MAX), release는 목록 끝에 더하고 넘치면 앞을 지움. hunt.ts HUNT_RELEASED_CHANCE 0.04: 사냥 시작마다 저마다 굴려 나온 것만 놓고 기록에서 뺌. upgradeSave가 예전 huntReleased 한 마리를 목록으로 옮김. 놓아주기 확인 창에 안내 한 줄.

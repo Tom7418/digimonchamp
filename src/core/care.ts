@@ -312,7 +312,11 @@ export function upgradeSave(save: SaveData): SaveData {
   const specials = Array.isArray(s.huntSpecials) ? s.huntSpecials : [];
   s.huntSpecials = [0, 1, 2].map((i) => { const x = specials[i]; return x && typeof x.field === 'string' && typeof x.speciesId === 'string' && SPECIES[x.speciesId] ? { field: x.field, speciesId: x.speciesId } : null; });
   s.huntSpecialNext = Number.isInteger(s.huntSpecialNext) ? ((s.huntSpecialNext as number) % 3 + 3) % 3 : 0;
-  s.huntReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? s.huntReleased : null;
+  // 놓아준 디지몬 기록: 예전 한 마리(huntReleased)를 목록으로 옮기고 최대 3마리(웹판, 2026-12-16)
+  const oldReleased = s.huntReleased && SPECIES[s.huntReleased.speciesId] && !s.huntReleased.isEgg ? [s.huntReleased] : [];
+  const releasedList = Array.isArray(s.huntReleasedList) ? s.huntReleasedList : [];
+  s.huntReleasedList = [...releasedList, ...oldReleased].filter((d) => d && SPECIES[d.speciesId] && !d.isEgg).slice(-HUNT_RELEASED_MAX);
+  s.huntReleased = null;
   if (!Array.isArray(s.ropes) || !s.ropes.length) {
     const level = Math.max(1, Math.min(4, s.ropeLevel ?? 1));
     s.ropes = ['digi1', 'hard1', 'clone1', 'ultima1'].slice(0, level);
@@ -1421,9 +1425,11 @@ export function setCage(save: SaveData, uid: number, cageId: string): ActionResu
 export function release(save: SaveData, uid: number): ActionResult {
   if (save.digimon.length <= 1) return fail(save, '마지막 디지몬은 놓아줄 수 없어요.');
   const d = find(save, uid);
-  // 놓아준 디지몬은 다음 사냥에 나온다(형규가 원작에서 확인, 원본 세이브 +0x1C·overlay9_0 0x0211DC1C). 알은 사냥터에 나오지 않는다
-  const huntReleased = d && !d.isEgg ? { ...d } : save.huntReleased ?? null;
-  return { ok: true, message: '디지몬을 놓아주었다.', save: { ...save, huntReleased, digimon: save.digimon.filter((x) => x.uid !== uid) } };
+  // 놓아준 디지몬 기록(웹판, 형규 지정 2026-12-16): 최대 3마리, 넘으면 가장 오래된 기록부터 지운다. 사냥마다 저마다 4%로 나온다(hunt.ts).
+  // 알은 사냥터에 나오지 않는다
+  const list = save.huntReleasedList ?? [];
+  const huntReleasedList = d && !d.isEgg ? [...list, { ...d }].slice(-HUNT_RELEASED_MAX) : list;
+  return { ok: true, message: '디지몬을 놓아주었다.', save: { ...save, huntReleasedList, digimon: save.digimon.filter((x) => x.uid !== uid) } };
 }
 
 /** 놓아준 디지몬을 사냥터에서 다시 잡기: 원본은 놓아준 개체 자료(0x1C8바이트)를 그대로 사냥터에 놓으므로 능력치·성격·내성·기억을 되찾는다.
@@ -1436,6 +1442,8 @@ export function release(save: SaveData, uid: number): ActionResult {
  * (포획 때 카드 목록 용량을 합침, 0x02114F84~). 웹판: 조그레스한 디지몬(짝을 품은 몸)은 짝이 함께 사라지므로 데려갈 수 없다.
  * 사육장의 '놓아주기'(release, 다음 사냥에 나옴)는 형규가 처음 정한 웹판 기능으로 함께 둔다.
  */
+/** 사육장에서 놓아준 디지몬 기록 수(웹판, 형규 지정 2026-12-16) */
+export const HUNT_RELEASED_MAX = 3;
 export function takeToHuntReason(save: SaveData, d: Digimon | undefined): string | null {
   if (!d) return '디지몬을 찾을 수 없습니다.';
   if (d.isEgg) return '디지에그는 가져갈 수 없습니다.';
