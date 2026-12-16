@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -958,10 +958,15 @@ describe('hunting', () => {
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', { ...st, resisting: true }, 60, 1).gauge).toBe(5);
   });
   it('bound wild runs at the original speed and sometimes resists the pull', () => {
-    // 기본 0.3 × 속도 배율 px/프레임, 묶이면 ×2, 로프를 쥐고 있으면 절반 (overlay9_0 0x02110B7C·0x02111538·0x021115A4)
-    expect(boundRunSpeed('아구몬', false)).toBeCloseTo(0.3 * 60 * 0.9 * 2);
-    expect(boundRunSpeed('아구몬', true)).toBeCloseTo(0.3 * 60 * 0.9);
-    expect(boundRunSpeed('피콜몬', false)).toBeGreaterThan(boundRunSpeed('아구몬', false));
+    // 기본 (속도 배율 − 0.3) px/프레임, 성격이 종 첫째·둘째 성격 조건과 같으면 ×1.43·×2.0 (overlay9_0 0x02110B7C)
+    // 묶이면 ×2, 로프를 쥐고 있으면 절반 (0x02111538·0x021115A4). 아구몬 배율 0.9, 성격 조건 열혈·대담
+    expect(wildBaseSpeed('아구몬', '솔직')).toBeCloseTo(0.6 * 60);
+    expect(wildBaseSpeed('아구몬', '열혈')).toBeCloseTo(0.6 * 60 * 1.43);
+    expect(wildBaseSpeed('아구몬', '대담')).toBeCloseTo(0.6 * 60 * 2);
+    expect(wildBaseSpeed('즈루몬', '솔직')).toBeCloseTo(0.5 * 60 * 2); // 즈루몬은 둘째 조건이 솔직
+    expect(boundRunSpeed('아구몬', false, '솔직')).toBeCloseTo(72);
+    expect(boundRunSpeed('아구몬', true, '솔직')).toBeCloseTo(36);
+    expect(boundRunSpeed('피콜몬', false, '겁쟁이')).toBeCloseTo(0.8 * 60 * 2);
     // 버티기: 매 프레임 1/80, 30~89프레임
     expect(ropeResistRoll(() => 0.999, 1 / 60)).toBe(0);
     expect(ropeResistRoll(() => 0, 1 / 60)).toBe(0.5);

@@ -13,7 +13,8 @@ import { dateOf, FIELDS, getSpecies, isAddedDigimon, originalSpecies, SEASON_COD
 import spawnRaw from '../data/hunt-spawns.txt?raw';
 import { rankName, tamerRank, TITLES } from './titles';
 import shopRaw from '../data/shop.txt?raw';
-import type { Digimon, SaveData } from './types';
+import type { Digimon, Personality, SaveData } from './types';
+import { speciesPersonalities } from './support-skills';
 
 /** 사냥 가능한 시간: 08:00 ~ 22:00 (22시 이후 불가는 원작, 시작 시각은 영상 화면 08:00 기준) */
 export const HUNT_OPEN_HOUR = 8;
@@ -363,19 +364,24 @@ export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state:
 }
 
 /**
- * 묶인 디지몬의 움직임 (2026-12-16 원본 확인, overlay9_0).
- *  - 야생 기본 속도(0x02110B7C) = 종 표 속도 배율(+0x2C, 0.8~1.1) × 0.3 px/프레임. 종 표 +0x48·+0x4C와 개체 +0x18이 같으면
- *    ×1.43·×2.0이 붙는데 무엇을 비교하는지 못 찾아 웹판은 빼 둔다.
- *  - 묶인 상태(두뇌 8, 매 프레임 0x02114994)는 이동 함수 0x02110E54를 방식 3으로 부르고, 방식 3은 기본 속도 ×2(0x02111538).
- *    로프를 쥐고 있는 동안은 로프가 매 프레임 메시지 0x13을 보내(0x02119424) 디지몬 +0x58 = 1 → 속도 절반(0x021115A4).
- *    → 놓아 둔 로프: 36 × 배율 px/초, 쥐고 있으면 18 × 배율 px/초. 웹 사냥 좌표는 원본 지도 픽셀과 같다.
- *  - 방향: 방식 3은 사냥터의 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다. 그 지도는 아직
- *    변환하지 않아 웹판은 로프 끝 반대쪽으로 달린다(임시).
+ * 야생 디지몬 이동 속도 (2026-12-16 원본 확인, overlay9_0 0x02110B7C, 결과는 개체 +0x44 px/프레임).
+ *  - 기본 = 종 표 속도 배율(+0x2C, 0.8~1.1) − 0.3 → 0.5~0.8 px/프레임 (30~48 px/초).
+ *  - 개체 성격이 종 표 첫째 성격 조건(+0x48)과 같으면 ×1.43, 아니고 둘째(+0x4C)와 같으면 ×2.0.
+ *    두 칸은 지원 기술 쌍을 고르는 성격 조건과 같은 칸이다(support-skills.json personalities). 그래서 같은 종이라도
+ *    성격에 따라 눈에 띄게 빠른 개체가 있다(최대 1.6 px/프레임 = 96 px/초).
+ *  - 이동 방식 1·3(달리기·묶여서 도주)은 ×2(0x02111538). 로프를 쥐고 있는 동안은 로프가 매 프레임 메시지 0x13을 보내
+ *    (0x02119424) 디지몬 +0x58 = 1 → 절반(0x021115A4).
+ *  - 묶인 디지몬의 방향은 사냥터 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다. 그 지도는 아직
+ *    변환하지 않아 웹판은 로프 끝 반대쪽으로 달린다(임시). 웹 사냥 좌표는 원본 지도 픽셀과 같다.
  */
-export const WILD_SPEED_PER_MULT = 0.3 * 60;
-export function boundRunSpeed(speciesId: string, held: boolean): number {
+export const WILD_SPEED_BONUS = [1.43, 2.0] as const;
+export function wildBaseSpeed(speciesId: string, personality?: Personality | string): number {
   const mult = originalSpecies(speciesId)?.speed || 1;
-  return (WILD_SPEED_PER_MULT * mult * 2) / (held ? 2 : 1);
+  const match = personality ? speciesPersonalities(speciesId).indexOf(personality) : -1;
+  return (mult - 0.3) * 60 * (match >= 0 ? WILD_SPEED_BONUS[match] ?? 1 : 1);
+}
+export function boundRunSpeed(speciesId: string, held: boolean, personality?: Personality | string): number {
+  return (wildBaseSpeed(speciesId, personality) * 2) / (held ? 2 : 1);
 }
 /**
  * 버티기 (원본 0x02114274~0x02114330): 로프를 쥔 동안(메시지 0x13) 매 프레임 1/80 확률로 30 + rand(60)프레임 버틴다.

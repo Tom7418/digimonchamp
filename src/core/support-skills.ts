@@ -16,6 +16,10 @@ export function supportSkills(speciesId: string, personality: Personality): Supp
   const match=row.personalities.indexOf(personality),ids=row.pairs[match<0?2:match];
   return [...new Set(ids)].filter(id=>id>0).map(id=>DATA.skills.find(skill=>skill.id===id)!).filter(Boolean);
 }
+/** 종 표의 두 성격 조건(+0x48·+0x4C). 지원 기술 쌍 선택과 사냥 이동 속도 보너스(hunt.ts wildBaseSpeed)에 함께 쓰인다 */
+export function speciesPersonalities(speciesId: string): string[] {
+  return DATA.species[getSpecies(speciesId).id]?.personalities ?? [];
+}
 /** 공격 표 +88 속성 1~5. 피해 계산(overlay19 0x2118254)이 속성 3은 빛 강화(8), 4는 어둠(9), 5는 천둥(7)과 짝지어 확인됨 */
 export const battleElement = (record: number): BattleBuff | undefined => ({1:'열',2:'추위',3:'빛',4:'어둠',5:'천둥'} as const)[DATA.elements[String(record)] as 1|2|3|4|5];
 export const buffMultiplier = (u: Unit, key: BattleBuff, time: number) => (u.buffs?.[key] ?? 0)>time ? 1.15 : 1;

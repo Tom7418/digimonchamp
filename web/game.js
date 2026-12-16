@@ -3189,12 +3189,12 @@
         const a = w.anchor || { x: w.x, y: w.y - ROPE_BODY_Y + 1 };
         // 로프를 놓아 넘어진 동안(원본 상태 10)은 도망치지 않는다
         if (w.tumble > 0) { w.tumble = Math.max(0, w.tumble - dt); if (hunt.pull?.w === w) w.tumble = 0; }
-        // 원본: 로프를 쥐고 있는 동안은 도주 속도가 절반이고, 매 프레임 1/80 확률로 0.5~1.5초 버틴다(C.boundRunSpeed·C.ropeResistRoll)
+        // 원본: 도주 속도는 종 속도 배율·성격으로 정해지고(성격이 맞으면 ×1.43·×2.0), 로프를 쥐고 있는 동안은 절반이며, 매 프레임 1/80 확률로 0.5~1.5초 버틴다(C.boundRunSpeed·C.ropeResistRoll)
         const holding = hunt.pull?.w === w;
         if (w.resist > 0) w.resist = Math.max(0, w.resist - dt);
         else if (holding) w.resist = C.ropeResistRoll(Math.random, dt);
         if (!(w.stun > 0) && !(w.tumble > 0)) {
-          const runSpeed = C.boundRunSpeed(w.id, holding);
+          const runSpeed = C.boundRunSpeed(w.id, holding, w.personality);
           let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y;
           let len = Math.hypot(dx, dy);
           if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
