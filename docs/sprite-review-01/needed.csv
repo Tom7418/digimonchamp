@@ -1,0 +1,303 @@
+﻿ID,디지몬,시퀀스,동작,필요한 그림
+x017_chibomon,치코몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x017_chibomon,치코몬,seq_4,놀람,놀라서 움찔하는 자세
+x017_chibomon,치코몬,seq_6,피격2,첫 피격과 다른 반응
+x017_chibomon,치코몬,seq_7,기술1,첫 번째 기술 시전
+x017_chibomon,치코몬,seq_8,기술2,두 번째 기술 시전
+x017_chibomon,치코몬,seq_9,기술3,세 번째 기술 시전
+x017_chibomon,치코몬,seq_10,기본공격,기본 공격의 준비와 타격
+x017_chibomon,치코몬,seq_11,도주,겁먹고 달리는 자세
+x017_chibomon,치코몬,seq_12,졸며걷기,졸면서 걷는 자세
+x017_chibomon,치코몬,seq_14,식사,한입과 씹기 두 컷
+x017_chibomon,치코몬,seq_15,깊은잠,깊이 잠든 자세
+x017_chibomon,치코몬,seq_16,포획대기,로프에 묶인 대기
+x017_chibomon,치코몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x017_chibomon,치코몬,seq_18,포획걷기,로프에 묶인 걷기
+x017_chibomon,치코몬,seq_19,포획달리기,로프에 묶인 달리기
+x017_chibomon,치코몬,seq_20,포획놀람,로프에 묶인 놀람
+x017_chibomon,치코몬,seq_21,포획도주,로프에 묶인 도주
+x017_chibomon,치코몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x017_chibomon,치코몬,seq_23,포획수면,로프에 묶인 수면
+x017_chibomon,치코몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x017_chibomon,치코몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x017_chibomon,치코몬,seq_28,기쁨,기뻐하는 표정
+x017_chibomon,치코몬,seq_29,화남,화난 표정과 자세
+x017_chibomon,치코몬,seq_30,응원,응원하는 자세
+x017_chibomon,치코몬,seq_31,방어,방어 자세
+x017_chibomon,치코몬,seq_32,훈련,훈련 동작
+x017_chibomon,치코몬,seq_33,외침,외치는 자세
+x017_chibomon,치코몬,seq_34,방어2,두 번째 방어 자세
+x017_chibomon,치코몬,seq_35,외침2,두 번째 외침 자세
+x017_chibomon,치코몬,seq_38,공중피격,공중에서 피격된 자세
+x018_demiveemon,치비몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x018_demiveemon,치비몬,seq_4,놀람,놀라서 움찔하는 자세
+x018_demiveemon,치비몬,seq_6,피격2,첫 피격과 다른 반응
+x018_demiveemon,치비몬,seq_7,기술1,첫 번째 기술 시전
+x018_demiveemon,치비몬,seq_8,기술2,두 번째 기술 시전
+x018_demiveemon,치비몬,seq_9,기술3,세 번째 기술 시전
+x018_demiveemon,치비몬,seq_11,도주,겁먹고 달리는 자세
+x018_demiveemon,치비몬,seq_12,졸며걷기,졸면서 걷는 자세
+x018_demiveemon,치비몬,seq_14,식사,한입과 씹기 두 컷
+x018_demiveemon,치비몬,seq_15,깊은잠,깊이 잠든 자세
+x018_demiveemon,치비몬,seq_16,포획대기,로프에 묶인 대기
+x018_demiveemon,치비몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x018_demiveemon,치비몬,seq_18,포획걷기,로프에 묶인 걷기
+x018_demiveemon,치비몬,seq_19,포획달리기,로프에 묶인 달리기
+x018_demiveemon,치비몬,seq_20,포획놀람,로프에 묶인 놀람
+x018_demiveemon,치비몬,seq_21,포획도주,로프에 묶인 도주
+x018_demiveemon,치비몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x018_demiveemon,치비몬,seq_23,포획수면,로프에 묶인 수면
+x018_demiveemon,치비몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x018_demiveemon,치비몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x018_demiveemon,치비몬,seq_28,기쁨,기뻐하는 표정
+x018_demiveemon,치비몬,seq_29,화남,화난 표정과 자세
+x018_demiveemon,치비몬,seq_30,응원,응원하는 자세
+x018_demiveemon,치비몬,seq_31,방어,방어 자세
+x018_demiveemon,치비몬,seq_32,훈련,훈련 동작
+x018_demiveemon,치비몬,seq_33,외침,외치는 자세
+x018_demiveemon,치비몬,seq_34,방어2,두 번째 방어 자세
+x018_demiveemon,치비몬,seq_35,외침2,두 번째 외침 자세
+x018_demiveemon,치비몬,seq_38,공중피격,공중에서 피격된 자세
+x019_tsubumon,츠부몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x019_tsubumon,츠부몬,seq_4,놀람,놀라서 움찔하는 자세
+x019_tsubumon,츠부몬,seq_6,피격2,첫 피격과 다른 반응
+x019_tsubumon,츠부몬,seq_7,기술1,첫 번째 기술 시전
+x019_tsubumon,츠부몬,seq_8,기술2,두 번째 기술 시전
+x019_tsubumon,츠부몬,seq_9,기술3,세 번째 기술 시전
+x019_tsubumon,츠부몬,seq_11,도주,겁먹고 달리는 자세
+x019_tsubumon,츠부몬,seq_12,졸며걷기,졸면서 걷는 자세
+x019_tsubumon,츠부몬,seq_14,식사,한입과 씹기 두 컷
+x019_tsubumon,츠부몬,seq_15,깊은잠,깊이 잠든 자세
+x019_tsubumon,츠부몬,seq_16,포획대기,로프에 묶인 대기
+x019_tsubumon,츠부몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x019_tsubumon,츠부몬,seq_18,포획걷기,로프에 묶인 걷기
+x019_tsubumon,츠부몬,seq_19,포획달리기,로프에 묶인 달리기
+x019_tsubumon,츠부몬,seq_20,포획놀람,로프에 묶인 놀람
+x019_tsubumon,츠부몬,seq_21,포획도주,로프에 묶인 도주
+x019_tsubumon,츠부몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x019_tsubumon,츠부몬,seq_23,포획수면,로프에 묶인 수면
+x019_tsubumon,츠부몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x019_tsubumon,츠부몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x019_tsubumon,츠부몬,seq_28,기쁨,기뻐하는 표정
+x019_tsubumon,츠부몬,seq_29,화남,화난 표정과 자세
+x019_tsubumon,츠부몬,seq_30,응원,응원하는 자세
+x019_tsubumon,츠부몬,seq_31,방어,방어 자세
+x019_tsubumon,츠부몬,seq_32,훈련,훈련 동작
+x019_tsubumon,츠부몬,seq_33,외침,외치는 자세
+x019_tsubumon,츠부몬,seq_34,방어2,두 번째 방어 자세
+x019_tsubumon,츠부몬,seq_35,외침2,두 번째 외침 자세
+x019_tsubumon,츠부몬,seq_36,쓰러짐,쓰러지는 과정
+x019_tsubumon,츠부몬,seq_37,전투불능,쓰러져 누운 자세
+x019_tsubumon,츠부몬,seq_38,공중피격,공중에서 피격된 자세
+x020_upamon,우파몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x020_upamon,우파몬,seq_4,놀람,놀라서 움찔하는 자세
+x020_upamon,우파몬,seq_6,피격2,첫 피격과 다른 반응
+x020_upamon,우파몬,seq_7,기술1,첫 번째 기술 시전
+x020_upamon,우파몬,seq_8,기술2,두 번째 기술 시전
+x020_upamon,우파몬,seq_9,기술3,세 번째 기술 시전
+x020_upamon,우파몬,seq_11,도주,겁먹고 달리는 자세
+x020_upamon,우파몬,seq_12,졸며걷기,졸면서 걷는 자세
+x020_upamon,우파몬,seq_13,수면,편안히 잠든 자세
+x020_upamon,우파몬,seq_14,식사,한입과 씹기 두 컷
+x020_upamon,우파몬,seq_15,깊은잠,깊이 잠든 자세
+x020_upamon,우파몬,seq_16,포획대기,로프에 묶인 대기
+x020_upamon,우파몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x020_upamon,우파몬,seq_18,포획걷기,로프에 묶인 걷기
+x020_upamon,우파몬,seq_19,포획달리기,로프에 묶인 달리기
+x020_upamon,우파몬,seq_20,포획놀람,로프에 묶인 놀람
+x020_upamon,우파몬,seq_21,포획도주,로프에 묶인 도주
+x020_upamon,우파몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x020_upamon,우파몬,seq_23,포획수면,로프에 묶인 수면
+x020_upamon,우파몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x020_upamon,우파몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x020_upamon,우파몬,seq_28,기쁨,기뻐하는 표정
+x020_upamon,우파몬,seq_29,화남,화난 표정과 자세
+x020_upamon,우파몬,seq_30,응원,응원하는 자세
+x020_upamon,우파몬,seq_31,방어,방어 자세
+x020_upamon,우파몬,seq_32,훈련,훈련 동작
+x020_upamon,우파몬,seq_33,외침,외치는 자세
+x020_upamon,우파몬,seq_34,방어2,두 번째 방어 자세
+x020_upamon,우파몬,seq_35,외침2,두 번째 외침 자세
+x020_upamon,우파몬,seq_36,쓰러짐,쓰러지는 과정
+x020_upamon,우파몬,seq_37,전투불능,쓰러져 누운 자세
+x020_upamon,우파몬,seq_38,공중피격,공중에서 피격된 자세
+x021_zerimon,제리몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x021_zerimon,제리몬,seq_4,놀람,놀라서 움찔하는 자세
+x021_zerimon,제리몬,seq_6,피격2,첫 피격과 다른 반응
+x021_zerimon,제리몬,seq_7,기술1,첫 번째 기술 시전
+x021_zerimon,제리몬,seq_8,기술2,두 번째 기술 시전
+x021_zerimon,제리몬,seq_9,기술3,세 번째 기술 시전
+x021_zerimon,제리몬,seq_10,기본공격,기본 공격의 준비와 타격
+x021_zerimon,제리몬,seq_11,도주,겁먹고 달리는 자세
+x021_zerimon,제리몬,seq_12,졸며걷기,졸면서 걷는 자세
+x021_zerimon,제리몬,seq_14,식사,한입과 씹기 두 컷
+x021_zerimon,제리몬,seq_15,깊은잠,깊이 잠든 자세
+x021_zerimon,제리몬,seq_16,포획대기,로프에 묶인 대기
+x021_zerimon,제리몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x021_zerimon,제리몬,seq_18,포획걷기,로프에 묶인 걷기
+x021_zerimon,제리몬,seq_19,포획달리기,로프에 묶인 달리기
+x021_zerimon,제리몬,seq_20,포획놀람,로프에 묶인 놀람
+x021_zerimon,제리몬,seq_21,포획도주,로프에 묶인 도주
+x021_zerimon,제리몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x021_zerimon,제리몬,seq_23,포획수면,로프에 묶인 수면
+x021_zerimon,제리몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x021_zerimon,제리몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x021_zerimon,제리몬,seq_28,기쁨,기뻐하는 표정
+x021_zerimon,제리몬,seq_29,화남,화난 표정과 자세
+x021_zerimon,제리몬,seq_30,응원,응원하는 자세
+x021_zerimon,제리몬,seq_31,방어,방어 자세
+x021_zerimon,제리몬,seq_32,훈련,훈련 동작
+x021_zerimon,제리몬,seq_33,외침,외치는 자세
+x021_zerimon,제리몬,seq_34,방어2,두 번째 방어 자세
+x021_zerimon,제리몬,seq_35,외침2,두 번째 외침 자세
+x021_zerimon,제리몬,seq_36,쓰러짐,쓰러지는 과정
+x021_zerimon,제리몬,seq_37,전투불능,쓰러져 누운 자세
+x021_zerimon,제리몬,seq_38,공중피격,공중에서 피격된 자세
+x022_gummymon,구미몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x022_gummymon,구미몬,seq_4,놀람,놀라서 움찔하는 자세
+x022_gummymon,구미몬,seq_6,피격2,첫 피격과 다른 반응
+x022_gummymon,구미몬,seq_7,기술1,첫 번째 기술 시전
+x022_gummymon,구미몬,seq_8,기술2,두 번째 기술 시전
+x022_gummymon,구미몬,seq_9,기술3,세 번째 기술 시전
+x022_gummymon,구미몬,seq_10,기본공격,기본 공격의 준비와 타격
+x022_gummymon,구미몬,seq_11,도주,겁먹고 달리는 자세
+x022_gummymon,구미몬,seq_12,졸며걷기,졸면서 걷는 자세
+x022_gummymon,구미몬,seq_15,깊은잠,깊이 잠든 자세
+x022_gummymon,구미몬,seq_16,포획대기,로프에 묶인 대기
+x022_gummymon,구미몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x022_gummymon,구미몬,seq_18,포획걷기,로프에 묶인 걷기
+x022_gummymon,구미몬,seq_19,포획달리기,로프에 묶인 달리기
+x022_gummymon,구미몬,seq_20,포획놀람,로프에 묶인 놀람
+x022_gummymon,구미몬,seq_21,포획도주,로프에 묶인 도주
+x022_gummymon,구미몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x022_gummymon,구미몬,seq_23,포획수면,로프에 묶인 수면
+x022_gummymon,구미몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x022_gummymon,구미몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x022_gummymon,구미몬,seq_28,기쁨,기뻐하는 표정
+x022_gummymon,구미몬,seq_29,화남,화난 표정과 자세
+x022_gummymon,구미몬,seq_30,응원,응원하는 자세
+x022_gummymon,구미몬,seq_31,방어,방어 자세
+x022_gummymon,구미몬,seq_32,훈련,훈련 동작
+x022_gummymon,구미몬,seq_33,외침,외치는 자세
+x022_gummymon,구미몬,seq_34,방어2,두 번째 방어 자세
+x022_gummymon,구미몬,seq_35,외침2,두 번째 외침 자세
+x022_gummymon,구미몬,seq_36,쓰러짐,쓰러지는 과정
+x022_gummymon,구미몬,seq_37,전투불능,쓰러져 누운 자세
+x022_gummymon,구미몬,seq_38,공중피격,공중에서 피격된 자세
+x023_jyarimon,쟈리몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x023_jyarimon,쟈리몬,seq_4,놀람,놀라서 움찔하는 자세
+x023_jyarimon,쟈리몬,seq_6,피격2,첫 피격과 다른 반응
+x023_jyarimon,쟈리몬,seq_7,기술1,첫 번째 기술 시전
+x023_jyarimon,쟈리몬,seq_8,기술2,두 번째 기술 시전
+x023_jyarimon,쟈리몬,seq_9,기술3,세 번째 기술 시전
+x023_jyarimon,쟈리몬,seq_10,기본공격,기본 공격의 준비와 타격
+x023_jyarimon,쟈리몬,seq_11,도주,겁먹고 달리는 자세
+x023_jyarimon,쟈리몬,seq_12,졸며걷기,졸면서 걷는 자세
+x023_jyarimon,쟈리몬,seq_14,식사,한입과 씹기 두 컷
+x023_jyarimon,쟈리몬,seq_15,깊은잠,깊이 잠든 자세
+x023_jyarimon,쟈리몬,seq_16,포획대기,로프에 묶인 대기
+x023_jyarimon,쟈리몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x023_jyarimon,쟈리몬,seq_18,포획걷기,로프에 묶인 걷기
+x023_jyarimon,쟈리몬,seq_19,포획달리기,로프에 묶인 달리기
+x023_jyarimon,쟈리몬,seq_20,포획놀람,로프에 묶인 놀람
+x023_jyarimon,쟈리몬,seq_21,포획도주,로프에 묶인 도주
+x023_jyarimon,쟈리몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x023_jyarimon,쟈리몬,seq_23,포획수면,로프에 묶인 수면
+x023_jyarimon,쟈리몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x023_jyarimon,쟈리몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x023_jyarimon,쟈리몬,seq_28,기쁨,기뻐하는 표정
+x023_jyarimon,쟈리몬,seq_29,화남,화난 표정과 자세
+x023_jyarimon,쟈리몬,seq_30,응원,응원하는 자세
+x023_jyarimon,쟈리몬,seq_31,방어,방어 자세
+x023_jyarimon,쟈리몬,seq_32,훈련,훈련 동작
+x023_jyarimon,쟈리몬,seq_33,외침,외치는 자세
+x023_jyarimon,쟈리몬,seq_34,방어2,두 번째 방어 자세
+x023_jyarimon,쟈리몬,seq_35,외침2,두 번째 외침 자세
+x023_jyarimon,쟈리몬,seq_36,쓰러짐,쓰러지는 과정
+x023_jyarimon,쟈리몬,seq_37,전투불능,쓰러져 누운 자세
+x023_jyarimon,쟈리몬,seq_38,공중피격,공중에서 피격된 자세
+x024_gigimon,기기몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x024_gigimon,기기몬,seq_4,놀람,놀라서 움찔하는 자세
+x024_gigimon,기기몬,seq_6,피격2,첫 피격과 다른 반응
+x024_gigimon,기기몬,seq_8,기술2,두 번째 기술 시전
+x024_gigimon,기기몬,seq_9,기술3,세 번째 기술 시전
+x024_gigimon,기기몬,seq_11,도주,겁먹고 달리는 자세
+x024_gigimon,기기몬,seq_12,졸며걷기,졸면서 걷는 자세
+x024_gigimon,기기몬,seq_14,식사,한입과 씹기 두 컷
+x024_gigimon,기기몬,seq_15,깊은잠,깊이 잠든 자세
+x024_gigimon,기기몬,seq_16,포획대기,로프에 묶인 대기
+x024_gigimon,기기몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x024_gigimon,기기몬,seq_18,포획걷기,로프에 묶인 걷기
+x024_gigimon,기기몬,seq_19,포획달리기,로프에 묶인 달리기
+x024_gigimon,기기몬,seq_20,포획놀람,로프에 묶인 놀람
+x024_gigimon,기기몬,seq_21,포획도주,로프에 묶인 도주
+x024_gigimon,기기몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x024_gigimon,기기몬,seq_23,포획수면,로프에 묶인 수면
+x024_gigimon,기기몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x024_gigimon,기기몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x024_gigimon,기기몬,seq_28,기쁨,기뻐하는 표정
+x024_gigimon,기기몬,seq_29,화남,화난 표정과 자세
+x024_gigimon,기기몬,seq_30,응원,응원하는 자세
+x024_gigimon,기기몬,seq_31,방어,방어 자세
+x024_gigimon,기기몬,seq_32,훈련,훈련 동작
+x024_gigimon,기기몬,seq_33,외침,외치는 자세
+x024_gigimon,기기몬,seq_34,방어2,두 번째 방어 자세
+x024_gigimon,기기몬,seq_35,외침2,두 번째 외침 자세
+x024_gigimon,기기몬,seq_36,쓰러짐,옆으로 쓰러져 눕는 자세
+x024_gigimon,기기몬,seq_37,전투불능,옆으로 쓰러져 눕는 자세
+x024_gigimon,기기몬,seq_38,공중피격,공중에서 피격된 자세
+x028_budmon,버드몬,seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x028_budmon,버드몬,seq_2,걷기,잎 움직임 외에 몸이 이동하는 걷기 필요
+x028_budmon,버드몬,seq_3,달리기,잎 움직임 외에 몸이 이동하는 달리기 필요
+x028_budmon,버드몬,seq_4,놀람,놀라서 움찔하는 자세
+x028_budmon,버드몬,seq_6,피격2,첫 피격과 다른 반응
+x028_budmon,버드몬,seq_7,기술1,첫 번째 기술 시전
+x028_budmon,버드몬,seq_8,기술2,두 번째 기술 시전
+x028_budmon,버드몬,seq_9,기술3,세 번째 기술 시전
+x028_budmon,버드몬,seq_10,기본공격,기본 공격의 준비와 타격
+x028_budmon,버드몬,seq_11,도주,겁먹고 달리는 자세
+x028_budmon,버드몬,seq_12,졸며걷기,졸면서 걷는 자세
+x028_budmon,버드몬,seq_14,식사,한입과 씹기 두 컷
+x028_budmon,버드몬,seq_15,깊은잠,깊이 잠든 자세
+x028_budmon,버드몬,seq_16,포획대기,로프에 묶인 대기
+x028_budmon,버드몬,seq_17,포획눈감기,로프에 묶인 눈감기
+x028_budmon,버드몬,seq_18,포획걷기,로프에 묶인 걷기
+x028_budmon,버드몬,seq_19,포획달리기,로프에 묶인 달리기
+x028_budmon,버드몬,seq_20,포획놀람,로프에 묶인 놀람
+x028_budmon,버드몬,seq_21,포획도주,로프에 묶인 도주
+x028_budmon,버드몬,seq_22,포획졸음,로프에 묶인 졸음 이동
+x028_budmon,버드몬,seq_23,포획수면,로프에 묶인 수면
+x028_budmon,버드몬,seq_24,포획식사,로프에 묶인 한입과 씹기
+x028_budmon,버드몬,seq_25,포획깊은잠,로프에 묶인 깊은 잠
+x028_budmon,버드몬,seq_28,기쁨,기뻐하는 표정
+x028_budmon,버드몬,seq_29,화남,화난 표정과 자세
+x028_budmon,버드몬,seq_30,응원,응원하는 자세
+x028_budmon,버드몬,seq_31,방어,방어 자세
+x028_budmon,버드몬,seq_32,훈련,훈련 동작
+x028_budmon,버드몬,seq_33,외침,외치는 자세
+x028_budmon,버드몬,seq_34,방어2,두 번째 방어 자세
+x028_budmon,버드몬,seq_35,외침2,두 번째 외침 자세
+x028_budmon,버드몬,seq_38,공중피격,공중에서 피격된 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_1,눈감기,대기 자세에서 눈을 감은 컷
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_2,걷기,지상 걷기 필요 · 비행 컷 제외
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_3,달리기,지상 달리기 필요 · 비행 컷 제외
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_4,놀람,놀라서 움찔하는 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_5,피격,피격 반응
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_6,피격2,첫 피격과 다른 반응
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_9,기술3,세 번째 기술 시전
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_11,도주,겁먹고 달리는 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_12,졸며걷기,졸면서 걷는 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_13,수면,편안히 잠든 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_14,식사,한입과 씹기 두 컷
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_15,깊은잠,깊이 잠든 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_28,기쁨,기뻐하는 표정
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_29,화남,화난 표정과 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_30,응원,응원하는 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_31,방어,방어 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_32,훈련,훈련 동작
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_33,외침,외치는 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_34,방어2,두 번째 방어 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_35,외침2,두 번째 외침 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_36,쓰러짐,쓰러지는 과정
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_37,전투불능,쓰러져 누운 자세
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_38,공중피격,공중에서 피격된 자세

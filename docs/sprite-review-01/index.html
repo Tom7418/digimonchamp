@@ -1,0 +1,159 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>원본 대조 01 · 10종</title>
+<style>body{background:#10212c;color:#ecf4f6;font:16px system-ui;margin:auto;max-width:1420px;padding:1.4rem}header{position:sticky;top:0;background:#10212cf5;padding:10px 0}button,select{background:#244052;color:white;border:1px solid #4b6874;padding:9px;border-radius:6px;margin:3px}button{cursor:pointer}main{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}article{background:#1d3543;border-radius:9px;padding:12px}canvas{display:block;background:#bbced2;width:100%;image-rendering:pixelated;margin:8px auto;border-radius:5px}small{color:#b9d5dc}b{color:#7ce7cc}span{display:inline-block;margin-left:8px}header{z-index:1}button:disabled,select:disabled{opacity:.55}.missing{aspect-ratio:4/3;background:#152936;display:grid;align-content:center;text-align:center;gap:12px;padding:0 12px;margin:8px 0;border-radius:5px}.missing strong{font-size:20px;color:#ffca77}.unused strong{color:#a4b6bd}a{color:#83e2d2}#count{color:#c0d7e2;font-size:14px}article{overflow-wrap:anywhere}</style>
+<h2>원본 대조 01　·　10종</h2><header><select id=who></select><select id=act></select><button id=pause>일시정지</button><button id=next>다음 컷</button><button id=slow>1×</button><select id=filter><option>전체 보기</option><option>추가 예정</option><option>재생 가능</option><option>미사용</option></select><span id=count></span></header><p>전용 그림을 확인하지 못한 동작은 재생하지 않습니다.　<a href="needed.csv" download>필요 동작 목록 CSV</a>　<a href="sequences.csv" download>전체 동작표 CSV</a></p><main></main>
+<script>'use strict';
+// 원본 NANR의 유지 시간을 사용한다. 상태 전환 시 0부터 시작하고 일시정지는 dt=0으로 유지한다.
+(function(root) {
+  function create(data) {
+    const actors = new WeakMap();
+    const movementActors = new WeakMap();
+    function sequence(id, state) {
+      return data.banks[data.sprites[id]]?.[data.states[state]] || { frames: [[0, 1]], loop: true, start: 0 };
+    }
+    // 추가 시트에는 준비 컷이 여러 장일 수 있다. 명중 시각이 없는 원본은 첫 변화로 판단한다.
+    function attackTiming(id,state) {
+      const {frames,hitTick,hitCell}=sequence(id,state);
+      if (hitTick != null && hitCell != null) {
+        let start=0;
+        for (const [cell,hold] of frames) {
+          if (start===hitTick && cell===hitCell) {
+            return {windup:start/data.tickRate,activeEnd:(start+hold)/data.tickRate};
+          }
+          start+=hold;
+        }
+      }
+      const first=frames.findIndex(([cell])=>cell!==frames[0][0]);
+      if(first<0)return {windup:0,activeEnd:0};
+      const ticks=frames.slice(0,first).reduce((n,f)=>n+f[1],0);
+      return {windup:ticks/data.tickRate,activeEnd:(ticks+frames[first][1])/data.tickRate};
+    }
+    function windup(id,state) {return attackTiming(id,state).windup;}
+    function castDuration(id,state,holdUntil=0) {
+      const {activeEnd}=attackTiming(id,state);
+      return duration(id,state)+(activeEnd?Math.max(0,holdUntil-activeEnd):0);
+    }
+    function sampleCast(id,state,elapsed,holdUntil=0) {
+      const {activeEnd}=attackTiming(id,state);
+      const extension=activeEnd?Math.max(0,holdUntil-activeEnd):0;
+      // 빔이 길면 발사 프레임을 늘리고, 복귀 프레임은 빔 종료 뒤 원래 순서대로 재생한다.
+      const played=elapsed<activeEnd?elapsed:elapsed<activeEnd+extension?activeEnd-1e-6:elapsed-extension;
+      return sample(id,state,played);
+    }
+    function duration(id, state) {
+      return sequence(id, state).frames.reduce((n, f) => n + f[1], 0) / data.tickRate;
+    }
+    function mountainTrainingClip(id, elapsed, running) {
+      // overlay18 상태13: 30을 넘으면 도약하고 속도는 첫 갱신부터 0.5씩 감소한다.
+      // 31프레임 대기 + 19프레임 도약/착지 + 다음 프레임에 상태를 넘긴다.
+      const wait=31,air=19,action=(wait+air+1)/60;
+      const cycle=action+(running ? .55 : .28);
+      const index=Math.min(2,Math.floor(elapsed/cycle));
+      const time=elapsed-index*cycle;
+      const frames=Math.max(0,Math.min(air,time*60-wait));
+      const whole=Math.floor(frames),part=frames-whole;
+      const height=(whole*(19-whole)/4+part*(4.5-whole*.5))*2;
+      const hop={cycle:index,distance:frames*2,height};
+      if(index===2&&time+1e-8>=action)return {done:true,hop};
+      if(time<action)return {frame:sample(id,'seq_0',0),moving:false,hop};
+      return {frame:sample(id,running?'run':'idle',time-action),moving:running,recovery:true,hop};
+    }
+    function trainingClip(id, cageNo, elapsed, running) {
+      if(cageNo===10||cageNo===37)return mountainTrainingClip(id,elapsed,running);
+      const key = `cm${String(cageNo).padStart(2,'0')}`;
+      const phases = data.trainingActions[key] ?? [[32]];
+      const seconds = ([seq, ticks]) => ticks === undefined ? duration(id, `seq_${seq}`) : ticks / data.tickRate;
+      const action = phases.reduce((sum, phase) => sum + seconds(phase), 0);
+      // 대기 자세를 사이에 넣어 정지 셀로 된 동작도 세 번 구분되어 보이게 한다.
+      const rest = running ? 0.55 : 0.28;
+      const cycle = action + rest;
+      if (elapsed + 1e-8 >= 2 * cycle + action) return { done: true };
+      let time = elapsed % cycle;
+      for (const phase of phases) {
+        const length = seconds(phase), [seq] = phase;
+        if (time < length) return { frame: sample(id, `seq_${seq}`, time), moving: seq === 3 || seq === 11 };
+        time -= length;
+      }
+      return { recovery: true, moving: running, frame: sample(id, running ? 'run' : 'idle', time) };
+    }
+    function sample(id, state, elapsed) {
+      const seq = sequence(id, state), total = duration(id, state) * data.tickRate;
+      let tick = Math.max(0, elapsed) * data.tickRate;
+      if (tick >= total) {
+        if (!seq.loop) return seq.frames[seq.frames.length - 1][0];
+        const intro = seq.frames.slice(0, seq.start).reduce((n, f) => n + f[1], 0);
+        tick = intro + (tick - total) % (total - intro);
+      }
+      for (const [cell, hold] of seq.frames) { if (tick < hold) return cell; tick -= hold; }
+      return seq.frames[seq.frames.length - 1][0];
+    }
+    function pose(actor, id, state, dt) {
+      let a = actors.get(actor);
+      if (!a || a.id !== id || a.state !== state) { a = { id, state, elapsed: 0 }; actors.set(actor, a); }
+      else a.elapsed += Math.max(0, dt);
+      return sample(id, state, a.elapsed);
+    }
+    // 속도 예정값 대신 실제 변위를 사용한다. 로프·벽에 막혔거나 수직으로만
+    // 움직일 때 방향이 튀지 않도록 마지막 수평 방향을 기억한다(원본은 왼쪽).
+    function movement(actor, id, dx, dy, dt, stopped = false, stateOverride = null) {
+      let m = movementActors.get(actor);
+      if (!m || m.id !== id) {
+        m = {id, state: 'idle', flip: false};
+        movementActors.set(actor, m);
+      }
+      // 정지 중에는 상태와 프레임 모두 유지한다.
+      if (dt > 0) {
+        m.state = stateOverride || (!stopped && Math.hypot(dx, dy) > 0.0001 ? 'walk' : 'idle');
+        if (!stopped && Math.abs(dx) > 0.0001) m.flip = dx > 0;
+      }
+      return {state: m.state, flip: m.flip, frame: pose(actor, id, m.state, dt)};
+    }
+    function face(actor,id,dx) {
+      let m=movementActors.get(actor);
+      if(!m||m.id!==id){m={id,state:'idle',flip:false};movementActors.set(actor,m);}
+      // 원본 개체 도트는 왼쪽을 본다. 공격 시 이동 여부와 관계없이 목표를 바라본다.
+      if(Math.abs(dx)>0.0001)m.flip=dx>0;
+      return m.flip;
+    }
+    return { duration, sample, pose, movement, face, windup, castDuration, sampleCast, trainingClip };
+  }
+  root.createAnimationPlayer = create;
+  if (typeof module !== 'undefined') module.exports = { createAnimationPlayer: create };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script><script>
+const items=[{"id":"x017_chibomon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":7,"name":"치코몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,null,null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,{"frames":[[3,9],[4,30]],"loop":false,"start":0},{"frames":[[3,9],[4,30]],"loop":false,"start":0},null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["추가 예정","기본 공격의 준비와 타격"],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["원본",""],["원본",""],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x018_demiveemon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":8,"name":"치비몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,{"frames":[[0,5],[7,7],[2,7],[28,4],[0,8]],"loop":false,"start":0,"hitCell":2,"hitTick":12},null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,{"frames":[[3,9],[4,30]],"loop":false,"start":0},{"frames":[[3,9],[4,30]],"loop":false,"start":0},null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["원본",""],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["원본",""],["원본",""],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x019_tsubumon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":7,"name":"츠부몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,{"frames":[[0,5],[7,7],[2,7],[28,4],[0,8]],"loop":false,"start":0,"hitCell":2,"hitTick":12},null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["원본",""],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x020_upamon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":8,"name":"우파몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,{"frames":[[0,5],[7,7],[2,7],[28,4],[0,8]],"loop":false,"start":0,"hitCell":2,"hitTick":12},null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["원본",""],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["추가 예정","편안히 잠든 자세"],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x021_zerimon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":9,"name":"제리몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,null,null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["추가 예정","기본 공격의 준비와 타격"],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x022_gummymon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":8,"name":"구미몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,null,null,null,{"frames":[[6,37]],"loop":false,"start":0},{"frames":[[31,25],[32,31]],"loop":true,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["추가 예정","기본 공격의 준비와 타격"],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["제미나이","한입과 씹기 표정 적용"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x023_jyarimon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":7,"name":"쟈리몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,null,null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["추가 예정","기본 공격의 준비와 타격"],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x024_gigimon","width":48,"height":42,"frames":35,"baseline":29,"cx":24,"body":8,"name":"기기몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,{"frames":[[0,8],[21,8],[1,8],[18,8]],"loop":true,"start":0},{"frames":[[0,4],[21,4],[1,4],[18,4]],"loop":true,"start":0},null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,{"frames":[[0,5],[7,10],[9,10],[28,4],[0,8]],"loop":false,"start":0,"hitCell":9,"hitTick":15},null,null,{"frames":[[0,5],[7,7],[2,7],[28,4],[0,8]],"loop":false,"start":0,"hitCell":2,"hitTick":12},null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["원본",""],["원본",""],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["원본",""],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["원본",""],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","옆으로 쓰러져 눕는 자세"],["추가 예정","옆으로 쓰러져 눕는 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x028_budmon","width":48,"height":42,"frames":35,"baseline":30,"cx":24,"body":8,"name":"버드몬","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,null,null,null,{"frames":[[3,10],[0,8]],"loop":false,"start":0},null,null,null,null,null,null,null,{"frames":[[6,37]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,{"frames":[[3,9],[4,30]],"loop":false,"start":0},{"frames":[[3,9],[4,30]],"loop":false,"start":0},null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["추가 예정","잎 움직임 외에 몸이 이동하는 걷기 필요"],["추가 예정","잎 움직임 외에 몸이 이동하는 달리기 필요"],["추가 예정","놀라서 움찔하는 자세"],["원본",""],["추가 예정","첫 피격과 다른 반응"],["추가 예정","첫 번째 기술 시전"],["추가 예정","두 번째 기술 시전"],["추가 예정","세 번째 기술 시전"],["추가 예정","기본 공격의 준비와 타격"],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["원본",""],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["추가 예정","로프에 묶인 대기"],["추가 예정","로프에 묶인 눈감기"],["추가 예정","로프에 묶인 걷기"],["추가 예정","로프에 묶인 달리기"],["추가 예정","로프에 묶인 놀람"],["추가 예정","로프에 묶인 도주"],["추가 예정","로프에 묶인 졸음 이동"],["추가 예정","로프에 묶인 수면"],["추가 예정","로프에 묶인 한입과 씹기"],["추가 예정","로프에 묶인 깊은 잠"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["원본",""],["원본",""],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]},{"id":"x053_imperialdramon_dragonmode","capture":false,"width":96,"height":72,"frames":35,"baseline":55,"cx":48,"body":14,"name":"황제드라몬(드래곤모드)","clips":[{"frames":[[0,31],[20,22]],"loop":true,"start":0},null,null,null,null,null,null,{"frames":[[0,5],[7,10],[9,10],[28,4],[0,8]],"loop":false,"start":0,"hitCell":9,"hitTick":15},{"frames":[[0,6],[24,9],[22,10],[0,12]],"loop":false,"start":0,"hitCell":22,"hitTick":15},null,{"frames":[[0,5],[7,7],[2,7],[28,4],[0,8]],"loop":false,"start":0,"hitCell":2,"hitTick":12},null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,{"frames":[[10,6],[3,3],[10,9],[11,9]],"loop":false,"start":0},{"frames":[[11,2]],"loop":false,"start":0},null,null,null,null,null,null,null,null,null,null,null,{"frames":[[12,2]],"loop":false,"start":0}],"status":[["원본",""],["추가 예정","대기 자세에서 눈을 감은 컷"],["추가 예정","지상 걷기 필요 · 비행 컷 제외"],["추가 예정","지상 달리기 필요 · 비행 컷 제외"],["추가 예정","놀라서 움찔하는 자세"],["추가 예정","피격 반응"],["추가 예정","첫 피격과 다른 반응"],["원본",""],["원본",""],["추가 예정","세 번째 기술 시전"],["원본",""],["추가 예정","겁먹고 달리는 자세"],["추가 예정","졸면서 걷는 자세"],["추가 예정","편안히 잠든 자세"],["추가 예정","한입과 씹기 두 컷"],["추가 예정","깊이 잠든 자세"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["미사용","궁극체 포획 대상 아님"],["게임 효과","피격 또는 진화 실루엣 처리"],["게임 효과","피격 또는 진화 실루엣 처리"],["추가 예정","기뻐하는 표정"],["추가 예정","화난 표정과 자세"],["추가 예정","응원하는 자세"],["추가 예정","방어 자세"],["추가 예정","훈련 동작"],["추가 예정","외치는 자세"],["추가 예정","두 번째 방어 자세"],["추가 예정","두 번째 외침 자세"],["추가 예정","쓰러지는 과정"],["추가 예정","쓰러져 누운 자세"],["추가 예정","공중에서 피격된 자세"],["게임 효과","피격 또는 진화 실루엣 처리"]]}],names='대기 눈감기 걷기 달리기 놀람 피격 피격2 기술1 기술2 기술3 기본공격 도주 졸며걷기 수면 식사 깊은잠 포획대기 포획눈감기 포획걷기 포획달리기 포획놀람 포획도주 포획졸음 포획수면 포획식사 포획깊은잠 감전 그을림 기쁨 화남 응원 방어 훈련 외침 방어2 외침2 쓰러짐 전투불능 공중피격 진화'.split(' ');
+const who=document.querySelector('#who'),act=document.querySelector('#act'),main=document.querySelector('main'),pauseBtn=document.querySelector('#pause'),speedBtn=document.querySelector('#slow');
+const player=createAnimationPlayer({tickRate:60,states:names.map((_,i)=>i),banks:items.map(m=>m.clips),sprites:Object.fromEntries(items.map((m,i)=>[m.id,i]))});
+who.add(new Option('10종 비교',-1));items.forEach((m,i)=>{who.add(new Option(m.name,i));m.img=new Image;m.img.src="../../web/assets/hd/"+m.id+".png"});names.forEach((n,i)=>act.add(new Option(i+' · '+n,i)));
+let views=[],speed=1,playing=true,prev=performance.now();
+const filter=document.querySelector('#filter');
+function init(){
+ main.replaceChildren();views=[];
+ const all=filter.selectedIndex===1||filter.selectedIndex===3;
+ act.disabled=who.value!=-1||all;
+ let queued=0,unused=0;
+ items.forEach((m,i)=>{
+   if(who.value!=-1 && i!=who.value)return;
+   m.clips.forEach((s,j)=>{
+     if(!all && who.value==-1 && j!=act.value)return;
+     const [state,reason]=m.status[j];
+     if(filter.selectedIndex===2 && !s || all && filter.value!==state)return;
+     let a=document.createElement('article');
+     a.innerHTML='<strong>'+m.name+'</strong>　<b>'+j+' '+names[j]+'</b>';
+     main.append(a);
+     if(!s){
+       const off=state==='미사용';
+       if(off)unused++;else queued++;
+       a.innerHTML+='<div class="missing '+(off?'unused':'')+'"><strong>'+state+'</strong><small>'+reason+'</small></div>';
+       return;
+     }
+     a.innerHTML+='<canvas width=384 height=288></canvas><small>'+state+' · '+s.frames.map(([k,h])=>k+'('+h+')').join(' → ')+'</small><span></span>';
+     views.push({m,j,s,ctx:a.querySelector('canvas').getContext('2d'),el:a.lastChild,t:0,d:s.frames.reduce((v,f)=>v+f[1],0)});
+   })
+ });
+ if(!main.childElementCount)main.textContent='조건에 맞는 동작이 없습니다.';
+ document.querySelector('#count').textContent='재생 가능 '+views.length+' · 추가 예정 '+queued+' · 미사용 '+unused;
+ for(const b of document.querySelectorAll('button'))b.disabled=!views.length;
+}
+who.onchange=act.onchange=filter.onchange=init;function toggle(){playing=!playing;pauseBtn.textContent=playing?'일시정지':'재생'}pauseBtn.onclick=toggle;speedBtn.onclick=()=>{speed=speed===1?.25:1;speedBtn.textContent=speed+'×'};document.querySelector('#next').onclick=()=>{if(playing)toggle();for(let v of views){let acc=0;for(let [,h]of v.s.frames){acc+=h;if(acc>v.t+.01)break}v.t=acc%v.d}}
+function draw(now){for(let v of views){if(playing)v.t=(v.t+(now-prev)*.06*speed)%v.d;const {m,j,ctx,el}=v;if(!m.img.naturalWidth)continue;const k=player.sample(m.id,j,(v.t+.00001)/60);if(k===v.last)continue;v.last=k;ctx.clearRect(0,0,384,288);ctx.imageSmoothingEnabled=false;ctx.drawImage(m.img,k*m.width*4,0,m.width*4,m.height*4,192-4*m.cx,224-4*m.baseline,m.width*4,m.height*4);el.textContent='셀 '+k}prev=now;requestAnimationFrame(draw)}init();requestAnimationFrame(draw)
+</script></html>
