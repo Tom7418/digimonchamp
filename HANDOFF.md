@@ -193,3 +193,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - tools/extract_hunt_escape.py(원본 root/field/field_hmNN_01.esc) → src/data/hunt-escape.json, core hunt-escape.ts(huntEscape·steerEscape·isEscapeExit·escapeWarpTarget·escapeHideSeconds). game.js: hunt.escape·hunt.away, 묶인 디지몬 w.escV, escapeWild()·tickHuntAway(). 예전 '지도 끝에서 로프째 사라짐' 삭제.
 - 왕콩알몬 OFFICIAL_NAMES 항목 삭제(형규: 왕콩알몬이 맞음). 추가 팀 별명은 나중에 다시 짓기(roadmap 93).
 - (0.5.1) 도주 시작 방향 = w.lastDir(평소 움직임에서 기억, 원본 +0x60), 끌려가면 escV = 끌려가는 쪽. 다시 나타날 곳 = 칸 왼쪽 위 모서리(원본), moveOnHuntTerrain은 시작점이 발 원으로 안 서면 반경 0으로 움직임. 평소 걷기의 AREA 여백은 바깥으로 나갈 때만 막음.
+
+## 2026-12-17 Claude (원작 미확인 규칙 조사)
+- 난수 흐름 0x02042668 = 0~102. 도주 재등장 훑기 시작 칸 반영(0.5.2). 사육장 움직임 원본 해석은 design.md '원작 미확인 규칙 추가 조사'(미적용, 형규 확인 대기).

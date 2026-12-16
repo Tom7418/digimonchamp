@@ -19112,14 +19112,14 @@ var ChampCore = (function(exports) {
 	}
 	/**
 	* 출구에 닿은 뒤 다시 나타날 곳 (0x02114568~0x02114858). 아무 칸(rand % 너비, rand % 높이)에서 시작해 한 줄씩 차례로 훑어
-	* 처음 만난 0x80 칸. 디지몬이 지도 가장자리가 아니면 가장자리 칸과 자기 칸과 같은 가로줄·세로줄 칸은 건너뛴다. 없으면 제자리.
+	* 처음 만난 0x80 칸(시작 칸은 0~102 난수 % 너비·높이). 디지몬이 지도 가장자리가 아니면 가장자리 칸과 자기 칸과 같은 가로줄·세로줄 칸은 건너뛴다. 없으면 제자리.
 	* 위치는 원본대로 칸의 왼쪽 위 모서리(칸 × 8). 지도 가장자리라 웹판 발 원이 걸리면 moveOnHuntTerrain이 한 점으로 움직인다.
 	*/
 	function escapeWarpTarget(grid, rng, p) {
 		const { width: w, height: h, tileSize: t } = grid;
 		const cx = Math.floor(p.x / t), cy = Math.floor(p.y / t);
 		const inside = cx > 0 && cy > 0 && cx <= w - 1 && cy <= h - 1;
-		let sx = Math.floor(rng() * w), sy = Math.floor(rng() * h);
+		let sx = Math.floor(rng() * 103) % w, sy = Math.floor(rng() * 103) % h;
 		for (let row = 0; row < h; row++) {
 			for (let col = 0; col < w; col++) {
 				if (grid.cells[sy * w + sx] & 128) {
