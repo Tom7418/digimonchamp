@@ -16524,33 +16524,128 @@ var ChampCore = (function(exports) {
 		}
 		return out;
 	}
-	var STAGE_TEAMS = [
-		[2, [
-			"햇살 탐험대",
-			"새싹 원정대",
-			"작은 발자국"
-		]],
-		[3, [
-			"여명 정찰대",
-			"바람 도전자",
-			"별빛 선발대"
-		]],
-		[4, [
-			"푸른 방패단",
-			"황금 돌격대",
-			"폭풍 수비대"
-		]],
-		[5, [
-			"천공 기사단",
-			"은하 파수대",
-			"붉은 깃발"
-		]],
-		[6, [
-			"별의 수호대",
-			"황혼 연맹",
-			"무한 원정대"
-		]]
+	var EXTRA_TEAMS = [
+		{
+			stage: 2,
+			concept: "햇살 탐험대",
+			faces: [["산몬", "선샤인"]]
+		},
+		{
+			stage: 2,
+			concept: "새싹 원정대",
+			faces: [
+				["시드몬", "새싹이"],
+				["어니몬", "어니언"],
+				["데롱몬", "데롱"]
+			]
+		},
+		{
+			stage: 2,
+			concept: "작은 발자국",
+			faces: [
+				["뿔몬", "꼬마뿔"],
+				["야옹몬", "발바닥"],
+				["도리몬", "도토리"]
+			]
+		},
+		{
+			stage: 3,
+			concept: "여명 정찰대",
+			faces: [
+				["피요몬", "새벽"],
+				["팔코몬", "아침매"],
+				["호크몬", "호크아이"]
+			]
+		},
+		{
+			stage: 3,
+			concept: "바람 도전자",
+			faces: [["브이몬", "질풍"], ["테리어몬", "회오리"]]
+		},
+		{
+			stage: 3,
+			concept: "별빛 선발대",
+			faces: [["레나몬", "별빛"], ["파닥몬", "반짝"]]
+		},
+		{
+			stage: 4,
+			concept: "푸른 방패단",
+			faces: [
+				["쉘몬", "단단"],
+				["프리지몬", "빙벽"],
+				["시드라몬", "파도막이"]
+			]
+		},
+		{
+			stage: 4,
+			concept: "황금 돌격대",
+			faces: [["황금아르마몬", "골드러시"]]
+		},
+		{
+			stage: 4,
+			concept: "폭풍 수비대",
+			faces: [["번개콩알몬", "천둥방패"]]
+		},
+		{
+			stage: 5,
+			concept: "천공 기사단",
+			faces: [["나이트몬", "하늘기사"], ["패롯몬", "창공"]]
+		},
+		{
+			stage: 5,
+			concept: "은하 파수대",
+			faces: [["슈퍼스타몬", "은하수"], ["왕콩알몬", "파수꾼"]]
+		},
+		{
+			stage: 5,
+			concept: "붉은 깃발",
+			faces: [["플레어몬", "홍염"]]
+		},
+		{
+			stage: 6,
+			concept: "별의 수호대",
+			faces: [
+				["아폴로몬", "태양왕"],
+				["그리폰몬", "수호성"],
+				["이글몬", "크로스"]
+			]
+		},
+		{
+			stage: 6,
+			concept: "황혼 연맹",
+			faces: [
+				["다이아나몬", "황혼"],
+				["파라오몬", "석양왕"],
+				["피에몬", "땅거미"]
+			]
+		},
+		{
+			stage: 6,
+			concept: "무한 원정대",
+			faces: [],
+			mixedTribes: true,
+			nick: "무한"
+		}
 	];
+	var EXTRA_STAGES = [
+		2,
+		3,
+		4,
+		5,
+		6
+	];
+	/** 웹판 추가 디지몬의 프리 배틀 별명 (원작 NPC처럼 종 이름과 다르게). 대표 후보인 종은 같은 별명을 쓴다 */
+	var ADDED_FOE_NICKS = {
+		엑스브이몬: "엑스",
+		데롱몬: "데롱",
+		추추몬: "추추",
+		스팅몬: "스팅거",
+		주엘비몬: "주엘",
+		포로몬: "포롱",
+		호크몬: "호크아이",
+		아큐라몬: "아큐",
+		도리몬: "도토리"
+	};
 	var FREE_TEAM_UPSET_CHANCE = .08;
 	/**
 	* 웹판 추가 디지몬 상대 (형규 지정 2026-12-15). 원작 NPC 표 규칙을 따라 만든다:
@@ -16559,7 +16654,7 @@ var ChampCore = (function(exports) {
 	*  - 레벨·상금은 같은 세대 원작 프리 배틀 NPC의 가운데 값(성장기 Lv3·150, 성숙기 Lv5·410, 완전체 Lv7·600, 궁극체 Lv10·1400, 유년기Ⅱ Lv1·50).
 	*  - 성격·작전은 원작 프리 배틀처럼 배틀마다 난수(freeBattleFoes).
 	*  - 조그레스 종(종 표 tops/span)은 아직 내보내지 않는다(형규 지정). 유년기Ⅰ은 프리 배틀 세대가 아니라 빠진다.
-	*  - 원작 대진표(FREE_POOLS)에는 넣지 않고 웹판 추가 팀(STAGE_TEAMS) 후보에만 섞는다. 번호는 원작 NPC와 겹치지 않게 10000부터.
+	*  - 원작 대진표(FREE_POOLS)에는 넣지 않고 웹판 추가 팀(EXTRA_TEAMS) 무작위 자리 후보에만 섞는다. 번호는 원작 NPC와 겹치지 않게 10000부터.
 	*/
 	var ADDED_FOE_LEVEL = {
 		2: [1, 50],
@@ -16573,7 +16668,7 @@ var ChampCore = (function(exports) {
 		if (!sp || !lv) return [];
 		return [{
 			no: 1e4 + i,
-			nick: getSpecies(id).name,
+			nick: ADDED_FOE_NICKS[id] ?? getSpecies(id).name,
 			speciesId: id,
 			level: lv[0],
 			prize: lv[1],
@@ -16581,32 +16676,77 @@ var ChampCore = (function(exports) {
 			resist: sp.resist.slice(0, 5)
 		}];
 	});
-	var extraFoesByStage = new Map(STAGE_TEAMS.map(([stage]) => [stage, [...FREE_FOES.values(), ...ADDED_FREE_FOES].filter((foe) => getSpecies(foe.speciesId).stage === stage)]));
+	/**
+	* 추가 팀 대표. 그 종의 원작 프리 배틀 NPC 줄이 있으면 능력치·레벨·상금을 그대로 쓰고 별명만 바꾼다(첫 줄).
+	* 없으면(썬몬·황금아르마몬·빅콩알몬·디아나몬·이글몬 등) 위 추가 디지몬과 같은 원작 NPC 규칙(종 시작 칸, 세대 가운데 레벨·상금).
+	* 번호는 20000부터.
+	*/
+	var TEAM_FACE_FOES = new Map(EXTRA_TEAMS.flatMap((team) => team.faces).map(([id, nick], i) => {
+		const base = [...FREE_FOES.values()].find((foe) => foe.speciesId === id) ?? ADDED_FREE_FOES.find((foe) => foe.speciesId === id);
+		if (base) return [id, {
+			...base,
+			no: 2e4 + i,
+			nick
+		}];
+		const sp = originalSpecies(id), lv = ADDED_FOE_LEVEL[getSpecies(id).stage];
+		return [id, {
+			no: 2e4 + i,
+			nick,
+			speciesId: id,
+			level: lv[0],
+			prize: lv[1],
+			curves: sp.stats.slice(1, 6),
+			resist: sp.resist.slice(0, 5)
+		}];
+	}));
+	var extraFoesByStage = new Map(EXTRA_STAGES.map((stage) => [stage, [...FREE_FOES.values(), ...ADDED_FREE_FOES].filter((foe) => getSpecies(foe.speciesId).stage === stage)]));
 	function extraFreeBattleLineup(year, season, day, format = 3) {
 		const salt = format === 3 ? 1372169773 : 1775824715;
 		const rng = seeded(Math.imul((year * 4 + season) * 32 + day, 2246822507) ^ salt);
 		const usedSpecies = /* @__PURE__ */ new Set();
-		const drawFoe = (stage) => {
+		const faces = EXTRA_TEAMS.map((team) => {
+			if (!team.faces.length) return null;
+			const [id] = pick(rng, team.faces);
+			usedSpecies.add(id);
+			return TEAM_FACE_FOES.get(id);
+		});
+		const tribe = (foe) => originalSpecies(foe.speciesId)?.family;
+		const drawFoe = (stage, avoidTribes) => {
 			const pool = extraFoesByStage.get(stage);
-			const available = pool.filter((foe) => !usedSpecies.has(foe.speciesId));
-			const foe = pick(rng, available.length ? available : pool);
+			const fresh = pool.filter((foe) => !usedSpecies.has(foe.speciesId));
+			const mixed = avoidTribes ? fresh.filter((foe) => !avoidTribes.has(tribe(foe))) : fresh;
+			const foe = pick(rng, mixed.length ? mixed : fresh.length ? fresh : pool);
 			usedSpecies.add(foe.speciesId);
 			return foe;
 		};
-		return STAGE_TEAMS.flatMap(([stage, names]) => names.map((teamName) => {
+		return EXTRA_TEAMS.map((team, t) => {
+			const stage = team.stage;
 			const guestSeat = stage < 6 && rng() < .08 ? format === 1 ? 0 : 1 + Math.floor(rng() * 2) : -1;
-			const foes = Array.from({ length: format }, (_, seat) => drawFoe(seat === guestSeat ? stage + 1 : stage));
+			const tribes = team.mixedTribes ? /* @__PURE__ */ new Set() : void 0;
+			const foes = [];
+			for (let seat = 0; seat < format; seat++) {
+				let foe;
+				if (seat === guestSeat) foe = drawFoe(stage + 1, tribes);
+				else if (seat === 0 && faces[t]) foe = faces[t];
+				else foe = drawFoe(stage, tribes);
+				if (seat === 0 && team.nick) foe = {
+					...foe,
+					nick: team.nick
+				};
+				tribes?.add(tribe(foe));
+				foes.push(foe);
+			}
 			const lead = foes[0];
 			const level = format === 1 ? lead.level + 1 : lead.level;
 			return {
-				label: format === 1 ? `Lv${level} ${lead.nick}` : teamName,
+				label: `Lv${level} ${lead.nick}`,
 				format,
 				level,
 				stage,
 				foes,
 				prize: foes.reduce((sum, foe) => sum + foe.prize, 0)
 			};
-		}));
+		});
 	}
 	/**
 	* 웹판 일일 대진 (형규 지정 2026-12-16 'C'). 원작 대진(freeBattleLineup, 하루 형식마다 5~9경기)을 모두 넣고,
@@ -16634,7 +16774,7 @@ var ChampCore = (function(exports) {
 			return available.length ? add(pick(rng, available)) : false;
 		};
 		for (const match of original) add(match);
-		for (const [stage] of STAGE_TEAMS) {
+		for (const stage of EXTRA_STAGES) {
 			const count = () => line.filter((match) => match.stage === stage).length;
 			while (count() < 2 && take(extra.filter((match) => match.stage === stage)));
 			while (count() < 2) if (!take(extraFoesByStage.get(stage).map((foe) => ({
@@ -19077,6 +19217,7 @@ var ChampCore = (function(exports) {
 		hp: void 0
 	});
 	exports.ADDED_DIGIMON = ADDED_DIGIMON;
+	exports.ADDED_FOE_NICKS = ADDED_FOE_NICKS;
 	exports.ADDED_FREE_FOES = ADDED_FREE_FOES;
 	exports.ADDED_RARE_WEIGHT = ADDED_RARE_WEIGHT;
 	exports.ADDED_SPAWN_WEIGHT = ADDED_SPAWN_WEIGHT;
@@ -19136,6 +19277,7 @@ var ChampCore = (function(exports) {
 	exports.EGG_TAPS = EGG_TAPS;
 	exports.ENTRY_CLOSE_HOUR = ENTRY_CLOSE_HOUR;
 	exports.ENTRY_OPEN_HOUR = ENTRY_OPEN_HOUR;
+	exports.EXTRA_TEAMS = EXTRA_TEAMS;
 	exports.FAINT_RECOVER_DELAY = FAINT_RECOVER_DELAY;
 	exports.FAMILIES = FAMILIES;
 	exports.FARM_BITE = FARM_BITE;
@@ -19273,6 +19415,7 @@ var ChampCore = (function(exports) {
 	exports.STAT_LABEL = STAT_LABEL;
 	exports.STRESS = STRESS;
 	exports.SUMMER = SUMMER;
+	exports.TEAM_FACE_FOES = TEAM_FACE_FOES;
 	exports.TERRAIN_HIT = TERRAIN_HIT;
 	exports.THINK_INT_MAX = THINK_INT_MAX;
 	exports.THINK_MIN_SECONDS = THINK_MIN_SECONDS;

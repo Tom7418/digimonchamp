@@ -2237,7 +2237,7 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
    for(const team of teams){
     expect(team.format).toBe(3);
     expect(team.prize).toBe(team.foes.reduce((sum, foe)=>sum+foe.prize,0));
-    expect(team.foes.every(foe=>FREE_FOES.get(foe.no)===foe||ADDED_FREE_FOES.includes(foe))).toBe(true);
+    expect(team.foes.every(foe=>FREE_FOES.has(foe.no)||ADDED_FREE_FOES.some(f=>f.no===foe.no)||[...TEAM_FACE_FOES.values()].some(f=>f.no===foe.no))).toBe(true);
     const stages=team.foes.map(foe=>getSpecies(foe.speciesId).stage);
     expect(stages[0]).toBe(team.stage);
     const nextStage=stages.filter(stage=>stage!==team.stage);
@@ -4530,8 +4530,42 @@ describe('맵 속성 내성으로 불리 지형 피해 줄이기 (웹판, 형규
   });
 });
 
-import { ADDED_FREE_FOES, freeFoeStats as foeStats, freeFoeResist as foeResist, extraFreeBattleLineup as extraLineup } from '../src/core/battle';
+import { ADDED_FREE_FOES, TEAM_FACE_FOES, EXTRA_TEAMS, ADDED_FOE_NICKS, freeFoeStats as foeStats, freeFoeResist as foeResist, extraFreeBattleLineup as extraLineup } from '../src/core/battle';
 import { originalSpecies as origSp, isJogressCurve as jogCurve, STAT_CURVES as CURVES, getSpecies as speciesOf } from '../src/core/data';
+describe('웹판 추가 팀은 원작처럼 대표 디지몬 별명으로 보인다 (형규 지정 2026-12-16)',()=>{
+  it('대표 후보는 그 세대 종이고, 별명은 원작 NPC 별명·종 이름과 겹치지 않으며, 목록에는 대표 별명만 나온다',()=>{
+    const origNicks=new Set([...FREE_FOES.values()].map(f=>f.nick));
+    const nicks=new Set<string>();
+    for(const team of EXTRA_TEAMS)for(const [id,nick] of team.faces){
+      expect(origSp(id),id).toBeTruthy();
+      expect(speciesOf(id).stage,id).toBe(team.stage);
+      expect(origNicks.has(nick),nick).toBe(false);
+      expect(nick).not.toBe(speciesOf(id).name);
+      expect(TEAM_FACE_FOES.get(id)!.nick).toBe(nick);
+      if(id in ADDED_FOE_NICKS)expect(ADDED_FOE_NICKS[id]).toBe(nick);
+      nicks.add(nick);
+    }
+    expect(nicks.size).toBe([...EXTRA_TEAMS].reduce((n,t)=>n+t.faces.length,0));
+    // 원작 NPC 줄이 있으면 능력치·레벨·상금은 그대로, 없으면 원작 NPC 규칙
+    const piyo=[...FREE_FOES.values()].find(f=>f.speciesId==='피요몬')!;
+    expect(TEAM_FACE_FOES.get('피요몬')).toMatchObject({level:piyo.level,prize:piyo.prize,curves:piyo.curves,nick:'새벽'});
+    expect(TEAM_FACE_FOES.get('황금아르마몬')).toMatchObject({level:5,prize:410,curves:origSp('황금아르마몬')!.stats.slice(1,6)});
+    expect(ADDED_FREE_FOES.every(f=>f.nick!==speciesOf(f.speciesId).name)).toBe(true);
+    for(let day=1;day<=8;day++)for(let season=0;season<4;season++){
+      const teams=extraLineup(1,season,day);
+      teams.forEach((team,t)=>{
+        const def=EXTRA_TEAMS[t];
+        expect(team.label).toBe(`Lv${team.level} ${team.foes[0].nick}`);
+        expect(team.label).not.toContain(def.concept);
+        if(def.faces.length)expect(def.faces.map(f=>f[0])).toContain(team.foes[0].speciesId);
+        if(def.mixedTribes){
+          expect(team.foes[0].nick).toBe('무한');
+          expect(new Set(team.foes.map(f=>origSp(f.speciesId)?.family)).size).toBe(3);
+        }
+      });
+    }
+  });
+});
 describe('웹판 추가 디지몬 상대 (원작 NPC 규칙, 형규 지정 2026-12-15)',()=>{
   it('조그레스 종·유년기Ⅰ은 빠지고, 능력치는 종 시작 칸·HP 시작 값, 레벨·상금은 세대 가운데 값',()=>{
     const ids=ADDED_FREE_FOES.map(f=>f.speciesId);
