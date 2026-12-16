@@ -4627,3 +4627,50 @@ describe('사육장 놓아주기 기록 최대 3마리·사냥마다 4% (웹판,
     expect(Math.abs(hits/N-0.04)).toBeLessThan(0.012);
   });
 });
+
+import { huntEscape, isEscapeExit, steerEscape, escapeWarpTarget, escapeHideSeconds, ESCAPE_DIRS } from '../src/core/hunt-escape';
+import { huntTerrain as escTerrainOf } from '../src/core/hunt-terrain';
+describe('사냥 로프 도주 지도 (원본 field_hmNN_01.esc, overlay9_0 0x02110EF8·0x02114568, 형규 지정 2026-12-16)',()=>{
+  it('도주 지도는 16곳 모두 있고, 방향 없음(14)은 지형 벽과 같으며 출구는 벽이 아니다',()=>{
+    for(const field of ['다이나 초원','모쥬라의 숲','용암지대','잉카 유적']){
+      const e=huntEscape(field)!,t=escTerrainOf(field)!;
+      expect(e.width).toBe(128);
+      let exits=0,re=0;
+      for(let i=0;i<e.cells.length;i++){
+        const v=e.cells[i];
+        if((v&15)===14)expect(t.cells[i]&1).toBe(1);
+        if((v&~0x20&0x7f)===15){exits++;expect(t.cells[i]&1).toBe(0);}
+        if(v&0x80)re++;
+      }
+      expect(exits).toBeGreaterThan(50);expect(re).toBeGreaterThan(5);
+    }
+  });
+  it('방향은 0x20이면 바로, 0x40이면 35%씩, 아니면 5%씩 섞고 길이 1, 지도 밖은 출구',()=>{
+    const g={width:3,height:1,tileSize:8,cells:new Uint8Array([0x20|3,0x40|6,9])};
+    expect(steerEscape(g,{x:4,y:4},{x:0,y:1},1/60)).toEqual({x:1,y:0});
+    const mid=steerEscape(g,{x:12,y:4},{x:1,y:0},1/60);
+    expect(mid.y/mid.x).toBeCloseTo(0.35/0.65,3);
+    const slow=steerEscape(g,{x:20,y:4},{x:0,y:1},1/60);
+    expect(slow.x/slow.y).toBeCloseTo(-0.05/0.95,3);
+    expect(Math.hypot(slow.x,slow.y)).toBeCloseTo(1);
+    expect(isEscapeExit(g,{x:-1,y:4})).toBe(true);
+    expect(isEscapeExit({...g,cells:new Uint8Array([0x0f,0x8f,0x2f])},{x:12,y:4})).toBe(true);
+    expect(isEscapeExit({...g,cells:new Uint8Array([0x0f,0x8f,0x2f])},{x:20,y:4})).toBe(true);
+    expect(isEscapeExit(g,{x:12,y:4})).toBe(false);
+    expect(ESCAPE_DIRS[3]).toEqual([1,0]);expect(ESCAPE_DIRS[0]).toEqual([0,-1]);
+  });
+  it('출구에 닿으면 아무 칸에서 시작해 훑은 첫 0x80 칸(가장자리·같은 줄 제외)으로, 숨는 시간은 세대별',()=>{
+    const cells=new Uint8Array(25);cells[0]=0x8f;cells[2*5+3]=0x8f;cells[3*5+1]=0x8f;
+    const g={width:5,height:5,tileSize:8,cells};
+    // 시작 (0,0): 가장자리 (0,0) 건너뛰고 (3,2), 디지몬과 같은 가로·세로줄이면 (1,3)
+    expect(escapeWarpTarget(g,()=>0,{x:20,y:12})).toEqual({x:3*8+4,y:2*8+4});
+    expect(escapeWarpTarget(g,()=>0,{x:20,y:20})).toEqual({x:1*8+4,y:3*8+4}); // (3,2)는 같은 가로줄
+    expect(escapeWarpTarget(g,()=>0,{x:28,y:12})).toEqual({x:1*8+4,y:3*8+4});
+    // 디지몬이 가장자리면 가장자리 칸도 된다
+    expect(escapeWarpTarget(g,()=>0,{x:0,y:20})).toEqual({x:4,y:4});
+    expect(escapeWarpTarget({...g,cells:new Uint8Array(25)},()=>0,{x:20,y:20})).toBeNull();
+    expect(escapeHideSeconds('아구몬')).toBeCloseTo(800/60);
+    expect(escapeHideSeconds('그레이몬')).toBeCloseTo(1600/60);
+  });
+});
+

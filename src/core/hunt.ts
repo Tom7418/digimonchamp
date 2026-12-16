@@ -371,8 +371,8 @@ export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state:
  *    성격에 따라 눈에 띄게 빠른 개체가 있다(최대 1.6 px/프레임 = 96 px/초).
  *  - 이동 방식 1·3(달리기·묶여서 도주)은 ×2(0x02111538). 로프를 쥐고 있는 동안은 로프가 매 프레임 메시지 0x13을 보내
  *    (0x02119424) 디지몬 +0x58 = 1 → 절반(0x021115A4).
- *  - 묶인 디지몬의 방향은 사냥터 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다. 그 지도는 아직
- *    변환하지 않아 웹판은 로프 끝 반대쪽으로 달린다(임시). 웹 사냥 좌표는 원본 지도 픽셀과 같다.
+ *  - 묶인 디지몬의 방향은 사냥터 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다(hunt-escape.ts).
+ *    웹 사냥 좌표는 원본 지도 픽셀과 같다.
  */
 export const WILD_SPEED_BONUS = [1.43, 2.0] as const;
 export function wildBaseSpeed(speciesId: string, personality?: Personality | string): number {

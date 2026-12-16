@@ -2859,6 +2859,23 @@
     return {...result,x:result.x-hunt.view.x,y:result.y-hunt.view.y,
       path:result.path.map(p=>({x:p.x-hunt.view.x,y:p.y-hunt.view.y}))};
   }
+  // 로프에 묶여 출구로 도망친 디지몬 (원본 overlay9_0 0x02114568·몸 상태 4): 로프가 풀리고 hunt.away에서 숨어 있다가 다시 나타날 곳에 돌아온다
+  function escapeWild(w){
+    if (hunt.pull?.w === w) hunt.pull = null;
+    const target = hunt.escape ? C.escapeWarpTarget(hunt.escape, Math.random, huntMapPoint(w)) : null;
+    Object.assign(w, { bound: 0, anchor: null, escV: null, resist: 0, ropeZone: null, wander: null, wanderRun: false, vx: 0, vy: 0, flee: 0, tumble: 0 });
+    hunt.wilds = hunt.wilds.filter(o => o !== w);
+    hunt.away.push({ w, left: C.escapeHideSeconds(w.id), x: target ? target.x - hunt.view.x : w.x, y: target ? target.y - hunt.view.y : w.y });
+    huntNote(`${C.getSpecies(w.id).name}이(가) 로프를 풀고 도망쳤다!`);
+  }
+  function tickHuntAway(dt){
+    if (!hunt.away?.length) return;
+    for (const a of hunt.away) a.left -= dt;
+    const back = hunt.away.filter(a => a.left <= 0);
+    if (!back.length) return;
+    hunt.away = hunt.away.filter(a => a.left > 0);
+    for (const a of back) { a.w.x = a.x; a.w.y = a.y; hunt.wilds.push(a.w); }
+  }
   // 잡은 횟수 보정(원본 0x0211EEA4): 이 사냥터에서 많이 잡은 종일수록 덜 나온다
   const huntCatchesOf = (field) => save.huntCatches?.[field.id] ?? {};
   function spawnWild(field, chosen) {
@@ -2893,7 +2910,7 @@
     }
     if (typeof board !== 'undefined') board.close?.(); // 케이지 편집 중에 사냥을 나가면 편집을 끝낸다(편집 중에는 사냥 시간도 멈춘다)
     save = { ...save, bits: save.bits - field.fee };
-    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
+    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,escape:C.huntEscape(field.id),away:[],view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
     // 첫 화면은 출현 가능한 바닥 아무 곳을 가운데에 둔다
     const first=C.pickHuntSpawn(spawnPoints,Math.random)||{x:W/2,y:H/2};
@@ -3195,10 +3212,15 @@
         else if (holding) w.resist = C.ropeResistRoll(Math.random, dt);
         if (!(w.stun > 0) && !(w.tumble > 0)) {
           const runSpeed = C.boundRunSpeed(w.id, holding, w.personality);
-          let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y;
-          let len = Math.hypot(dx, dy);
-          if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
-          const move = huntGroundMove(w, { x: w.x + (dx / len) * runSpeed * dt, y: w.y + (dy / len) * runSpeed * dt });
+          // 원본: 달아날 방향은 로프와 상관없이 사냥터 도주 지도(.esc) 발밑 칸의 방향을 따른다(C.steerEscape).
+          // 묶인 순간의 방향은 원본에서는 직전 움직임이고, 웹판은 로프 끝 반대쪽에서 시작한다
+          if (!w.escV) {
+            let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y, len = Math.hypot(dx, dy);
+            if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
+            w.escV = { x: dx / len, y: dy / len };
+          }
+          if (hunt.escape) w.escV = C.steerEscape(hunt.escape, huntMapPoint(w), w.escV, dt);
+          const move = huntGroundMove(w, { x: w.x + w.escV.x * runSpeed * dt, y: w.y + w.escV.y * runSpeed * dt });
           w.x = move.x; w.y = move.y;
         }
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
@@ -3215,11 +3237,9 @@
         }
         w.movedX = w.x - oldX; w.movedY = w.y - oldY;
         if (w.movedX) w.vx = w.movedX; // 그림 방향
-        if (w.x <= AREA.x0 || w.x >= AREA.x1 || w.y <= AREA.y0 + 20 || w.y >= AREA.y1) {
-          w.bound = 0;
-          w.gone = true;
-          if (hunt.pull?.w === w) hunt.pull = null;
-          huntNote(`${C.getSpecies(w.id).name}이(가) 로프째 도망쳤다!`);
+        // 원본: 출구 칸(지도 가장자리·동굴 입구 등)에 닿으면 로프가 풀리고 사라졌다가, 세대에 따라 3~53초 뒤 다른 곳에서 나타난다
+        if (hunt.escape ? C.isEscapeExit(hunt.escape, huntMapPoint(w)) : (w.x <= AREA.x0 || w.x >= AREA.x1 || w.y <= AREA.y0 + 20 || w.y >= AREA.y1)) {
+          escapeWild(w);
           continue;
         }
         if (w.hp <= 0) { faint(w); continue; }
@@ -3446,8 +3466,9 @@
     for (const f of hunt.fx) f.left -= dt;
     hunt.fx = hunt.fx.filter((f) => f.left > 0);
     hunt.wilds = hunt.wilds.filter((w) => !w.gone || now < 0);
+    tickHuntAway(dt);
     hunt.respawn -= dt;
-    if (hunt.wilds.length < (hunt.wildCount ?? C.HUNT_WILD_COUNT) && hunt.respawn <= 0) {
+    if (hunt.wilds.length + (hunt.away?.length ?? 0) < (hunt.wildCount ?? C.HUNT_WILD_COUNT) && hunt.respawn <= 0) {
       hunt.respawn = 6;
       const w = spawnWild(hunt.field);
       if (w) hunt.wilds.push(w);
@@ -3514,7 +3535,7 @@
         continue;
       }
       w.bound = w.boundMax = C.ropeHoldSeconds(save);
-      w.wander = null; w.wanderRun = false;
+      w.wander = null; w.wanderRun = false; w.escV = null;
       w.resist = 0; // 원본: 묶일 때(두뇌 8 진입 0x02114874) 버티기를 지운다
       globalThis.ChampSound?.play('rope');
       w.recovering = false;

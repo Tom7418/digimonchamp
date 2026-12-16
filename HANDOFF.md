@@ -188,3 +188,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-16 Claude (추가 팀 대표·별명, 0.4.0)
 - battle.ts: STAGE_TEAMS → EXTRA_TEAMS(세대·컨셉·대표 후보 [종 ID, 별명]·무한은 mixedTribes), TEAM_FACE_FOES(번호 20000~), ADDED_FOE_NICKS. 목록 라벨은 원작처럼 `Lv○ 대표 별명`. 대표를 먼저 정해 다른 팀 무작위 자리에 안 뽑히게 함.
 - 이름 주의: 종 ID는 원본 이름(산몬·다이아나몬·왕콩알몬·이글몬), 화면은 OFFICIAL_NAMES(썬몬·디아나몬·빅콩알몬·이글몬). 형규가 말하는 정식 이름이 화면 이름.
+
+## 2026-12-16 Claude (로프 도주 지도, 0.5.0)
+- tools/extract_hunt_escape.py(원본 root/field/field_hmNN_01.esc) → src/data/hunt-escape.json, core hunt-escape.ts(huntEscape·steerEscape·isEscapeExit·escapeWarpTarget·escapeHideSeconds). game.js: hunt.escape·hunt.away, 묶인 디지몬 w.escV, escapeWild()·tickHuntAway(). 예전 '지도 끝에서 로프째 사라짐' 삭제.
+- 왕콩알몬 OFFICIAL_NAMES 항목 삭제(형규: 왕콩알몬이 맞음). 추가 팀 별명은 나중에 다시 짓기(roadmap 93).

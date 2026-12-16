@@ -73,7 +73,7 @@ export function freeBattleLineup(year: number, season: number, day: number): Fre
 // ("Lv5 골드러시"). 원작 NPC 120명은 모두 종 이름과 다른 별명을 갖고(가오몬 '가오거', 캔들몬 '플레임'), 이름 있는 원작 팀도
 // 대표 디지몬과 별명으로 컨셉을 드러낸다(태양 계열 '샤인', 불꽃 '메라즈'). 그래서 추가 팀은 팀마다 컨셉(코드 안 이름)과
 // 대표 후보 [종 ID, 별명]을 두고, 3대3이면 대표 1마리 + 같은 세대 무작위 2마리(형규 결정: 컨셉 디지몬은 1마리만).
-// 종 ID는 원본 이름이다(화면 이름은 OFFICIAL_NAMES: 산몬 = 썬몬, 다이아나몬 = 디아나몬, 왕콩알몬 = 빅콩알몬, 이글몬 = 영문 CROSSMON).
+// 종 ID는 원본 이름이다(화면 이름은 OFFICIAL_NAMES: 산몬 = 썬몬, 다이아나몬 = 디아나몬, 이글몬 = 영문 CROSSMON).
 type TeamFace = readonly [speciesId: string, nick: string];
 export interface ExtraTeam { stage: Stage; concept: string; faces: readonly TeamFace[]; mixedTribes?: true; nick?: string }
 export const EXTRA_TEAMS: readonly ExtraTeam[] = [
@@ -117,7 +117,7 @@ export const ADDED_FREE_FOES: FreeFoe[] = Object.keys(ADDED_DIGIMON).filter((id)
 });
 /**
  * 추가 팀 대표. 그 종의 원작 프리 배틀 NPC 줄이 있으면 능력치·레벨·상금을 그대로 쓰고 별명만 바꾼다(첫 줄).
- * 없으면(썬몬·황금아르마몬·빅콩알몬·디아나몬·이글몬 등) 위 추가 디지몬과 같은 원작 NPC 규칙(종 시작 칸, 세대 가운데 레벨·상금).
+ * 없으면(황금아르마몬·브이몬) 위 추가 디지몬과 같은 원작 NPC 규칙(종 시작 칸, 세대 가운데 레벨·상금).
  * 번호는 20000부터.
  */
 export const TEAM_FACE_FOES: ReadonlyMap<string, FreeFoe> = new Map(EXTRA_TEAMS.flatMap((team) => team.faces).map(([id, nick], i) => {

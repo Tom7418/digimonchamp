@@ -95,3 +95,25 @@ test('실제 함정 포획은 한 번 시작해 소속을 유지하고 단발 �
  assert.equal(s.ctx.huntEquipmentArt.trapLayers(t,3).length,4);assert.equal(w.x,100);assert.equal(w.y,220);
  w.gone=true;s.ctx.huntTick(.1);assert.equal(h.traps.length,0);
 });
+
+test('묶인 디지몬은 도주 지도 방향으로 달아나고, 출구에 닿으면 로프가 풀린 채 숨었다가 다시 나타날 곳에서 돌아온다 (원본 .esc, 2026-12-16)',()=>{
+ const s=setup();s.barrier();const c=s.ctx;
+ assert.ok(c.hunt.escape===null||c.hunt.escape.width===128); // startHunt가 도주 지도를 붙인다
+ // 오른쪽(방향 3, 0x20 바로)으로 달리는 줄과 그 끝의 출구, 왼쪽 위 0x80 다시 나타날 곳
+ const cells=new Uint8Array(128*128).fill(0x20|3);cells[20*128+40]=0x0f;cells[60*128+70]=0x8f;
+ c.hunt.terrain=Object.assign({},c.hunt.terrain,{cells:new Uint8Array(128*128)});c.hunt.view={x:0,y:0};
+ c.hunt.escape={width:128,height:128,tileSize:8,cells};c.hunt.away=[];
+ c.ROPE_BODY_Y=15;c.faint=()=>{};
+ const w={id:'아구몬',x:300,y:164,vx:0,vy:0,hp:3,max:3,flash:0,turn:100,stun:0,bound:5,boundMax:5,anchor:{x:300,y:140},personality:'솔직'};
+ c.hunt.wilds=[w];c.hunt.pull=null;
+ c.huntTick(0.1);
+ assert.ok(w.x>300,'오른쪽으로'),assert.ok(Math.abs(w.escV.x-1)<1e-9);
+ w.x=323;w.y=164; // 출구 칸 (40,20)
+ c.huntTick(0.05);
+ assert.equal(c.hunt.wilds.includes(w),false);assert.equal(c.hunt.away.length,1);assert.equal(w.bound,0);
+ assert.ok(s.messages.some(m=>/로프를 풀고 도망쳤다/.test(m)));
+ const back=c.hunt.away[0];assert.deepEqual([back.x,back.y],[70*8+4,60*8+4]);
+ assert.ok(Math.abs(back.left+0.05-c.C.escapeHideSeconds('아구몬'))<1e-9); // 같은 프레임에 숨는 시간이 흐르기 시작
+ c.huntTick(back.left+0.1);
+ assert.ok(c.hunt.wilds.includes(w));assert.equal(c.hunt.away.length,0);assert.equal(w.x,70*8+4);
+});
