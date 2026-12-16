@@ -4695,6 +4695,13 @@ describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2
     expect(farmWalkSpeed(d,false)).toBe(FARM_WALK_SPEED);expect(farmWalkSpeed(d,true)).toBe(FARM_WALK_SPEED*2);
     expect(farmWalkSpeed({...d,sick:true},false)).toBeCloseTo(FARM_WALK_SPEED/3);
     expect(farmWalkSpeed({...d,stress:90},false)).toBeCloseTo(FARM_WALK_SPEED*0.3);
+    // 기운 없는 상태(스트레스 90·배 2칸 이하·수명 마지막 48시간)는 ×0.3, 먹이로 갈 때는 ×1.5 (원본 +0x184)
+    expect(farmWalkSpeed({...d,stress:90},false,true)).toBeCloseTo(FARM_WALK_SPEED*1.5);
+    expect(farmWalkSpeed({...d,hunger:0},false)).toBeCloseTo(FARM_WALK_SPEED*0.3);
+    expect(farmWalkSpeed({...d,hunger:0},false,true)).toBeCloseTo(FARM_WALK_SPEED*1.5);
+    expect(farmWalkSpeed(d,false,true)).toBe(FARM_WALK_SPEED); // 기운 있으면 먹이로도 보통 걸음
+    expect(farmWalkSpeed({...d,sick:true},false,true)).toBeCloseTo(FARM_WALK_SPEED/3); // 쇠약이 먼저
+    expect(FARM_ACTIONS[5].kind).toBe('jump'); // 행동 5 = 상태 13 고산 뛰기(낮잠 아님)
     expect(farmWeak({...d,hpNow:Math.floor(d.stats.hp/10)*2})).toBe(true);
     expect(turnHeading(0,90,1/60)).toBe(10);expect(turnHeading(0,20,1/60)).toBeCloseTo(4);expect(turnHeading(350,10,1/60)).toBeCloseTo(354);
   });

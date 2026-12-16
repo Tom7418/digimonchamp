@@ -19,13 +19,15 @@ export type FarmAction =
   | { kind: 'run'; frames: number }
   | { kind: 'dash'; frames: number }
   | { kind: 'idle' }
-  | { kind: 'nap' };
+  | { kind: 'jump' };
 /** 0x02118CFC 행동 표. anim: 원본 시퀀스(seq)·프레임(0 = 한 번, 0x02118A10), seq null = 지금 동작 그대로(소리만).
  *  run: 상태 3 달리기를 정한 프레임만큼 지금 방향으로(0x0211721C), dash: 상태 0x10(×2 걷기). stress: 스트레스(+0x1C) ±1.
- *  nap: 상태 0x0D(낮잠) — 웹판은 기존 낮잠 규칙(tickRestCycle)을 쓰므로 서 있기로 둔다. */
+ *  jump: 행동 5 → 상태 13(0x0211D70C) = 고산·미니 고산 시설 명령의 제자리 뛰기(낮잠이 아님 — 2026-12-17 바로잡음).
+ *  시설 표의 행동은 원작에서 곧 그 시설의 훈련 동작이다(design.md '시설 명령 재검증'). 웹판 훈련(isTraining)은 따로 시간 단위로
+ *  보상하므로, 훈련 중이 아닐 때 여기서 고른 시설 행동은 동작만 보이고 보상은 없다. */
 export const FARM_ACTIONS: readonly FarmAction[] = [
   { kind: 'anim', seq: 8, frames: 0 }, { kind: 'run', frames: 180 }, { kind: 'anim', seq: 33, frames: 0 },
-  { kind: 'anim', seq: 0, frames: 60 }, { kind: 'anim', seq: 29, frames: 60, stress: 1 }, { kind: 'nap' },
+  { kind: 'anim', seq: 0, frames: 60 }, { kind: 'anim', seq: 29, frames: 60, stress: 1 }, { kind: 'jump' },
   { kind: 'anim', seq: 0, frames: 60 }, { kind: 'anim', seq: 35, frames: 60 }, { kind: 'anim', seq: 31, frames: 60, stress: 1 },
   { kind: 'anim', seq: 30, frames: 70, stress: -1 }, { kind: 'anim', seq: 1, frames: 60 }, { kind: 'anim', seq: 1, frames: 60 },
   { kind: 'anim', seq: 13, frames: 300 }, { kind: 'anim', seq: 1, frames: 60 }, { kind: 'anim', seq: null, frames: 60 },
@@ -42,7 +44,7 @@ export const farmIdleSeconds = (rng: () => number) => farmRand(rng, 60) / 60;
 export const FARM_WALK_SPEED = 40; // 웹판 월드px/초 (원본 그대로면 약 106)
 export const FARM_RUN_MULT = 2; // 상태 3·0x10 (0x02115590)
 export const FARM_WEAK_DIV = 3; // 쇠약 (0x021155B8)
-export const FARM_STRESS_SLOW = 0.3; // 스트레스 90 이상 (0x02118738·0x02115664)
+export const FARM_STRESS_SLOW = 0.3; // 기운 없는 상태 (0x02115664, farmListless)
 /** 쇠약(+0x17C, 0x02114348): 병·부상이거나 수명의 90% 이상 지났거나 HP가 최대의 20% 이하 */
 export function farmWeak(d: Digimon): boolean {
   if (d.isEgg) return false;
@@ -52,10 +54,24 @@ export function farmWeak(d: Digimon): boolean {
   const max = d.stats?.hp ?? 0;
   return max > 0 && (d.hpNow ?? max) <= Math.floor(max / 10) * 2;
 }
-export function farmWalkSpeed(d: Digimon, run: boolean, base = FARM_WALK_SPEED): number {
+/**
+ * 기운 없는 상태(0x021155EC): 스트레스 90 이상(+0x404, 0x02118738), 배고픔(+0x418 — 배 칸(+8)이 2 이하, 0x021188C0, 꼬르륵 소리 0x603),
+ * 수명 마지막 2일(+0x41C — 나이(+0x18C)가 수명(+0x428) − 48시간을 넘음, 0x021189A8). 이때 보통은 ×0.3이지만
+ * 먹이를 향해 갈 때(+0x184 = 찾아 둔 먹이, 0x02118B40)는 ×1.5로 서두른다.
+ */
+export const FARM_FOOD_HURRY = 1.5;
+export function farmListless(d: Digimon): boolean {
+  if (d.isEgg) return false;
+  if ((d.stress ?? 0) >= 90) return true;
+  const size = Math.max(1, getSpecies(d.speciesId).size);
+  if (Math.round((d.hunger * size) / 100) <= 2) return true;
+  const life = lifespanOf(d);
+  return life > 0 && d.stageAge > life - 48 * 60;
+}
+export function farmWalkSpeed(d: Digimon, run: boolean, toFood = false, base = FARM_WALK_SPEED): number {
   let v = base * (run ? FARM_RUN_MULT : 1);
   if (farmWeak(d)) v /= FARM_WEAK_DIV;
-  else if ((d.stress ?? 0) >= 90) v *= FARM_STRESS_SLOW;
+  else if (farmListless(d)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
   return v;
 }
 /** 방향 돌리기 (0x02115450~0x02115494): 목표 방향과의 차이의 20%씩, 한 프레임에 10°까지 */
@@ -90,7 +106,7 @@ function actionPlan(action: number, face?: FarmMate): FarmPlan {
   if (!a) return { kind: 'again' };
   if (a.kind === 'run') return { kind: 'run', frames: a.frames };
   if (a.kind === 'dash') return { kind: 'run', frames: a.frames, dash: true };
-  if (a.kind === 'idle' || a.kind === 'nap') return { kind: 'rest' };
+  if (a.kind === 'idle') return { kind: 'rest' };
   return { kind: 'action', action, face };
 }
 /** 32~128px 아무 방향 걷기 (0x0211713C(0x20, 0x80)) */

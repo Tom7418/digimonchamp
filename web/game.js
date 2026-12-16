@@ -193,7 +193,7 @@
   }
   // ---------- 원작 사육장 행동 (overlay9_18 서 있기 → 행동, 2026-12-17 형규 지정) ----------
   // 고른 행동 번호는 그 동작이 끝날 때까지 기억해 두었다가, 가까이 온 친구 디지몬이 따라 한다(0x0211A00C)
-  const farmActions = new WeakMap();
+  const farmActions = new WeakMap(), farmJumps = new WeakMap();
   function farmActionOf(q) { const a = farmActions.get(q); return a && a.until > performance.now() ? a.action : null; }
   function farmDecider(d) {
     const decide = (p, cage) => {
@@ -207,6 +207,12 @@
       if (plan.kind !== 'action') return plan;
       const a = C.FARM_ACTIONS[plan.action];
       if (plan.face) p.direction = plan.face.x > p.x ? 1 : -1;
+      if (a.kind === 'jump') {
+        // 행동 5 = 상태 13 제자리 뛰기(고산 시설 명령). 웹판 훈련의 고산 뛰기 그림을 한 번 재생한다
+        farmJumps.set(p, { elapsed: 0, speciesId: d.speciesId });
+        farmActions.set(p, { action: plan.action, until: performance.now() + 1000 });
+        return { kind: 'pause', seconds: (31 + 19 + 1) / 60 + 0.28 };
+      }
       const id = animationId(d), state = a.seq == null ? 'idle' : `seq_${a.seq}`;
       const seconds = a.frames > 0 ? a.frames / 60 : Math.max(0.2, animations.duration?.(id, state) ?? 1);
       if (a.seq != null) showCageReaction(d.uid, state, seconds * 60);
@@ -1280,7 +1286,9 @@
       .sort((a,b)=>a.out-b.out||(a.spot.side===preferred?-100000:0)+Math.hypot(a.spot.x-p.x,a.spot.y-p.y)-(b.spot.side===preferred?-100000:0)-Math.hypot(b.spot.x-p.x,b.spot.y-p.y))[0]?.spot||null;
   }
   function approachFood(p,f,spot,dt){
-    const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,34*Math.max(0,dt));
+    // 먹이로 가는 속도: 원작 걷기와 같고, 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
+    const d=digi(p.uid),speed=d?C.farmWalkSpeed(d,false,true):34;
+    const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,speed*Math.max(0,dt));
     if(dist>0.01)board.movePet(p,{x:p.x+(spot.x-p.x)*step/dist,y:p.y+(spot.y-p.y)*step/dist});
     p.target=p.x;p.direction=(Math.hypot(spot.x-p.x,spot.y-p.y)<1?f.x-p.x:spot.x-p.x)>=0?1:-1;
     return Math.hypot(spot.x-p.x,spot.y-p.y)<1;
@@ -2260,8 +2268,7 @@
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 
-  function applyTrainingHop(p,hop) {
-    const training=p.training;
+  function applyTrainingHop(p,hop,training=p.training) {
     if(training.hopCycle!==hop.cycle) {
       training.hopCycle=hop.cycle;
       training.hopDistance=0;
@@ -2352,10 +2359,22 @@
             }
           }
         }
+        // 평소 행동 5(고산 제자리 뛰기, 원본 상태 13): 웹판 훈련의 고산 뛰기 한 번(31프레임 대기 + 19프레임 도약)
+        const jump = farmJumps.get(p);
+        if (jump && !trainingActive && !eating) {
+          if (jump.speciesId !== d.speciesId || jump.elapsed >= (31 + 19 + 1) / 60) farmJumps.delete(p);
+          else {
+            const pose = animations.trainingClip(animationId(d), 10, jump.elapsed, false);
+            trainingFrame = pose.frame;
+            if (pose.hop) { trainingLift = pose.hop.height; if (animDt > 0) applyTrainingHop(p, pose.hop, jump); }
+            jump.elapsed += animDt;
+          }
+        }
         // 케이지 안에서도 목표를 유지하며 걷는다. 식사/수면/드래그/튕기기가 우선한다.
         if (!eating && !reactionState && !d.dying && (!trainingActive || (trainingMove && trainingDt > 0))) {
-          // 훈련 중 이동은 웹판 값, 평소에는 원작 사육장 행동(C.pickFarmPlan, 걷는 속도만 웹판 C.FARM_WALK_SPEED)
-          if (trainingMove) board.roamPet(p,animDt,48*(d.fatigue>80?0.4:1),0);
+          // 평소에는 원작 사육장 행동(C.pickFarmPlan, 걷는 속도만 웹판 C.FARM_WALK_SPEED)
+          // 훈련 이동(운동장 등 시설 명령 1 = 상태 3 달리기 180프레임)도 원작대로 달리기 속도(걷기 ×2)와 쇠약·기운 없음 배율
+          if (trainingMove) board.roamPet(p,animDt,C.farmWalkSpeed(d,true),0);
           else board.roamPet(p,animDt,C.farmWalkSpeed(d,false),1,farmDecider(d));
         }
       }

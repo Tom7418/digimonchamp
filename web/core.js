@@ -19616,7 +19616,9 @@ var ChampCore = (function(exports) {
 	var stream = (rng) => Math.floor(rng() * 103);
 	/** 0x02118CFC 행동 표. anim: 원본 시퀀스(seq)·프레임(0 = 한 번, 0x02118A10), seq null = 지금 동작 그대로(소리만).
 	*  run: 상태 3 달리기를 정한 프레임만큼 지금 방향으로(0x0211721C), dash: 상태 0x10(×2 걷기). stress: 스트레스(+0x1C) ±1.
-	*  nap: 상태 0x0D(낮잠) — 웹판은 기존 낮잠 규칙(tickRestCycle)을 쓰므로 서 있기로 둔다. */
+	*  jump: 행동 5 → 상태 13(0x0211D70C) = 고산·미니 고산 시설 명령의 제자리 뛰기(낮잠이 아님 — 2026-12-17 바로잡음).
+	*  시설 표의 행동은 원작에서 곧 그 시설의 훈련 동작이다(design.md '시설 명령 재검증'). 웹판 훈련(isTraining)은 따로 시간 단위로
+	*  보상하므로, 훈련 중이 아닐 때 여기서 고른 시설 행동은 동작만 보이고 보상은 없다. */
 	var FARM_ACTIONS = [
 		{
 			kind: "anim",
@@ -19643,7 +19645,7 @@ var ChampCore = (function(exports) {
 			frames: 60,
 			stress: 1
 		},
-		{ kind: "nap" },
+		{ kind: "jump" },
 		{
 			kind: "anim",
 			seq: 0,
@@ -19784,10 +19786,24 @@ var ChampCore = (function(exports) {
 		const max = d.stats?.hp ?? 0;
 		return max > 0 && (d.hpNow ?? max) <= Math.floor(max / 10) * 2;
 	}
-	function farmWalkSpeed(d, run, base = 40) {
+	/**
+	* 기운 없는 상태(0x021155EC): 스트레스 90 이상(+0x404, 0x02118738), 배고픔(+0x418 — 배 칸(+8)이 2 이하, 0x021188C0, 꼬르륵 소리 0x603),
+	* 수명 마지막 2일(+0x41C — 나이(+0x18C)가 수명(+0x428) − 48시간을 넘음, 0x021189A8). 이때 보통은 ×0.3이지만
+	* 먹이를 향해 갈 때(+0x184 = 찾아 둔 먹이, 0x02118B40)는 ×1.5로 서두른다.
+	*/
+	var FARM_FOOD_HURRY = 1.5;
+	function farmListless(d) {
+		if (d.isEgg) return false;
+		if ((d.stress ?? 0) >= 90) return true;
+		const size = Math.max(1, getSpecies(d.speciesId).size);
+		if (Math.round(d.hunger * size / 100) <= 2) return true;
+		const life = lifespanOf(d);
+		return life > 0 && d.stageAge > life - 2880;
+	}
+	function farmWalkSpeed(d, run, toFood = false, base = 40) {
 		let v = base * (run ? 2 : 1);
 		if (farmWeak(d)) v /= 3;
-		else if ((d.stress ?? 0) >= 90) v *= FARM_STRESS_SLOW;
+		else if (farmListless(d)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
 		return v;
 	}
 	/** 방향 돌리기 (0x02115450~0x02115494): 목표 방향과의 차이의 20%씩, 한 프레임에 10°까지 */
@@ -19842,7 +19858,7 @@ var ChampCore = (function(exports) {
 			frames: a.frames,
 			dash: true
 		};
-		if (a.kind === "idle" || a.kind === "nap") return { kind: "rest" };
+		if (a.kind === "idle") return { kind: "rest" };
 		return {
 			kind: "action",
 			action,
@@ -20188,6 +20204,7 @@ var ChampCore = (function(exports) {
 	exports.FAMILIES = FAMILIES;
 	exports.FARM_ACTIONS = FARM_ACTIONS;
 	exports.FARM_BITE = FARM_BITE;
+	exports.FARM_FOOD_HURRY = FARM_FOOD_HURRY;
 	exports.FARM_RUN_MULT = FARM_RUN_MULT;
 	exports.FARM_STRESS_SLOW = FARM_STRESS_SLOW;
 	exports.FARM_WALK_SPEED = FARM_WALK_SPEED;
@@ -20458,6 +20475,7 @@ var ChampCore = (function(exports) {
 	exports.faintWakeSeconds = faintWakeSeconds;
 	exports.farmActionStress = farmActionStress;
 	exports.farmIdleSeconds = farmIdleSeconds;
+	exports.farmListless = farmListless;
 	exports.farmRand = farmRand;
 	exports.farmWalkSpeed = farmWalkSpeed;
 	exports.farmWeak = farmWeak;
