@@ -212,18 +212,19 @@ function checkMeals(meta, png, scale) {
     x098: [98, 69, 112, 79], x099: [116, 63, 130, 73],
     x111: [135, 53, 149, 71], x112: [87, 69, 125, 93],
     x113: [74, 75, 98, 89],
-    x021: [56, 96, 84, 112], x022: [92, 72, 120, 84],
+    x021: [56, 96, 84, 112],
     x028: [72, 104, 96, 120], x031: [72, 84, 92, 100],
     x037: [118, 61, 138, 83], x034: [114, 90, 144, 110],
     x046: [109, 81, 141, 101], x069: [136, 47, 154, 55],
   }[meta.id.slice(0, 4)];
-  if (mealArea && scale === 4) {
-    const [left, top, right, bottom] = mealArea;
+  // 왼쪽을 본 구미몬의 식사 표정은 양 눈과 입 세 영역에서만 바뀐다.
+  const areas = id === 22 ? [[68,59,82,73], [92,61,110,73], [74,71,98,85]] : [mealArea];
+  if (areas[0] && scale === 4) {
     const idle = pixels(bank[0].frames[0][0]);
     for (const [k] of bank[14].frames) {
       const pose = pixels(k);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (x >= left && x < right && y >= top && y < bottom) continue;
+        if (areas.some(([l,t,r,b]) => x >= l && x < r && y >= t && y < b)) continue;
         const offset = (y * w + x) * 4;
         assert.equal(pose.readUInt32LE(offset), idle.readUInt32LE(offset),
           meta.id + ' 식사 중 고정 부위 변경 ' + k + ' @' + x + ',' + y);
@@ -241,6 +242,15 @@ function checkMeals(meta, png, scale) {
     }
   }
   const seen = [pixels(bank[0].frames[0][0]), pixels(bank[16].frames[0][0])];
+  if ([17,18,19,20,21,22,23,24,28,53].includes(id)) {
+    const rest = poses([0]);
+    assert.ok(bank[0].loop && rest.some(p => !p.equals(rest[0])), meta.id + ' 대기 자세 누락');
+    assert.equal(new Set([7,8,9,10].map(i => trimmed(bank[i].hitCell).toString('base64'))).size, 4,
+      meta.id + ' 기술·기본 공격 명중 자세 중복');
+    if (id === 53) {
+      assert.ok(poses([2,3]).every(p => !rest.some(q => q.equals(p))), '황제드라몬 지상 대기와 비행 분리');
+    }
+  }
   if (meta.capture === false) {
     // 궁극체의 예약 칸은 일반 자세를 그대로 보관한다.
     for (const [normal, reserved] of [[0, 13], [1, 14], [3, 15], [6, 16], [5, 17],

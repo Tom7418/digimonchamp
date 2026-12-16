@@ -68,6 +68,37 @@
     if (cheer >= 0) bank[28] = clip([[0, 9], [cheer, 6], [8, 15], [cheer, 6]], true);
     return bank;
   }
+  // 원본 시트 재대조 1차. 20 숨쉬기, 21 발 디딤, 22·23 기술, 24 방어,
+  // 25 외침, 26 놀람, 27·28 자세 전환, 29·30 포획 중 숨쉬기와 발 디딤.
+  function sourceClips(step, groundedDragon = false) {
+    const bank = wormmonLineClips.slice();
+    const cycle = (cells, ticks) => clip(cells.map(cell => [cell, ticks]), true);
+    const strike = (frames, hitCell, hitTick) => ({ ...clip(frames), hitCell, hitTick });
+    bank[0] = clip([[0,31],[20,22]], true);
+    const stride = groundedDragon ? [21,1,18,1] : [0,21,1,18];
+    bank[2] = cycle(stride, step);
+    bank[3] = cycle(stride, step / 2);
+    bank[4] = clip([[26,37]]);
+    bank[7] = strike([[0,5],[7,10],[9,10],[28,4],[0,8]], 9, 15);
+    bank[8] = strike([[0,6],[24,9],[22,10],[0,12]], 22, 15);
+    bank[9] = strike([[0,5],[7,10],[23,12],[0,10]], 23, 15);
+    bank[10] = strike([[0,5],[7,7],[2,7],[28,4],[0,8]], 2, 12);
+    bank[11] = clip([[26,5],[1,6]], true);
+    bank[12] = clip([[5,15],[20,12]], true);
+    bank[16] = clip([[13,31],[29,22]], true);
+    bank[18] = cycle([13,30,14,19], step);
+    bank[19] = cycle([13,30,14,19], step / 2);
+    bank[28] = clip([[0,9],[20,6],[8,15],[20,6]], true);
+    bank[29] = clip([[0,11],[25,16]], true);
+    bank[30] = clip([[8,10],[20,15],[0,22]], true);
+    bank[31] = clip([[27,6],[24,31]]);
+    bank[33] = clip([[0,6],[25,25],[0,6]]);
+    bank[34] = clip([[24,37]]);
+    bank[35] = clip([[25,37]]);
+    bank[38] = clip([[26,5],[3,7]]);
+    return bank;
+  }
+
   const paildramonClips = wormmonLineClips.slice();
   paildramonClips[0] = clip([[0, 28], [18, 21]], true);
   // 스팅 스트라이크(팔 찌르기)와 데스퍼라도 블래스터(허리 쌍포).
@@ -166,28 +197,28 @@
       portrait: { x: 16, y: 14, width: 16, height: 15 }, clips: wormmonLineClips },
     { meta: { id: 'x016_dorimon', width: 48, height: 42, frames: 22, baseline: 30, cx: 24, body: 9, name: '도리몬' },
       portrait: { x: 14, y: 12, width: 20, height: 18 }, clips: wormmonLineClips },
-    { meta: { id: 'x017_chibomon', width: 48, height: 42, frames: 28, baseline: 29, cx: 24, body: 7, name: '치코몬' },
-      portrait: { x: 15, y: 12, width: 18, height: 18 }, clips: atlasClips(8, 22, -1, 21, 20) },
-    { meta: { id: 'x018_demiveemon', width: 48, height: 42, frames: 29, baseline: 29, cx: 24, body: 8, name: '치비몬' },
-      portrait: { x: 14, y: 8, width: 20, height: 22 }, clips: atlasClips(8, 22, 23, 21, 20) },
-    { meta: { id: 'x019_tsubumon', width: 48, height: 42, frames: 28, baseline: 29, cx: 24, body: 7, name: '츠부몬' },
-      portrait: { x: 15, y: 11, width: 18, height: 19 }, clips: atlasClips(8, 21, 22, -1, 20) },
-    { meta: { id: 'x020_upamon', width: 48, height: 42, frames: 28, baseline: 29, cx: 24, body: 8, name: '우파몬' },
-      portrait: { x: 14, y: 17, width: 20, height: 13 }, clips: atlasClips(8, 21, 22, -1, 20) },
-    { meta: { id: 'x021_zerimon', width: 48, height: 42, frames: 29, baseline: 29, cx: 24, body: 9, name: '제리몬' },
-      portrait: { x: 12, y: 12, width: 24, height: 18 }, clips: atlasClips(8, 22, 23, 21, 20) },
-    { meta: { id: 'x022_gummymon', width: 48, height: 42, frames: 29, baseline: 29, cx: 24, body: 8, name: '구미몬' },
-      portrait: { x: 14, y: 6, width: 20, height: 24 }, clips: atlasClips(8, 22, 23, 21, 20) },
-    { meta: { id: 'x023_jyarimon', width: 48, height: 42, frames: 29, baseline: 29, cx: 24, body: 7, name: '쟈리몬' },
-      portrait: { x: 15, y: 12, width: 18, height: 18 }, clips: atlasClips(8, 22, 23, 21, 20) },
-    { meta: { id: 'x024_gigimon', width: 48, height: 42, frames: 28, baseline: 29, cx: 24, body: 8, name: '기기몬' },
-      portrait: { x: 14, y: 9, width: 20, height: 21 }, clips: atlasClips(8, -1, 22, 21, 20) },
+    { meta: { id: 'x017_chibomon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 7, name: '치코몬' },
+      portrait: { x: 15, y: 12, width: 18, height: 18 }, clips: sourceClips(8) },
+    { meta: { id: 'x018_demiveemon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 8, name: '치비몬' },
+      portrait: { x: 14, y: 8, width: 20, height: 22 }, clips: sourceClips(8) },
+    { meta: { id: 'x019_tsubumon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 7, name: '츠부몬' },
+      portrait: { x: 15, y: 11, width: 18, height: 19 }, clips: sourceClips(8) },
+    { meta: { id: 'x020_upamon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 8, name: '우파몬' },
+      portrait: { x: 14, y: 17, width: 20, height: 13 }, clips: sourceClips(8) },
+    { meta: { id: 'x021_zerimon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 9, name: '제리몬' },
+      portrait: { x: 12, y: 12, width: 24, height: 18 }, clips: sourceClips(8) },
+    { meta: { id: 'x022_gummymon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 8, name: '구미몬' },
+      portrait: { x: 14, y: 6, width: 20, height: 24 }, clips: sourceClips(8) },
+    { meta: { id: 'x023_jyarimon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 7, name: '쟈리몬' },
+      portrait: { x: 15, y: 12, width: 18, height: 18 }, clips: sourceClips(8) },
+    { meta: { id: 'x024_gigimon', width: 48, height: 42, frames: 35, baseline: 29, cx: 24, body: 8, name: '기기몬' },
+      portrait: { x: 14, y: 9, width: 20, height: 21 }, clips: sourceClips(8) },
     { meta: { id: 'x026_armageddemon', capture: false, width: 96, height: 72, frames: 25, baseline: 55, cx: 48, body: 15, name: '아마게몬' },
       portrait: { x: 28, y: 28, width: 40, height: 28 }, clips: atlasClips(10, 20, -1, -1, -1) },
     { meta: { id: 'x027_bryweludramon', capture: false, width: 96, height: 72, frames: 24, baseline: 55, cx: 48, body: 14, name: '브리웨루드라몬' },
       portrait: { x: 30, y: 29, width: 36, height: 27 }, clips: atlasClips(10, -1, -1, -1, -1) },
-    { meta: { id: 'x028_budmon', width: 48, height: 42, frames: 27, baseline: 30, cx: 24, body: 8, name: '버드몬' },
-      portrait: { x: 14, y: 15, width: 20, height: 16 }, clips: atlasClips(8, 21, 22, 20, -1) },
+    { meta: { id: 'x028_budmon', width: 48, height: 42, frames: 35, baseline: 30, cx: 24, body: 8, name: '버드몬' },
+      portrait: { x: 14, y: 15, width: 20, height: 16 }, clips: sourceClips(8) },
     { meta: { id: 'x029_cotsucomon', width: 48, height: 42, frames: 29, baseline: 29, cx: 24, body: 8, name: '코츠코몬' },
       portrait: { x: 13, y: 11, width: 22, height: 19 }, clips: atlasClips(8, 22, 23, 21, 20) },
     { meta: { id: 'x030_crabmon', width: 48, height: 42, frames: 36, baseline: 32, cx: 24, body: 12, name: '크랩몬' },
@@ -234,8 +265,8 @@
       portrait: { x: 18, y: 13, width: 28, height: 28 }, clips: atlasClips(6, 22, 23, 21, 20) },
     { meta: { id: 'x052_hydramon', capture: false, width: 96, height: 72, frames: 29, baseline: 55, cx: 48, body: 11, name: '히드라몬' },
       portrait: { x: 33, y: 29, width: 30, height: 27 }, clips: atlasClips(10, 22, 23, 21, 20) },
-    { meta: { id: 'x053_imperialdramon_dragonmode', capture: false, width: 96, height: 72, frames: 24, baseline: 55, cx: 48, body: 14, name: '황제드라몬(드래곤모드)' },
-      portrait: { x: 29, y: 29, width: 38, height: 27 }, clips: atlasClips(10, -1, -1, -1, -1) },
+    { meta: { id: 'x053_imperialdramon_dragonmode', capture: false, width: 96, height: 72, frames: 35, baseline: 55, cx: 48, body: 14, name: '황제드라몬(드래곤모드)' },
+      portrait: { x: 33, y: 35, width: 30, height: 21 }, clips: sourceClips(10, true) },
     { meta: { id: 'x054_infermon', width: 72, height: 56, frames: 27, baseline: 42, cx: 36, body: 17, name: '인펠몬' },
       portrait: { x: 14, y: 11, width: 44, height: 32 }, clips: atlasClips(8, 21, 22, 20, -1) },
     { meta: { id: 'x055_jagamon', width: 72, height: 56, frames: 28, baseline: 42, cx: 36, body: 16, name: '쟈가몬' },
