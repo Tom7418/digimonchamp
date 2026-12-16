@@ -183,3 +183,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 모바일 가로 화면은 상단 머리말이 숨겨져서 타이틀 버튼으로만 열린다.
 - (0.2.0) 접속 팝업 #patch-popup: hadSave이고 최신 패치 날짜로부터 7일(PATCH_POPUP_DAYS) 안이면 띄움. 닫기 = 이번만, 오늘 하루 보지 않기 = localStorage 'champion-web-patch-snooze'에 '오늘|버전'. 새 버전이면 다시 뜬다.
 - (0.3.0) 야생 평소 움직임: core wildWanderStarts·planWildWander, game.js w.wander(목표·run·follow)·w.wanderRun(달리기 동작). 예전 w.turn 무작위 방향은 남은 곳(함정·미끼)만 쓰고 걷기는 w.wander로. 막히면 w.wander = null. 패치 팝업은 hadSave 조건 삭제.
+- (0.3.1) 팝업 = recentPatchNotes(): 날짜 기준 0~6일 된 패치 전부(새 것부터). 오늘 하루 보지 않기는 '오늘|가장 새 버전'. 패치 항목 time은 선택.

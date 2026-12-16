@@ -915,8 +915,8 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .patch-popup-head small{font-size:10px;color:#88a8c0}
 .patch-popup h2{margin:6px 22px 2px;font-size:20px;color:#fff}
 .patch-popup-version{margin:0 22px 8px;color:#ffe59b!important;font-size:13px!important;font-weight:700}
-.patch-popup-list{margin:0 22px;padding-left:18px;max-height:min(46vh,360px);overflow:auto}
-.patch-popup-list li{font-size:12px;line-height:1.7}
+.patch-popup-list{margin:4px 22px 0;max-height:min(50vh,380px);overflow:auto;padding-right:4px}
+.patch-popup-list .patch-entry h3{font-size:14px}
 .patch-popup-all{display:block;margin:6px 14px 10px auto;font-size:11px}
 .patch-popup-foot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #35526c}
 .patch-popup-foot button{font:inherit;cursor:pointer;border:0;padding:13px;font-size:13px}

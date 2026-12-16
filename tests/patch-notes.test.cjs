@@ -29,6 +29,13 @@ test('접속 팝업: 닫기·오늘 하루 보지 않기, 새 방문자 포함, 
   for(const id of ['patch-popup','patch-popup-close','patch-popup-snooze','patch-popup-all'])assert.ok(html.includes(`id="${id}"`),id);
   assert.match(game,/PATCH_POPUP_DAYS = 7/);
   assert.match(game,/champion-web-patch-snooze/);
-  assert.match(game,/if \(!n\) return false;/);
+  assert.doesNotMatch(game,/!hadSave\) return false/); // 새 방문자에게도 뜬다
+});
+test('접속 팝업은 7일 안의 패치를 모두 보여 준다', () => {
+  const game=fs.readFileSync('web/game.js','utf8');
+  assert.match(game,/function recentPatchNotes/);
+  assert.match(game,/age >= 0 && age < PATCH_POPUP_DAYS/);
+  assert.match(game,/recent\.map\(\(n, i\) => patchEntryHtml/);
+  for(const n of load())if(n.time!==undefined)assert.match(n.time,/^\d{2}:\d{2}$/);
 });
 
