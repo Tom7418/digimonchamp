@@ -191,6 +191,32 @@
       cageReactions.set(pet, { speciesId: digimon.speciesId, state, left: frames / 60 });
     }
   }
+  // ---------- 원작 사육장 행동 (overlay9_18 서 있기 → 행동, 2026-12-17 형규 지정) ----------
+  // 고른 행동 번호는 그 동작이 끝날 때까지 기억해 두었다가, 가까이 온 친구 디지몬이 따라 한다(0x0211A00C)
+  const farmActions = new WeakMap();
+  function farmActionOf(q) { const a = farmActions.get(q); return a && a.until > performance.now() ? a.action : null; }
+  function farmDecider(d) {
+    const decide = (p, cage) => {
+      const mates = view.team.filter(q => q !== p && q.cageId === p.cageId).map(q => {
+        const o = digi(q.uid);
+        return o && !o.isEgg && !o.dying && !board.isDragging(o.uid) ? { speciesId: o.speciesId, x: q.x, y: q.y, action: farmActionOf(q), moving: board.petMoving(q), reach: 3 * bodySize(q).half, pet: q } : null;
+      }).filter(Boolean);
+      const core = C.getCage(d.cage);
+      const plan = C.pickFarmPlan(Math.random, d, core && C.hasOriginalCapacity(core) ? core.no : null, p, mates);
+      if (plan.kind === 'run' && plan.follow) return { ...plan, follow: plan.follow.pet };
+      if (plan.kind !== 'action') return plan;
+      const a = C.FARM_ACTIONS[plan.action];
+      if (plan.face) p.direction = plan.face.x > p.x ? 1 : -1;
+      const id = animationId(d), state = a.seq == null ? 'idle' : `seq_${a.seq}`;
+      const seconds = a.frames > 0 ? a.frames / 60 : Math.max(0.2, animations.duration?.(id, state) ?? 1);
+      if (a.seq != null) showCageReaction(d.uid, state, seconds * 60);
+      farmActions.set(p, { action: plan.action, until: performance.now() + seconds * 1000 });
+      if (C.farmActionStress(plan.action)) save = C.applyFarmActionStress(save, d.uid, plan.action);
+      return { kind: 'pause', seconds };
+    };
+    decide.idleSeconds = () => C.farmIdleSeconds(Math.random);
+    return decide;
+  }
   function logEvent(e) {
     const n = (id) => C.getSpecies(id).name;
     if (e.type === 'trained') {
@@ -2328,7 +2354,9 @@
         }
         // 케이지 안에서도 목표를 유지하며 걷는다. 식사/수면/드래그/튕기기가 우선한다.
         if (!eating && !reactionState && !d.dying && (!trainingActive || (trainingMove && trainingDt > 0))) {
-          board.roamPet(p,animDt,(trainingMove?48:16)*(d.fatigue>80?0.4:1),trainingMove?0:1);
+          // 훈련 중 이동은 웹판 값, 평소에는 원작 사육장 행동(C.pickFarmPlan, 걷는 속도만 웹판 C.FARM_WALK_SPEED)
+          if (trainingMove) board.roamPet(p,animDt,48*(d.fatigue>80?0.4:1),0);
+          else board.roamPet(p,animDt,C.farmWalkSpeed(d,false),1,farmDecider(d));
         }
       }
       const selected = p.uid === view.pickedUid; // 고른 디지몬만 발밑 테두리를 표시

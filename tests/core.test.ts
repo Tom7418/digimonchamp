@@ -4679,3 +4679,55 @@ describe('사냥 로프 도주 지도 (원본 field_hmNN_01.esc, overlay9_0 0x02
   });
 });
 
+
+import { farmRand, farmIdleSeconds, farmWeak, farmWalkSpeed, turnHeading, pickFarmPlan, FARM_ACTIONS, FARM_WALK_SPEED, applyFarmActionStress } from '../src/core/farm-behavior';
+describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2026-12-17)',()=>{
+  const seq=(...v:number[])=>{let i=0;return ()=>v[i++]??0;};
+  const r103=(x:number)=>(x+0.5)/103; // 난수 흐름 값 x(0~102)를 내는 rng
+  it('rand(n) = (n−1) × 흐름(0~102) ÷ 102, 서 있기 0~59프레임',()=>{
+    expect(farmRand(seq(r103(0)),4)).toBe(0);expect(farmRand(seq(r103(34)),4)).toBe(1);expect(farmRand(seq(r103(102)),4)).toBe(3);
+    expect(farmIdleSeconds(seq(r103(102)))).toBeCloseTo(59/60);expect(farmIdleSeconds(seq(r103(0)))).toBe(0);
+    expect(FARM_ACTIONS).toHaveLength(31);
+  });
+  it('쇠약(병·부상·수명 90%·HP 20% 이하)이면 ÷3, 스트레스 90 이상이면 ×0.3, 달리기 ×2, 방향은 20%씩 최대 10°',()=>{
+    const d=newDigimon(1,'아구몬',()=>.5);
+    expect(farmWeak(d)).toBe(false);
+    expect(farmWalkSpeed(d,false)).toBe(FARM_WALK_SPEED);expect(farmWalkSpeed(d,true)).toBe(FARM_WALK_SPEED*2);
+    expect(farmWalkSpeed({...d,sick:true},false)).toBeCloseTo(FARM_WALK_SPEED/3);
+    expect(farmWalkSpeed({...d,stress:90},false)).toBeCloseTo(FARM_WALK_SPEED*0.3);
+    expect(farmWeak({...d,hpNow:Math.floor(d.stats.hp/10)*2})).toBe(true);
+    expect(turnHeading(0,90,1/60)).toBe(10);expect(turnHeading(0,20,1/60)).toBeCloseTo(4);expect(turnHeading(350,10,1/60)).toBeCloseTo(354);
+  });
+  it('서 있기 뒤 고르기: 0 시설 행동, 1 성격 행동, 2·3 다른 디지몬 쪽(친구는 따라 달리기·따라 하기, 맞수는 맞서기), 쇠약하면 걷기만',()=>{
+    const d={...newDigimon(1,'아구몬',()=>.5),personality:'열혈' as const};
+    // 0: 운동장(2) 표 [1,13,…] — 흐름 % 90 < 30 → 행동 1(달리기 180프레임)
+    expect(pickFarmPlan(seq(r103(0),r103(10)),d,2,{x:0,y:0},[])).toEqual({kind:'run',frames:180});
+    expect(pickFarmPlan(seq(r103(0),r103(40)),d,2,{x:0,y:0},[])).toEqual({kind:'action',action:13});
+    expect(pickFarmPlan(seq(r103(0)),d,null,{x:0,y:0},[])).toEqual({kind:'again'}); // 기본 케이지는 시설 행동 없음
+    // 1: 열혈 (0,1) — 반반
+    expect(pickFarmPlan(seq(r103(34),r103(10)),d,2,{x:0,y:0},[])).toEqual({kind:'action',action:0});
+    // 2: 혼자면 32~128px 걷기
+    const w=pickFarmPlan(seq(r103(68),r103(102),r103(51)),d,2,{x:0,y:0},[]);
+    expect(w.kind).toBe('walk');
+    // 같은 종 친구: 멀면 따라 달리기, 가까우면 하던 행동 따라 하기
+    const far={speciesId:'아구몬',x:300,y:0,reach:30,action:null,moving:false};
+    expect(pickFarmPlan(seq(r103(68),r103(102)),d,2,{x:0,y:0},[far])).toEqual({kind:'run',frames:180,follow:far});
+    const near={...far,x:10,action:27};
+    expect(pickFarmPlan(seq(r103(68),r103(102)),d,2,{x:0,y:0},[near])).toEqual({kind:'action',action:27,face:near});
+    // 맞수(짐승 아구몬? 아구몬은 용 → 짐승과 맞섬): 가까우면 반반으로 행동 0(마주 보기) 또는 달리기
+    const gabu={speciesId:'가부몬',x:10,y:0,reach:30};
+    const fam=(id:string)=>origSp(id)?.family;
+    if(fam('아구몬')==='용'&&fam('가부몬')==='짐승'){
+      expect(pickFarmPlan(seq(r103(68),r103(102),r103(0)),d,2,{x:0,y:0},[gabu])).toEqual({kind:'action',action:0,face:gabu});
+      expect(pickFarmPlan(seq(r103(68),r103(102)),d,2,{x:0,y:0},[{...gabu,x:300}])).toEqual({kind:'rest'});
+    }
+    // 쇠약하면 걷기만
+    expect(pickFarmPlan(seq(r103(0),r103(10),r103(10)),{...d,sick:true},2,{x:0,y:0},[]).kind).toBe('walk');
+  });
+  it('행동의 스트레스 변화(4·8·18 +1, 9·28 −1)',()=>{
+    const s={digimon:[{...newDigimon(1,'아구몬',()=>.5),stress:50}]};
+    expect(applyFarmActionStress(s,1,4).digimon[0].stress).toBe(51);
+    expect(applyFarmActionStress(s,1,9).digimon[0].stress).toBe(49);
+    expect(applyFarmActionStress(s,1,0)).toBe(s);
+  });
+});

@@ -54,7 +54,8 @@ test('집어 든 개체는 원본 11번을 반복하고 드롭·취소 뒤 일�
  assert.notEqual(poses.at(-1),'runScared');
 });
 test('실제 육성 화면은 소속 케이지 안에서 걸으며 걷기 대신 훈련 동작을 덮어씌우지 않는다',()=>{
- const s=setup(),y=s.p.y;for(let i=0;i<20;i++)s.ctx.drawFarm(0,.1);
+ // 원작 사육장 행동(2026-12-17): 0~1초 서 있다가 행동을 고르므로 걷기가 나올 때까지 길게 돌린다
+ const s=setup(),y=s.p.y;let seed=7;s.ctx.Math.random=()=>((seed=seed*16807%2147483647)/2147483647);for(let i=0;i<400&&!(Math.abs(s.p.y-y)>20&&s.poses.includes('walk'));i++)s.ctx.drawFarm(0,.1);
  assert.ok(Math.abs(s.p.y-y)>20);assert.ok(s.poses.includes('walk'));assert.equal(s.p.cageId,'c');
  assert.equal(s.texts.some(text=>String(text).includes('아구몬')),false);
 });

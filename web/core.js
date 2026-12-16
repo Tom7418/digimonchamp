@@ -7940,7 +7940,7 @@ var ChampCore = (function(exports) {
 		겁쟁이: 7
 	};
 	/** 적대하는 종족 (0x2119C48, mail #73): 용↔짐승, 물↔새, 벌레풀↔기계, 성↔암흑 */
-	var RIVAL_FAMILY = {
+	var RIVAL_FAMILY$1 = {
 		용: "짐승",
 		짐승: "용",
 		물: "새",
@@ -7957,7 +7957,7 @@ var ChampCore = (function(exports) {
 		if (a.family === b.family) return 2;
 		const pa = PERSONALITY_NO[d.personality], pb = PERSONALITY_NO[other.personality];
 		if (pa !== void 0 && pb !== void 0 && (pa ^ 1) === pb) return 0;
-		if (RIVAL_FAMILY[a.family] === b.family) return 0;
+		if (RIVAL_FAMILY$1[a.family] === b.family) return 0;
 		return 1;
 	}
 	/**
@@ -19148,6 +19148,790 @@ var ChampCore = (function(exports) {
 		const base = ESCAPE_HIDE_BASE[getSpecies(speciesId).stage] ?? 0;
 		return Math.floor(base * 400 / 60) / 60;
 	}
+	var farm_behavior_default = {
+		source: "arm9 0x020C81DC(+0x0C~+0x18)·0x020C0894(+0x3A), overlay9_18 0x0212B9F0",
+		facilities: {
+			"1": [
+				30,
+				3,
+				0,
+				0
+			],
+			"2": [
+				1,
+				13,
+				1,
+				0
+			],
+			"3": [
+				1,
+				13,
+				0,
+				0
+			],
+			"4": [
+				2,
+				0,
+				0,
+				0
+			],
+			"5": [
+				0,
+				25,
+				0,
+				0
+			],
+			"6": [
+				29,
+				14,
+				2,
+				12
+			],
+			"7": [
+				4,
+				15,
+				16,
+				32
+			],
+			"8": [
+				1,
+				6,
+				1,
+				0
+			],
+			"9": [
+				1,
+				15,
+				32,
+				2
+			],
+			"10": [
+				5,
+				16,
+				72,
+				0
+			],
+			"11": [
+				6,
+				17,
+				12,
+				0
+			],
+			"12": [
+				6,
+				15,
+				12,
+				0
+			],
+			"13": [
+				7,
+				8,
+				64,
+				128
+			],
+			"14": [
+				8,
+				18,
+				128,
+				64
+			],
+			"15": [
+				6,
+				14,
+				2,
+				12
+			],
+			"16": [
+				27,
+				-1,
+				0,
+				0
+			],
+			"17": [
+				27,
+				-1,
+				0,
+				0
+			],
+			"18": [
+				9,
+				6,
+				12,
+				2
+			],
+			"19": [
+				9,
+				13,
+				0,
+				0
+			],
+			"20": [
+				1,
+				15,
+				16,
+				32
+			],
+			"21": [
+				10,
+				19,
+				32,
+				0
+			],
+			"22": [
+				11,
+				20,
+				2,
+				12
+			],
+			"23": [
+				8,
+				21,
+				0,
+				64
+			],
+			"24": [
+				3,
+				14,
+				0,
+				0
+			],
+			"25": [
+				6,
+				12,
+				0,
+				0
+			],
+			"26": [
+				9,
+				1,
+				0,
+				0
+			],
+			"27": [
+				0,
+				0,
+				0,
+				0
+			],
+			"30": [
+				25,
+				13,
+				1,
+				0
+			],
+			"31": [
+				27,
+				-1,
+				0,
+				0
+			],
+			"32": [
+				9,
+				6,
+				12,
+				2
+			],
+			"34": [
+				0,
+				25,
+				0,
+				0
+			],
+			"35": [
+				4,
+				15,
+				16,
+				32
+			],
+			"37": [
+				5,
+				16,
+				72,
+				0
+			],
+			"39": [
+				27,
+				15,
+				32,
+				2
+			],
+			"40": [
+				13,
+				6,
+				129,
+				64
+			],
+			"28": [
+				-1,
+				-1,
+				0,
+				0
+			],
+			"29": [
+				-1,
+				-1,
+				0,
+				0
+			]
+		},
+		personalities: {
+			"솔직": [-1, -1],
+			"제멋대로": [6, 4],
+			"성급한": [23, 1],
+			"게으름": [13, 28],
+			"열혈": [0, 1],
+			"쿨": [7, -1],
+			"대담": [2, 5],
+			"겁쟁이": [8, 24]
+		},
+		speciesRank: {
+			"즈루몬": 1,
+			"뽈뽈몬": 1,
+			"새싹몬": 1,
+			"뽀글몬": 1,
+			"피치몬": 1,
+			"푸니몬": 1,
+			"깜몬": 1,
+			"포요몬": 1,
+			"모크몬": 1,
+			"하얀몬": 1,
+			"유라몬": 1,
+			"푸치몬": 1,
+			"카프리몬": 4,
+			"코로몬": 36,
+			"시드몬": 20,
+			"뿔몬": 36,
+			"토코몬": 21,
+			"야옹몬": 18,
+			"퍼그몬": 32,
+			"어니몬": 9,
+			"둥실몬": 22,
+			"쁘띠메라몬": 13,
+			"모티몬": 30,
+			"베비도몬": 50,
+			"산몬": 40,
+			"문몬": 40,
+			"아구몬": 64,
+			"아르마몬": 35,
+			"에렉몬": 22,
+			"올챙몬": 9,
+			"가오몬": 56,
+			"가지몬": 21,
+			"파피몬": 38,
+			"거북몬": 11,
+			"기자몬": 8,
+			"캔들몬": 5,
+			"쿠네몬": 13,
+			"울퉁몬": 6,
+			"고부리몬": 4,
+			"쉬라몬": 44,
+			"테리어몬": 24,
+			"텐타몬": 41,
+			"토이아구몬": 33,
+			"테이파몬": 30,
+			"톱니몬": 20,
+			"파닥몬": 48,
+			"팔몬": 63,
+			"피코데블몬": 14,
+			"피요몬": 51,
+			"팔코몬": 36,
+			"플롯트몬": 45,
+			"플로라몬": 36,
+			"머슈몬": 8,
+			"스노우아구몬": 47,
+			"레나몬": 71,
+			"드라코몬": 82,
+			"코로나몬": 73,
+			"루나몬": 69,
+			"크로아구몬": 66,
+			"사이케몬": 38,
+			"오로라몬": 10,
+			"츄카이몬": 24,
+			"브이몬": 80,
+			"길몬": 60,
+			"황금아르마몬": 40,
+			"원뿔몬": 50,
+			"위자몬": 42,
+			"우드몬": 14,
+			"에어드라몬": 51,
+			"엔젤몬": 65,
+			"우가몬": 26,
+			"가오가몬": 61,
+			"캅테리몬": 64,
+			"가르고몬": 33,
+			"가루몬": 61,
+			"가루몬(흑)": 61,
+			"가드로몬": 15,
+			"키위몬": 10,
+			"구미호몬": 46,
+			"그레이몬": 53,
+			"타임몬": 39,
+			"쿠가몬": 63,
+			"개굴몬": 10,
+			"연체몬": 15,
+			"켄터스몬": 36,
+			"꼬끼몬": 3,
+			"번개콩알몬": 41,
+			"쉘몬": 11,
+			"지오그레이몬": 53,
+			"시드라몬": 45,
+			"스카몬": 2,
+			"스타몬": 77,
+			"다르크몬": 34,
+			"다크티라노몬": 11,
+			"티라노몬": 11,
+			"가트몬": 51,
+			"데블드라몬": 55,
+			"데블몬": 68,
+			"니드몬": 21,
+			"토타몬": 13,
+			"워매몬": 6,
+			"고스몬": 4,
+			"버드라몬": 37,
+			"베지몬": 13,
+			"페크몬": 64,
+			"메라몬": 40,
+			"모털몬": 12,
+			"모노크로몬": 22,
+			"프리지몬": 6,
+			"유니몬": 47,
+			"블랙구미호몬": 49,
+			"링스몬": 35,
+			"레어몬": 10,
+			"레오몬": 86,
+			"레드베지몬": 18,
+			"코어드라몬(청)": 74,
+			"코어드라몬(녹)": 73,
+			"파이라몬": 74,
+			"레키스몬": 75,
+			"아이스데블몬": 70,
+			"구루몬": 61,
+			"옐로우워매몬": 7,
+			"화이트위자몬": 42,
+			"레드꼬끼몬": 6,
+			"블랙버드라몬": 14,
+			"아이스몬": 16,
+			"브이드라몬": 70,
+			"그라우몬": 66,
+			"아트라캅테리몬": 68,
+			"스콜피온몬": 63,
+			"안드로몬": 43,
+			"에테몬": 68,
+			"엔젤우몬": 71,
+			"오쿠와몬": 66,
+			"가루다몬": 74,
+			"가비지몬": 8,
+			"사이버드라몬": 50,
+			"쥬레이몬": 17,
+			"스컬그레이몬": 6,
+			"쥬드몬": 64,
+			"드라고몬": 34,
+			"데드메라몬": 39,
+			"뿌띠몬": 42,
+			"왕개굴몬": 55,
+			"트리세라몬": 40,
+			"나이트몬": 24,
+			"패롯몬": 13,
+			"다이버몬": 21,
+			"팬더몬": 40,
+			"왕콩알몬": 66,
+			"피콜몬": 61,
+			"팬텀몬": 8,
+			"베이더몬": 21,
+			"고래몬": 47,
+			"홀리엔젤몬": 80,
+			"마하가오가몬": 68,
+			"콩알몬": 64,
+			"맘모스몬": 20,
+			"메가시드라몬": 70,
+			"메가드라몬": 78,
+			"메탈그레이몬(청)": 60,
+			"메탈그레이몬": 60,
+			"메탈티라노몬": 21,
+			"퍼펫몬": 31,
+			"야타가라몬": 69,
+			"라이즈그레이몬": 80,
+			"래비드몬": 53,
+			"릴리몬": 79,
+			"레이디데블몬": 68,
+			"나쁜퍼펫몬": 44,
+			"워가루몬": 54,
+			"워가루몬(흑)": 54,
+			"윙드라몬": 90,
+			"그라운드라몬": 90,
+			"플레어몬": 81,
+			"크레세몬": 80,
+			"슈퍼스타몬": 77,
+			"블랙래비드몬": 53,
+			"블루메라몬": 40,
+			"바이킹몬": 70,
+			"발키리몬": 64,
+			"워그레이몬": 66,
+			"기가시드라몬": 46,
+			"그랜쿠가몬": 66,
+			"그리폰몬": 30,
+			"이글몬": 35,
+			"샤벨레오몬": 70,
+			"샤잉레이몬": 80,
+			"스컬맘모스몬": 31,
+			"세인트가르고몬": 45,
+			"하이안드로몬": 64,
+			"반쵸레오몬": 80,
+			"피에몬": 85,
+			"피노키몬": 34,
+			"파라오몬": 45,
+			"푸쿠몬": 31,
+			"블랙워그레이몬": 66,
+			"프린스콩알몬": 78,
+			"프레시오몬": 60,
+			"헤라크레스캅테리몬": 68,
+			"페닉스몬": 84,
+			"미러지가오몬": 86,
+			"파워드라몬": 84,
+			"메탈에테몬": 80,
+			"메탈가루몬": 74,
+			"메탈가루몬(흑)": 74,
+			"메탈시드라몬": 50,
+			"로제몬": 88,
+			"지드가루몬": 90,
+			"빅토리그레이몬": 90,
+			"슬레이어드라몬": 90,
+			"브레이크드라몬": 90,
+			"아폴로몬": 90,
+			"다이아나몬": 90,
+			"황제드라몬": 90,
+			"듀크몬": 90
+		}
+	};
+	// src/core/farm-behavior.ts
+	/**
+	* 사육장 디지몬의 평소 행동 (원본 overlay9_18, 2026-12-17 형규 지정 '걷는 속도만 웹판에 맞추고 나머지는 원작대로').
+	* 상태 표 0x0212BC90: 1 서 있기, 2 걷기(목표 지점까지, 동작 2), 3 달리기(동작 3, ×2), 9 동작 재생, 0x10 빠른 걷기(×2).
+	*  - 서 있기(시작 0x0211B294): rand(60)프레임 서 있다가(0x0211B1D8) rand(4)로 고른다. 쇠약하면 4 = 걷기만.
+	*      0 시설 행동(0x021191D4) · 1 성격 행동(0x02119320) · 2·3 다른 디지몬 쪽(0x0211937C)
+	*  - 행동 번호 0~30 → 0x02118CFC (아래 FARM_ACTIONS). −1이면 고르지 않고 다음 프레임에 다시 고른다.
+	* 원본 rand(n)(0x02115098)은 난수 흐름(arm9 0x02042668, 0~102)으로 (n − 1) × r ÷ 102.
+	*/
+	var farmRand = (rng, n) => Math.floor((n - 1) * Math.floor(rng() * 103) / 102);
+	var stream = (rng) => Math.floor(rng() * 103);
+	/** 0x02118CFC 행동 표. anim: 원본 시퀀스(seq)·프레임(0 = 한 번, 0x02118A10), seq null = 지금 동작 그대로(소리만).
+	*  run: 상태 3 달리기를 정한 프레임만큼 지금 방향으로(0x0211721C), dash: 상태 0x10(×2 걷기). stress: 스트레스(+0x1C) ±1.
+	*  nap: 상태 0x0D(낮잠) — 웹판은 기존 낮잠 규칙(tickRestCycle)을 쓰므로 서 있기로 둔다. */
+	var FARM_ACTIONS = [
+		{
+			kind: "anim",
+			seq: 8,
+			frames: 0
+		},
+		{
+			kind: "run",
+			frames: 180
+		},
+		{
+			kind: "anim",
+			seq: 33,
+			frames: 0
+		},
+		{
+			kind: "anim",
+			seq: 0,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 29,
+			frames: 60,
+			stress: 1
+		},
+		{ kind: "nap" },
+		{
+			kind: "anim",
+			seq: 0,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 35,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 31,
+			frames: 60,
+			stress: 1
+		},
+		{
+			kind: "anim",
+			seq: 30,
+			frames: 70,
+			stress: -1
+		},
+		{
+			kind: "anim",
+			seq: 1,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 1,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 13,
+			frames: 300
+		},
+		{
+			kind: "anim",
+			seq: 1,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: null,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: null,
+			frames: 30
+		},
+		{
+			kind: "anim",
+			seq: 4,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 4,
+			frames: 0
+		},
+		{
+			kind: "anim",
+			seq: 1,
+			frames: 30,
+			stress: 1
+		},
+		{
+			kind: "anim",
+			seq: 4,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 6,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 14,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 31,
+			frames: 60
+		},
+		{
+			kind: "run",
+			frames: 60
+		},
+		{
+			kind: "dash",
+			frames: 180
+		},
+		{
+			kind: "anim",
+			seq: 32,
+			frames: 0
+		},
+		{ kind: "idle" },
+		{
+			kind: "anim",
+			seq: 28,
+			frames: 60
+		},
+		{
+			kind: "anim",
+			seq: 14,
+			frames: 240,
+			stress: -1
+		},
+		{
+			kind: "anim",
+			seq: 31,
+			frames: 0
+		},
+		{
+			kind: "anim",
+			seq: 34,
+			frames: 60
+		}
+	];
+	/** 서 있는 시간(초): rand(60)프레임 (0x0211B2B0) */
+	var farmIdleSeconds = (rng) => farmRand(rng, 60) / 60;
+	/** 걷는 속도(원본 0x0B33 = 0.7px/프레임, 0x02115530)는 웹판 사육장에 맞춘 값을 쓴다(형규 지정). 아래 배율은 원본 */
+	var FARM_WALK_SPEED = 40;
+	var FARM_RUN_MULT = 2;
+	var FARM_WEAK_DIV = 3;
+	var FARM_STRESS_SLOW = .3;
+	/** 쇠약(+0x17C, 0x02114348): 병·부상이거나 수명의 90% 이상 지났거나 HP가 최대의 20% 이하 */
+	function farmWeak(d) {
+		if (d.isEgg) return false;
+		if (d.sick || d.injured) return true;
+		const life = lifespanOf(d);
+		if (life > 0 && d.stageAge >= Math.floor(life / 10) * 9) return true;
+		const max = d.stats?.hp ?? 0;
+		return max > 0 && (d.hpNow ?? max) <= Math.floor(max / 10) * 2;
+	}
+	function farmWalkSpeed(d, run, base = 40) {
+		let v = base * (run ? 2 : 1);
+		if (farmWeak(d)) v /= 3;
+		else if ((d.stress ?? 0) >= 90) v *= FARM_STRESS_SLOW;
+		return v;
+	}
+	/** 방향 돌리기 (0x02115450~0x02115494): 목표 방향과의 차이의 20%씩, 한 프레임에 10°까지 */
+	function turnHeading(heading, want, dt) {
+		let h = heading;
+		for (let f = Math.max(1, Math.round(dt * 60)); f > 0; f--) {
+			let diff = ((want - h) % 360 + 540) % 360 - 180;
+			diff = Math.max(-10, Math.min(10, diff * .2));
+			h = (h + diff + 360) % 360;
+		}
+		return h;
+	}
+	var FAMILY_BIT = {
+		짐승: 1,
+		기계: 2,
+		벌레풀: 4,
+		새: 8,
+		용: 16,
+		물: 32,
+		성: 64,
+		암흑: 128
+	};
+	var ATTR_NO = {
+		백신: 1,
+		바이러스: 2,
+		데이터: 3,
+		프리: 4
+	};
+	/** 서로 맞서는 종족(0x02119C48)·속성(0x02119D44): 짐승↔용, 기계↔벌레풀, 새↔물, 성↔암흑, 백신↔바이러스 */
+	var RIVAL_FAMILY = {
+		1: 16,
+		16: 1,
+		2: 4,
+		4: 2,
+		8: 32,
+		32: 8,
+		64: 128,
+		128: 64
+	};
+	var familyBit = (id) => FAMILY_BIT[originalSpecies(id)?.family ?? ""] ?? 0;
+	var attrNo = (id) => ATTR_NO[originalSpecies(id)?.attr ?? ""] ?? 0;
+	var rank = (id) => farm_behavior_default.speciesRank[id] ?? 0;
+	function actionPlan(action, face) {
+		const a = FARM_ACTIONS[action];
+		if (!a) return { kind: "again" };
+		if (a.kind === "run") return {
+			kind: "run",
+			frames: a.frames
+		};
+		if (a.kind === "dash") return {
+			kind: "run",
+			frames: a.frames,
+			dash: true
+		};
+		if (a.kind === "idle" || a.kind === "nap") return { kind: "rest" };
+		return {
+			kind: "action",
+			action,
+			face
+		};
+	}
+	/** 32~128px 아무 방향 걷기 (0x0211713C(0x20, 0x80)) */
+	var randomWalk = (rng) => {
+		const distance = 32 + farmRand(rng, 96);
+		return {
+			kind: "walk",
+			angle: farmRand(rng, 360),
+			distance
+		};
+	};
+	/**
+	* 서 있기가 끝났을 때 고르는 행동. facilityNo = 원본 시설 번호(기본 케이지 0은 원본 시설 표에 없어 시설 행동 없음),
+	* mates = 같은 케이지의 다른 디지몬(reach = 가까움 기준 거리, 원본 3 × 상대 +0x174 ÷ 2).
+	*/
+	function pickFarmPlan(rng, d, facilityNo, self, mates) {
+		const choice = farmWeak(d) ? 4 : farmRand(rng, 4);
+		if (choice === 4) return randomWalk(rng);
+		if (choice === 0) {
+			const row = facilityNo == null ? void 0 : farm_behavior_default.facilities[String(facilityNo)];
+			if (!row) return { kind: "again" };
+			const r = stream(rng) % 90, bit = familyBit(d.speciesId);
+			const action = r < 30 ? row[0] : r < 60 ? row[1] : bit & row[2] ? 9 : bit & row[3] ? 22 : stream(rng) % 100 < 50 ? row[0] : row[1];
+			return action < 0 ? { kind: "again" } : actionPlan(action);
+		}
+		if (choice === 1) {
+			const pair = farm_behavior_default.personalities[d.personality] ?? [-1, -1];
+			const action = stream(rng) % 100 < 50 ? pair[0] : pair[1];
+			return action < 0 ? { kind: "again" } : actionPlan(action);
+		}
+		if (!mates.length || farmRand(rng, 3) === 0) return randomWalk(rng);
+		let near = mates[0], best = Infinity;
+		for (const m of mates) {
+			const dd = Math.hypot(m.x - self.x, m.y - self.y);
+			if (dd < best) {
+				best = dd;
+				near = m;
+			}
+		}
+		const me = getSpecies(d.speciesId), them = getSpecies(near.speciesId);
+		const lower = me.stage < them.stage || me.stage === them.stage && rank(d.speciesId) < rank(near.speciesId);
+		let friend = false, rival = false;
+		if (d.speciesId === near.speciesId) friend = true;
+		else if (familyBit(d.speciesId) === familyBit(near.speciesId)) friend = lower;
+		else if (attrNo(d.speciesId) === attrNo(near.speciesId)) friend = lower;
+		else {
+			const mine = familyBit(d.speciesId), a = attrNo(d.speciesId), b = attrNo(near.speciesId);
+			rival = RIVAL_FAMILY[mine] === familyBit(near.speciesId) || a === 1 && b === 2 || a === 2 && b === 1;
+		}
+		const close = best <= near.reach;
+		if (friend) {
+			if (!close) return {
+				kind: "run",
+				frames: 180,
+				follow: near
+			};
+			const action = near.action != null && near.action >= 0 ? near.action : near.moving ? 12 : -1;
+			return action < 0 ? { kind: "again" } : actionPlan(action, near);
+		}
+		if (rival) {
+			if (!close) return { kind: "rest" };
+			return farmRand(rng, 100) < 50 ? actionPlan(0, near) : {
+				kind: "run",
+				frames: 180
+			};
+		}
+		return randomWalk(rng);
+	}
+	/** 행동이 바꾸는 스트레스(0~100) */
+	function farmActionStress(action) {
+		const a = FARM_ACTIONS[action];
+		return a?.kind === "anim" ? a.stress ?? 0 : 0;
+	}
+	/** 행동의 스트레스 변화를 저장에 반영 (0~100) */
+	function applyFarmActionStress(save, uid, action) {
+		const delta = farmActionStress(action);
+		if (!delta) return save;
+		return {
+			...save,
+			digimon: save.digimon.map((d) => d.uid === uid ? {
+				...d,
+				stress: Math.max(0, Math.min(100, (d.stress ?? 0) + delta))
+			} : d)
+		};
+	}
 	// src/data/hunt-weather.txt?raw
 	var hunt_weather_default = "# 사냥터 계절 날씨 (원본 arm9 0x020C9FBC, tools/extract_hunt_weather.py가 만든다 — 직접 고치지 않는다)\n# 지도 번호|밤(0/1)|봄|여름|가을|겨울. 칸 = 날씨 이름,확률(0~102 난수가 이보다 작으면),3D 빛 색(RGB555 16진). 이름이 비면 날씨 없음\n01|0|wind,30,7fff|wind,50,7fff|rain,20,7fff|rain,30,7fff\n01|1|rain,30,7e54|wind,50,7e54|rain,20,7e54|mist,50,7e54\n02|0|wind,30,7fff|wind,30,7fff|wind,30,7fff|mist,20,7fff\n02|1|wind,30,7e54|wind,30,7e54|wind,30,7e54|mist,20,7e54\n03|0|rain,30,7fff|rain,30,7fff|rain,30,7fff|rain,30,7fff\n03|1|rain,50,7e54|rain,50,7e54|mist,50,7e54|mist,70,7e54\n04|0|rain,30,7fff|rain,10,7fff|rain,30,7fff|rain,70,7fff\n04|1|rain,50,7e54|rain,10,7e54|rain,50,7e54|mist,30,7e54\n05|0|mist,90,7fff|mist,90,7fff|rain,70,7fff|mist,30,7fff\n05|1|mist,90,7e54|mist,90,7e54|mist,70,7e54|mist,90,7e54\n08|0|sandstome,30,7fff|sandstome,30,7fff|rain,30,7fff|mist,70,7fff\n08|1|sandstome,50,7e54|sandstome,50,7e54|rain,50,7e54|mist,70,7e54\n06|0|wind,30,7fff|wind,10,7fff|wind,30,7fff|rain,90,7fff\n06|1|wind,30,7e54|rain,10,7e54|wind,50,7e54|rain,90,7e54\n09|0|sandstome,10,7fff|sandstome,10,7fff|mist,10,7fff|mist,50,7fff\n09|1|sandstome,10,7e54|sandstome,10,7e54|mist,30,7e54|mist,90,7e54\n10|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,70,7fff\n10|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|mist,70,7e54\n11|0|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff|sandstome,70,7fff\n11|1|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54|sandstome,70,7e54\n13|0|snowstome,70,7fff|wind,50,7fff|snowstome,70,7fff|snowstome,100,7fff\n13|1|snowstome,90,7e54|snowstome,70,7e54|snowstome,100,7e54|snowstome,100,7e54\n14|0|wind,70,7fff|wind,50,7fff|wind,70,7fff|wind,90,7fff\n14|1|wind,70,7e54|rain,30,7e54|wind,90,7e54|mist,50,7e54\n15|0|spark,50,7fff|spark,90,7fff|spark,70,7fff|spark,30,7fff\n15|1|mist,50,7e54|mist,90,7e54|mist,70,7e54|mist,50,7e54\n16|0|sandstome,70,7fff|sandstome,50,7fff|sandstome,70,7fff|sandstome,40,7fff\n16|1|sandstome,70,7e54|sandstome,50,7e54|sandstome,70,7e54|sandstome,40,7e54\n17|0|rain,40,7fff|sandstome,40,7fff|rain,40,7fff|rain,40,7fff\n17|1|rain,40,7e54|sandstome,40,7e54|rain,40,7e54|mist,40,7e54\n18|0|sandstome,90,7fff|sandstome,50,7fff|mist,90,7fff|sandstome,90,7fff\n18|1|mist,90,7e54|sandstome,50,7e54|sandstome,90,7e54|rain,90,7e54\n";
 	// src/core/hunt-weather.ts
@@ -19402,7 +20186,12 @@ var ChampCore = (function(exports) {
 	exports.EXTRA_TEAMS = EXTRA_TEAMS;
 	exports.FAINT_RECOVER_DELAY = FAINT_RECOVER_DELAY;
 	exports.FAMILIES = FAMILIES;
+	exports.FARM_ACTIONS = FARM_ACTIONS;
 	exports.FARM_BITE = FARM_BITE;
+	exports.FARM_RUN_MULT = FARM_RUN_MULT;
+	exports.FARM_STRESS_SLOW = FARM_STRESS_SLOW;
+	exports.FARM_WALK_SPEED = FARM_WALK_SPEED;
+	exports.FARM_WEAK_DIV = FARM_WEAK_DIV;
 	exports.FIELDS = FIELDS;
 	exports.FINAL = FINAL;
 	exports.FINAL_ROUNDS = FINAL_ROUNDS;
@@ -19574,6 +20363,7 @@ var ChampCore = (function(exports) {
 	exports.ageFloorFood = ageFloorFood;
 	exports.answerNpcOffer = answerNpcOffer;
 	exports.applyBattleResult = applyBattleResult;
+	exports.applyFarmActionStress = applyFarmActionStress;
 	exports.applyMatch = applyMatch;
 	exports.applyTraining = applyTraining;
 	exports.applyWin = applyWin;
@@ -19666,6 +20456,11 @@ var ChampCore = (function(exports) {
 	exports.facilityHpEffects = facilityHpEffects;
 	exports.facilityPeriodic = facilityPeriodic;
 	exports.faintWakeSeconds = faintWakeSeconds;
+	exports.farmActionStress = farmActionStress;
+	exports.farmIdleSeconds = farmIdleSeconds;
+	exports.farmRand = farmRand;
+	exports.farmWalkSpeed = farmWalkSpeed;
+	exports.farmWeak = farmWeak;
 	exports.feed = feed;
 	exports.feedFromTray = feedFromTray;
 	exports.feedRotten = feedRotten;
@@ -19769,6 +20564,7 @@ var ChampCore = (function(exports) {
 	exports.petStart = petStart;
 	exports.pick = pick;
 	exports.pickBattleSkill = pickBattleSkill;
+	exports.pickFarmPlan = pickFarmPlan;
 	exports.pickHuntSpawn = pickHuntSpawn;
 	exports.pickOfferCandidate = pickOfferCandidate;
 	exports.pickSpecial = pickSpecial;
@@ -19869,6 +20665,7 @@ var ChampCore = (function(exports) {
 	exports.trainingSideDelta = trainingSideDelta;
 	exports.trainingSidePreview = trainingSidePreview;
 	exports.treat = treat;
+	exports.turnHeading = turnHeading;
 	exports.typicalStats = typicalStats;
 	exports.unlockLines = unlockLines;
 	exports.unlockText = unlockText;

@@ -18,6 +18,7 @@ export * from './core/stats';
 
 export * from './core/hunt-terrain';
 export * from './core/hunt-escape';
+export * from './core/farm-behavior';
 export * from './core/hunt-gate';
 export * from './core/hunt-weather';
 

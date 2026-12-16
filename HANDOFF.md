@@ -196,3 +196,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-17 Claude (원작 미확인 규칙 조사)
 - 난수 흐름 0x02042668 = 0~102. 도주 재등장 훑기 시작 칸 반영(0.5.2). 사육장 움직임 원본 해석은 design.md '원작 미확인 규칙 추가 조사'(미적용, 형규 확인 대기).
+- (0.6.0) 사육장 행동: core farm-behavior.ts(pickFarmPlan·FARM_ACTIONS·farmWalkSpeed 등), data farm-behavior.json(tools/extract_farm_behavior.py), cage-editor roamPet(p,dt,speed,restScale,decide)·petMoving, game.js farmDecider(행동 → cageReactions 'seq_N'). 걷는 속도 FARM_WALK_SPEED 40(형규: 웹판에 어울리는 값). 훈련 이동은 예전 그대로.

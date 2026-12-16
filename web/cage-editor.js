@@ -164,41 +164,70 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      if(!standable(point,cage,p)||!depthOk(floorDepth({...point,cageId:cage.id}),null)||!canMove(p,point))continue;
      const d=Math.hypot(point.x-p.x,point.y-p.y);if(!best||d<best.d)best={point,d};}
    return best?localPoint(best.point,cage):null;}
- function roamPet(p,dt,speed=16,restScale=1){
+ // 원작 사육장 행동(형규 지정 2026-12-17, ChampCore.pickFarmPlan): decide(p,cage)가 서 있기가 끝날 때 다음 행동을 고른다.
+ //  walk = 목표 지점(원본 32~128px)까지 걷기(상태 2, 5px 안이면 도착 0x02115918), run = 지금 방향으로 N프레임 달리기(상태 3·0x10, ×2),
+ //  follow = 다른 디지몬을 향해 달리기(+0x150 = 2), pause = 동작 재생 등으로 그 시간만큼 서 있기, again = 다음 프레임에 다시 고르기.
+ // 방향은 목표 방향으로 매 프레임 20%씩, 최대 10° 돈다(0x02115450). decide가 없으면(훈련 중) 예전처럼 아무 방향 180프레임 걷기.
+ const ORIG_PX=()=>DEPTH_TILE/8,turnTo=(h,want,dt)=>{for(let f=Math.max(1,Math.round(dt*60));f>0;f--){let d=((want-h)%360+540)%360-180;d=Math.max(-10,Math.min(10,d*.2));h=(h+d+360)%360;}return h;};
+ function roamPet(p,dt,speed=16,restScale=1,decide=null){
    if(!(dt>0)||!Number.isFinite(dt)||editing||bounces.has(p.uid)||throws.has(p.uid)||getState().team[drag?.pet]===p)return false;
    const cage=getState().layout.find(c=>c.id===p.cageId);if(!cage||!inCage(p,cage))return false;
    let walk=roaming.get(p);
    if(!walk||walk.owner!==cage.id)walk={owner:cage.id,wait:0,frames:0,goal:null};
-   const rest=()=>{walk.frames=0;walk.goal=null;walk.wait=(0.7+Math.random()*1.6)*restScale;roaming.set(p,walk);return false;};
+   const rest=(seconds)=>{walk.frames=0;walk.goal=null;walk.follow=null;walk.run=false;walk.wait=seconds??(decide?0:(0.7+Math.random()*1.6)*restScale);walk.idle=!!decide;roaming.set(p,walk);return false;};
    if(walk.wait>0){walk.wait=Math.max(0,walk.wait-dt);roaming.set(p,walk);return false;}
    if(!walk.goal&&!(walk.frames>0)){
      const from=floorDepth({x:p.x,y:p.y,cageId:cage.id});
      // 벽 위·가장자리(깊이 2 미만)나 몸이 케이지 위로 튀어나온 자리에 있으면 먼저 안쪽으로 빠져나온다
-     if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
-     else{walk.heading=Math.random()*360;walk.origin=walk.heading;walk.frames=WALK_FRAMES;walk.start=from;}
+     if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);walk.run=false;if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
+     else if(decide){
+       // 서 있기(원본 rand(60)프레임)가 끝난 뒤 고른다. 막 걷기를 마쳤으면 먼저 서 있는다
+       if(!walk.idle)return rest(decide.idleSeconds?.()??0);
+       const plan=decide(p,cage)||{kind:'again'};
+       if(plan.kind==='again'){roaming.set(p,walk);return false;}
+       if(plan.kind==='rest')return rest(decide.idleSeconds?.()??0);
+       if(plan.kind==='pause'){walk.idle=false;walk.wait=plan.seconds;roaming.set(p,walk);return false;}
+       walk.idle=false;
+       if(plan.kind==='walk'){
+         const r=plan.angle*Math.PI/180,len=plan.distance*ORIG_PX();
+         walk.goal=localPoint({x:p.x+Math.cos(r)*len,y:p.y+Math.sin(r)*len},cage);walk.run=false;
+       }else{
+         if(walk.heading==null)walk.heading=p.direction>0?0:180;
+         walk.want=plan.follow?Math.atan2(plan.follow.y-p.y,plan.follow.x-p.x)*180/Math.PI:walk.heading;
+         walk.origin=walk.want;walk.frames=plan.frames;walk.start=from;walk.run=true;walk.follow=plan.follow??null;
+       }
+     }else{walk.heading=Math.random()*360;walk.want=walk.heading;walk.origin=walk.heading;walk.frames=WALK_FRAMES;walk.start=from;walk.run=false;}
    }
+   const v=Math.max(0,speed)*(walk.run?2:1);
    if(walk.goal){
      const goal=worldPoint(walk.goal,cage),dx=goal.x-p.x,dy=goal.y-p.y,distance=Math.hypot(dx,dy);
-     if(distance<1)return rest();
-     const step=Math.min(distance,Math.max(0,speed)*dt),point={x:p.x+dx/distance*step,y:p.y+dy/distance*step};
-     if(!movePet(p,point)){walk.goal=null;walk.wait=0.3;roaming.set(p,walk);return false;}
+     if(distance<(decide?5*ORIG_PX():1))return rest(decide?.idleSeconds?.());
+     const step=Math.min(distance,v*dt),point={x:p.x+dx/distance*step,y:p.y+dy/distance*step};
+     if(!movePet(p,point)){walk.goal=null;walk.wait=decide?0:0.3;if(decide)return rest(decide.idleSeconds?.());roaming.set(p,walk);return false;}
      if(Math.abs(dx)>0.01)p.direction=dx>0?1:-1;
+     walk.heading=Math.atan2(dy,dx)*180/Math.PI;
      roaming.set(p,walk);return step>0;
    }
    walk.frames-=dt*60;
-   const step=Math.max(0,speed)*dt;
+   if(walk.follow)walk.want=Math.atan2(walk.follow.y-p.y,walk.follow.x-p.x)*180/Math.PI;
+   walk.heading=turnTo(walk.heading??walk.want,walk.want??walk.heading,dt);
+   const step=v*dt;
    for(let turn=0;turn<2;turn++){
      const r=walk.heading*Math.PI/180,next={x:p.x+Math.cos(r)*step,y:p.y+Math.sin(r)*step};
-     if(stepOk(p,next,cage)){movePet(p,next);if(Math.abs(Math.cos(r))>0.01)p.direction=Math.cos(r)>0?1:-1;if(walk.frames<=0)return rest();roaming.set(p,walk);return step>0;}
+     if(stepOk(p,next,cage)){movePet(p,next);if(Math.abs(Math.cos(r))>0.01)p.direction=Math.cos(r)>0?1:-1;if(walk.frames<=0)return rest(decide?.idleSeconds?.());roaming.set(p,walk);return step>0;}
      if(turn)break;
-     // 막힘: 처음 방향에서 너무 돌았으면 끝, 아니면 가장 깊은 둘레 칸 쪽으로
+     // 막힘: 처음 방향에서 너무 돌았으면 끝, 아니면 가장 깊은 둘레 칸 쪽으로(원본은 그쪽으로 천천히 돈다)
      const v=floorDepth({...next,cageId:cage.id}),limit=v!=null&&walk.start!=null&&v<walk.start-1?180:90;
-     if(angleGap(walk.heading,walk.origin)>=limit)break;
+     if(angleGap(walk.want??walk.heading,walk.origin)>=limit)break;
      let best=-1,dir=null;for(const [ux,uy] of TURN_DIRS){const d=floorDepth({x:p.x+ux*DEPTH_TILE,y:p.y+uy*DEPTH_TILE,cageId:cage.id})??0;if(d>best){best=d;dir=[ux,uy];}}
-     walk.heading=(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360;
+     walk.want=(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360;walk.follow=null;
+     if(decide){roaming.set(p,walk);return false;} // 원작: 이번 프레임은 돌기만 한다
+     walk.heading=walk.want;
    }
-   return rest();
+   return rest(decide?.idleSeconds?.());
  }
+ /** 걷는 중인가(원본 상태 2·3·0x10): 친구가 따라 할 행동을 고를 때 쓴다 */
+ function petMoving(p){const w=roaming.get(p);return !!w&&!(w.wait>0)&&(!!w.goal||w.frames>0);}
 
  // 원본 바닥 칸(8px)의 웹판 크기: 한 칸짜리 시설 자료가 가로 12칸이라 육각 너비/12
  const DEPTH_TILE=Math.sqrt(3)*R/12;
@@ -312,7 +341,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // (원본 칸 8px = 육각 한 칸 너비의 1/12 ≈ 20px). 케이지가 없는 자리는 null — 부르는 쪽이 막지 않는다
    floorDepthAt(p){return floorDepth(p);},
    walkable(p,to){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&canWalk(p,to,c);},
-   canMove,movePet,roamPet,attachFloorItem,
+   canMove,movePet,roamPet,petMoving,attachFloorItem,
    // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},
    // 동물원·목장 자동 돌봄이 고기를 놓을 자리: 그 케이지 안 아무 자리(원본 0x02110EE8 무작위 → 0x02111544 바닥 확인). 벽에 붙은 칸(깊이 1 이하)은 피한다
