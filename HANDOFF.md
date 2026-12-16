@@ -181,3 +181,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - web/patch-notes.js(PATCH_NOTES, 새 것이 위) + 타이틀·상단 「패치」 버튼(data-patch-notes, 새 버전이면 NEW) + game.js openPatchNotes. 본 버전은 localStorage 'champion-web-patch-seen'.
 - 규칙(AGENTS.md 5-1): main에 올릴 때마다 0.x.y 새 항목 + index.html patch-notes.js?v=버전 + 커밋 첫 줄 앞 [0.x.y]. 테스트 tests/patch-notes.test.cjs가 형식·순서·?v=를 검사.
 - 모바일 가로 화면은 상단 머리말이 숨겨져서 타이틀 버튼으로만 열린다.
+- (0.2.0) 접속 팝업 #patch-popup: hadSave이고 최신 패치 날짜로부터 7일(PATCH_POPUP_DAYS) 안이면 띄움. 닫기 = 이번만, 오늘 하루 보지 않기 = localStorage 'champion-web-patch-snooze'에 '오늘|버전'. 새 버전이면 다시 뜬다.

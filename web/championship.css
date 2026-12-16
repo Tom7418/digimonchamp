@@ -908,3 +908,18 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .patch-entry ul{margin:0;padding-left:18px}
 .patch-entry li{font-size:12px;line-height:1.7}
 @media(max-width:760px){.patch-btn{margin-left:auto;font-size:10px;padding:5px 8px}header>.patch-btn+.quiet{margin-left:0}}
+
+/* 접속 팝업 (2026-12-16) */
+.patch-popup{max-width:520px;padding:0;overflow:hidden;border-color:#e0b04b}
+.patch-popup-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 0}
+.patch-popup-head small{font-size:10px;color:#88a8c0}
+.patch-popup h2{margin:6px 22px 2px;font-size:20px;color:#fff}
+.patch-popup-version{margin:0 22px 8px;color:#ffe59b!important;font-size:13px!important;font-weight:700}
+.patch-popup-list{margin:0 22px;padding-left:18px;max-height:min(46vh,360px);overflow:auto}
+.patch-popup-list li{font-size:12px;line-height:1.7}
+.patch-popup-all{display:block;margin:6px 14px 10px auto;font-size:11px}
+.patch-popup-foot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #35526c}
+.patch-popup-foot button{font:inherit;cursor:pointer;border:0;padding:13px;font-size:13px}
+.patch-popup-snooze{background:#10283b;color:#adc4dc}
+.patch-popup-close{background:#3a7291;color:#fff;font-weight:700}
+.patch-popup-foot button:hover{filter:brightness(1.15)}

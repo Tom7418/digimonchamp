@@ -4173,6 +4173,35 @@
     openPatchNotes();
   });
   refreshPatchButtons();
+  // 접속 팝업 (형규 지정 2026-12-16): 기존 기록이 있는 플레이어에게, 최신 패치가 나온 지 PATCH_POPUP_DAYS일 안이면 접속할 때마다 띄운다.
+  // 「닫기」는 이번 접속만 닫고, 「오늘 하루 보지 않기」는 오늘(이 기기 날짜) 같은 버전을 다시 띄우지 않는다. 새 버전이 나오면 다시 뜬다
+  const PATCH_POPUP_DAYS = 7, PATCH_SNOOZE_KEY = 'champion-web-patch-snooze';
+  const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function patchPopupDue(today = localDay()) {
+    const n = window.PATCH_NOTES?.[0];
+    if (!n || !hadSave) return false;
+    const age = (Date.parse(today) - Date.parse(n.date)) / 864e5;
+    if (!(age >= 0 && age <= PATCH_POPUP_DAYS)) return false;
+    try { return localStorage.getItem(PATCH_SNOOZE_KEY) !== `${today}|${n.version}`; } catch { return true; }
+  }
+  function showPatchPopup() {
+    const n = window.PATCH_NOTES[0], dlg = $('#patch-popup');
+    $('#patch-popup-version').textContent = `v${n.version}${n.title ? ` · ${n.title}` : ''}`;
+    $('#patch-popup-date').textContent = n.date;
+    $('#patch-popup-list').innerHTML = (n.items ?? []).map(item => `<li>${esc(item)}</li>`).join('');
+    const close = (snooze) => {
+      if (snooze) { try { localStorage.setItem(PATCH_SNOOZE_KEY, `${localDay()}|${n.version}`); } catch {} }
+      if (dlg.open) dlg.close();
+    };
+    $('#patch-popup-close').onclick = () => close(false);
+    $('#patch-popup-snooze').onclick = () => close(true);
+    $('#patch-popup-all').onclick = () => { close(false); openPatchNotes(); };
+    dlg.showModal();
+    $('#patch-popup-close').focus();
+    try { localStorage.setItem(PATCH_SEEN_KEY, latestPatch); } catch {}
+    refreshPatchButtons();
+  }
+  if (patchPopupDue()) setTimeout(showPatchPopup, 0);
   $('#help').onclick = () =>
     showModal(
       '디지몬 챔피언십 웹판',
