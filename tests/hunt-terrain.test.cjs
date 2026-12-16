@@ -30,7 +30,7 @@ test('실제 사냥 시작은 배경 crop 좌표를 더한 안전한 칸에5마�
 test('야생 디지몬은 졸음에 따라 감속하고 눈 감은 걸음에서 수면으로 전환한다',()=>{
  const s=setup();s.barrier();
  s.ctx.wildSleepMax=()=>10;s.ctx.WAKE_DROWSY_SPEED=10;
- const w={id:'깜몬',x:100,y:220,vx:30,vy:0,hp:1,max:1,flash:0,turn:100,stun:0,sleepy:8,belly:0};
+ const w={id:'깜몬',x:100,y:220,vx:0,vy:0,hp:1,max:1,flash:0,turn:100,stun:0,sleepy:8,belly:0,wander:{x:400,y:220,run:false}}; // 원본 걷기 목표(두뇌 2)
  s.ctx.hunt.wilds=[w];
  s.ctx.huntTick(.1);const early=w.movedX;
  w.sleepy=9.8;s.ctx.huntTick(.1);

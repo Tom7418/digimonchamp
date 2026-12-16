@@ -24,11 +24,11 @@ test('화면에 패치 버튼이 있고 스크립트 버전이 최신 패치 번
   assert.match(game,/function openPatchNotes/);
   assert.match(game,/champion-web-patch-seen/);
 });
-test('접속 팝업: 닫기·오늘 하루 보지 않기, 기존 기록이 있을 때만, 7일 안', () => {
+test('접속 팝업: 닫기·오늘 하루 보지 않기, 새 방문자 포함, 7일 안', () => {
   const html=fs.readFileSync('web/index.html','utf8'),game=fs.readFileSync('web/game.js','utf8');
   for(const id of ['patch-popup','patch-popup-close','patch-popup-snooze','patch-popup-all'])assert.ok(html.includes(`id="${id}"`),id);
   assert.match(game,/PATCH_POPUP_DAYS = 7/);
   assert.match(game,/champion-web-patch-snooze/);
-  assert.match(game,/if \(!n \|\| !hadSave\) return false/);
+  assert.match(game,/if \(!n\) return false;/);
 });
 

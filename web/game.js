@@ -3309,7 +3309,7 @@
       }
       if (trap && trap.heldWild && trap.heldWild !== w) {
         // 다른 디지몬을 붙잡은 함정은 벽처럼 지나가지 못한다 (원본 0x2112510)
-        w.vx = -w.vx; w.vy = -w.vy; w.x -= Math.sign(w.x - trap.x || 1) * -2; w.turn = Math.min(w.turn, 0.3);
+        w.vx = -w.vx; w.vy = -w.vy; w.x -= Math.sign(w.x - trap.x || 1) * -2; w.turn = Math.min(w.turn, 0.3); w.wander = null;
       }
       if (trap && trap.g.kind === 'trap' && !trap.heldWild) {
         trap.held = 1; trap.heldWild = w; w.trapped = trap;
@@ -3327,7 +3327,7 @@
         const dist = Math.hypot(lure.x - w.x, lure.y - w.y);
         w.vx = dist > 14 ? ((lure.x - w.x) / dist) * 45 : 0;
         w.vy = dist > 14 ? ((lure.y - w.y) / dist) * 45 : 0;
-        w.turn = 1;
+        w.turn = 1; w.wander = null; w.wanderRun = false;
         // 고기에 닿으면 먹는다: 먹기 동작이 한 바퀴 돌 때마다 세대별 한 입(원본). 독·마비 고기는 한 입마다 효과 판정
         if (dist <= 14 && lure.amount !== undefined && huntGroundLine(w,lure)) {
           w.eating = true;
@@ -3349,12 +3349,29 @@
       } else if (w.flee > 0) {
         w.flee -= dt;
       } else {
-        w.turn -= dt;
-        if (w.turn <= 0) {
-          w.turn = 1.5 + Math.random() * 3;
-          const a = Math.random() * Math.PI * 2, v = 15 + Math.random() * 25;
-          w.vx = Math.cos(a) * v;
-          w.vy = Math.sin(a) * v * 0.6;
+        // 평소 돌아다니기 (원본 두뇌 1·2·3, C.wildWanderStarts·C.planWildWander): 서 있다가 1/50프레임 확률로 목표를 정하고
+        // 기본 속도로 걷거나(4/5) 2배로 달린다(1/5, 졸리면 걷기). 목표 5px 안이면 다시 선다
+        const plan = w.wander;
+        if (plan) {
+          let tx = plan.x, ty = plan.y, done = false;
+          if (plan.follow) {
+            plan.left -= dt;
+            const o = plan.follow;
+            if (plan.left <= 0 || o.gone || o.ko || !hunt.wilds.includes(o)) done = true;
+            else { tx = o.x; ty = o.y; }
+          }
+          const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+          if (!plan.follow && d < 5) done = true;
+          if (done) { w.wander = null; w.wanderRun = false; w.vx = 0; w.vy = 0; }
+          else {
+            const run = plan.run && !(w.drowsyProgress > 0);
+            const v = Math.min(C.wildBaseSpeed(w.id, w.personality) * (run ? 2 : 1), d / Math.max(dt, 1e-3));
+            const k = plan.follow && d < 16 ? 0 : v / (d || 1);
+            w.vx = dx * k; w.vy = dy * k; w.wanderRun = run;
+          }
+        } else {
+          w.vx = 0; w.vy = 0; w.wanderRun = false;
+          if (C.wildWanderStarts(Math.random, dt)) w.wander = C.planWildWander(Math.random, w, hunt.wilds.filter(o => o !== w && !o.gone && !o.ko && !(o.bound > 0)));
         }
       }
       // 졸음이 깊어질수록 이동을 줄인다. 도주·회복·먹이 접근은 별도 속도를 쓴다.
@@ -3385,6 +3402,7 @@
       if(next.blockedX||edgeX)w.vx=-w.vx;
       if(next.blockedY||edgeY)w.vy=-w.vy;
       if(next.blockedX||next.blockedY)w.turn=Math.min(w.turn,0.3);
+      if(next.blockedX||next.blockedY||edgeX||edgeY){w.wander=null;w.wanderRun=false;} // 벽·지도 끝에 막히면 걷기를 끝내고 선다
       w.x = next.x;
       w.y = next.y;
       // 도망치다 사냥 지도 끝(바깥)에 닿으면 놓친다. 테이머가 보고 있는 화면 밖으로 나가는 것은 상관없다
@@ -3496,6 +3514,7 @@
         continue;
       }
       w.bound = w.boundMax = C.ropeHoldSeconds(save);
+      w.wander = null; w.wanderRun = false;
       w.resist = 0; // 원본: 묶일 때(두뇌 8 진입 0x02114874) 버티기를 지운다
       globalThis.ChampSound?.play('rope');
       w.recovering = false;
@@ -3786,6 +3805,7 @@
     if (bound) return moving ? 'boundRun' : 'boundIdle';
     if (w.eating) return 'eat';
     if (w.runAway > 0) return moving ? 'run' : 'idle';
+    if (w.wanderRun && moving) return 'run'; // 원본 두뇌 3 달리기
     if (w.stun > 0 && w.stunKind === '마비') return 'eyesClosed';
     // 한 주기에서 눈을 감는 비율은 졸음과 함께 커진다.
     if (w.drowsyProgress > 0 && (w.drowsyAge ?? 0) % 1 < w.drowsyProgress) {
@@ -4173,13 +4193,13 @@
     openPatchNotes();
   });
   refreshPatchButtons();
-  // 접속 팝업 (형규 지정 2026-12-16): 기존 기록이 있는 플레이어에게, 최신 패치가 나온 지 PATCH_POPUP_DAYS일 안이면 접속할 때마다 띄운다.
+  // 접속 팝업 (형규 지정 2026-12-16, 새 방문자 포함): 최신 패치가 나온 지 PATCH_POPUP_DAYS일 안이면 접속할 때마다 띄운다.
   // 「닫기」는 이번 접속만 닫고, 「오늘 하루 보지 않기」는 오늘(이 기기 날짜) 같은 버전을 다시 띄우지 않는다. 새 버전이 나오면 다시 뜬다
   const PATCH_POPUP_DAYS = 7, PATCH_SNOOZE_KEY = 'champion-web-patch-snooze';
   const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function patchPopupDue(today = localDay()) {
     const n = window.PATCH_NOTES?.[0];
-    if (!n || !hadSave) return false;
+    if (!n) return false;
     const age = (Date.parse(today) - Date.parse(n.date)) / 864e5;
     if (!(age >= 0 && age <= PATCH_POPUP_DAYS)) return false;
     try { return localStorage.getItem(PATCH_SNOOZE_KEY) !== `${today}|${n.version}`; } catch { return true; }

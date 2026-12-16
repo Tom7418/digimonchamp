@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
-import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
+import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
 import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
@@ -956,6 +956,31 @@ describe('hunting', () => {
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 100, 1)).toMatchObject({ drag: true, gauge: 5 });
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', { ...st, resisting: true }, 100, 1)).toMatchObject({ drag: false, gauge: 4 });
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', { ...st, resisting: true }, 60, 1).gauge).toBe(5);
+  });
+  it('wild wander follows the original idle/walk/run rules', () => {
+    // 서 있기에서 매 프레임 1/50 (overlay9_0 0x02112CB4)
+    let n = 0; const r = seeded(3);
+    for (let i = 0; i < 60000; i++) if (wildWanderStarts(r, 1 / 60)) n++;
+    expect(n / 60000).toBeCloseTo(1 / 50, 2);
+    const me = { x: 500, y: 500, id: '아구몬' };
+    // rng 순서: 달리기(rand%5) → 종류(rand%3) → …
+    const seq = (...v: number[]) => { let i = 0; return () => v[i++] ?? 0; };
+    const far = planWildWander(seq(0.9, 0.0, 0.25), me, [])!;
+    expect(far.run).toBe(false);
+    expect(Math.hypot(far.x - 500, far.y - 500)).toBeCloseTo(64);
+    const near = planWildWander(seq(0.1, 0.9, 0.5), me, [])!;
+    expect(near.run).toBe(true);
+    expect(Math.hypot(near.x - 500, near.y - 500)).toBeCloseTo(32);
+    // 같은 종족(아구몬·가루몬 = 용? 짐승?)만 모인다: 같은 종으로 시험
+    const mate = { x: 540, y: 500, id: '아구몬' }, farMate = { x: 700, y: 500, id: '아구몬' };
+    expect(planWildWander(seq(0.9, 0.4), me, [farMate])).toBeNull();
+    const join = planWildWander(seq(0.9, 0.4, 0.5, 0.0, 0.9, 0.0, 0.9), me, [mate])!;
+    expect(join.follow).toBeUndefined();
+    expect(Math.abs(join.x - 540)).toBeLessThan(32);
+    const follow = planWildWander(seq(0.9, 0.4, 0.1, 0.5), me, [mate])!;
+    expect(follow.follow).toBe(mate);
+    expect(follow.run).toBe(true);
+    expect(follow.left).toBeCloseTo(150 / 60);
   });
   it('bound wild runs at the original speed and sometimes resists the pull', () => {
     // 기본 (속도 배율 − 0.3) px/프레임, 성격이 종 첫째·둘째 성격 조건과 같으면 ×1.43·×2.0 (overlay9_0 0x02110B7C)

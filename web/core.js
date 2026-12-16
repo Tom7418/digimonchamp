@@ -6059,6 +6059,54 @@ var ChampCore = (function(exports) {
 		return wildBaseSpeed(speciesId, personality) * 2 / (held ? 2 : 1);
 	}
 	/**
+	* 평소 돌아다니기 (2026-12-16 원본 확인, overlay9_0 두뇌 1 서 있기 0x0211274C → 2 걷기·3 달리기).
+	*  - 서 있는 동안 매 프레임 rand % 50 == 0(1/50, 평균 0.83초)이면 새 목표를 정한다(0x02112CB4).
+	*  - 5분의 4는 걷기(기본 속도), 5분의 1은 달리기(×2). 졸릴 때(+0x10C)는 달리지 않는다(0x021130A8).
+	*  - 목표는 셋 중 하나(rand % 3): 0 = 아무 방향 64px, 2 = 아무 방향 32px,
+	*    1 = 같은 종족(종 표 +0x18 비트)의 다른 디지몬이 96px 안에 있으면 그 곁(±0~31px), 또는 3분의 1 확률로
+	*    그 디지몬을 rand(300)프레임 동안 따라 달린다(+0x1E4·+0x1DC). 해당 디지몬이 없으면 움직이지 않는다(웹판).
+	*  - 목표 5px 안에 들어오면 다시 서 있기(0x02111EFC).
+	*/
+	var WILD_WANDER_CHANCE = 1 / 50;
+	function wildWanderStarts(rng, dt) {
+		return rng() < 1 - Math.pow(.98, 60 * dt);
+	}
+	function planWildWander(rng, self, others) {
+		let run = Math.floor(rng() * 5) === 0;
+		const pick = Math.floor(rng() * 3);
+		if (pick !== 1) {
+			const a = Math.floor(rng() * 360) * Math.PI / 180, r = pick === 0 ? 64 : 32;
+			return {
+				x: self.x + Math.cos(a) * r,
+				y: self.y + Math.sin(a) * r,
+				run
+			};
+		}
+		const tribe = originalSpecies(self.id)?.family;
+		let plan = null;
+		for (const o of others) {
+			if (o === self || !tribe || originalSpecies(o.id)?.family !== tribe || Math.hypot(o.x - self.x, o.y - self.y) >= 96) continue;
+			if (Math.floor(rng() * 3) === 0) {
+				run = true;
+				plan = {
+					x: o.x,
+					y: o.y,
+					run,
+					follow: o,
+					left: Math.floor(rng() * 300) / 60
+				};
+			} else {
+				const side = () => rng() < .5 ? 1 : -1;
+				plan = {
+					x: o.x + Math.floor(rng() * 32) * side(),
+					y: o.y + Math.floor(rng() * 32) * side(),
+					run
+				};
+			}
+		}
+		return plan;
+	}
+	/**
 	* 버티기 (원본 0x02114274~0x02114330): 로프를 쥔 동안(메시지 0x13) 매 프레임 1/80 확률로 30 + rand(60)프레임 버틴다.
 	* 버티는 동안 80px 넘게 당겨도 끌려오지 않고 게이지가 더 빨리 준다. 쥐고 있지 않을 때는 새로 버티지 않는다.
 	* 돌려주는 값 = 새로 버틸 초(0이면 버티지 않음)
@@ -19243,6 +19291,7 @@ var ChampCore = (function(exports) {
 	exports.WILD_RUN_RATIO = WILD_RUN_RATIO;
 	exports.WILD_SPEED_BONUS = WILD_SPEED_BONUS;
 	exports.WILD_WAKE_RATIO = WILD_WAKE_RATIO;
+	exports.WILD_WANDER_CHANCE = WILD_WANDER_CHANCE;
 	exports.WINTER = WINTER;
 	exports.WIRE_COOLDOWN = WIRE_COOLDOWN;
 	exports.WIRE_MIN_LENGTH = WIRE_MIN_LENGTH;
@@ -19455,6 +19504,7 @@ var ChampCore = (function(exports) {
 	exports.pickSpecial = pickSpecial;
 	exports.pickWild = pickWild;
 	exports.placeBigMeat = placeBigMeat;
+	exports.planWildWander = planWildWander;
 	exports.pluginOf = pluginOf;
 	exports.pluginPrice = pluginPrice;
 	exports.pluginSlots = pluginSlots;
@@ -19566,6 +19616,7 @@ var ChampCore = (function(exports) {
 	exports.wildRegen = wildRegen;
 	exports.wildSleepMax = wildSleepMax;
 	exports.wildSleepSeconds = wildSleepSeconds;
+	exports.wildWanderStarts = wildWanderStarts;
 	exports.wireEnd = wireEnd;
 	return exports;
 })({});
