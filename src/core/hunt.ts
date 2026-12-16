@@ -343,7 +343,7 @@ export type RopeZone = 'safe' | 'tense' | 'pull' | 'snap';
  * 로프 한 틱. gauge는 남은 게이지(초), hp는 체력(0이면 기절).
  * 원본 프레임 단위를 초 단위로 바꿨다(프레임당 1 = 초당 1초).
  */
-export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state: { gauge: number; hp: number; max: number }, distance: number, dt: number) {
+export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state: { gauge: number; hp: number; max: number; resisting?: boolean }, distance: number, dt: number) {
   const hold = ropeHoldSeconds(save);
   const strong = (originalSpecies(speciesId)?.ropePower ?? 1) === 2;
   const drain = ropeDrainSeconds(save, speciesId);
@@ -355,9 +355,37 @@ export function ropeTick(save: Pick<SaveData, 'rope'>, speciesId: string, state:
     const pull = distance >= ROPE_PULL_DISTANCE;
     zone = pull ? 'pull' : 'tense';
     gauge -= (1 + (strong ? (pull ? 2 : 1) : 0)) * dt;
+    // 버티는 중(아래 ropeResistRoll)에 80px 넘게 당기면 끌려오지 않고 게이지가 1 더 준다 (0x021186C4~0x021187BC)
+    if (pull && state.resisting) gauge -= dt;
     if (drain) hp = Math.max(0, hp - (state.max * dt * (pull ? 2 : 1)) / drain);
   }
-  return { gauge: Math.max(0, gauge), hp, zone };
+  return { gauge: Math.max(0, gauge), hp, zone, drag: zone === 'pull' && !state.resisting };
+}
+
+/**
+ * 묶인 디지몬의 움직임 (2026-12-16 원본 확인, overlay9_0).
+ *  - 야생 기본 속도(0x02110B7C) = 종 표 속도 배율(+0x2C, 0.8~1.1) × 0.3 px/프레임. 종 표 +0x48·+0x4C와 개체 +0x18이 같으면
+ *    ×1.43·×2.0이 붙는데 무엇을 비교하는지 못 찾아 웹판은 빼 둔다.
+ *  - 묶인 상태(두뇌 8, 매 프레임 0x02114994)는 이동 함수 0x02110E54를 방식 3으로 부르고, 방식 3은 기본 속도 ×2(0x02111538).
+ *    로프를 쥐고 있는 동안은 로프가 매 프레임 메시지 0x13을 보내(0x02119424) 디지몬 +0x58 = 1 → 속도 절반(0x021115A4).
+ *    → 놓아 둔 로프: 36 × 배율 px/초, 쥐고 있으면 18 × 배율 px/초. 웹 사냥 좌표는 원본 지도 픽셀과 같다.
+ *  - 방향: 방식 3은 사냥터의 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다. 그 지도는 아직
+ *    변환하지 않아 웹판은 로프 끝 반대쪽으로 달린다(임시).
+ */
+export const WILD_SPEED_PER_MULT = 0.3 * 60;
+export function boundRunSpeed(speciesId: string, held: boolean): number {
+  const mult = originalSpecies(speciesId)?.speed || 1;
+  return (WILD_SPEED_PER_MULT * mult * 2) / (held ? 2 : 1);
+}
+/**
+ * 버티기 (원본 0x02114274~0x02114330): 로프를 쥔 동안(메시지 0x13) 매 프레임 1/80 확률로 30 + rand(60)프레임 버틴다.
+ * 버티는 동안 80px 넘게 당겨도 끌려오지 않고 게이지가 더 빨리 준다. 쥐고 있지 않을 때는 새로 버티지 않는다.
+ * 돌려주는 값 = 새로 버틸 초(0이면 버티지 않음)
+ */
+export const ROPE_RESIST_CHANCE = 1 / 80;
+export function ropeResistRoll(rng: () => number, dt: number): number {
+  const chance = 1 - Math.pow(1 - ROPE_RESIST_CHANCE, 60 * dt);
+  return rng() < chance ? (30 + Math.floor(rng() * 60)) / 60 : 0;
 }
 
 /** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·해금은 아래 원본 아이템 표로 덮어쓴다 */

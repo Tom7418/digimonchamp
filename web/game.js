@@ -2622,7 +2622,6 @@
   /** 로프 끝에서 디지몬 몸 가운데까지 잴 때 발밑에서 올리는 높이 */
   const ROPE_BODY_Y = 15;
   /** 로프에 묶인 디지몬이 끌고 도망치는 속도(지도 px/초). 임시 */
-  const BOUND_RUN_SPEED = 38;
   /** 졸린 걸음 속도(지도 px/초, 임시): 졸음이 쌓일수록 걸음이 이 속도 쪽으로 느려진다 */
   const WAKE_DROWSY_SPEED = 10;
   /**
@@ -3190,22 +3189,26 @@
         const a = w.anchor || { x: w.x, y: w.y - ROPE_BODY_Y + 1 };
         // 로프를 놓아 넘어진 동안(원본 상태 10)은 도망치지 않는다
         if (w.tumble > 0) { w.tumble = Math.max(0, w.tumble - dt); if (hunt.pull?.w === w) w.tumble = 0; }
+        // 원본: 로프를 쥐고 있는 동안은 도주 속도가 절반이고, 매 프레임 1/80 확률로 0.5~1.5초 버틴다(C.boundRunSpeed·C.ropeResistRoll)
+        const holding = hunt.pull?.w === w;
+        if (w.resist > 0) w.resist = Math.max(0, w.resist - dt);
+        else if (holding) w.resist = C.ropeResistRoll(Math.random, dt);
         if (!(w.stun > 0) && !(w.tumble > 0)) {
+          const runSpeed = C.boundRunSpeed(w.id, holding);
           let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y;
           let len = Math.hypot(dx, dy);
           if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
-          const move = huntGroundMove(w, { x: w.x + (dx / len) * BOUND_RUN_SPEED * dt, y: w.y + (dy / len) * BOUND_RUN_SPEED * dt });
+          const move = huntGroundMove(w, { x: w.x + (dx / len) * runSpeed * dt, y: w.y + (dy / len) * runSpeed * dt });
           w.x = move.x; w.y = move.y;
         }
         const dist = Math.hypot(w.x - a.x, w.y - ROPE_BODY_Y - a.y);
         // 원본(overlay0 로프 객체 상태 11~13, 0x02119128·0x02119310·0x0211949C): 터치펜을 누르고 있을 때만 거리 판정(0x021184C8 —
         // 게이지·체력·끌어오기·끊김)을 돌린다. 펜을 떼면 로프 객체가 끝나고 디지몬에 메시지 0x12(넘어짐, ropeReleased)를 보낸다 →
         // 게이지·체력이 그대로이고 끌려오지도 끊기지도 않는다. (2026-12-03 모바일 제보 '감기만 했는데 저절로 끌려옴'의 원인이 이것과 다르게 짠 웹판 판정이었다)
-        const holding = hunt.pull?.w === w;
-        const r = holding ? C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max }, dist, dt) : { gauge: w.bound, hp: w.hp, zone: 'slack' };
+        const r = holding ? C.ropeTick(save, w.id, { gauge: w.bound, hp: w.hp, max: w.max, resisting: w.resist > 0 }, dist, dt) : { gauge: w.bound, hp: w.hp, zone: 'slack' };
         w.bound = r.gauge; w.hp = r.hp; w.ropeZone = r.zone;
-        if (r.zone === 'pull' && dist > 1) {
-          // 80px 넘게 당기면 디지몬이 로프 끝(펜 끝) 쪽으로 끌려온다
+        if (r.drag && dist > 1) {
+          // 80px 넘게 당기면 디지몬이 로프 끝(펜 끝) 쪽으로 끌려온다(버티는 중이면 끌려오지 않는다)
           const step = Math.min(dist - C.ROPE_PULL_DISTANCE + 1, C.ROPE_DRAG_SPEED * dt);
           const move = huntGroundMove(w, { x: w.x + ((a.x - w.x) / dist) * step, y: w.y + ((a.y + ROPE_BODY_Y - w.y) / dist) * step });
           w.x = move.x; w.y = move.y;
@@ -3493,6 +3496,7 @@
         continue;
       }
       w.bound = w.boundMax = C.ropeHoldSeconds(save);
+      w.resist = 0; // 원본: 묶일 때(두뇌 8 진입 0x02114874) 버티기를 지운다
       globalThis.ChampSound?.play('rope');
       w.recovering = false;
       w.runAway = 0;

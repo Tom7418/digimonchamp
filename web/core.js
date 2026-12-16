@@ -5093,13 +5093,39 @@ var ChampCore = (function(exports) {
 			const pull = distance >= 80;
 			zone = pull ? "pull" : "tense";
 			gauge -= (1 + (strong ? pull ? 2 : 1 : 0)) * dt;
+			if (pull && state.resisting) gauge -= dt;
 			if (drain) hp = Math.max(0, hp - state.max * dt * (pull ? 2 : 1) / drain);
 		}
 		return {
 			gauge: Math.max(0, gauge),
 			hp,
-			zone
+			zone,
+			drag: zone === "pull" && !state.resisting
 		};
+	}
+	/**
+	* 묶인 디지몬의 움직임 (2026-12-16 원본 확인, overlay9_0).
+	*  - 야생 기본 속도(0x02110B7C) = 종 표 속도 배율(+0x2C, 0.8~1.1) × 0.3 px/프레임. 종 표 +0x48·+0x4C와 개체 +0x18이 같으면
+	*    ×1.43·×2.0이 붙는데 무엇을 비교하는지 못 찾아 웹판은 빼 둔다.
+	*  - 묶인 상태(두뇌 8, 매 프레임 0x02114994)는 이동 함수 0x02110E54를 방식 3으로 부르고, 방식 3은 기본 속도 ×2(0x02111538).
+	*    로프를 쥐고 있는 동안은 로프가 매 프레임 메시지 0x13을 보내(0x02119424) 디지몬 +0x58 = 1 → 속도 절반(0x021115A4).
+	*    → 놓아 둔 로프: 36 × 배율 px/초, 쥐고 있으면 18 × 배율 px/초. 웹 사냥 좌표는 원본 지도 픽셀과 같다.
+	*  - 방향: 방식 3은 사냥터의 .esc 지도(칸마다 도주 방향·0x0F 출구·0x80 다시 나타날 곳)를 따른다. 그 지도는 아직
+	*    변환하지 않아 웹판은 로프 끝 반대쪽으로 달린다(임시).
+	*/
+	var WILD_SPEED_PER_MULT = 18;
+	function boundRunSpeed(speciesId, held) {
+		return 18 * (originalSpecies(speciesId)?.speed || 1) * 2 / (held ? 2 : 1);
+	}
+	/**
+	* 버티기 (원본 0x02114274~0x02114330): 로프를 쥔 동안(메시지 0x13) 매 프레임 1/80 확률로 30 + rand(60)프레임 버틴다.
+	* 버티는 동안 80px 넘게 당겨도 끌려오지 않고 게이지가 더 빨리 준다. 쥐고 있지 않을 때는 새로 버티지 않는다.
+	* 돌려주는 값 = 새로 버틸 초(0이면 버티지 않음)
+	*/
+	var ROPE_RESIST_CHANCE = 1 / 80;
+	function ropeResistRoll(rng, dt) {
+		const chance = 1 - Math.pow(.9875, 60 * dt);
+		return rng() < chance ? (30 + Math.floor(rng() * 60)) / 60 : 0;
 	}
 	/** 메모리카드 (원작 텍스트 txt_list #430~435: 사냥으로 32G·64G·96G까지 데려올 수 있다). 가격·해금은 아래 원본 아이템 표로 덮어쓴다 */
 	var MEMORY_CARDS = [
@@ -19153,6 +19179,7 @@ var ChampCore = (function(exports) {
 	exports.ROPES = ROPES;
 	exports.ROPE_DRAG_SPEED = ROPE_DRAG_SPEED;
 	exports.ROPE_PULL_DISTANCE = ROPE_PULL_DISTANCE;
+	exports.ROPE_RESIST_CHANCE = ROPE_RESIST_CHANCE;
 	exports.ROPE_SAFE_DISTANCE = ROPE_SAFE_DISTANCE;
 	exports.SEASONS = SEASONS;
 	exports.SEASON_CODE = SEASON_CODE;
@@ -19204,6 +19231,7 @@ var ChampCore = (function(exports) {
 	exports.WILD_HUNGER_TICK = WILD_HUNGER_TICK;
 	exports.WILD_REGEN_PER_SECOND = WILD_REGEN_PER_SECOND;
 	exports.WILD_RUN_RATIO = WILD_RUN_RATIO;
+	exports.WILD_SPEED_PER_MULT = WILD_SPEED_PER_MULT;
 	exports.WILD_WAKE_RATIO = WILD_WAKE_RATIO;
 	exports.WINTER = WINTER;
 	exports.WIRE_COOLDOWN = WIRE_COOLDOWN;
@@ -19243,6 +19271,7 @@ var ChampCore = (function(exports) {
 	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
 	exports.bodyBox = bodyBox;
+	exports.boundRunSpeed = boundRunSpeed;
 	exports.buffMultiplier = buffMultiplier;
 	exports.buy = buy;
 	exports.cageLevelOf = cageLevelOf;
@@ -19463,6 +19492,7 @@ var ChampCore = (function(exports) {
 	exports.ropeFor = ropeFor;
 	exports.ropeHoldSeconds = ropeHoldSeconds;
 	exports.ropeOf = ropeOf;
+	exports.ropeResistRoll = ropeResistRoll;
 	exports.ropeSnapDistance = ropeSnapDistance;
 	exports.ropeTick = ropeTick;
 	exports.runBattle = runBattle;

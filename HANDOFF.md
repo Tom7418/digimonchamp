@@ -171,3 +171,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-16 Claude (사냥터 물체)
 - 사냥터 걷기 막힘은 원본 ATR(src/data/hunt-terrain.json bit0)로 이미 적용돼 있었음. 그려지지 않던 원본 물체(field_hmNN_MM_obj)를 tools/extract_hunt_objects.py로 변환(web/assets/fields/objects/*.png, objects.js), game.js drawHunt가 야생과 y 순서로 섞어 그림(huntObjectsFor·drawHuntObject). 밤 그림 없는 지도(09·10·11)는 낮 그림. 테스트 tests/hunt-objects.test.cjs.
+
+## 2026-12-16 Claude (로프 도주 원본)
+- core hunt.ts: boundRunSpeed(종 속도 배율 × 18px/초 × 2, 로프 쥐면 절반)·ropeResistRoll(프레임당 1/80, 30~89프레임)·ropeTick resisting/drag. game.js 묶인 디지몬이 이를 사용(예전 BOUND_RUN_SPEED 38 삭제), 묶일 때 w.resist = 0.
+- 원본 도주 방향은 field_hmNN_01.esc(칸별 방향·0x0F 출구·0x80 다시 나타날 곳). 코드만 확인(docs/design.md '.esc 도주 지도'), 자료는 PC에서 가져와야 함.
