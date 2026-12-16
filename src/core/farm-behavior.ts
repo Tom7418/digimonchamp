@@ -60,18 +60,29 @@ export function farmWeak(d: Digimon): boolean {
  * 먹이를 향해 갈 때(+0x184 = 찾아 둔 먹이, 0x02118B40)는 ×1.5로 서두른다.
  */
 export const FARM_FOOD_HURRY = 1.5;
-export function farmListless(d: Digimon): boolean {
+/** 수명 마지막 48시간(+0x41C). 원본은 한 번 켜지면 사육장 배우가 새로 만들어질 때(사육장에 다시 들어올 때·진화)까지 꺼지지 않으므로
+ *  화면 쪽에서 켜진 것을 기억해 lifeLatched로 넘긴다(수명이 연장돼도 그대로 느림) */
+export function farmLifeEnding(d: Digimon): boolean {
+  if (d.isEgg) return false;
+  const life = lifespanOf(d);
+  return life > 48 * 60 && d.stageAge > life - 48 * 60;
+}
+/** 사육장 배우(웹판: 케이지 위 디지몬 객체)에 수명 표시를 붙여 둔다. 진화하면(종이 바뀌면) 새 배우처럼 다시 계산 */
+export function latchFarmLife(actor: { lifeLatch?: string }, d: Digimon): boolean {
+  if (farmLifeEnding(d)) actor.lifeLatch = d.speciesId;
+  return actor.lifeLatch === d.speciesId;
+}
+export function farmListless(d: Digimon, lifeLatched = false): boolean {
   if (d.isEgg) return false;
   if ((d.stress ?? 0) >= 90) return true;
   const size = Math.max(1, getSpecies(d.speciesId).size);
   if (Math.round((d.hunger * size) / 100) <= 2) return true;
-  const life = lifespanOf(d);
-  return life > 0 && d.stageAge > life - 48 * 60;
+  return lifeLatched || farmLifeEnding(d);
 }
-export function farmWalkSpeed(d: Digimon, run: boolean, toFood = false, base = FARM_WALK_SPEED): number {
-  let v = base * (run ? FARM_RUN_MULT : 1);
+export function farmWalkSpeed(d: Digimon, run: boolean, toFood = false, lifeLatched = false): number {
+  let v = FARM_WALK_SPEED * (run ? FARM_RUN_MULT : 1);
   if (farmWeak(d)) v /= FARM_WEAK_DIV;
-  else if (farmListless(d)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
+  else if (farmListless(d, lifeLatched)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
   return v;
 }
 /** 방향 돌리기 (0x02115450~0x02115494): 목표 방향과의 차이의 20%씩, 한 프레임에 10°까지 */

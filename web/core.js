@@ -18319,8 +18319,8 @@ var ChampCore = (function(exports) {
 	/**
 	* 정각마다 부른다. 굴릴 시각이 아니거나 답하지 않은 제안이 있으면(웹판: 제안은 하나씩) null.
 	* 100면 주사위 0~4: 무작위 세대(rand % 7) 첫 디지몬, 값 = 기본 가격 × (8 + rand % 4)/10, 0x5E~0x62.
-	* 5~9: 배(+0x08)가 0이고 페널티(+0x3D)가 3 이상인 첫 디지몬을 기본 가격에 — 0x64 디지몬 콜렉터(0x2129340).
-	*   원본은 +0x24 = 0도 보는데 그 칸의 뜻을 몰라 웹판은 보지 않는다(임시).
+	* 5~9: 배틀을 한 번도 안 했고(+0x24 = 배틀 수, 배틀 결과 overlay19 0x02111C14에서 +1·최대 999 — 2026-12-17 확인),
+	*   배(+0x08)가 0이고 페널티(+0x3D)가 3 이상인 첫 디지몬을 기본 가격에 — 0x64 디지몬 콜렉터(0x2129340).
 	*/
 	function rollNpcOffer(save, hour, rng) {
 		if (!OFFER_HOURS.includes(hour) || save.npcOffer) return null;
@@ -18328,7 +18328,7 @@ var ChampCore = (function(exports) {
 		const dice = Math.floor(rng() * 100);
 		if (dice >= 10) return { save: next };
 		if (dice >= 5) {
-			const d = save.digimon.find((x) => !x.isEgg && x.hunger <= 0 && x.penalties >= 3);
+			const d = save.digimon.find((x) => !x.isEgg && (x.battles ?? 0) === 0 && x.hunger <= 0 && x.penalties >= 3);
 			const base = d ? originalSpecies(d.speciesId)?.price ?? 0 : 0;
 			if (!d || base <= 0) return { save: next };
 			const offer = {
@@ -19792,18 +19792,29 @@ var ChampCore = (function(exports) {
 	* 먹이를 향해 갈 때(+0x184 = 찾아 둔 먹이, 0x02118B40)는 ×1.5로 서두른다.
 	*/
 	var FARM_FOOD_HURRY = 1.5;
-	function farmListless(d) {
+	/** 수명 마지막 48시간(+0x41C). 원본은 한 번 켜지면 사육장 배우가 새로 만들어질 때(사육장에 다시 들어올 때·진화)까지 꺼지지 않으므로
+	*  화면 쪽에서 켜진 것을 기억해 lifeLatched로 넘긴다(수명이 연장돼도 그대로 느림) */
+	function farmLifeEnding(d) {
+		if (d.isEgg) return false;
+		const life = lifespanOf(d);
+		return life > 2880 && d.stageAge > life - 2880;
+	}
+	/** 사육장 배우(웹판: 케이지 위 디지몬 객체)에 수명 표시를 붙여 둔다. 진화하면(종이 바뀌면) 새 배우처럼 다시 계산 */
+	function latchFarmLife(actor, d) {
+		if (farmLifeEnding(d)) actor.lifeLatch = d.speciesId;
+		return actor.lifeLatch === d.speciesId;
+	}
+	function farmListless(d, lifeLatched = false) {
 		if (d.isEgg) return false;
 		if ((d.stress ?? 0) >= 90) return true;
 		const size = Math.max(1, getSpecies(d.speciesId).size);
 		if (Math.round(d.hunger * size / 100) <= 2) return true;
-		const life = lifespanOf(d);
-		return life > 0 && d.stageAge > life - 2880;
+		return lifeLatched || farmLifeEnding(d);
 	}
-	function farmWalkSpeed(d, run, toFood = false, base = 40) {
-		let v = base * (run ? 2 : 1);
+	function farmWalkSpeed(d, run, toFood = false, lifeLatched = false) {
+		let v = 40 * (run ? 2 : 1);
 		if (farmWeak(d)) v /= 3;
-		else if (farmListless(d)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
+		else if (farmListless(d, lifeLatched)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
 		return v;
 	}
 	/** 방향 돌리기 (0x02115450~0x02115494): 목표 방향과의 차이의 20%씩, 한 프레임에 10°까지 */
@@ -20475,6 +20486,7 @@ var ChampCore = (function(exports) {
 	exports.faintWakeSeconds = faintWakeSeconds;
 	exports.farmActionStress = farmActionStress;
 	exports.farmIdleSeconds = farmIdleSeconds;
+	exports.farmLifeEnding = farmLifeEnding;
 	exports.farmListless = farmListless;
 	exports.farmRand = farmRand;
 	exports.farmWalkSpeed = farmWalkSpeed;
@@ -20542,6 +20554,7 @@ var ChampCore = (function(exports) {
 	exports.jogressResult = jogressResult;
 	exports.judgeWinner = judgeWinner;
 	exports.keepDistance = keepDistance;
+	exports.latchFarmLife = latchFarmLife;
 	exports.lifespanOf = lifespanOf;
 	exports.lightPulse = lightPulse;
 	exports.linkEntrants = linkEntrants;

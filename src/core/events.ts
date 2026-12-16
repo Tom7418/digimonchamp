@@ -226,8 +226,8 @@ export const BATTLE_OFFER = 0x65;
 /**
  * 정각마다 부른다. 굴릴 시각이 아니거나 답하지 않은 제안이 있으면(웹판: 제안은 하나씩) null.
  * 100면 주사위 0~4: 무작위 세대(rand % 7) 첫 디지몬, 값 = 기본 가격 × (8 + rand % 4)/10, 0x5E~0x62.
- * 5~9: 배(+0x08)가 0이고 페널티(+0x3D)가 3 이상인 첫 디지몬을 기본 가격에 — 0x64 디지몬 콜렉터(0x2129340).
- *   원본은 +0x24 = 0도 보는데 그 칸의 뜻을 몰라 웹판은 보지 않는다(임시).
+ * 5~9: 배틀을 한 번도 안 했고(+0x24 = 배틀 수, 배틀 결과 overlay19 0x02111C14에서 +1·최대 999 — 2026-12-17 확인),
+ *   배(+0x08)가 0이고 페널티(+0x3D)가 3 이상인 첫 디지몬을 기본 가격에 — 0x64 디지몬 콜렉터(0x2129340).
  */
 export function rollNpcOffer(save: SaveData, hour: number, rng: () => number): { save: SaveData; offer?: NpcOffer } | null {
   if (!OFFER_HOURS.includes(hour) || save.npcOffer) return null;
@@ -235,7 +235,7 @@ export function rollNpcOffer(save: SaveData, hour: number, rng: () => number): {
   const dice = Math.floor(rng() * 100);
   if (dice >= 10) return { save: next };
   if (dice >= 5) {
-    const d = save.digimon.find((x) => !x.isEgg && x.hunger <= 0 && x.penalties >= 3);
+    const d = save.digimon.find((x) => !x.isEgg && (x.battles ?? 0) === 0 && x.hunger <= 0 && x.penalties >= 3);
     const base = d ? originalSpecies(d.speciesId)?.price ?? 0 : 0;
     if (!d || base <= 0) return { save: next };
     const offer = { id: COLLECTOR_OFFER, uid: d.uid, price: base, from: '디지몬 콜렉터' };

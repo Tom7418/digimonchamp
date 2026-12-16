@@ -198,3 +198,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 난수 흐름 0x02042668 = 0~102. 도주 재등장 훑기 시작 칸 반영(0.5.2). 사육장 움직임 원본 해석은 design.md '원작 미확인 규칙 추가 조사'(미적용, 형규 확인 대기).
 - (0.6.0) 사육장 행동: core farm-behavior.ts(pickFarmPlan·FARM_ACTIONS·farmWalkSpeed 등), data farm-behavior.json(tools/extract_farm_behavior.py), cage-editor roamPet(p,dt,speed,restScale,decide)·petMoving, game.js farmDecider(행동 → cageReactions 'seq_N'). 걷는 속도 FARM_WALK_SPEED 40(형규: 웹판에 어울리는 값). 훈련 이동은 예전 그대로.
 - (0.6.1) farmListless(스트레스 90·배 2칸 이하·수명 마지막 48시간) → ×0.3, 먹이로 갈 때 ×1.5(approachFood). 행동 5 = 고산 뛰기(farmJumps, trainingClip 10). 훈련 이동 = farmWalkSpeed(d,true).
+
+## 2026-12-17 Claude (0.6.2 배틀 성격 대조·작은 미확인)
+- overlay9_19에서 성격(+0x18)을 읽는 곳은 0x021337D4·0x0213384C·0x0213386C 세 표뿐 — 성격별 배틀 배율은 원작에 없고 웹판 형규 지정으로 유지(design.md '성격 효과와 종·성격별 SP' 머리 메모). 바꾸지 않음.
+- 콜렉터 +0x24 = 배틀 수(overlay19 0x02111C14 +1·최대 999). events.ts rollNpcOffer가 battles 0만 고름.
+- 수명 표시 +0x41C 고정: core latchFarmLife(actor,d) — 케이지 위 디지몬 객체 p에 lifeLatch(종 ID)를 붙임, 종이 바뀌면 다시 계산. game.js farmWalkSpeed 넷째 인자.

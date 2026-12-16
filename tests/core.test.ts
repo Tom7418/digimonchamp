@@ -3060,6 +3060,8 @@ describe('NPC 매입 제안 (원본 0x2129064)', () => {
     const poor = { ...s, digimon: [{ ...s.digimon[0], hunger: 0, penalties: 3 }] };
     expect(rollNpcOffer(poor, 10, () => 0.07)!.offer).toEqual({ id: 0x64, uid: 7, price: 6480, from: '디지몬 콜렉터' });
     expect(rollNpcOffer(poor, 10, () => 0.1)!.offer).toBeUndefined();
+    // 원본 +0x24 = 배틀 수: 한 번이라도 배틀한 디지몬은 사지 않는다
+    expect(rollNpcOffer({ ...poor, digimon: [{ ...poor.digimon[0], battles: 1 }] }, 10, () => 0.07)!.offer).toBeUndefined();
   });
   it('프리 배틀 활약 매입: 상대 첫 디지몬을 쓰러뜨린 첫째·둘째 디지몬이 89%로 후보, 다음 판정 50%로 ×3 제안', () => {
     const five = { ...withMon('아구몬'), digimon: [7, 8, 9, 10, 11].map((uid) => ({ ...newDigimon(uid, '아구몬'), isEgg: false })) };
@@ -4680,7 +4682,7 @@ describe('사냥 로프 도주 지도 (원본 field_hmNN_01.esc, overlay9_0 0x02
 });
 
 
-import { farmRand, farmIdleSeconds, farmWeak, farmWalkSpeed, turnHeading, pickFarmPlan, FARM_ACTIONS, FARM_WALK_SPEED, applyFarmActionStress } from '../src/core/farm-behavior';
+import { farmRand, farmIdleSeconds, farmWeak, farmWalkSpeed, farmLifeEnding, latchFarmLife, turnHeading, pickFarmPlan, FARM_ACTIONS, FARM_WALK_SPEED, applyFarmActionStress } from '../src/core/farm-behavior';
 describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2026-12-17)',()=>{
   const seq=(...v:number[])=>{let i=0;return ()=>v[i++]??0;};
   const r103=(x:number)=>(x+0.5)/103; // 난수 흐름 값 x(0~102)를 내는 rng
@@ -4702,6 +4704,15 @@ describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2
     expect(farmWalkSpeed(d,false,true)).toBe(FARM_WALK_SPEED); // 기운 있으면 먹이로도 보통 걸음
     expect(farmWalkSpeed({...d,sick:true},false,true)).toBeCloseTo(FARM_WALK_SPEED/3); // 쇠약이 먼저
     expect(FARM_ACTIONS[5].kind).toBe('jump'); // 행동 5 = 상태 13 고산 뛰기(낮잠 아님)
+    // 수명 마지막 48시간: 화면이 기억한 표시(lifeLatched)가 있으면 수명이 늘어도 계속 느리다
+    const life=lifespanOf(d);
+    expect(farmLifeEnding({...d,stageAge:life-48*60+1})).toBe(true);
+    expect(farmLifeEnding({...d,stageAge:life-48*60})).toBe(false);
+    expect(farmWalkSpeed(d,false,false,true)).toBeCloseTo(FARM_WALK_SPEED*0.3);
+    const actor:{lifeLatch?:string}={};
+    expect(latchFarmLife(actor,{...d,stageAge:life-60})).toBe(true);
+    expect(latchFarmLife(actor,{...d,stageAge:0})).toBe(true); // 수명이 늘어도 표시는 그대로
+    expect(latchFarmLife(actor,{...d,speciesId:'워그레이몬',stageAge:0})).toBe(false); // 진화하면 새로 계산
     expect(farmWeak({...d,hpNow:Math.floor(d.stats.hp/10)*2})).toBe(true);
     expect(turnHeading(0,90,1/60)).toBe(10);expect(turnHeading(0,20,1/60)).toBeCloseTo(4);expect(turnHeading(350,10,1/60)).toBeCloseTo(354);
   });

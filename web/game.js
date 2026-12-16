@@ -1287,7 +1287,7 @@
   }
   function approachFood(p,f,spot,dt){
     // 먹이로 가는 속도: 원작 걷기와 같고, 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
-    const d=digi(p.uid),speed=d?C.farmWalkSpeed(d,false,true):34;
+    const d=digi(p.uid),speed=d?C.farmWalkSpeed(d,false,true,C.latchFarmLife(p,d)):34;
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,speed*Math.max(0,dt));
     if(dist>0.01)board.movePet(p,{x:p.x+(spot.x-p.x)*step/dist,y:p.y+(spot.y-p.y)*step/dist});
     p.target=p.x;p.direction=(Math.hypot(spot.x-p.x,spot.y-p.y)<1?f.x-p.x:spot.x-p.x)>=0?1:-1;
@@ -2374,8 +2374,8 @@
         if (!eating && !reactionState && !d.dying && (!trainingActive || (trainingMove && trainingDt > 0))) {
           // 평소에는 원작 사육장 행동(C.pickFarmPlan, 걷는 속도만 웹판 C.FARM_WALK_SPEED)
           // 훈련 이동(운동장 등 시설 명령 1 = 상태 3 달리기 180프레임)도 원작대로 달리기 속도(걷기 ×2)와 쇠약·기운 없음 배율
-          if (trainingMove) board.roamPet(p,animDt,C.farmWalkSpeed(d,true),0);
-          else board.roamPet(p,animDt,C.farmWalkSpeed(d,false),1,farmDecider(d));
+          if (trainingMove) board.roamPet(p,animDt,C.farmWalkSpeed(d,true,false,C.latchFarmLife(p,d)),0);
+          else board.roamPet(p,animDt,C.farmWalkSpeed(d,false,false,C.latchFarmLife(p,d)),1,farmDecider(d));
         }
       }
       const selected = p.uid === view.pickedUid; // 고른 디지몬만 발밑 테두리를 표시
