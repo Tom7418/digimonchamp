@@ -3622,13 +3622,17 @@
   function captureFainted(w) {
     // 데려간 개체는 이미 카드 용량을 차지하고 있으니 다시 잡아도 더하지 않는다
     const own = w.taken ? C.getSpecies(w.id).size : 0;
-    const r = w.released ? C.captureReleased(save, w.released, Math.random, hunt.carried - own) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
+    // 메모리 카드에서 놓아준 개체(w.stored)는 다시 잡으면 같은 디지몬으로 돌아온다(원작은 같은 배우를 다시 야생으로 돌림)
+    const stored = w.stored ?? w.released;
+    const r = stored ? C.captureReleased(save, stored, Math.random, hunt.carried - own) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
     if (r.ok) {
       globalThis.ChampSound?.play('capture');
       save = r.save;
       // 잡은 횟수는 사냥을 마칠 때 센다(원본 0x0211CAD4). 놓아준 개체·특별 출현은 세지 않는다
-      (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special, uid: w.released?.uid });
-      if (!w.taken) hunt.carried += C.getSpecies(w.id).size;
+      // cardUid = 사육장 목록에 들어간 번호, added = 이번에 카드에 더한 용량(데려간 개체는 처음부터 차지하고 있어 0)
+      const added = w.taken ? 0 : C.getSpecies(w.id).size;
+      (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special, uid: w.released?.uid, cardUid: save.nextUid - 1, added, taken: !!w.taken, released: w.released, personality: w.personality });
+      hunt.carried += added;
       w.gone = true;
       huntNote(r.message);
       log(r.message);
@@ -3646,6 +3650,44 @@
     }
   }
 
+  // ---- 사냥 중 메모리 카드 (원본 overlay9_0 상태 4, memorycard_plate_scene): 잡은 디지몬을 보고 다시 놓아주기 ----
+  function huntCardList() {
+    return (hunt?.caught ?? []).filter((c) => c.cardUid != null && digi(c.cardUid));
+  }
+  function openHuntMemory() {
+    if (!hunt) return;
+    hunt.placing = null;
+    const list = huntCardList();
+    const rows = list.map((c, i) => {
+      const d = digi(c.cardUid), sp = C.getSpecies(d.speciesId);
+      return `<li><b>${esc(nameOf(d))}</b> <small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.size}G</small> <button data-card-release="${i}">놓아주기</button></li>`;
+    }).join('');
+    showModal('메모리카드', `<p>사용 중 ${hunt.carried}G / ${save.memoryCard}G</p>${list.length ? `<ul class="hunt-card-list">${rows}</ul><p><small>놓아주기를 누른 뒤 사냥터의 땅을 누르면 그곳에 풀어 줍니다. 놓아준 디지몬은 다시 잡을 수 있어요.</small></p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`, 'MEMORY', '닫기');
+    $('#modal-body').querySelectorAll('[data-card-release]').forEach((b) => (b.onclick = () => {
+      hunt.placing = list[Number(b.dataset.cardRelease)];
+      $('#modal').close();
+      huntNote('놓아줄 곳을 누르세요 (Esc로 취소)');
+    }));
+  }
+  function releaseHuntCard(entry, p) {
+    const r = C.releaseFromCard(save, entry.cardUid);
+    hunt.placing = null;
+    if (!r.ok) return huntNote(r.message);
+    save = r.save;
+    hunt.caught = hunt.caught.filter((c) => c !== entry);
+    hunt.carried = Math.max(0, hunt.carried - entry.added);
+    const w = spawnWild(hunt.field, entry.speciesId);
+    if (w) {
+      w.x = p.x - hunt.view.x; w.y = p.y - hunt.view.y;
+      w.stored = r.digimon; w.personality = r.digimon.personality;
+      if (entry.released) w.released = entry.released;
+      if (entry.taken) w.taken = true;
+      if (entry.kind === 'special') w.special = entry.slot;
+      hunt.wilds.push(w);
+    }
+    huntNote(r.message); log(r.message);
+    render(); persist();
+  }
   function canvasPoint(e) {
     // 사냥은 화면 좌표로 그린다. 사육장 카메라/줌을 적용하면 로프가 포인터에서 벗어난다.
     // 사냥 카메라가 있으면 지도 좌표로 바꾼다.
@@ -3674,6 +3716,13 @@
       if(e.pointerType!=='touch')hunt.inspectScreen=screen;
     }
     const p = canvasPoint(e);
+    // 메모리카드에서 고른 디지몬을 놓을 곳 (원작: 설 수 있는 땅에 놓아야 풀린다, 0x0207BD60)
+    if (hunt.placing) {
+      if (type !== 'down') return;
+      if (huntGroundClear(p)) releaseHuntCard(hunt.placing, p);
+      else huntNote('그곳에는 놓아줄 수 없습니다. 설 수 있는 땅을 누르세요');
+      return;
+    }
     // 분석 대상만 바꾼다. 클릭/드래그의 로프·장비 조작은 아래 경로를 그대로 따른다.
     if(type==='down'){
       hunt.inspectWild=[...hunt.wilds].sort((a,b)=>b.y-a.y).find(w=>!w.gone&&wildSpriteHit(w,p));
@@ -4499,6 +4548,7 @@
   canvas.addEventListener('contextmenu', (e) => { if (hunt) e.preventDefault(); });
   window.addEventListener('keydown', (e) => {
     if (!hunt || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select') || $('#modal').open) return;
+    if(e.key==='Escape'&&hunt.placing){hunt.placing=null;huntNote('놓아주기를 취소했습니다');e.preventDefault();return;}
     if(/^[1-5]$/.test(e.key)){selectHuntGear(hunt.items[Number(e.key)-1]);e.preventDefault();return;}
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k)) { huntKeys.add(k); e.preventDefault(); }
@@ -4515,6 +4565,7 @@
     if(button&&!button.disabled)selectHuntGear(button.dataset.huntGear);
   };
   $('#hunt-leave').onclick = () => endHunt();
+  $('#hunt-memory').onclick = () => openHuntMemory();
 
   function frame(now) {
     if (titleOpen) drawTitleArt(now / 1000);

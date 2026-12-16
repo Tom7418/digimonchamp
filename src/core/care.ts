@@ -1464,6 +1464,18 @@ export function captureReleased(save: SaveData, stored: Digimon, rng: Rng = defa
   const uid = r.save.nextUid - 1;
   return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory })) };
 }
+/**
+ * 사냥 중 메모리 카드에서 놓아주기 (원본 overlay9_0 상태 4 '메모리 카드'·0x2119D44).
+ * 원작: 사냥 중 메모리 카드를 열면(메시지 0x2A) 카드 안 디지몬이 화면 한쪽에 지그재그로 늘어서고(x 150/162, y 40부터 20씩,
+ * 0x0212B7E0·0x0212B80C), 하나를 집어(0x69) 설 수 있는 땅에 놓으면(0x0207BD60) 카드 목록에서 빠지고 남은 칸이 당겨지며
+ * 그 디지몬은 다시 사냥터의 야생 디지몬이 된다(메시지 0x1C). 닫기(0x2C)로 사냥으로 돌아간다. 카드를 여는 동안에도 사냥 시간은 흐른다.
+ * 웹판은 잡자마자 사육장 목록에 넣으므로, 놓아주면 그 디지몬을 목록에서 빼서 돌려준다.
+ */
+export function releaseFromCard(save: SaveData, uid: number): { ok: boolean; save: SaveData; digimon?: Digimon; message: string } {
+  const d = save.digimon.find((x) => x.uid === uid);
+  if (!d) return { ok: false, save, message: '메모리카드에 없는 디지몬입니다.' };
+  return { ok: true, save: { ...save, digimon: save.digimon.filter((x) => x.uid !== uid) }, digimon: d, message: `${getSpecies(d.speciesId).name}을(를) 놓아주었다.` };
+}
 /** 사냥에서 잡기. carried = 이번 사냥에서 이미 메모리카드에 넣은 용량(G) */
 /** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 export function capture(save: SaveData, speciesId: string, rng: Rng = defaultRng, carried = 0, personality?: Digimon['personality']): ActionResult {

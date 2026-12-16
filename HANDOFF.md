@@ -208,3 +208,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 형규 결정: 메일 본문은 원작 글. tools/extract_mail_text.py(root/ui/txt/mail_text_txt.dat) → src/data/mail-text.txt. core events.ts mailText(no,{name,num})·eventText(id) — [5] 이름, [4] 값, OFFICIAL_NAMES로 화면 이름. tip-mails.txt·MOTHER_TEXT·BOSS_TEXT·OFFER_TEXT 삭제.
 - 찾아냄 메일 [5]: rollMorningMail이 무작위 디지몬 이름을 save.mailNames[id]에 두고 mailEvent(id, save)가 씀, openMail이 지움. 디지몬이 없으면 찾아냄 메일 없음(원본).
 - rollTutorialMail(save): 0x52~0x56, save.tutorialMails. game.js 육성 루프에서 메일 창이 닫혀 있을 때 부름.
+
+## 2026-12-17 Claude (0.8.0 사냥 중 메모리카드)
+- 원본: overlay9_0 사냥 장면 상태 4 = 메모리 카드(메시지 0x2A 열기, 0x2C 닫기, 0x69 집기, 놓기 0x210FDB4 → 0x2119D44 카드에서 빼기 → 메시지 0x1C 야생으로). design.md 표 '사냥 중 메모리카드 보기·놓아주기'.
+- 웹판: index.html #hunt-memory, game.js openHuntMemory/releaseHuntCard/huntCardList, hunt.placing(다음 터치를 놓을 곳으로), hunt.caught에 cardUid·added·taken·released 추가, w.stored(다시 잡으면 captureReleased). core care.ts releaseFromCard.

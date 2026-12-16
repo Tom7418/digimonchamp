@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -3159,6 +3159,20 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(mailEvent(0xa1)!.text).not.toContain('\\'); // 172번 원작 오타 '\\n'도 줄바꿈
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toBe(mailText(112, { name: '아구몬', num: 6480 }));
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toContain('6,480bit');
+  });
+  it('사냥 중 메모리카드에서 놓아주기 (원본 overlay9_0 0x2119D44): 잡은 디지몬을 목록에서 빼서 돌려준다', () => {
+    const s = { ...freshEggSave(0), memoryCard: 64, digimon: [] as Digimon[] };
+    const c = capture(s, '아구몬', () => 0.5, 0);
+    expect(c.ok).toBe(true);
+    const uid = c.save.nextUid - 1;
+    const r = releaseFromCard(c.save, uid);
+    expect(r.ok).toBe(true);
+    expect(r.digimon!.uid).toBe(uid);
+    expect(r.save.digimon.some((d) => d.uid === uid)).toBe(false);
+    expect(releaseFromCard(r.save, uid).ok).toBe(false);
+    // 다시 잡으면 같은 능력치로 돌아온다
+    const back = captureReleased(r.save, r.digimon!, () => 0.1, 0);
+    expect(back.save.digimon.at(-1)!.stats).toEqual(r.digimon!.stats);
   });
   it('처음 한 번만 오는 안내 0x52~0x56 (원본 0x212961C): 배고픔→스트레스→병→부상→빈사, 디지몬마다 처음 맞는 것 하나', () => {
     const s = ({ ...freshEggSave(0), digimon: [{ ...newDigimon(7, '아구몬'), isEgg: false }] });
