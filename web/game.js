@@ -2439,7 +2439,8 @@
       // 웹판 빈사 표시. 현재 몸 경계를 기준으로 배치하고 육성 애니메이션 시계를 공유한다.
       if (d.dying && !d.isEgg) {
         const period = 1.2;
-        p.dyingCueTime = ((p.dyingCueTime ?? 0) + animDt) % period;
+        // 빈사 12시간이 넘으면 원작처럼 효과가 두 배 빨라진다 (C.dyingCueSpeed, 원본 +0x444 0x1000 → 0x2000)
+        p.dyingCueTime = ((p.dyingCueTime ?? 0) + animDt * (C.dyingCueSpeed?.(d) ?? 1)) % period;
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         const angle = reducedMotion ? 0 : p.dyingCueTime / period * Math.PI * 2;
         const bounds = petVisualBounds(p,d);
@@ -3002,6 +3003,7 @@
     if (!hunt) return;
     globalThis.ChampSound?.setHunt?.(null);
     globalThis.ChampSound?.setLoop?.('draw', false);
+    closeHuntCard();
     window.resetHuntItemHud($('#hunt-item-hud'));
     log(`${hunt.field.id} 사냥 종료${reason ? ` (${reason})` : ''}`);
     // 사냥을 마칠 때: 잡은 횟수 +1, 특별 출현을 잡았으면 칸 비우기, 놓아준 디지몬을 못 잡았으면 이 사냥터에 자리 잡기 (원본 0x0211C060~)
@@ -3633,6 +3635,7 @@
       const added = w.taken ? 0 : C.getSpecies(w.id).size;
       (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special, uid: w.released?.uid, cardUid: save.nextUid - 1, added, taken: !!w.taken, released: w.released, personality: w.personality });
       hunt.carried += added;
+      renderHuntCard();
       w.gone = true;
       huntNote(r.message);
       log(r.message);
@@ -3654,24 +3657,72 @@
   function huntCardList() {
     return (hunt?.caught ?? []).filter((c) => c.cardUid != null && digi(c.cardUid));
   }
+  // 원작은 메모리 카드를 여는 동안(사냥 장면 상태 4)에도 시간이 흐르고, 카드 안 디지몬을 끌어 땅에 놓아야 풀린다.
+  // 웹판도 창(모달)이 아닌 화면 옆 판으로 열어 시간을 멈추지 않고, 판의 디지몬을 끌어 사냥터에 놓는다.
   function openHuntMemory() {
     if (!hunt) return;
-    hunt.placing = null;
+    hunt.cardOpen = !hunt.cardOpen;
+    if (hunt.cardOpen) { hunt.drawing = false; hunt.trail = []; hunt.pull = null; hunt.rapidShot = null; }
+    renderHuntCard();
+  }
+  function closeHuntCard() {
+    if (hunt) hunt.cardOpen = false;
+    huntCardDragEnd(null);
+    renderHuntCard();
+  }
+  function renderHuntCard() {
+    const el = $('#hunt-card');
+    $('#hunt-memory')?.classList.toggle('active', !!hunt?.cardOpen);
+    if (!el) return;
+    if (!hunt?.cardOpen) { el.hidden = true; el.innerHTML = ''; return; }
     const list = huntCardList();
-    const rows = list.map((c, i) => {
+    const items = list.map((c, i) => {
       const d = digi(c.cardUid), sp = C.getSpecies(d.speciesId);
-      return `<li><b>${esc(nameOf(d))}</b> <small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.size}G</small> <button data-card-release="${i}">놓아주기</button></li>`;
+      return `<li class="hunt-card-mon" data-card="${i}" title="끌어서 사냥터에 놓으면 풀어 줍니다">${window.dexPortraitHtml?.(d.speciesId, { fit: [48, 40, 1] }) ?? ''}<span><b>${esc(nameOf(d))}</b><small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.size}G</small></span></li>`;
     }).join('');
-    showModal('메모리카드', `<p>사용 중 ${hunt.carried}G / ${save.memoryCard}G</p>${list.length ? `<ul class="hunt-card-list">${rows}</ul><p><small>놓아주기를 누른 뒤 사냥터의 땅을 누르면 그곳에 풀어 줍니다. 놓아준 디지몬은 다시 잡을 수 있어요.</small></p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`, 'MEMORY', '닫기');
-    $('#modal-body').querySelectorAll('[data-card-release]').forEach((b) => (b.onclick = () => {
-      hunt.placing = list[Number(b.dataset.cardRelease)];
-      $('#modal').close();
-      huntNote('놓아줄 곳을 누르세요 (Esc로 취소)');
-    }));
+    el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${save.memoryCard}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
+    el.hidden = false;
+    el.querySelector('[data-card-close]').onclick = closeHuntCard;
+    el.querySelectorAll('[data-card]').forEach((li) => (li.onpointerdown = (e) => huntCardDragStart(list[Number(li.dataset.card)], li, e)));
+  }
+  // 집기(원본 메시지 0x69 → 배우 +0x4F4) — 판에서 끌어 나온 그림이 손가락을 따라온다
+  function huntCardDragStart(entry, li, e) {
+    if (!hunt?.cardOpen || !entry) return;
+    e.preventDefault();
+    huntCardDragEnd(null);
+    const ghost = document.createElement('div');
+    ghost.className = 'hunt-card-ghost';
+    ghost.innerHTML = li.querySelector('.dex-portrait, img, canvas, svg')?.outerHTML ?? esc(C.getSpecies(entry.speciesId).name);
+    document.body.appendChild(ghost);
+    hunt.cardDrag = { entry, pointerId: e.pointerId, ghost };
+    huntCardDragMove(e);
+    window.addEventListener('pointermove', huntCardDragMove);
+    window.addEventListener('pointerup', huntCardDragEnd);
+    window.addEventListener('pointercancel', huntCardDragEnd);
+  }
+  function huntCardDragMove(e) {
+    const g = hunt?.cardDrag;
+    if (!g || e.pointerId !== g.pointerId) return;
+    g.ghost.style.left = `${e.clientX}px`;
+    g.ghost.style.top = `${e.clientY}px`;
+  }
+  // 놓기(원본 0x0210FDB4): 설 수 있는 땅(0x0207BD60)이면 카드에서 빼고 다시 야생으로, 아니면 판으로 돌아간다
+  function huntCardDragEnd(e) {
+    const g = hunt?.cardDrag;
+    window.removeEventListener('pointermove', huntCardDragMove);
+    window.removeEventListener('pointerup', huntCardDragEnd);
+    window.removeEventListener('pointercancel', huntCardDragEnd);
+    if (!g) return;
+    g.ghost.remove();
+    hunt.cardDrag = null;
+    if (!e || e.type !== 'pointerup' || e.pointerId !== g.pointerId) return;
+    if (document.elementFromPoint?.(e.clientX, e.clientY) !== canvas) return;
+    const p = canvasPoint(e);
+    if (huntGroundClear(p)) releaseHuntCard(g.entry, p);
+    else huntNote('그곳에는 놓아줄 수 없습니다. 설 수 있는 땅에 놓으세요');
   }
   function releaseHuntCard(entry, p) {
     const r = C.releaseFromCard(save, entry.cardUid);
-    hunt.placing = null;
     if (!r.ok) return huntNote(r.message);
     save = r.save;
     hunt.caught = hunt.caught.filter((c) => c !== entry);
@@ -3686,6 +3737,7 @@
       hunt.wilds.push(w);
     }
     huntNote(r.message); log(r.message);
+    renderHuntCard();
     render(); persist();
   }
   function canvasPoint(e) {
@@ -3716,13 +3768,8 @@
       if(e.pointerType!=='touch')hunt.inspectScreen=screen;
     }
     const p = canvasPoint(e);
-    // 메모리카드에서 고른 디지몬을 놓을 곳 (원작: 설 수 있는 땅에 놓아야 풀린다, 0x0207BD60)
-    if (hunt.placing) {
-      if (type !== 'down') return;
-      if (huntGroundClear(p)) releaseHuntCard(hunt.placing, p);
-      else huntNote('그곳에는 놓아줄 수 없습니다. 설 수 있는 땅을 누르세요');
-      return;
-    }
+    // 메모리카드를 연 동안(원작 상태 4)은 사냥 조작을 받지 않는다. 화면 이동만 된다
+    if (hunt.cardOpen) return;
     // 분석 대상만 바꾼다. 클릭/드래그의 로프·장비 조작은 아래 경로를 그대로 따른다.
     if(type==='down'){
       hunt.inspectWild=[...hunt.wilds].sort((a,b)=>b.y-a.y).find(w=>!w.gone&&wildSpriteHit(w,p));
@@ -4548,7 +4595,7 @@
   canvas.addEventListener('contextmenu', (e) => { if (hunt) e.preventDefault(); });
   window.addEventListener('keydown', (e) => {
     if (!hunt || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select') || $('#modal').open) return;
-    if(e.key==='Escape'&&hunt.placing){hunt.placing=null;huntNote('놓아주기를 취소했습니다');e.preventDefault();return;}
+    if(e.key==='Escape'&&hunt.cardOpen){closeHuntCard();e.preventDefault();return;}
     if(/^[1-5]$/.test(e.key)){selectHuntGear(hunt.items[Number(e.key)-1]);e.preventDefault();return;}
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k)) { huntKeys.add(k); e.preventDefault(); }

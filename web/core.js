@@ -7698,6 +7698,13 @@ var ChampCore = (function(exports) {
 	var DYING_AFTER_MINUTES = 1200;
 	var DYING_LOST_MINUTES = 1440;
 	/**
+	* 빈사 12시간째 변화 (원본 overlay9_18 0x211F294~0x211F2C0, 같은 갈래 0x2128A78): 빈사 상태에 들어갈 때(0x211F300)
+	* 머리 위 빈사 효과(배우 +0x23C, 효과 동작 10번, 몸 높이의 절반 위)의 재생 빠르기 +0x444를 0x1000(1배)으로 두고,
+	* 빈사 시간(+0x188)이 12시간을 넘으면 0x2000(2배)으로 바꾼다 — 효과가 두 배 빨라진다. 24시간을 넘으면 로스트/디지에그(0x2119B2C).
+	*/
+	var DYING_FAST_MINUTES = 720;
+	var dyingCueSpeed = (d) => d.dying && (d.dyingMinutes ?? 0) > 720 ? 2 : 1;
+	/**
 	* 현재 HP (원본 디지몬 구조체 +0x50, 최대 +0x58 = stats.hp).
 	*  - 배틀은 현재 HP로 시작하고 끝난 HP가 그대로 남는다(배틀 overlay19 0x21179DC: 시작 때 가득 채우지 않음).
 	*  - 자연 회복: HP가 최대보다 낮으면 10분이 넘을 때마다 최대의 1%(사육 overlay18 0x21186BC).
@@ -8348,7 +8355,7 @@ var ChampCore = (function(exports) {
 				});
 			} else {
 				d.dyingMinutes = (d.dyingMinutes ?? 0) + 1;
-				if (d.dyingMinutes >= 1440) {
+				if (d.dyingMinutes > 1440) {
 					if (endOfLife(d) === "egg" || ctx.isLast) {
 						events.push({
 							type: "egg",
@@ -20268,6 +20275,7 @@ var ChampCore = (function(exports) {
 	exports.DEX_ORDER = DEX_ORDER;
 	exports.DISABLED_CAGES = DISABLED_CAGES;
 	exports.DYING_AFTER_MINUTES = DYING_AFTER_MINUTES;
+	exports.DYING_FAST_MINUTES = DYING_FAST_MINUTES;
 	exports.DYING_LOST_MINUTES = DYING_LOST_MINUTES;
 	exports.EGG_MINUTES = EGG_MINUTES;
 	exports.EGG_TAPS = EGG_TAPS;
@@ -20524,6 +20532,7 @@ var ChampCore = (function(exports) {
 	exports.dirtKey = dirtKey;
 	exports.discardFloorFood = discardFloorFood;
 	exports.dropped = dropped;
+	exports.dyingCueSpeed = dyingCueSpeed;
 	exports.eatFloorFood = eatFloorFood;
 	exports.eatHp = eatHp;
 	exports.effectLands = effectLands;

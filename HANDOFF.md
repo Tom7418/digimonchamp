@@ -212,3 +212,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-17 Claude (0.8.0 사냥 중 메모리카드)
 - 원본: overlay9_0 사냥 장면 상태 4 = 메모리 카드(메시지 0x2A 열기, 0x2C 닫기, 0x69 집기, 놓기 0x210FDB4 → 0x2119D44 카드에서 빼기 → 메시지 0x1C 야생으로). design.md 표 '사냥 중 메모리카드 보기·놓아주기'.
 - 웹판: index.html #hunt-memory, game.js openHuntMemory/releaseHuntCard/huntCardList, hunt.placing(다음 터치를 놓을 곳으로), hunt.caught에 cardUid·added·taken·released 추가, w.stored(다시 잡으면 captureReleased). core care.ts releaseFromCard.
+
+## 2026-12-17 Claude (0.9.0 메모리카드 끌어 놓기·빈사 12시간)
+- 메모리카드: 모달 대신 #hunt-card 판(시간 흐름), renderHuntCard/huntCardDragStart/Move/End, 끌어 canvas의 설 수 있는 땅에 놓으면 releaseHuntCard. hunt.cardOpen이면 huntPointer가 사냥 조작을 막음. Esc·닫기로 닫힘, endHunt에서 closeHuntCard.
+- 빈사: care.ts DYING_FAST_MINUTES 720·dyingCueSpeed(d), game.js 빈사 표시 빠르기에 곱함. 로스트 조건 dyingMinutes > 1440(원본).

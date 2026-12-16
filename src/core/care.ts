@@ -560,6 +560,13 @@ export const NEGLECT_MINUTES = 2880;
 export const DYING_AFTER_MINUTES = 1200;
 export const DYING_LOST_MINUTES = 1440;
 /**
+ * 빈사 12시간째 변화 (원본 overlay9_18 0x211F294~0x211F2C0, 같은 갈래 0x2128A78): 빈사 상태에 들어갈 때(0x211F300)
+ * 머리 위 빈사 효과(배우 +0x23C, 효과 동작 10번, 몸 높이의 절반 위)의 재생 빠르기 +0x444를 0x1000(1배)으로 두고,
+ * 빈사 시간(+0x188)이 12시간을 넘으면 0x2000(2배)으로 바꾼다 — 효과가 두 배 빨라진다. 24시간을 넘으면 로스트/디지에그(0x2119B2C).
+ */
+export const DYING_FAST_MINUTES = 720;
+export const dyingCueSpeed = (d: Digimon): number => (d.dying && (d.dyingMinutes ?? 0) > DYING_FAST_MINUTES ? 2 : 1);
+/**
  * 현재 HP (원본 디지몬 구조체 +0x50, 최대 +0x58 = stats.hp).
  *  - 배틀은 현재 HP로 시작하고 끝난 HP가 그대로 남는다(배틀 overlay19 0x21179DC: 시작 때 가득 채우지 않음).
  *  - 자연 회복: HP가 최대보다 낮으면 10분이 넘을 때마다 최대의 1%(사육 overlay18 0x21186BC).
@@ -1067,7 +1074,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       d.dyingMinutes = (d.dyingMinutes ?? 0) + 1;
       // 빈사를 방치하면 로스트 (help #142). 일정 조건을 채웠다면 디지에그 → 수명 때와 같은 조건.
       // 마지막 한 마리는 게임이 막히지 않도록 디지에그로 남긴다 (임시)
-      if (d.dyingMinutes >= DYING_LOST_MINUTES) {
+      if (d.dyingMinutes > DYING_LOST_MINUTES) { // 원본 0x211F2DC: 24시간을 '넘으면'
         if (endOfLife(d) === 'egg' || ctx.isLast) {
           events.push({ type: 'egg', uid: d.uid, from: sp.id, reason: 'sick' });
           return toEgg({ ...d, dying: false, dyingMinutes: 0 }, ctx.rng);

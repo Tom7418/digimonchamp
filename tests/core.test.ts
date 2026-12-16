@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -737,7 +737,7 @@ describe('evolution', () => {
   });
   it('같은 사육 틱의 뒤쪽 개체가 로스트되어 용량이 비워져도 앞의 대기 개체가 즉시 진화한다', () => {
     const digimon = [1,2,3,4].map(uid=>newDigimon(uid, '코로몬',()=>.5));digimon[0].ap.물 = 20;
-    digimon[3].sick = true;digimon[3].sickMinutes = 2879;digimon[3].dying = true;digimon[3].dyingMinutes = 1439;
+    digimon[3].sick = true;digimon[3].sickMinutes = 2879;digimon[3].dying = true;digimon[3].dyingMinutes = 1440;
     const s = { ...freshSave(0), digimon }, r = tickFarm(s,()=>.5);
     expect(r.events.some(e=>e.type==='lost'&&e.uid===4)).toBe(true);
     expect(r.events.filter(e=>e.type==='evolved'&&e.uid===1)).toHaveLength(1);
@@ -2122,7 +2122,7 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
     expect(initialStats(6, () => 0).hp).toBe(280);
     expect(initialStats(5, () => 0).hp).toBe(200);
     expect(baseResist(6).열).toBe(14);
-    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
+    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1440 };
     grown.stats.hp = statBounds(grown.speciesId, 'hp').max;
     grown.resistance = { 열: resistBounds(grown.speciesId, '열').max - baseResist(grown.speciesId).열 };
     const rebirth = tickFarm({ ...saved, digimon: [grown] }, rng).save;
@@ -3160,6 +3160,12 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toBe(mailText(112, { name: '아구몬', num: 6480 }));
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toContain('6,480bit');
   });
+  it('빈사 12시간이 넘으면 빈사 효과가 두 배 빨라진다 (원본 +0x444 0x1000 → 0x2000), 24시간을 넘으면 로스트', () => {
+    const d = { ...newDigimon(1, '아구몬', () => 0.5), dying: true, dyingMinutes: 720 };
+    expect(dyingCueSpeed(d)).toBe(1);
+    expect(dyingCueSpeed({ ...d, dyingMinutes: 721 })).toBe(2);
+    expect(dyingCueSpeed({ ...d, dying: false, dyingMinutes: 900 })).toBe(1);
+  });
   it('사냥 중 메모리카드에서 놓아주기 (원본 overlay9_0 0x2119D44): 잡은 디지몬을 목록에서 빼서 돌려준다', () => {
     const s = { ...freshEggSave(0), memoryCard: 64, digimon: [] as Digimon[] };
     const c = capture(s, '아구몬', () => 0.5, 0);
@@ -3812,7 +3818,7 @@ describe('디지에그화 보너스 (웹판 규칙, 형규 2026-12-03: 디지에
   });
   it('수명이 다해 디지에그가 되면 횟수가 1 오르고 알 내부 능력치는 원작대로 계산된다', () => {
     const saved = freshEggSave(0, rng);
-    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1439 };
+    const grown = { ...newDigimon(1, '워그레이몬', rng), eggs: 5, hpNow: 0, sick: true, dying: true, dyingMinutes: 1440 };
     grown.stats.atk = statBounds(grown.speciesId, 'atk').max;
     const egg = tickFarm({ ...saved, digimon: [grown] }, rng).save.digimon[0];
     expect(egg.isEgg).toBe(true);
