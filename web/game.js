@@ -1400,7 +1400,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','options-modal');
+    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','options-modal','patch-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;
@@ -4143,6 +4143,36 @@
     globalThis.ChampSound?.play('menu');
     openOptions();
   });
+  // ---------- 패치 내역 (웹판 기능, 형규 지정 2026-12-16) ----------
+  // 내용은 web/patch-notes.js(PATCH_NOTES, 새 것이 위). 마지막으로 본 버전은 육성 기록과 따로 localStorage에 둔다(저장 형식 변경 없음)
+  const PATCH_SEEN_KEY = 'champion-web-patch-seen';
+  const latestPatch = window.PATCH_NOTES?.[0]?.version ?? '';
+  function patchUnseen() {
+    if (!latestPatch) return false;
+    try { return localStorage.getItem(PATCH_SEEN_KEY) !== latestPatch; } catch { return false; }
+  }
+  function refreshPatchButtons() {
+    const fresh = patchUnseen();
+    document.querySelectorAll('[data-patch-notes]').forEach(b => {
+      b.classList.toggle('patch-new', fresh);
+      const v = b.querySelector('[data-patch-version]');
+      if (v) v.textContent = latestPatch ? `v${latestPatch}` : '';
+    });
+  }
+  function openPatchNotes() {
+    const notes = window.PATCH_NOTES ?? [];
+    const body = notes.length ? notes.map((n, i) => `<section class="patch-entry${i ? '' : ' latest'}"><h3>v${esc(n.version)}${n.title ? ` · ${esc(n.title)}` : ''}<small>${esc(n.date)}</small></h3><ul>${(n.items ?? []).map(item => `<li>${esc(item)}</li>`).join('')}</ul></section>`).join('') : '<p>아직 패치 내역이 없습니다.</p>';
+    showModal('패치 내역', `<div class="patch-list">${body}</div>`, 'PATCH NOTES', '닫기');
+    $('#modal').classList.add('patch-modal');
+    try { localStorage.setItem(PATCH_SEEN_KEY, latestPatch); } catch {}
+    refreshPatchButtons();
+  }
+  document.addEventListener('click', e => {
+    if (!e.target?.closest?.('[data-patch-notes]')) return;
+    globalThis.ChampSound?.play('menu');
+    openPatchNotes();
+  });
+  refreshPatchButtons();
   $('#help').onclick = () =>
     showModal(
       '디지몬 챔피언십 웹판',

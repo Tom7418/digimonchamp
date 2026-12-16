@@ -890,3 +890,21 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .unlock-list ul{margin:0;padding-left:18px}
 .unlock-list li{margin:2px 0;line-height:1.45;font-size:13px}
 .unlock-list b{color:#5a3a00}
+
+/* 패치 내역 버튼·창 (웹판 기능 2026-12-16) */
+.patch-btn,.title-patch{display:inline-flex;align-items:center;gap:6px;position:relative;font:inherit;cursor:pointer}
+.patch-btn{margin-left:10px;border:1px solid #4d7593;background:#17304a;color:#d5ecff;border-radius:4px;font-size:11px;padding:6px 10px}
+.patch-btn i,.title-patch i{font-style:normal;color:#ffd98a;font-family:monospace}
+.patch-ico{font-weight:900;color:#7fd2e6}
+.title-patch{margin:8px auto 0;border:1px solid #6f9bb7;background:#10283bcc;color:#e7f6ff;border-radius:14px;font-size:11px;padding:5px 12px}
+.patch-new::after{content:'NEW';position:absolute;top:-8px;right:-10px;background:#e2542f;color:#fff;font-size:8px;font-weight:900;letter-spacing:.5px;padding:2px 4px;border-radius:6px;box-shadow:0 0 0 2px #111e2d}
+#modal.patch-modal{max-width:620px}
+.patch-list{max-height:min(60vh,520px);overflow:auto;padding-right:4px}
+.patch-entry{border-top:1px solid #35526c;padding:10px 0}
+.patch-entry:first-child{border-top:0;padding-top:0}
+.patch-entry h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px;font-size:15px;color:#fff}
+.patch-entry.latest h3{color:#ffe59b}
+.patch-entry h3 small{font-size:10px;color:#88a8c0;font-weight:normal;white-space:nowrap}
+.patch-entry ul{margin:0;padding-left:18px}
+.patch-entry li{font-size:12px;line-height:1.7}
+@media(max-width:760px){.patch-btn{margin-left:auto;font-size:10px;padding:5px 8px}header>.patch-btn+.quiet{margin-left:0}}

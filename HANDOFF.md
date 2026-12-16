@@ -176,3 +176,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - core hunt.ts: boundRunSpeed(종 속도 배율 × 18px/초 × 2, 로프 쥐면 절반)·ropeResistRoll(프레임당 1/80, 30~89프레임)·ropeTick resisting/drag. game.js 묶인 디지몬이 이를 사용(예전 BOUND_RUN_SPEED 38 삭제), 묶일 때 w.resist = 0.
 - 원본 도주 방향은 field_hmNN_01.esc(칸별 방향·0x0F 출구·0x80 다시 나타날 곳). 코드만 확인(docs/design.md '.esc 도주 지도'), 자료는 PC에서 가져와야 함.
 - (정정) 야생 기본 속도는 (배율 − 0.3)px/프레임(0x020292D8은 뺄셈)이고 성격이 종 성격 조건(support-skills.json personalities [0]·[1])과 맞으면 ×1.43·×2.0. core wildBaseSpeed(id, personality)·boundRunSpeed(id, held, personality), support-skills.ts speciesPersonalities. 평소 돌아다니는 속도는 아직 웹판 임시.
+
+## 2026-12-16 Claude (패치 내역)
+- web/patch-notes.js(PATCH_NOTES, 새 것이 위) + 타이틀·상단 「패치」 버튼(data-patch-notes, 새 버전이면 NEW) + game.js openPatchNotes. 본 버전은 localStorage 'champion-web-patch-seen'.
+- 규칙(AGENTS.md 5-1): main에 올릴 때마다 0.x.y 새 항목 + index.html patch-notes.js?v=버전 + 커밋 첫 줄 앞 [0.x.y]. 테스트 tests/patch-notes.test.cjs가 형식·순서·?v=를 검사.
+- 모바일 가로 화면은 상단 머리말이 숨겨져서 타이틀 버튼으로만 열린다.
