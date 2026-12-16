@@ -197,6 +197,10 @@ export interface SaveData {
   pendingMails?: number[];
   /** 다음에 보낼 아침 도움말 메일 번호 (원본 테이머 +0xAEC, 3~0x41). 없으면 3부터 */
   tipMail?: number;
+  /** 처음 한 번만 오는 안내 메일(원본 0x52~0x56, 상태 +0xDC~+0xEC 플래그) 중 이미 보낸 번호. 없으면 [] */
+  tutorialMails?: number[];
+  /** 메일의 [5] 자리에 넣을 디지몬 이름 (예약할 때 고름, 이벤트 번호 → 이름) */
+  mailNames?: Record<number, string>;
   /** 받아들인 배틀 신청 (배틀 메뉴에 남는다) */
   challenge?: { id: number; team: number; prize: number; name: string; from: string };
   /** 프리 배틀에서 활약해 매입 제안 후보가 된 디지몬 uid (원본 상태 +0xCC). 다음 판정 때 50%로 제안 */

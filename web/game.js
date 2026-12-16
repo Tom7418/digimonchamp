@@ -619,7 +619,7 @@
     if (o && !od) { save = C.answerNpcOffer(save, false); persist(); }
     else if (o && !activeMail?.offer && !mailQueue.some((m) => m.offer) && !$('#modal').open) mail(C.offerText(o, nameOf(od)), o.from, null, null, true);
     for (const id of save.pendingMails ?? []) {
-      const e = C.mailEvent(id);
+      const e = C.mailEvent(id, save);
       if (!e || activeMail?.eventId === id || mailQueue.some((m) => m.eventId === id)) continue;
       mail(e.text, e.from, null, id);
     }
@@ -683,7 +683,7 @@
     if (titleOpen) return; // 타이틀 화면(이어하기·새로하기)을 먼저 보여 준다
     const notice = C.matchEntryNotice(save, view.entryNoticeRead);
     if (notice && activeMail?.entryKey !== notice.key && !mailQueue.some((m) => m.entryKey === notice.key)) {
-      mail(`배틀에 참가할 수 있습니다.\n오늘은 ${notice.names.join(', ')}이(가) 열립니다.\n엔트리는 15시 전까지. 아래 '배틀'에서 출전하세요.`, '안내', notice.key);
+      mail(`${C.eventText(2)}\n오늘은 ${notice.names.join(', ')}이(가) 열립니다.\n엔트리는 15시 전까지. 아래 '배틀'에서 출전하세요.`, '안내', notice.key);
     }
     if (!battle && !hunt) {
       // 정각마다 원본 메일 이벤트를 굴린다: 10·15·20시 NPC 매입(0x2129064), 13~18시 라이벌 배틀 신청(0x2129450)
@@ -699,6 +699,8 @@
       }
       // 프리 배틀 활약 매입: 후보가 있으면 육성 화면에 돌아와 50%로 제안 (원본 0x2129084)
       if (save.offerCandidate !== undefined && !save.npcOffer) { save = C.rollBattleOffer(save, Math.random); persist(); }
+      // 처음 한 번만 오는 안내(원본 0x212961C): 배고픔·스트레스·병·부상·빈사를 처음 보면 한 통씩
+      if (!mailOpen) { const t = C.rollTutorialMail(save); if (t !== save) { save = t; persist(); } }
       deliverEventMails();
     }
     if (C.isNight(save) && !battle) openDayEnd();

@@ -5,15 +5,16 @@
  * - 선물: 선물 표 0x020F00B8 31~34번, 종류 5(사육장 먹이) 값 1·4·2·3
  * - 먹이: 육성 화면 overlay9_18 0x21108C4가 지금 케이지에 놓는다. 값 1 큰 고기1, 2 큰 고기3,
  *   3 큰 고기·케이크·큰 고기·케이크·큰 고기, 4 케이크1 (먹이 종류 2 = 큰 고기, 3 = 케이크)
- * 메일 본문은 원작 글을 옮기지 않고 뜻만 살려 새로 썼다.
+ * 메일 본문은 원작 글(src/data/mail-text.txt, tools/extract_mail_text.py)을 그대로 쓴다 — 형규 결정 2026-12-17.
  */
 import eventsRaw from '../data/events.txt?raw';
-import tipsRaw from '../data/tip-mails.txt?raw';
+import mailTextRaw from '../data/mail-text.txt?raw';
 import { npcTeam } from './battle';
-import { dateOf, originalSpecies } from './data';
+import { dateOf, getSpecies, originalSpecies, OFFICIAL_NAMES } from './data';
 import { maxStageForRank } from './evolution';
 import { MONEY_MAX, tamerRank } from './titles';
 import { addCareItem } from './care';
+import { farmHungry } from './farm-behavior';
 import type { SaveData } from './types';
 
 export type GiftFood = 'big' | 'cake';
@@ -26,19 +27,45 @@ export interface MailEvent {
   battle?: { team: number; prize: number; name: string };
 }
 // 원본 이벤트 표·선물 표 (tools/extract_events.py)
-const EVENT_ROWS = new Map<number, { from: string; gift: number }>();
-const GIFT_ROWS = new Map<number, { kind: number; value: number; value2: number }>();
+const EVENT_ROWS = new Map<number, { from: string; text: number; gift: number }>();
+const GIFT_ROWS = new Map<number, { kind: number; value: number; value2: number; text: number }>();
 for (const line of eventsRaw.split(/\r?\n/)) {
   const f = line.split('|');
-  if (f[0] === 'event') EVENT_ROWS.set(+f[1], { from: f[2], gift: +f[6] });
-  else if (f[0] === 'gift') GIFT_ROWS.set(+f[1], { kind: +f[2], value: +f[3], value2: +f[4] });
+  if (f[0] === 'event') EVENT_ROWS.set(+f[1], { from: f[2], text: +f[3], gift: +f[6] });
+  else if (f[0] === 'gift') GIFT_ROWS.set(+f[1], { kind: +f[2], value: +f[3], value2: +f[4], text: +f[5] });
 }
-/** 배틀 신청 메일 (이벤트 0x7B~0xAE, 선물 종류 1). 본문은 새로 썼다 */
+// ---------- 원작 메일 글 (root/ui/txt/mail_text_txt.dat → src/data/mail-text.txt) ----------
+const MAIL_TEXT = new Map<number, string>();
+for (const line of mailTextRaw.split(/\r?\n/)) {
+  const m = /^(\d+)\|(.*)$/.exec(line);
+  // '\n' = 줄바꿈. 172번의 '\\n'은 원작 오타라 같은 줄바꿈으로 본다
+  if (m) MAIL_TEXT.set(+m[1], m[2].replace(/\\\\n/g, '\n').replace(/\\n/g, '\n'));
+}
+// 원작 글 속 디지몬 이름도 웹판 화면 이름으로 (예: 산몬 → 썬몬). 긴 이름부터 바꾼다
+const NAME_FIX = Object.entries(OFFICIAL_NAMES).sort((a, b) => b[0].length - a[0].length);
+/** 원작 메일 글. [5] = 디지몬 이름, [4] = 숫자(가격·비트) — 원작 0x0207DAAC가 채우는 자리 */
+export function mailText(no: number, args: { name?: string; num?: number } = {}): string {
+  let t = MAIL_TEXT.get(no) ?? '';
+  for (const [from, to] of NAME_FIX) if (t.includes(from)) t = t.split(from).join(to);
+  if (args.name !== undefined) t = t.split('[5]').join(args.name);
+  if (args.num !== undefined) t = t.split('[4]').join(args.num.toLocaleString('ko-KR'));
+  return t;
+}
+/** 이벤트의 원작 본문. 선물이 있고 받을 때 글이 있으면(배틀 신청 제외) 한 줄 띄우고 덧붙인다 */
+export function eventText(id: number, args: { name?: string; num?: number } = {}): string {
+  const e = EVENT_ROWS.get(id);
+  if (!e) return '';
+  const g = GIFT_ROWS.get(e.gift);
+  const body = mailText(e.text, args);
+  if (!g || g.kind === 1 || !(g.text >= 0) || !MAIL_TEXT.has(g.text)) return body;
+  return `${body}\n\n${mailText(g.text, { ...args, num: g.kind === 4 ? g.value : args.num })}`;
+}
+/** 배틀 신청 메일 (이벤트 0x7B~0xAE, 선물 종류 1). 본문은 원작 글 */
 function battleEvent(id: number): MailEvent | undefined {
   const e = EVENT_ROWS.get(id), g = e && GIFT_ROWS.get(e.gift);
   const team = g?.kind === 1 ? npcTeam(g.value) : null;
   if (!e || !g || !team) return undefined;
-  const text = BOSS_TEXT[id] ?? `${team.name} 팀으로 한판 붙자!\n이기면 상금 ${g.value2.toLocaleString('ko-KR')}bit.\n도전을 받겠어?`;
+  const text = eventText(id);
   return { id, from: e.from, text, foods: [], battle: { team: g.value, prize: g.value2, name: team.name } };
 }
 // ---------- 사장 배틀 (팀 151 「디지털 아리나」, 상금 400,000 — 선물 표 85번) ----------
@@ -46,15 +73,10 @@ function battleEvent(id: number): MailEvent | undefined {
  * 0xAD 첫 신청: 챔피언십 본선 마지막 경기를 이긴 결과 화면(overlay9_19 0x21120AC — 모드 0·본선·마지막 경기 +0x1F208,
  * 결과 4 = 승리)에서 +0x11C가 0이면 +0x11C와 +0x124를 켜고, 육성 화면(overlay9_18 0x21211B8)이 +0x124를 보고 메일을 넣는다.
  * 0xAE 재도전: +0x11C가 켜져 있고 +0x120이 0이며, 계절 첫날(날 % 8 == 0) 12:00 정각이면(0x21211D8~0x212122C) 보낸다.
- * 본문은 원작 글을 옮기지 않고 새로 썼다.
  */
 export const BOSS_INTRO_MAIL = 0xad;
 export const BOSS_REMATCH_MAIL = 0xae;
 export const BOSS_TEAM = 151;
-const BOSS_TEXT: Record<number, string> = {
-  [BOSS_INTRO_MAIL]: '챔피언십 우승, 잘 봤다.\n이 대회를 연 사람으로서\n챔피언의 실력을 직접 확인하고 싶군.\n상금은 400,000bit. 받겠나?',
-  [BOSS_REMATCH_MAIL]: '다시 한 번 붙어 보겠나?\n네 디지몬들이 얼마나 컸는지\n궁금하구나. 상금은 400,000bit.',
-};
 /** 매시 정각과 배틀이 끝난 뒤에 부른다. 챔피언이 되면 첫 신청, 그 뒤로 사장을 이기기 전까지 계절 첫날 12시마다 재도전 */
 export function rollBossMail(save: SaveData): SaveData {
   if (!save.champion) return save;
@@ -72,12 +94,14 @@ export function rivalBeaten(save: SaveData, team: number): SaveData {
 
 /** 웹판 랭크 번호(1 그린 ~ 10 마스터) → 이벤트. 원본 랭크 번호는 웹판보다 1 작다 */
 export const RANK_UP_MAIL: Record<number, MailEvent> = {
-  3: { id: 0x75, from: '사장', text: '레드 랭크 축하한다!\n애써 준 디지몬들에게도 선물을 보내마.\n케이지에 고기를 놓아 두었다.', foods: ['big'] },
-  5: { id: 0x76, from: '사장', text: '브론즈 랭크라니, 대단한걸!\n오늘은 잔치다. 케이크를 보냈으니\n디지몬들과 나눠 먹어라.', foods: ['cake'] },
-  7: { id: 0x77, from: '사장', text: '골드 랭크! 요즘 네 배틀은\n정말 볼만하더군. 승리 기념으로\n고기를 넉넉히 보냈다.', foods: ['big', 'big', 'big'] },
-  9: { id: 0x78, from: '사장', text: '드디어 챔프 랭크까지 왔구나!\n축하의 뜻으로 한 상 차려 보냈다.\n앞으로도 기대하마.', foods: ['big', 'cake', 'big', 'cake', 'big'] },
+  3: { id: 0x75, from: '사장', text: eventText(0x75), foods: ['big'] },
+  5: { id: 0x76, from: '사장', text: eventText(0x76), foods: ['cake'] },
+  7: { id: 0x77, from: '사장', text: eventText(0x77), foods: ['big', 'big', 'big'] },
+  9: { id: 0x78, from: '사장', text: eventText(0x78), foods: ['big', 'cake', 'big', 'cake', 'big'] },
 };
-export const mailEvent = (id: number): MailEvent | undefined => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id) ?? tipEvent(id);
+/** save를 주면 [5] 자리에 메일을 예약할 때 고른 디지몬 이름(save.mailNames)을 넣는다 */
+export const mailEvent = (id: number, save?: SaveData): MailEvent | undefined =>
+  Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id);
 
 // ---------- 아침 메일: 어머니 소식·디지몬이 찾아낸 것 (원본 overlay9_18 0x21120E4 → 0x2129944) ----------
 /**
@@ -87,45 +111,30 @@ export const mailEvent = (id: number): MailEvent | undefined => Object.values(RA
  * 계절 첫날 메일(0x42~0x51) — 아래 '아침 도움말·계절 메일'(2026-12-03부터 웹판 글로 보냄).
  * 확인했지만 미적용: '찾아냄' 때 무작위 디지몬 +0x2C 칸 변화(0x207DAAC 인자 1·5), 생일 메일 0xC5~0xC7(생일 설정이 없음).
  */
-const MOTHER_TEXT = [
-  '요즘 날씨가 계속 맑구나.\n혹시 썬몬 덕분일까?',
-  '끼니는 거르지 말고 챙겨 먹으렴.\n안 먹다간 워매몬처럼 될라.',
-  '쿠네몬을 정글 케이지에 두었더니\n커다란 투구벌레가 되었다더라!\n신기하지?',
-  '키우기 벅차면 놓아줘도 괜찮단다.\n언젠가 또 만나게 될 거야.',
-  '에테몬을 바이러스 기운에 잔뜩 쐬었더니\n은빛으로 바뀌었다는구나!',
-  '다르크몬에게 배틀을 시켜 어둠 기운을 키웠더니\n심술궂은 아가씨가 되었대.',
-  '플로라몬은 예쁘고 향기도 좋아서\n곁에 있으면 마음이 편해지더라.',
-  '가오가몬, 가루몬, 구루몬…\n이름이 비슷해서 헷갈린다니까.',
-  '고래몬은 덩치가 정말 크지?\n어쩐지 멋있더구나.',
-  '쉬라몬이 원뿔몬이 되는 건 다 아는 얘기지.\n배틀만 시키면 된다잖니!',
-];
 export type MailItem = 'pills' | 'medicine' | 'salve';
 /** 선물 종류 3의 아이템 번호 → 웹판 재고 (1 프로틴, 3 약, 2 상처약 — 받을 때 글 202·203·204) */
 const GIFT_ITEM: Record<number, { key: MailItem; name: string }> = { 1: { key: 'pills', name: '알약(프로틴)' }, 3: { key: 'medicine', name: '약' }, 2: { key: 'salve', name: '상처약' } };
 export interface MorningGift { bits?: number; item?: { key: MailItem; name: string; count: number } }
-function morningEvent(id: number): (MailEvent & { gift?: MorningGift }) | undefined {
-  if (id >= 0xaf && id <= 0xb8) return { id, from: '어머니', text: MOTHER_TEXT[id - 0xaf], foods: [] };
+function morningEvent(id: number, name = '디지몬'): (MailEvent & { gift?: MorningGift }) | undefined {
+  if (id >= 0xaf && id <= 0xb8) return { id, from: '어머니', text: eventText(id), foods: [] };
   if (id < 0xb9 || id > 0xc3) return undefined;
   const e = EVENT_ROWS.get(id), g = e && GIFT_ROWS.get(e.gift);
   if (!g) return undefined;
   const gift: MorningGift = g.kind === 4 ? { bits: g.value } : g.kind === 3 && GIFT_ITEM[g.value] ? { item: { ...GIFT_ITEM[g.value], count: g.value2 || 1 } } : {};
-  const what = gift.bits ? `${gift.bits.toLocaleString('ko-KR')}bit` : gift.item ? `${gift.item.name} ${gift.item.count}개` : '무언가';
-  return { id, from: '안내', text: `디지몬이 케이지에서 무언가를 찾아낸 모양이야!\n${what}를 손에 넣었다.`, foods: [], gift };
+  return { id, from: '안내', text: eventText(id, { name }), foods: [], gift };
 }
 // ---------- 아침 도움말·계절 메일 (원본 overlay9_18 0x21120E4, 웹판 글 src/data/tip-mails.txt) ----------
 /**
  * 원작은 4% 갈래가 아닌 아침마다 '베테랑 테이머'의 도움말을 차례로 한 통(이벤트 0x03~0x41, 테이머 +0xAEC 차례),
- * 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 0x51 = 4년차 겨울까지)을 보낸다. 웹판은 같은 순서·번호로 보내되
- * 글은 이 게임 규칙에 맞춰 새로 썼다(형규 지정 2026-12-03). 다 보낸 뒤에는 도움말이 오지 않는다.
+ * 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 0x51 = 4년차 겨울까지)을 보낸다. 웹판도 같은 순서·번호·원작 글
+ * (2026-12-03 웹판 글로 시작, 2026-12-17 형규 결정으로 원작 글). 다 보낸 뒤에는 도움말이 오지 않는다.
  */
 export const TIP_FIRST = 0x03, TIP_LAST = 0x41, SEASON_TIP_FIRST = 0x42, SEASON_TIP_LAST = 0x51;
-const TIP_TEXT = new Map<number, string>();
-for (const line of tipsRaw.split(/\r?\n/)) {
-  const m = /^(\d+)\|(.+)$/.exec(line);
-  if (m) TIP_TEXT.set(+m[1], m[2].replace(/\\n/g, '\n'));
-}
+export const TUTORIAL_FIRST = 0x52, TUTORIAL_LAST = 0x56;
+/** 글만 있는 메일: 도움말 0x03~0x41, 계절 0x42~0x51, 처음 한 번 안내 0x52~0x56 */
 function tipEvent(id: number): MailEvent | undefined {
-  const text = TIP_TEXT.get(id);
+  if (id < TIP_FIRST || id > TUTORIAL_LAST) return undefined;
+  const text = eventText(id);
   return text ? { id, from: EVENT_ROWS.get(id)?.from ?? '베테랑 테이머', text, foods: [] } : undefined;
 }
 /**
@@ -138,10 +147,37 @@ export function rollMorningMail(save: SaveData, dayOfSeason: number, rng: () => 
     const id = date ? SEASON_TIP_FIRST + (date.year - 1) * 4 + date.season : -1;
     return id >= SEASON_TIP_FIRST && id <= SEASON_TIP_LAST ? queueMails(save, [id]) : save;
   }
-  if (Math.floor(rng() * 100) % 25 === 0) return queueMails(save, [0xaf + Math.floor(rng() * 21)]);
+  if (Math.floor(rng() * 100) % 25 === 0) {
+    const id = 0xaf + Math.floor(rng() * 21);
+    if (id < 0xb9) return queueMails(save, [id]);
+    // 찾아냄(0xB9~): 무작위 디지몬 이름을 [5]에 (원본 0x2129944 — 디지몬이 없으면 메일 없음)
+    const mons = save.digimon.filter((d) => !d.isEgg);
+    if (!mons.length) return save;
+    const who = mons[Math.floor(rng() * mons.length)];
+    return queueMails({ ...save, mailNames: { ...save.mailNames, [id]: getSpecies(who.speciesId).name } }, [id]);
+  }
   const next = save.tipMail ?? TIP_FIRST;
   if (next > TIP_LAST) return save;
   return queueMails({ ...save, tipMail: next + 1 }, [next]);
+}
+
+// ---------- 처음 한 번만 오는 안내 메일 (원본 overlay9_18 0x212961C) ----------
+/**
+ * 육성 화면에서 매 프레임(0x2128F58 → 메일 창이 없고 메일함이 차지 않았을 때) 디지몬을 차례로 보며 처음 맞는 것 하나만 보낸다.
+ * 디지몬마다 0x52 배고픔(배우 +0x418 = 배 칸 2 이하) → 0x53 스트레스 90 이상(+0x404) → 0x54 병(+0x138)
+ * → 0x55 부상(+0x134) → 0x56 빈사(+0x13C) 순으로, 아직 보내지 않은(상태 +0xDC~+0xEC) 것이 있으면 보내고 끝.
+ * 다섯 통을 다 보내면 +0xD8을 켜 더 보지 않는다. 메일은 '안내'가 보내는 원작 글 95~99.
+ */
+export function rollTutorialMail(save: SaveData): SaveData {
+  const sent = save.tutorialMails ?? [];
+  if (sent.length >= TUTORIAL_LAST - TUTORIAL_FIRST + 1 || (save.pendingMails ?? []).length >= 4) return save;
+  for (const d of save.digimon) {
+    if (d.isEgg) continue;
+    const states = [farmHungry(d), (d.stress ?? 0) >= 90, d.sick, d.injured, !!d.dying];
+    const k = states.findIndex((on, i) => on && !sent.includes(TUTORIAL_FIRST + i));
+    if (k >= 0) return queueMails({ ...save, tutorialMails: [...sent, TUTORIAL_FIRST + k] }, [TUTORIAL_FIRST + k]);
+  }
+  return save;
 }
 
 /** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */
@@ -163,8 +199,12 @@ export function openMail(save: SaveData, id: number): { save: SaveData; event?: 
   const queue = save.pendingMails ?? [];
   const at = queue.indexOf(id);
   if (at < 0) return { save };
-  const event = mailEvent(id);
+  const event = mailEvent(id, save);
   const rest = queue.filter((_, i) => i !== at);
+  if (save.mailNames?.[id] !== undefined) {
+    const { [id]: _used, ...names } = save.mailNames;
+    save = { ...save, mailNames: names };
+  }
   if (!event) return { save: { ...save, pendingMails: rest } };
   const units = event.foods.reduce((n, f) => n + (f === 'big' ? 2 : 1), 0);
   let next: SaveData = { ...save, pendingMails: rest, meat: save.meat + units };
@@ -201,26 +241,8 @@ export function rollRivalChallenge(save: SaveData, hour: number, rng: () => numb
 export const OFFER_HOURS = [10, 15, 20];
 export interface NpcOffer { id: number; uid: number; price: number; from: string }
 const OFFER_FROM = ['철수', '영희', '오타틱 테이머', '배틀왕', '부자 누님']; // 이벤트 0x5E~0x62 보낸 사람 (events.txt)
-const OFFER_TEXT = [
-  '{name}(을)를 우리 팀에 데려가고 싶어!\n{price}bit 줄 테니 넘겨 주지 않을래?',
-  '실례지만 {name}(을)를\n{price}bit에 양보해 주실 수 있나요?',
-  '{name}, 정말 멋진데!\n{price}bit 낼 테니 나한테 줘!',
-  '{name}(이)랑 꼭 같이 해 보고 싶어.\n{price}bit면 어때?',
-  '나도 {name} 같은 녀석을 키우고 싶어…\n{price}bit 준비했어!',
-];
-// 0x64 디지몬 콜렉터, 0x65~0x69 프리 배틀 활약 매입 (보낸 사람은 0x5E~0x62와 같은 다섯 명)
-const COLLECTOR_TEXT = '{name}(이)랑 함께라면\n잘 지낼 수 있을 것 같아.\n{price}bit 줄 테니 보내 줄래?';
-const BATTLE_OFFER_TEXT = [
-  '{name}의 배틀 봤어!\n우리 팀에 꼭 필요해.\n{price}bit 줄게!',
-  '{name}처럼 강한 디지몬이\n있으면 좋겠어요.\n{price}bit에 양보해 주세요.',
-  '그 배틀의 {name}, 대단하던데!\n{price}bit로 거래하자!',
-  '{name}(을)를 우리 팀에 맞이하고 싶다!\n{price}bit 어떤가!',
-  '{name} 정말 강하더라.\n나도 갖고 싶어!\n{price}bit 낼게.',
-];
-export const offerText = (o: NpcOffer, name: string) => {
-  const t = o.id === COLLECTOR_OFFER ? COLLECTOR_TEXT : o.id >= BATTLE_OFFER ? BATTLE_OFFER_TEXT[(o.id - BATTLE_OFFER) % 5] : OFFER_TEXT[(o.id - 0x5e) % OFFER_TEXT.length];
-  return t.replace('{name}', name).replace('{price}', o.price.toLocaleString('ko-KR'));
-};
+/** 매입 제안 메일 본문: 원작 글 107~117([5] 디지몬 이름, [4] 값) */
+export const offerText = (o: NpcOffer, name: string) => mailText(EVENT_ROWS.get(o.id)?.text ?? -1, { name, num: o.price });
 export const COLLECTOR_OFFER = 0x64;
 export const BATTLE_OFFER = 0x65;
 /**

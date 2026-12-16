@@ -62,6 +62,12 @@ export function farmWeak(d: Digimon): boolean {
 export const FARM_FOOD_HURRY = 1.5;
 /** 수명 마지막 48시간(+0x41C). 원본은 한 번 켜지면 사육장 배우가 새로 만들어질 때(사육장에 다시 들어올 때·진화)까지 꺼지지 않으므로
  *  화면 쪽에서 켜진 것을 기억해 lifeLatched로 넘긴다(수명이 연장돼도 그대로 느림) */
+/** 배고픔(원본 배우 +0x418 = 배 칸 2 이하, 0x021188C0) */
+export function farmHungry(d: Digimon): boolean {
+  if (d.isEgg) return false;
+  const size = Math.max(1, getSpecies(d.speciesId).size);
+  return Math.round((d.hunger * size) / 100) <= 2;
+}
 export function farmLifeEnding(d: Digimon): boolean {
   if (d.isEgg) return false;
   const life = lifespanOf(d);
@@ -75,8 +81,7 @@ export function latchFarmLife(actor: { lifeLatch?: string }, d: Digimon): boolea
 export function farmListless(d: Digimon, lifeLatched = false): boolean {
   if (d.isEgg) return false;
   if ((d.stress ?? 0) >= 90) return true;
-  const size = Math.max(1, getSpecies(d.speciesId).size);
-  if (Math.round((d.hunger * size) / 100) <= 2) return true;
+  if (farmHungry(d)) return true;
   return lifeLatched || farmLifeEnding(d);
 }
 export function farmWalkSpeed(d: Digimon, run: boolean, toFood = false, lifeLatched = false): number {

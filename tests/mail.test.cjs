@@ -15,7 +15,7 @@ function setup(readKey = null) {
   const saved = [];
   const context = vm.createContext({ view, save: {}, battle: null, hunt: null, titleOpen: false,
     $: () => box, persist: () => saved.push(view.entryNoticeRead),
-    C: { isNight: () => false, matchEntryNotice: (_, read) => read === '1:0:3' ? null : { key: '1:0:3', names: ['에이스 오브 링'] } },
+    C: { isNight: () => false, eventText: () => '배틀의 엔트리 시간이 왔습니다.', rollTutorialMail: (s) => s, matchEntryNotice: (_, read) => read === '1:0:3' ? null : { key: '1:0:3', names: ['에이스 오브 링'] } },
   });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { mail, nextMail, checkSchedule, pending: () => mailQueue.length, active: () => activeMail };', context);
   return { ...context.api, view, saved, box };

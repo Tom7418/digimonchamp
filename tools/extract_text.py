@@ -4,6 +4,7 @@
     python tools/extract_text.py "C:\\Users\\TEST OS\\OneDrive\\Desktop\\root" "C:\\Users\\TEST OS\\OneDrive\\Desktop\\root_text"
 
 결과는 저장소 밖(두 번째 인자 폴더)에 둔다. 원작 문장을 그대로 공개 저장소에 올리지 않기 위해서다.
+예외: 메일 글은 형규 결정(2026-12-17)으로 tools/extract_mail_text.py가 웹판이 쓰는 줄만 src/data/mail-text.txt에 넣는다.
 게임 값의 근거로 쓸 때는 docs/design.md에 '원작 텍스트 txt_list #번호'처럼 줄 번호만 적는다.
 
 파일 형식: 'utf-16<>\\n' + 개수(ASCII) + '<>\\n' 다음에 UTF-16LE 문장이 '<>\\n'(1바이트 문자 3개)으로 이어진다.

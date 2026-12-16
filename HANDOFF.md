@@ -203,3 +203,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - overlay9_19에서 성격(+0x18)을 읽는 곳은 0x021337D4·0x0213384C·0x0213386C 세 표뿐 — 성격별 배틀 배율은 원작에 없고 웹판 형규 지정으로 유지(design.md '성격 효과와 종·성격별 SP' 머리 메모). 바꾸지 않음.
 - 콜렉터 +0x24 = 배틀 수(overlay19 0x02111C14 +1·최대 999). events.ts rollNpcOffer가 battles 0만 고름.
 - 수명 표시 +0x41C 고정: core latchFarmLife(actor,d) — 케이지 위 디지몬 객체 p에 lifeLatch(종 ID)를 붙임, 종이 바뀌면 다시 계산. game.js farmWalkSpeed 넷째 인자.
+
+## 2026-12-17 Claude (0.7.0 메일 원작 글·처음 안내 메일)
+- 형규 결정: 메일 본문은 원작 글. tools/extract_mail_text.py(root/ui/txt/mail_text_txt.dat) → src/data/mail-text.txt. core events.ts mailText(no,{name,num})·eventText(id) — [5] 이름, [4] 값, OFFICIAL_NAMES로 화면 이름. tip-mails.txt·MOTHER_TEXT·BOSS_TEXT·OFFER_TEXT 삭제.
+- 찾아냄 메일 [5]: rollMorningMail이 무작위 디지몬 이름을 save.mailNames[id]에 두고 mailEvent(id, save)가 씀, openMail이 지움. 디지몬이 없으면 찾아냄 메일 없음(원본).
+- rollTutorialMail(save): 0x52~0x56, save.tutorialMails. game.js 육성 루프에서 메일 창이 닫혀 있을 때 부름.

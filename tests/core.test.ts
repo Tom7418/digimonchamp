@@ -35,7 +35,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -3143,9 +3143,42 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     // 4%가 아니면 차례대로 도움말(아래 테스트)
     expect(rollMorningMail(s, 2, seq(0.01, 0)).pendingMails).toEqual([3]);
     expect(rollMorningMail(s, 2, seq(0.25, 0)).pendingMails).toEqual([0xaf]);
-    expect(rollMorningMail(s, 2, seq(0, 0.999)).pendingMails).toEqual([0xc3]);
+    // 찾아냄(0xB9~)은 디지몬이 있어야 오고, 고른 디지몬 이름이 원작 글 [5] 자리에 들어간다 (원본 0x2129944)
+    expect(rollMorningMail(s, 2, seq(0, 0.999)).pendingMails).toBeUndefined();
+    const mon = ({ ...freshEggSave(0), digimon: [{ ...newDigimon(7, '아구몬'), isEgg: false }] });
+    const found = rollMorningMail(mon, 2, seq(0, 0.999, 0));
+    expect(found.pendingMails).toEqual([0xc3]);
+    expect(found.mailNames).toEqual({ [0xc3]: getSpecies('아구몬').name });
+    expect(mailEvent(0xc3, found)!.text.startsWith(`${getSpecies('아구몬').name}가 무언가를`)).toBe(true);
+    expect(openMail(found, 0xc3).save.mailNames).toEqual({});
   });
-  it('도움말은 3번부터 0x41번까지 하루 한 통씩 차례로, 다 보내면 멈춘다 (웹판 글)', () => {
+  it('메일 본문은 원작 글 (형규 결정 2026-12-17): 도움말·어머니 소식·랭크 업·매입·배틀 신청', () => {
+    expect(mailEvent(3)!.text).toBe(mailText(13));
+    expect(mailEvent(0xaf)!.text).toContain('썬몬'); // 원작 글 속 '산몬'도 웹판 화면 이름으로
+    expect(mailEvent(0x75)!.text).toBe(`${mailText(128)}\n\n${mailText(224)}`); // 받을 때 글을 덧붙임
+    expect(mailEvent(0xa1)!.text).not.toContain('\\'); // 172번 원작 오타 '\\n'도 줄바꿈
+    expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toBe(mailText(112, { name: '아구몬', num: 6480 }));
+    expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toContain('6,480bit');
+  });
+  it('처음 한 번만 오는 안내 0x52~0x56 (원본 0x212961C): 배고픔→스트레스→병→부상→빈사, 디지몬마다 처음 맞는 것 하나', () => {
+    const s = ({ ...freshEggSave(0), digimon: [{ ...newDigimon(7, '아구몬'), isEgg: false }] });
+    const d = s.digimon[0];
+    const full = { ...s, digimon: [{ ...d, hunger: 100, stress: 0, sick: false, injured: false, dying: false }] };
+    expect(rollTutorialMail(full)).toBe(full);
+    const bad = { ...full, digimon: [{ ...full.digimon[0], hunger: 0, stress: 95, sick: true }] };
+    let r = rollTutorialMail(bad);
+    expect(r.pendingMails).toEqual([0x52]);
+    r = rollTutorialMail(r);
+    expect(r.pendingMails).toEqual([0x52, 0x53]);
+    r = rollTutorialMail(r);
+    expect(r.tutorialMails).toEqual([0x52, 0x53, 0x54]);
+    expect(rollTutorialMail(r)).toBe(r); // 부상·빈사는 아직 없음
+    expect(rollTutorialMail({ ...full, tutorialMails: [0x52] , digimon: [{ ...full.digimon[0], hunger: 0 }] }).pendingMails).toBeUndefined(); // 한 번만
+    expect(rollTutorialMail({ ...bad, pendingMails: [1, 2, 3, 4] }).pendingMails).toEqual([1, 2, 3, 4]); // 메일함이 차면 보내지 않음
+    expect(mailEvent(0x55)!.from).toBe('안내');
+    expect(mailEvent(0x56)!.text).toBe(mailText(99));
+  });
+  it('도움말은 3번부터 0x41번까지 하루 한 통씩 차례로, 다 보내면 멈춘다 (원작 글)', () => {
     let s = freshEggSave(0);
     const ids: number[] = [];
     for (let i = 0; i < 70; i++) {
