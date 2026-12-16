@@ -3213,13 +3213,10 @@
         if (!(w.stun > 0) && !(w.tumble > 0)) {
           const runSpeed = C.boundRunSpeed(w.id, holding, w.personality);
           // 원본: 달아날 방향은 로프와 상관없이 사냥터 도주 지도(.esc) 발밑 칸의 방향을 따른다(C.steerEscape).
-          // 묶인 순간의 방향은 원본에서는 직전 움직임이고, 웹판은 로프 끝 반대쪽에서 시작한다
-          if (!w.escV) {
-            let dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y, len = Math.hypot(dx, dy);
-            if (len < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; len = Math.hypot(dx, dy) || 1; }
-            w.escV = { x: dx / len, y: dy / len };
-          }
+          // 시작 방향은 원본처럼 직전에 움직이던 방향(+0x60, 멈춰 있었으면 마지막으로 움직인 방향, 움직인 적 없으면 0 → 칸 방향 그대로)
+          if (!w.escV) w.escV = w.lastDir ? { ...w.lastDir } : { x: 0, y: 0 };
           if (hunt.escape) w.escV = C.steerEscape(hunt.escape, huntMapPoint(w), w.escV, dt);
+          else if (!w.escV.x && !w.escV.y) { const dx = w.x - a.x, dy = w.y - ROPE_BODY_Y - a.y, len = Math.hypot(dx, dy) || 1; w.escV = { x: dx / len, y: dy / len }; }
           const move = huntGroundMove(w, { x: w.x + w.escV.x * runSpeed * dt, y: w.y + w.escV.y * runSpeed * dt });
           w.x = move.x; w.y = move.y;
         }
@@ -3234,6 +3231,8 @@
           const step = Math.min(dist - C.ROPE_PULL_DISTANCE + 1, C.ROPE_DRAG_SPEED * dt);
           const move = huntGroundMove(w, { x: w.x + ((a.x - w.x) / dist) * step, y: w.y + ((a.y + ROPE_BODY_Y - w.y) / dist) * step });
           w.x = move.x; w.y = move.y;
+          // 원본: 끌려가는 동안(이동 방식 2)은 움직임 방향(+0x60)이 끌려가는 쪽이 되고, 다시 달아날 때 거기서부터 도주 지도 방향으로 섞인다
+          w.escV = { x: (a.x - w.x) / dist, y: (a.y + ROPE_BODY_Y - w.y) / dist };
         }
         w.movedX = w.x - oldX; w.movedY = w.y - oldY;
         if (w.movedX) w.vx = w.movedX; // 그림 방향
@@ -3400,7 +3399,7 @@
       w.drowsyAge = w.drowsyProgress ? (w.drowsyAge ?? 0)+dt : 0;
       const stride = w.drowsyProgress > 0 && speed > WAKE_DROWSY_SPEED
         ? 1-w.drowsyProgress*(1-WAKE_DROWSY_SPEED/speed) : 1;
-      const target={x:w.x+w.vx*dt*stride,y:w.y+w.vy*dt*stride},edgeX=!(w.flee>0)&&(target.x<AREA.x0||target.x>AREA.x1),edgeY=!(w.flee>0)&&(target.y<AREA.y0+20||target.y>AREA.y1);
+      const target={x:w.x+w.vx*dt*stride,y:w.y+w.vy*dt*stride},edgeX=!(w.flee>0)&&((target.x<AREA.x0&&target.x<w.x)||(target.x>AREA.x1&&target.x>w.x)),edgeY=!(w.flee>0)&&((target.y<AREA.y0+20&&target.y<w.y)||(target.y>AREA.y1&&target.y>w.y)); // 바깥쪽으로 나갈 때만(가장자리에 다시 나타난 디지몬은 안으로 들어온다)
       // 화면 경계 보정도 지형 검사 전에 수행해, 나중에 좌표를 잘라 벽 안으로 넣지 않는다.
       if(!(w.flee>0)){target.x=Math.min(AREA.x1,Math.max(AREA.x0,target.x));target.y=Math.min(AREA.y1,Math.max(AREA.y0+20,target.y));}
       const next = huntGroundMove(w,target);
@@ -3423,6 +3422,7 @@
       if(next.blockedY||edgeY)w.vy=-w.vy;
       if(next.blockedX||next.blockedY)w.turn=Math.min(w.turn,0.3);
       if(next.blockedX||next.blockedY||edgeX||edgeY){w.wander=null;w.wanderRun=false;} // 벽·지도 끝에 막히면 걷기를 끝내고 선다
+      { const mx = next.x - w.x, my = next.y - w.y, ml = Math.hypot(mx, my); if (ml > 1e-6) w.lastDir = { x: mx / ml, y: my / ml }; } // 원본 +0x60: 묶였을 때 달아나기 시작하는 방향
       w.x = next.x;
       w.y = next.y;
       // 도망치다 사냥 지도 끝(바깥)에 닿으면 놓친다. 테이머가 보고 있는 화면 밖으로 나가는 것은 상관없다

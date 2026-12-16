@@ -4663,13 +4663,18 @@ describe('사냥 로프 도주 지도 (원본 field_hmNN_01.esc, overlay9_0 0x02
     const cells=new Uint8Array(25);cells[0]=0x8f;cells[2*5+3]=0x8f;cells[3*5+1]=0x8f;
     const g={width:5,height:5,tileSize:8,cells};
     // 시작 (0,0): 가장자리 (0,0) 건너뛰고 (3,2), 디지몬과 같은 가로·세로줄이면 (1,3)
-    expect(escapeWarpTarget(g,()=>0,{x:20,y:12})).toEqual({x:3*8+4,y:2*8+4});
-    expect(escapeWarpTarget(g,()=>0,{x:20,y:20})).toEqual({x:1*8+4,y:3*8+4}); // (3,2)는 같은 가로줄
-    expect(escapeWarpTarget(g,()=>0,{x:28,y:12})).toEqual({x:1*8+4,y:3*8+4});
+    expect(escapeWarpTarget(g,()=>0,{x:20,y:12})).toEqual({x:3*8,y:2*8});
+    expect(escapeWarpTarget(g,()=>0,{x:20,y:20})).toEqual({x:1*8,y:3*8}); // (3,2)는 같은 가로줄
+    expect(escapeWarpTarget(g,()=>0,{x:28,y:12})).toEqual({x:1*8,y:3*8});
     // 디지몬이 가장자리면 가장자리 칸도 된다
-    expect(escapeWarpTarget(g,()=>0,{x:0,y:20})).toEqual({x:4,y:4});
+    expect(escapeWarpTarget(g,()=>0,{x:0,y:20})).toEqual({x:0,y:0}); // 원본: 칸 왼쪽 위 모서리
     expect(escapeWarpTarget({...g,cells:new Uint8Array(25)},()=>0,{x:20,y:20})).toBeNull();
     expect(escapeHideSeconds('아구몬')).toBeCloseTo(800/60);
+    // 지도 모서리(0,0)에 나타나도 원본처럼 한 점으로 움직여 안으로 들어온다(웹판 발 원 4px는 그 자리를 벗어난 뒤부터)
+    const open={width:16,height:16,tileSize:8,cells:new Uint8Array(256)};
+    expect(canStandOnHuntTerrain(open,{x:0,y:0})).toBe(false);
+    const m=moveOnHuntTerrain(open,{x:0,y:0},{x:6,y:6});
+    expect([m.x,m.y]).toEqual([6,6]);
     expect(escapeHideSeconds('그레이몬')).toBeCloseTo(1600/60);
   });
 });

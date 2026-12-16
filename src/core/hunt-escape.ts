@@ -64,7 +64,7 @@ export function steerEscape(grid: HuntEscape, p: HuntPoint, v: { x: number; y: n
 /**
  * 출구에 닿은 뒤 다시 나타날 곳 (0x02114568~0x02114858). 아무 칸(rand % 너비, rand % 높이)에서 시작해 한 줄씩 차례로 훑어
  * 처음 만난 0x80 칸. 디지몬이 지도 가장자리가 아니면 가장자리 칸과 자기 칸과 같은 가로줄·세로줄 칸은 건너뛴다. 없으면 제자리.
- * 원본은 칸의 왼쪽 위 모서리(칸 × 8)로 옮기지만 웹판은 발 원이 지도 밖에 걸리지 않게 칸 가운데로 놓는다.
+ * 위치는 원본대로 칸의 왼쪽 위 모서리(칸 × 8). 지도 가장자리라 웹판 발 원이 걸리면 moveOnHuntTerrain이 한 점으로 움직인다.
  */
 export function escapeWarpTarget(grid: HuntEscape, rng: () => number, p: HuntPoint): HuntPoint | null {
   const { width: w, height: h, tileSize: t } = grid;
@@ -75,7 +75,7 @@ export function escapeWarpTarget(grid: HuntEscape, rng: () => number, p: HuntPoi
     for (let col = 0; col < w; col++) {
       if (grid.cells[sy * w + sx] & 0x80) {
         const skip = inside && (sx === 0 || sy === 0 || sx === w - 1 || sy === h - 1 || sx === cx || sy === cy);
-        if (!skip) return { x: sx * t + t / 2, y: sy * t + t / 2 };
+        if (!skip) return { x: sx * t, y: sy * t };
       }
       sx = sx < w - 1 ? sx + 1 : 0;
     }

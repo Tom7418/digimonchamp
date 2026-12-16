@@ -47,6 +47,9 @@ export function huntTerrainLineClear(grid:HuntTerrain,from:HuntPoint,to:HuntPoin
 }
 /** 이동한 실제 선분도 돌려줘 와이어 판정을 벽 미끄러짐 경로와 일치시킨다. */
 export function moveOnHuntTerrain(grid:HuntTerrain,from:HuntPoint,to:HuntPoint,radius=4) {
+  // 원본은 발 한 점으로만 막는다. 웹판 발 원(4px)이 걸리는 자리(출구로 도망친 뒤 지도 가장자리 칸 모서리에 다시 나타난 디지몬)에서는
+  // 그 자리를 벗어날 때까지 원본처럼 한 점으로 움직인다(hunt-escape.ts escapeWarpTarget)
+  if(radius>0&&!canStandOnHuntTerrain(grid,from,radius)&&canStandOnHuntTerrain(grid,from,0))radius=0;
   let p={...from},blockedX=false,blockedY=false;const path=[p];
   if(!Number.isFinite(to.x)||!Number.isFinite(to.y)||!canStandOnHuntTerrain(grid,from,radius))return {...p,blockedX:true,blockedY:true,path};
   const n=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/(grid.tileSize/2))),dx=(to.x-from.x)/n,dy=(to.y-from.y)/n;

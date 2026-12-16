@@ -112,8 +112,21 @@ test('묶인 디지몬은 도주 지도 방향으로 달아나고, 출구에 닿
  c.huntTick(0.05);
  assert.equal(c.hunt.wilds.includes(w),false);assert.equal(c.hunt.away.length,1);assert.equal(w.bound,0);
  assert.ok(s.messages.some(m=>/로프를 풀고 도망쳤다/.test(m)));
- const back=c.hunt.away[0];assert.deepEqual([back.x,back.y],[70*8+4,60*8+4]);
+ const back=c.hunt.away[0];assert.deepEqual([back.x,back.y],[70*8,60*8]); // 원본: 칸 왼쪽 위 모서리
  assert.ok(Math.abs(back.left+0.05-c.C.escapeHideSeconds('아구몬'))<1e-9); // 같은 프레임에 숨는 시간이 흐르기 시작
  c.huntTick(back.left+0.1);
- assert.ok(c.hunt.wilds.includes(w));assert.equal(c.hunt.away.length,0);assert.equal(w.x,70*8+4);
+ assert.ok(c.hunt.wilds.includes(w));assert.equal(c.hunt.away.length,0);assert.equal(w.x,70*8);
 });
+test('묶이면 직전에 움직이던 방향에서 시작해 도주 지도 방향으로 섞이고, 끌려가면 끌려가는 쪽이 새 시작 방향이 된다 (원본 +0x60)',()=>{
+ const s=setup();s.barrier();const c=s.ctx;c.ROPE_BODY_Y=15;c.faint=()=>{};
+ const cells=new Uint8Array(128*128).fill(3); // 오른쪽, 5%씩
+ c.hunt.terrain=Object.assign({},c.hunt.terrain,{cells:new Uint8Array(128*128)});c.hunt.view={x:0,y:0};
+ c.hunt.escape={width:128,height:128,tileSize:8,cells};c.hunt.away=[];
+ const w={id:'아구몬',x:400,y:400,vx:0,vy:0,hp:3,max:3,flash:0,turn:100,stun:0,bound:5,boundMax:5,anchor:{x:400,y:300},personality:'솔직',lastDir:{x:0,y:1}};
+ c.hunt.wilds=[w];c.hunt.pull=null;
+ c.huntTick(1/60);
+ assert.ok(w.escV.y>0.9&&w.escV.x>0&&w.escV.x<0.1,'아래(직전 방향)에서 오른쪽으로 조금 섞임');
+ const fresh={...w,lastDir:undefined,escV:null,x:400,y:400};c.hunt.wilds=[fresh];c.huntTick(1/60);
+ assert.ok(Math.abs(fresh.escV.x-1)<1e-9,'움직인 적 없으면 칸 방향 그대로');
+});
+
