@@ -1338,59 +1338,59 @@ up_apocalymon,아포카리몬,Run,16,16,baked 길이 적용
 up_apocalymon,아포카리몬,Attack_1,19,19,baked 길이 적용
 up_apocalymon,아포카리몬,Stun,,3,UP 동작표
 up_apocalymon,아포카리몬,Die,27,27,baked 길이 적용
-up_aegiochusmon,Aegiochusmon,Idle,13,0,추가 예정
-up_aegiochusmon,Aegiochusmon,Run,13,0,추가 예정
-up_aegiochusmon,Aegiochusmon,Attack_1,16,0,추가 예정
-up_aegiochusmon,Aegiochusmon,Die,18,0,추가 예정
-up_aegiomon,Aegiomon,Idle,13,0,추가 예정
-up_aegiomon,Aegiomon,Run,13,0,추가 예정
-up_aegiomon,Aegiomon,Attack_1,16,0,추가 예정
-up_aegiomon,Aegiomon,Die,18,0,추가 예정
-up_apollomon,Apollomon,Idle,13,0,추가 예정
-up_apollomon,Apollomon,Run,13,0,추가 예정
-up_apollomon,Apollomon,Attack_1,16,0,추가 예정
-up_apollomon,Apollomon,Die,17,0,추가 예정
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Idle,19,0,추가 예정
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Run,17,0,추가 예정
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Attack_1,16,0,추가 예정
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Die,17,0,추가 예정
-up_blackwargreymon,BlackWarGreymon,Idle,13,0,추가 예정
-up_blackwargreymon,BlackWarGreymon,Run,13,0,추가 예정
-up_blackwargreymon,BlackWarGreymon,Attack_1,16,0,추가 예정
-up_blackwargreymon,BlackWarGreymon,Die,17,0,추가 예정
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Idle,11,0,추가 예정
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Run,19,0,추가 예정
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Attack_1,16,0,추가 예정
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Die,17,0,추가 예정
-up_dianamon,Dianamon,Idle,16,0,추가 예정
-up_dianamon,Dianamon,Run,13,0,추가 예정
-up_dianamon,Dianamon,Attack_1,16,0,추가 예정
-up_dianamon,Dianamon,Die,13,0,추가 예정
-up_kimeramon,Kimeramon,Idle,28,0,추가 예정
-up_kimeramon,Kimeramon,Run,19,0,추가 예정
-up_kimeramon,Kimeramon,Attack_1,16,0,추가 예정
-up_kimeramon,Kimeramon,Die,18,0,추가 예정
-up_magnamon,Magnamon,Idle,16,0,추가 예정
-up_magnamon,Magnamon,Run,11,0,추가 예정
-up_magnamon,Magnamon,Attack_1,16,0,추가 예정
-up_magnamon,Magnamon,Die,18,0,추가 예정
-up_malomyotismon,MaloMyotismon,Idle,26,0,추가 예정
-up_malomyotismon,MaloMyotismon,Run,13,0,추가 예정
-up_malomyotismon,MaloMyotismon,Attack_1,16,0,추가 예정
-up_malomyotismon,MaloMyotismon,Die,19,0,추가 예정
-up_minervamon,Minervamon,Idle,13,0,추가 예정
-up_minervamon,Minervamon,Run,11,0,추가 예정
-up_minervamon,Minervamon,Attack_1,16,0,추가 예정
-up_minervamon,Minervamon,Die,17,0,추가 예정
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Idle,13,0,추가 예정
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Run,13,0,추가 예정
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Attack_1,16,0,추가 예정
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Die,17,0,추가 예정
-up_pristimon_beatbreak,Pristimon_BeatBreak,Idle,17,0,추가 예정
-up_pristimon_beatbreak,Pristimon_BeatBreak,Run,13,0,추가 예정
-up_pristimon_beatbreak,Pristimon_BeatBreak,Attack_1,16,0,추가 예정
-up_pristimon_beatbreak,Pristimon_BeatBreak,Die,18,0,추가 예정
-up_shoutmon_xroswars,Shoutmon_XrosWars,Idle,19,0,추가 예정
-up_shoutmon_xroswars,Shoutmon_XrosWars,Run,9,0,추가 예정
-up_shoutmon_xroswars,Shoutmon_XrosWars,Attack_1,16,0,추가 예정
-up_shoutmon_xroswars,Shoutmon_XrosWars,Die,22,0,추가 예정
+up_aegiochusmon,Aegiochusmon,Idle,13,13,baked PNG
+up_aegiochusmon,Aegiochusmon,Run,13,13,baked PNG
+up_aegiochusmon,Aegiochusmon,Die,18,18,baked PNG
+up_aegiochusmon,Aegiochusmon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_aegiomon,Aegiomon,Idle,13,13,baked PNG
+up_aegiomon,Aegiomon,Run,13,13,baked PNG
+up_aegiomon,Aegiomon,Die,18,18,baked PNG
+up_aegiomon,Aegiomon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_apollomon,Apollomon,Idle,13,13,baked PNG
+up_apollomon,Apollomon,Run,13,13,baked PNG
+up_apollomon,Apollomon,Die,17,16,baked PNG
+up_apollomon,Apollomon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,Idle,19,19,baked PNG
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,Run,17,17,baked PNG
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,Die,17,16,baked PNG
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_blackwargreymon,BlackWarGreymon,Idle,13,13,baked PNG
+up_blackwargreymon,BlackWarGreymon,Run,13,13,baked PNG
+up_blackwargreymon,BlackWarGreymon,Die,17,16,baked PNG
+up_blackwargreymon,BlackWarGreymon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,Idle,11,11,baked PNG
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,Run,19,19,baked PNG
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,Die,17,16,baked PNG
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_dianamon,Dianamon,Idle,16,16,baked PNG
+up_dianamon,Dianamon,Run,13,13,baked PNG
+up_dianamon,Dianamon,Die,13,13,baked PNG
+up_dianamon,Dianamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_kimeramon,Kimeramon,Idle,28,28,baked PNG
+up_kimeramon,Kimeramon,Run,19,19,baked PNG
+up_kimeramon,Kimeramon,Die,18,18,baked PNG
+up_kimeramon,Kimeramon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_magnamon,Magnamon,Idle,16,16,baked PNG
+up_magnamon,Magnamon,Run,11,11,baked PNG
+up_magnamon,Magnamon,Die,18,18,baked PNG
+up_magnamon,Magnamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_malomyotismon,MaloMyotismon,Idle,26,26,baked PNG
+up_malomyotismon,MaloMyotismon,Run,13,13,baked PNG
+up_malomyotismon,MaloMyotismon,Die,19,19,baked PNG
+up_malomyotismon,MaloMyotismon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_minervamon,Minervamon,Idle,13,13,baked PNG
+up_minervamon,Minervamon,Run,11,11,baked PNG
+up_minervamon,Minervamon,Die,17,16,baked PNG
+up_minervamon,Minervamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,Idle,13,13,baked PNG
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,Run,13,13,baked PNG
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,Die,17,16,baked PNG
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_pristimon_beatbreak,Pristimon_BeatBreak,Idle,17,17,baked PNG
+up_pristimon_beatbreak,Pristimon_BeatBreak,Run,13,13,baked PNG
+up_pristimon_beatbreak,Pristimon_BeatBreak,Die,18,18,baked PNG
+up_pristimon_beatbreak,Pristimon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+up_shoutmon_xroswars,샤우트몬,Idle,19,19,baked PNG
+up_shoutmon_xroswars,샤우트몬,Run,9,9,baked PNG
+up_shoutmon_xroswars,샤우트몬,Die,22,22,baked PNG
+up_shoutmon_xroswars,샤우트몬,Attack_1,16,0,추가 예정 · 이펙트 합성됨
