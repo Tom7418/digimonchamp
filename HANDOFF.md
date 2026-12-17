@@ -216,3 +216,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-17 Claude (0.9.0 메모리카드 끌어 놓기·빈사 12시간)
 - 메모리카드: 모달 대신 #hunt-card 판(시간 흐름), renderHuntCard/huntCardDragStart/Move/End, 끌어 canvas의 설 수 있는 땅에 놓으면 releaseHuntCard. hunt.cardOpen이면 huntPointer가 사냥 조작을 막음. Esc·닫기로 닫힘, endHunt에서 closeHuntCard.
 - 빈사: care.ts DYING_FAST_MINUTES 720·dyingCueSpeed(d), game.js 빈사 표시 빠르기에 곱함. 로스트 조건 dyingMinutes > 1440(원본).
+
+## 2026-12-17 Claude (0.9.1 추가 별명 다시 짓기)
+- 원작 NPC 별명 370개 패턴(음절 놀이·영어 낱말·외국 이름·신화 이름, 2~4음절)을 따라 battle.ts EXTRA_TEAMS·ADDED_FOE_NICKS 별명 교체. 원작 별명·종 이름 겹침은 tests에서 검사.

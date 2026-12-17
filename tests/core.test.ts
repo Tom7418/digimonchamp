@@ -4603,7 +4603,7 @@ describe('웹판 추가 팀은 원작처럼 대표 디지몬 별명으로 보인
     expect(nicks.size).toBe([...EXTRA_TEAMS].reduce((n,t)=>n+t.faces.length,0));
     // 원작 NPC 줄이 있으면 능력치·레벨·상금은 그대로, 없으면 원작 NPC 규칙
     const piyo=[...FREE_FOES.values()].find(f=>f.speciesId==='피요몬')!;
-    expect(TEAM_FACE_FOES.get('피요몬')).toMatchObject({level:piyo.level,prize:piyo.prize,curves:piyo.curves,nick:'새벽'});
+    expect(TEAM_FACE_FOES.get('피요몬')).toMatchObject({level:piyo.level,prize:piyo.prize,curves:piyo.curves,nick:'던'});
     expect(TEAM_FACE_FOES.get('황금아르마몬')).toMatchObject({level:5,prize:410,curves:origSp('황금아르마몬')!.stats.slice(1,6)});
     expect(ADDED_FREE_FOES.every(f=>f.nick!==speciesOf(f.speciesId).name)).toBe(true);
     for(let day=1;day<=8;day++)for(let season=0;season<4;season++){
@@ -4614,7 +4614,7 @@ describe('웹판 추가 팀은 원작처럼 대표 디지몬 별명으로 보인
         expect(team.label).not.toContain(def.concept);
         if(def.faces.length)expect(def.faces.map(f=>f[0])).toContain(team.foes[0].speciesId);
         if(def.mixedTribes){
-          expect(team.foes[0].nick).toBe('무한');
+          expect(team.foes[0].nick).toBe('인피니티');
           expect(new Set(team.foes.map(f=>origSp(f.speciesId)?.family)).size).toBe(3);
         }
       });
@@ -4622,6 +4622,14 @@ describe('웹판 추가 팀은 원작처럼 대표 디지몬 별명으로 보인
   });
 });
 describe('웹판 추가 디지몬 상대 (원작 NPC 규칙, 형규 지정 2026-12-15)',()=>{
+  it('웹판 추가 별명은 원작 NPC 별명·종 이름과 겹치지 않는다 (형규 지정 2026-12-17 원작 별명 방식)', () => {
+    const origNicks = new Set([...FREE_FOES.values()].map((f) => f.nick));
+    const nicks = [...EXTRA_TEAMS.flatMap((t) => [...t.faces.map(([, n]) => n), ...(t.nick ? [t.nick] : [])]), ...Object.values(ADDED_FOE_NICKS)];
+    for (const n of nicks) {
+      expect(origNicks.has(n), n).toBe(false);
+      expect(n.endsWith('몬'), n).toBe(false);
+    }
+  });
   it('조그레스 종·유년기Ⅰ은 빠지고, 능력치는 종 시작 칸·HP 시작 값, 레벨·상금은 세대 가운데 값',()=>{
     const ids=ADDED_FREE_FOES.map(f=>f.speciesId);
     expect(ids).toContain('엑스브이몬');expect(ids).toContain('스팅몬');
