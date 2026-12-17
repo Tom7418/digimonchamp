@@ -1,1396 +1,1057 @@
-﻿ID,종,동작,참조 프레임,검토 프레임,상태
-x002_leafmon,잎새몬,Idle,15,15,baked 길이 적용
-x002_leafmon,잎새몬,Run,13,13,baked 길이 적용
-x002_leafmon,잎새몬,Attack_1,16,16,baked 길이 적용
-x002_leafmon,잎새몬,Stun,,3,UP 동작표
-x002_leafmon,잎새몬,Die,21,21,baked 길이 적용
-x002_leafmon,잎새몬,Evol,,16,UP 동작표
-x003_minomon,데롱몬,Idle,13,13,baked 길이 적용
-x003_minomon,데롱몬,Run,13,13,baked 길이 적용
-x003_minomon,데롱몬,Attack_1,16,16,baked 길이 적용
-x003_minomon,데롱몬,Stun,,3,UP 동작표
-x003_minomon,데롱몬,Die,22,22,baked 길이 적용
-x003_minomon,데롱몬,Evol,,16,UP 동작표
-x004_wormmon,추추몬,Idle,13,13,baked 길이 적용
-x004_wormmon,추추몬,Run,13,13,baked 길이 적용
-x004_wormmon,추추몬,Attack_1,16,16,baked 길이 적용
-x004_wormmon,추추몬,Stun,,3,UP 동작표
-x004_wormmon,추추몬,Die,18,18,baked 길이 적용
-x004_wormmon,추추몬,Evol,,16,UP 동작표
-x005_stingmon,스팅몬,Idle,16,16,baked 길이 적용
-x005_stingmon,스팅몬,Run,9,9,baked 길이 적용
-x005_stingmon,스팅몬,Attack_1,16,16,baked 길이 적용
-x005_stingmon,스팅몬,Stun,,3,UP 동작표
-x005_stingmon,스팅몬,Die,18,18,baked 길이 적용
-x005_stingmon,스팅몬,Evol,,16,UP 동작표
-x017_chibomon,치코몬,Idle,13,13,baked 길이 적용
-x017_chibomon,치코몬,Run,13,13,baked 길이 적용
-x017_chibomon,치코몬,Attack_1,16,16,baked 길이 적용
-x017_chibomon,치코몬,Stun,,3,UP 동작표
-x017_chibomon,치코몬,Die,25,25,baked 길이 적용
-x017_chibomon,치코몬,Evol,,16,UP 동작표
-x018_demiveemon,치비몬,Idle,16,16,baked 길이 적용
-x018_demiveemon,치비몬,Run,16,16,baked 길이 적용
-x018_demiveemon,치비몬,Attack_1,16,16,baked 길이 적용
-x018_demiveemon,치비몬,Stun,,3,UP 동작표
-x018_demiveemon,치비몬,Die,17,17,baked 길이 적용
-x018_demiveemon,치비몬,Evol,,16,UP 동작표
-x019_tsubumon,츠부몬,Idle,13,13,baked 길이 적용
-x019_tsubumon,츠부몬,Run,11,11,baked 길이 적용
-x019_tsubumon,츠부몬,Attack_1,16,16,baked 길이 적용
-x019_tsubumon,츠부몬,Stun,,3,UP 동작표
-x019_tsubumon,츠부몬,Die,17,17,baked 길이 적용
-x019_tsubumon,츠부몬,Evol,,16,UP 동작표
-x020_upamon,우파몬,Idle,13,13,baked 길이 적용
-x020_upamon,우파몬,Run,8,8,baked 길이 적용
-x020_upamon,우파몬,Attack_1,16,16,baked 길이 적용
-x020_upamon,우파몬,Stun,,3,UP 동작표
-x020_upamon,우파몬,Die,17,17,baked 길이 적용
-x020_upamon,우파몬,Evol,,16,UP 동작표
-x021_zerimon,제리몬,Idle,13,13,baked 길이 적용
-x021_zerimon,제리몬,Run,13,13,baked 길이 적용
-x021_zerimon,제리몬,Attack_1,16,16,baked 길이 적용
-x021_zerimon,제리몬,Stun,,3,UP 동작표
-x021_zerimon,제리몬,Die,18,18,baked 길이 적용
-x021_zerimon,제리몬,Evol,,16,UP 동작표
-x022_gummymon,구미몬,Idle,13,13,baked 길이 적용
-x022_gummymon,구미몬,Run,15,15,baked 길이 적용
-x022_gummymon,구미몬,Attack_1,16,16,baked 길이 적용
-x022_gummymon,구미몬,Stun,,3,UP 동작표
-x022_gummymon,구미몬,Die,18,18,baked 길이 적용
-x022_gummymon,구미몬,Evol,,16,UP 동작표
-x023_jyarimon,쟈리몬,Idle,13,13,baked 길이 적용
-x023_jyarimon,쟈리몬,Run,17,17,baked 길이 적용
-x023_jyarimon,쟈리몬,Attack_1,16,16,baked 길이 적용
-x023_jyarimon,쟈리몬,Stun,,3,UP 동작표
-x023_jyarimon,쟈리몬,Die,19,19,baked 길이 적용
-x023_jyarimon,쟈리몬,Evol,,16,UP 동작표
-x024_gigimon,기기몬,Idle,16,16,baked 길이 적용
-x024_gigimon,기기몬,Run,22,22,baked 길이 적용
-x024_gigimon,기기몬,Attack_1,16,16,baked 길이 적용
-x024_gigimon,기기몬,Stun,,3,UP 동작표
-x024_gigimon,기기몬,Die,18,18,baked 길이 적용
-x024_gigimon,기기몬,Evol,,16,UP 동작표
-x026_armageddemon,아마게몬,Idle,16,16,baked 길이 적용
-x026_armageddemon,아마게몬,Run,26,26,baked 길이 적용
-x026_armageddemon,아마게몬,Attack_1,16,16,baked 길이 적용
-x026_armageddemon,아마게몬,Stun,,3,UP 동작표
-x026_armageddemon,아마게몬,Die,27,27,baked 길이 적용
-x027_bryweludramon,브리웨루드라몬,Idle,13,13,baked 길이 적용
-x027_bryweludramon,브리웨루드라몬,Run,10,10,baked 길이 적용
-x027_bryweludramon,브리웨루드라몬,Attack_1,16,16,baked 길이 적용
-x027_bryweludramon,브리웨루드라몬,Stun,,3,UP 동작표
-x027_bryweludramon,브리웨루드라몬,Die,17,17,baked 길이 적용
-x028_budmon,버드몬,Idle,13,13,baked 길이 적용
-x028_budmon,버드몬,Run,13,13,baked 길이 적용
-x028_budmon,버드몬,Attack_1,16,16,baked 길이 적용
-x028_budmon,버드몬,Stun,,3,UP 동작표
-x028_budmon,버드몬,Die,17,17,baked 길이 적용
-x029_cotsucomon,코츠코몬,Idle,13,13,baked 길이 적용
-x029_cotsucomon,코츠코몬,Run,13,13,baked 길이 적용
-x029_cotsucomon,코츠코몬,Attack_1,16,16,baked 길이 적용
-x029_cotsucomon,코츠코몬,Stun,,3,UP 동작표
-x029_cotsucomon,코츠코몬,Die,17,17,baked 길이 적용
-x031_cupimon,큐피몬,Idle,13,13,baked 길이 적용
-x031_cupimon,큐피몬,Run,13,13,baked 길이 적용
-x031_cupimon,큐피몬,Attack_1,16,16,baked 길이 적용
-x031_cupimon,큐피몬,Stun,,3,UP 동작표
-x031_cupimon,큐피몬,Die,17,17,baked 길이 적용
-x033_diablomon,디아블로몬,Idle,23,23,baked 길이 적용
-x033_diablomon,디아블로몬,Run,19,19,baked 길이 적용
-x033_diablomon,디아블로몬,Attack_1,16,16,baked 길이 적용
-x033_diablomon,디아블로몬,Stun,,3,UP 동작표
-x033_diablomon,디아블로몬,Die,18,18,baked 길이 적용
-x034_digitamamon,디지타몬,Idle,13,13,baked 길이 적용
-x034_digitamamon,디지타몬,Run,11,11,baked 길이 적용
-x034_digitamamon,디지타몬,Attack_1,16,16,baked 길이 적용
-x034_digitamamon,디지타몬,Stun,,3,UP 동작표
-x034_digitamamon,디지타몬,Die,17,17,baked 길이 적용
-x035_dokugumon,도쿠구몬,Idle,13,13,baked 길이 적용
-x035_dokugumon,도쿠구몬,Run,13,13,baked 길이 적용
-x035_dokugumon,도쿠구몬,Attack_1,16,16,baked 길이 적용
-x035_dokugumon,도쿠구몬,Stun,,3,UP 동작표
-x035_dokugumon,도쿠구몬,Die,19,19,baked 길이 적용
-x036_dracmon,드라크몬,Idle,13,13,baked 길이 적용
-x036_dracmon,드라크몬,Run,13,13,baked 길이 적용
-x036_dracmon,드라크몬,Attack_1,16,16,baked 길이 적용
-x036_dracmon,드라크몬,Stun,,3,UP 동작표
-x036_dracmon,드라크몬,Die,14,14,baked 길이 적용
-x037_duramon,듀라몬,Idle,13,13,baked 길이 적용
-x037_duramon,듀라몬,Run,10,10,baked 길이 적용
-x037_duramon,듀라몬,Attack_1,16,16,baked 길이 적용
-x037_duramon,듀라몬,Stun,,3,UP 동작표
-x037_duramon,듀라몬,Die,17,17,baked 길이 적용
-x038_durandamon,듀란다몬,Idle,14,14,baked 길이 적용
-x038_durandamon,듀란다몬,Run,13,13,baked 길이 적용
-x038_durandamon,듀란다몬,Attack_1,16,16,baked 길이 적용
-x038_durandamon,듀란다몬,Stun,,3,UP 동작표
-x038_durandamon,듀란다몬,Die,17,17,baked 길이 적용
-x039_ebidramon,에비드라몬,Idle,16,16,baked 길이 적용
-x039_ebidramon,에비드라몬,Run,13,13,baked 길이 적용
-x039_ebidramon,에비드라몬,Attack_1,16,16,baked 길이 적용
-x039_ebidramon,에비드라몬,Stun,,3,UP 동작표
-x039_ebidramon,에비드라몬,Die,18,18,baked 길이 적용
-x040_espimon,에스피몬,Idle,13,13,baked 길이 적용
-x040_espimon,에스피몬,Run,10,10,baked 길이 적용
-x040_espimon,에스피몬,Attack_1,16,16,baked 길이 적용
-x040_espimon,에스피몬,Stun,,3,UP 동작표
-x040_espimon,에스피몬,Die,17,17,baked 길이 적용
-x041_flarerizamon,플레어리자몬,Idle,19,19,baked 길이 적용
-x041_flarerizamon,플레어리자몬,Run,16,16,baked 길이 적용
-x041_flarerizamon,플레어리자몬,Attack_1,16,16,baked 길이 적용
-x041_flarerizamon,플레어리자몬,Stun,,3,UP 동작표
-x041_flarerizamon,플레어리자몬,Die,18,18,baked 길이 적용
-x042_flymon,플라이몬,Idle,13,13,baked 길이 적용
-x042_flymon,플라이몬,Run,10,10,baked 길이 적용
-x042_flymon,플라이몬,Attack_1,16,16,baked 길이 적용
-x042_flymon,플라이몬,Stun,,3,UP 동작표
-x042_flymon,플라이몬,Die,18,18,baked 길이 적용
-x043_fumamon,후우마몬,Idle,13,13,baked 길이 적용
-x043_fumamon,후우마몬,Run,6,6,baked 길이 적용
-x043_fumamon,후우마몬,Attack_1,16,16,baked 길이 적용
-x043_fumamon,후우마몬,Stun,,3,UP 동작표
-x043_fumamon,후우마몬,Die,17,17,baked 길이 적용
-x044_ghostmon,고스트몬,Idle,19,19,baked 길이 적용
-x044_ghostmon,고스트몬,Run,16,16,baked 길이 적용
-x044_ghostmon,고스트몬,Attack_1,12,12,baked 길이 적용
-x044_ghostmon,고스트몬,Stun,,3,UP 동작표
-x044_ghostmon,고스트몬,Die,13,13,baked 길이 적용
-x045_gigadramon,기가드라몬,Idle,16,16,baked 길이 적용
-x045_gigadramon,기가드라몬,Run,13,13,baked 길이 적용
-x045_gigadramon,기가드라몬,Attack_1,19,19,baked 길이 적용
-x045_gigadramon,기가드라몬,Stun,,3,UP 동작표
-x045_gigadramon,기가드라몬,Die,20,20,baked 길이 적용
-x046_gladimon,글래디몬,Idle,11,11,baked 길이 적용
-x046_gladimon,글래디몬,Run,13,13,baked 길이 적용
-x046_gladimon,글래디몬,Attack_1,16,16,baked 길이 적용
-x046_gladimon,글래디몬,Stun,,3,UP 동작표
-x046_gladimon,글래디몬,Die,15,15,baked 길이 적용
-x047_golemon,골렘몬,Idle,28,28,baked 길이 적용
-x047_golemon,골렘몬,Run,19,19,baked 길이 적용
-x047_golemon,골렘몬,Attack_1,16,16,baked 길이 적용
-x047_golemon,골렘몬,Stun,,3,UP 동작표
-x047_golemon,골렘몬,Die,18,18,baked 길이 적용
-x048_heavyleomon,헤비레오몬,Idle,13,13,baked 길이 적용
-x048_heavyleomon,헤비레오몬,Run,13,13,baked 길이 적용
-x048_heavyleomon,헤비레오몬,Attack_1,16,16,baked 길이 적용
-x048_heavyleomon,헤비레오몬,Stun,,3,UP 동작표
-x048_heavyleomon,헤비레오몬,Die,19,19,baked 길이 적용
-x049_hi_commandramon,하이커맨드라몬,Idle,13,13,baked 길이 적용
-x049_hi_commandramon,하이커맨드라몬,Run,10,10,baked 길이 적용
-x049_hi_commandramon,하이커맨드라몬,Attack_1,16,16,baked 길이 적용
-x049_hi_commandramon,하이커맨드라몬,Stun,,3,UP 동작표
-x049_hi_commandramon,하이커맨드라몬,Die,22,22,baked 길이 적용
-x050_hippogryphonmon,히포그리포몬,Idle,13,13,baked 길이 적용
-x050_hippogryphonmon,히포그리포몬,Run,10,10,baked 길이 적용
-x050_hippogryphonmon,히포그리포몬,Attack_1,16,16,baked 길이 적용
-x050_hippogryphonmon,히포그리포몬,Stun,,3,UP 동작표
-x050_hippogryphonmon,히포그리포몬,Die,17,17,baked 길이 적용
-x051_hoverespimon,호버에스피몬,Idle,13,13,baked 길이 적용
-x051_hoverespimon,호버에스피몬,Run,10,10,baked 길이 적용
-x051_hoverespimon,호버에스피몬,Attack_1,16,16,baked 길이 적용
-x051_hoverespimon,호버에스피몬,Stun,,3,UP 동작표
-x051_hoverespimon,호버에스피몬,Die,17,17,baked 길이 적용
-x052_hydramon,히드라몬,Idle,13,13,baked 길이 적용
-x052_hydramon,히드라몬,Run,10,10,baked 길이 적용
-x052_hydramon,히드라몬,Attack_1,16,16,baked 길이 적용
-x052_hydramon,히드라몬,Stun,,3,UP 동작표
-x052_hydramon,히드라몬,Die,19,19,baked 길이 적용
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Idle,19,19,baked 길이 적용
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Run,13,13,baked 길이 적용
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Attack_1,16,16,baked 길이 적용
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Stun,,3,UP 동작표
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Die,18,18,baked 길이 적용
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),Evol,,16,UP 동작표
-x054_infermon,인펠몬,Idle,16,16,baked 길이 적용
-x054_infermon,인펠몬,Run,13,13,baked 길이 적용
-x054_infermon,인펠몬,Attack_1,16,16,baked 길이 적용
-x054_infermon,인펠몬,Stun,,3,UP 동작표
-x054_infermon,인펠몬,Die,17,17,baked 길이 적용
-x055_jagamon,쟈가몬,Idle,13,13,baked 길이 적용
-x055_jagamon,쟈가몬,Run,10,10,baked 길이 적용
-x055_jagamon,쟈가몬,Attack_1,16,16,baked 길이 적용
-x055_jagamon,쟈가몬,Stun,,3,UP 동작표
-x055_jagamon,쟈가몬,Die,14,14,baked 길이 적용
-x056_jazardmon,재자몬,Idle,13,13,baked 길이 적용
-x056_jazardmon,재자몬,Run,10,10,baked 길이 적용
-x056_jazardmon,재자몬,Attack_1,16,16,baked 길이 적용
-x056_jazardmon,재자몬,Stun,,3,UP 동작표
-x056_jazardmon,재자몬,Die,17,17,baked 길이 적용
-x057_jazarichmon,재자리치몬,Idle,13,13,baked 길이 적용
-x057_jazarichmon,재자리치몬,Run,10,10,baked 길이 적용
-x057_jazarichmon,재자리치몬,Attack_1,16,16,baked 길이 적용
-x057_jazarichmon,재자리치몬,Stun,,3,UP 동작표
-x057_jazarichmon,재자리치몬,Die,22,22,baked 길이 적용
-x058_jijimon,지지몬,Idle,,31,UP 동작표
-x058_jijimon,지지몬,Act_1,,11,UP 동작표
-x058_jijimon,지지몬,Act_2,,16,UP 동작표
-x059_kakkinmon,캇킨몬,Idle,13,13,baked 길이 적용
-x059_kakkinmon,캇킨몬,Run,6,6,baked 길이 적용
-x059_kakkinmon,캇킨몬,Attack_1,16,16,baked 길이 적용
-x059_kakkinmon,캇킨몬,Stun,,3,UP 동작표
-x059_kakkinmon,캇킨몬,Die,13,13,baked 길이 적용
-x060_keramon,케라몬,Idle,19,19,baked 길이 적용
-x060_keramon,케라몬,Run,13,13,baked 길이 적용
-x060_keramon,케라몬,Attack_1,14,14,baked 길이 적용
-x060_keramon,케라몬,Stun,,3,UP 동작표
-x060_keramon,케라몬,Die,15,15,baked 길이 적용
-x061_kodokugumon,코도쿠구몬,Idle,16,16,baked 길이 적용
-x061_kodokugumon,코도쿠구몬,Run,16,16,baked 길이 적용
-x061_kodokugumon,코도쿠구몬,Attack_1,16,16,baked 길이 적용
-x061_kodokugumon,코도쿠구몬,Stun,,3,UP 동작표
-x061_kodokugumon,코도쿠구몬,Die,18,18,baked 길이 적용
-x062_kokabuterimon,코카부테리몬,Idle,13,13,baked 길이 적용
-x062_kokabuterimon,코카부테리몬,Run,10,10,baked 길이 적용
-x062_kokabuterimon,코카부테리몬,Attack_1,16,16,baked 길이 적용
-x062_kokabuterimon,코카부테리몬,Stun,,3,UP 동작표
-x062_kokabuterimon,코카부테리몬,Die,11,11,baked 길이 적용
-x063_kokuwamon,코쿠와몬,Idle,19,19,baked 길이 적용
-x063_kokuwamon,코쿠와몬,Run,19,19,baked 길이 적용
-x063_kokuwamon,코쿠와몬,Attack_1,16,16,baked 길이 적용
-x063_kokuwamon,코쿠와몬,Stun,,3,UP 동작표
-x063_kokuwamon,코쿠와몬,Die,19,19,baked 길이 적용
-x064_kuramon,쿠라몬,Idle,13,13,baked 길이 적용
-x064_kuramon,쿠라몬,Run,13,13,baked 길이 적용
-x064_kuramon,쿠라몬,Attack_1,16,16,baked 길이 적용
-x064_kuramon,쿠라몬,Stun,,3,UP 동작표
-x064_kuramon,쿠라몬,Die,19,19,baked 길이 적용
-x065_kyukimon,큐우키몬,Idle,13,13,baked 길이 적용
-x065_kyukimon,큐우키몬,Run,10,10,baked 길이 적용
-x065_kyukimon,큐우키몬,Attack_1,16,16,baked 길이 적용
-x065_kyukimon,큐우키몬,Stun,,3,UP 동작표
-x065_kyukimon,큐우키몬,Die,17,17,baked 길이 적용
-x066_lalamon,라라몬,Idle,15,15,baked 길이 적용
-x066_lalamon,라라몬,Run,10,10,baked 길이 적용
-x066_lalamon,라라몬,Attack_1,16,16,baked 길이 적용
-x066_lalamon,라라몬,Stun,,3,UP 동작표
-x066_lalamon,라라몬,Die,17,17,baked 길이 적용
-x067_lavogaritamon,라보가리타몬,Idle,13,13,baked 길이 적용
-x067_lavogaritamon,라보가리타몬,Run,16,16,baked 길이 적용
-x067_lavogaritamon,라보가리타몬,Attack_1,16,16,baked 길이 적용
-x067_lavogaritamon,라보가리타몬,Stun,,3,UP 동작표
-x067_lavogaritamon,라보가리타몬,Die,18,18,baked 길이 적용
-x068_lavorvomon,라보르보몬,Idle,13,13,baked 길이 적용
-x068_lavorvomon,라보르보몬,Run,13,13,baked 길이 적용
-x068_lavorvomon,라보르보몬,Attack_1,16,16,baked 길이 적용
-x068_lavorvomon,라보르보몬,Stun,,3,UP 동작표
-x068_lavorvomon,라보르보몬,Die,17,17,baked 길이 적용
-x069_lilamon,라일라몬,Idle,13,13,baked 길이 적용
-x069_lilamon,라일라몬,Run,13,13,baked 길이 적용
-x069_lilamon,라일라몬,Attack_1,16,16,baked 길이 적용
-x069_lilamon,라일라몬,Stun,,3,UP 동작표
-x069_lilamon,라일라몬,Die,17,17,baked 길이 적용
-x071_ludomon,루도몬,Idle,13,13,baked 길이 적용
-x071_ludomon,루도몬,Run,13,13,baked 길이 적용
-x071_ludomon,루도몬,Attack_1,16,16,baked 길이 적용
-x071_ludomon,루도몬,Stun,,3,UP 동작표
-x071_ludomon,루도몬,Die,14,14,baked 길이 적용
-x072_machmon,마하몬,Idle,8,8,baked 길이 적용
-x072_machmon,마하몬,Run,13,13,baked 길이 적용
-x072_machmon,마하몬,Attack_1,16,16,baked 길이 적용
-x072_machmon,마하몬,Stun,,3,UP 동작표
-x072_machmon,마하몬,Die,19,19,baked 길이 적용
-x073_madleomon,매드레오몬,Idle,13,13,baked 길이 적용
-x073_madleomon,매드레오몬,Run,10,10,baked 길이 적용
-x073_madleomon,매드레오몬,Attack_1,16,16,baked 길이 적용
-x073_madleomon,매드레오몬,Stun,,3,UP 동작표
-x073_madleomon,매드레오몬,Die,17,17,baked 길이 적용
-x074_magnadramon,홀리드라몬,Idle,19,19,baked 길이 적용
-x074_magnadramon,홀리드라몬,Run,17,17,baked 길이 적용
-x074_magnadramon,홀리드라몬,Attack_1,16,16,baked 길이 적용
-x074_magnadramon,홀리드라몬,Stun,,3,UP 동작표
-x074_magnadramon,홀리드라몬,Die,19,19,baked 길이 적용
-x074_magnadramon,홀리드라몬,Evol,,16,UP 동작표
-x075_marinbullmon,마린불몬,Idle,16,16,baked 길이 적용
-x075_marinbullmon,마린불몬,Run,19,19,baked 길이 적용
-x075_marinbullmon,마린불몬,Attack_1,16,16,baked 길이 적용
-x075_marinbullmon,마린불몬,Stun,,3,UP 동작표
-x075_marinbullmon,마린불몬,Die,19,19,baked 길이 적용
-x076_mekanorimon,메카노몬,Idle,13,13,baked 길이 적용
-x076_mekanorimon,메카노몬,Run,10,10,baked 길이 적용
-x076_mekanorimon,메카노몬,Attack_1,16,16,baked 길이 적용
-x076_mekanorimon,메카노몬,Stun,,3,UP 동작표
-x076_mekanorimon,메카노몬,Die,17,17,baked 길이 적용
-x078_missimon,미사일몬,Idle,13,13,baked 길이 적용
-x078_missimon,미사일몬,Run,13,13,baked 길이 적용
-x078_missimon,미사일몬,Attack_1,16,16,baked 길이 적용
-x078_missimon,미사일몬,Stun,,3,UP 동작표
-x078_missimon,미사일몬,Die,17,17,baked 길이 적용
-x079_myotismon,묘티스몬,Idle,19,19,baked 길이 적용
-x079_myotismon,묘티스몬,Run,8,8,baked 길이 적용
-x079_myotismon,묘티스몬,Attack_1,18,18,baked 길이 적용
-x079_myotismon,묘티스몬,Stun,,3,UP 동작표
-x079_myotismon,묘티스몬,Die,13,13,baked 길이 적용
-x080_oboromon,오보로몬,Idle,13,13,baked 길이 적용
-x080_oboromon,오보로몬,Run,10,10,baked 길이 적용
-x080_oboromon,오보로몬,Attack_1,16,16,baked 길이 적용
-x080_oboromon,오보로몬,Stun,,3,UP 동작표
-x080_oboromon,오보로몬,Die,14,14,baked 길이 적용
-x081_octmon,옥토몬,Idle,16,16,baked 길이 적용
-x081_octmon,옥토몬,Run,13,13,baked 길이 적용
-x081_octmon,옥토몬,Attack_1,16,16,baked 길이 적용
-x081_octmon,옥토몬,Stun,,3,UP 동작표
-x081_octmon,옥토몬,Die,17,17,baked 길이 적용
-x082_petermon,피터몬,Idle,13,13,baked 길이 적용
-x082_petermon,피터몬,Run,13,13,baked 길이 적용
-x082_petermon,피터몬,Attack_1,16,16,baked 길이 적용
-x082_petermon,피터몬,Stun,,3,UP 동작표
-x082_petermon,피터몬,Die,17,17,baked 길이 적용
-x083_pinamon,피나몬,Idle,13,13,baked 길이 적용
-x083_pinamon,피나몬,Run,13,13,baked 길이 적용
-x083_pinamon,피나몬,Attack_1,16,16,baked 길이 적용
-x083_pinamon,피나몬,Stun,,3,UP 동작표
-x083_pinamon,피나몬,Die,13,13,baked 길이 적용
-x084_polarbearmon,폴라베어몬,Idle,13,13,baked 길이 적용
-x084_polarbearmon,폴라베어몬,Run,10,10,baked 길이 적용
-x084_polarbearmon,폴라베어몬,Attack_1,16,16,baked 길이 적용
-x084_polarbearmon,폴라베어몬,Stun,,3,UP 동작표
-x084_polarbearmon,폴라베어몬,Die,17,17,baked 길이 적용
-x085_porcupamon,포큐파몬,Idle,19,19,baked 길이 적용
-x085_porcupamon,포큐파몬,Run,13,13,baked 길이 적용
-x085_porcupamon,포큐파몬,Attack_1,19,19,baked 길이 적용
-x085_porcupamon,포큐파몬,Stun,,3,UP 동작표
-x085_porcupamon,포큐파몬,Die,18,18,baked 길이 적용
-x086_pumpkinmon,펌프몬,Idle,19,19,baked 길이 적용
-x086_pumpkinmon,펌프몬,Run,13,13,baked 길이 적용
-x086_pumpkinmon,펌프몬,Attack_1,16,16,baked 길이 적용
-x086_pumpkinmon,펌프몬,Stun,,3,UP 동작표
-x086_pumpkinmon,펌프몬,Die,15,15,baked 길이 적용
-x087_pupumon,푸푸몬,Idle,13,13,baked 길이 적용
-x087_pupumon,푸푸몬,Run,13,13,baked 길이 적용
-x087_pupumon,푸푸몬,Attack_1,16,16,baked 길이 적용
-x087_pupumon,푸푸몬,Stun,,3,UP 동작표
-x087_pupumon,푸푸몬,Die,18,18,baked 길이 적용
-x088_putimon,푸티몬,Idle,16,16,baked 길이 적용
-x088_putimon,푸티몬,Run,10,10,baked 길이 적용
-x088_putimon,푸티몬,Attack_1,16,16,baked 길이 적용
-x088_putimon,푸티몬,Stun,,3,UP 동작표
-x088_putimon,푸티몬,Die,18,18,baked 길이 적용
-x089_puwamon,뿌와몬,Idle,19,19,baked 길이 적용
-x089_puwamon,뿌와몬,Run,14,14,baked 길이 적용
-x089_puwamon,뿌와몬,Attack_1,16,16,baked 길이 적용
-x089_puwamon,뿌와몬,Stun,,3,UP 동작표
-x089_puwamon,뿌와몬,Die,18,18,baked 길이 적용
-x090_raijiludomon,라이짓루도몬,Idle,16,16,baked 길이 적용
-x090_raijiludomon,라이짓루도몬,Run,16,16,baked 길이 적용
-x090_raijiludomon,라이짓루도몬,Attack_1,16,16,baked 길이 적용
-x090_raijiludomon,라이짓루도몬,Stun,,3,UP 동작표
-x090_raijiludomon,라이짓루도몬,Die,14,14,baked 길이 적용
-x091_relemon,레레몬,Idle,13,13,baked 길이 적용
-x091_relemon,레레몬,Run,13,13,baked 길이 적용
-x091_relemon,레레몬,Attack_1,16,16,baked 길이 적용
-x091_relemon,레레몬,Stun,,3,UP 동작표
-x091_relemon,레레몬,Die,19,19,baked 길이 적용
-x091_relemon,레레몬,Evol,,16,UP 동작표
-x092_roachmon,로치몬,Idle,13,13,baked 길이 적용
-x092_roachmon,로치몬,Run,10,10,baked 길이 적용
-x092_roachmon,로치몬,Attack_1,16,16,baked 길이 적용
-x092_roachmon,로치몬,Stun,,3,UP 동작표
-x092_roachmon,로치몬,Die,18,18,baked 길이 적용
-x093_sakumon,사쿠몬,Idle,19,19,baked 길이 적용
-x093_sakumon,사쿠몬,Run,13,13,baked 길이 적용
-x093_sakumon,사쿠몬,Attack_1,16,16,baked 길이 적용
-x093_sakumon,사쿠몬,Stun,,3,UP 동작표
-x093_sakumon,사쿠몬,Die,18,18,baked 길이 적용
-x094_sakuttomon,사쿳토몬,Idle,13,13,baked 길이 적용
-x094_sakuttomon,사쿳토몬,Run,10,10,baked 길이 적용
-x094_sakuttomon,사쿳토몬,Attack_1,15,15,baked 길이 적용
-x094_sakuttomon,사쿳토몬,Stun,,3,UP 동작표
-x094_sakuttomon,사쿳토몬,Die,13,13,baked 길이 적용
-x095_sakuyamon,샤크라몬,Idle,16,16,baked 길이 적용
-x095_sakuyamon,샤크라몬,Run,9,9,baked 길이 적용
-x095_sakuyamon,샤크라몬,Attack_1,16,16,baked 길이 적용
-x095_sakuyamon,샤크라몬,Stun,,3,UP 동작표
-x095_sakuyamon,샤크라몬,Die,18,18,baked 길이 적용
-x095_sakuyamon,샤크라몬,Evol,,16,UP 동작표
-x096_sangomon,산호몬,Idle,16,16,baked 길이 적용
-x096_sangomon,산호몬,Run,13,13,baked 길이 적용
-x096_sangomon,산호몬,Attack_1,16,16,baked 길이 적용
-x096_sangomon,산호몬,Stun,,3,UP 동작표
-x096_sangomon,산호몬,Die,17,17,baked 길이 적용
-x097_seraphimon,세라피몬,Idle,16,16,baked 길이 적용
-x097_seraphimon,세라피몬,Run,13,13,baked 길이 적용
-x097_seraphimon,세라피몬,Attack_1,16,16,baked 길이 적용
-x097_seraphimon,세라피몬,Stun,,3,UP 동작표
-x097_seraphimon,세라피몬,Die,21,21,baked 길이 적용
-x097_seraphimon,세라피몬,Evol,,16,UP 동작표
-x098_sistermon_ciel,시스터몬시엘,Idle,10,10,baked 길이 적용
-x098_sistermon_ciel,시스터몬시엘,Run,6,6,baked 길이 적용
-x098_sistermon_ciel,시스터몬시엘,Attack_1,16,16,baked 길이 적용
-x098_sistermon_ciel,시스터몬시엘,Stun,,3,UP 동작표
-x098_sistermon_ciel,시스터몬시엘,Die,14,14,baked 길이 적용
-x099_sistermon_noir,시스터몬느와르,Idle,15,15,baked 길이 적용
-x099_sistermon_noir,시스터몬느와르,Run,10,10,baked 길이 적용
-x099_sistermon_noir,시스터몬느와르,Attack_1,16,16,baked 길이 적용
-x099_sistermon_noir,시스터몬느와르,Stun,,3,UP 동작표
-x099_sistermon_noir,시스터몬느와르,Die,22,22,baked 길이 적용
-x100_skadimon,스카디몬,Idle,20,20,baked 길이 적용
-x100_skadimon,스카디몬,Run,13,13,baked 길이 적용
-x100_skadimon,스카디몬,Attack_1,16,16,baked 길이 적용
-x100_skadimon,스카디몬,Stun,,3,UP 동작표
-x100_skadimon,스카디몬,Die,13,13,baked 길이 적용
-x101_skullknightmon,스컬나이트몬,Idle,13,13,baked 길이 적용
-x101_skullknightmon,스컬나이트몬,Run,10,10,baked 길이 적용
-x101_skullknightmon,스컬나이트몬,Attack_1,16,16,baked 길이 적용
-x101_skullknightmon,스컬나이트몬,Stun,,3,UP 동작표
-x101_skullknightmon,스컬나이트몬,Die,18,18,baked 길이 적용
-x103_solarmon,솔라몬,Idle,34,34,baked 길이 적용
-x103_solarmon,솔라몬,Run,26,26,baked 길이 적용
-x103_solarmon,솔라몬,Attack_1,24,24,baked 길이 적용
-x103_solarmon,솔라몬,Stun,,3,UP 동작표
-x103_solarmon,솔라몬,Die,27,27,baked 길이 적용
-x104_sunflowmon,해바라기몬,Idle,13,13,baked 길이 적용
-x104_sunflowmon,해바라기몬,Run,10,10,baked 길이 적용
-x104_sunflowmon,해바라기몬,Attack_1,16,16,baked 길이 적용
-x104_sunflowmon,해바라기몬,Stun,,3,UP 동작표
-x104_sunflowmon,해바라기몬,Die,17,17,baked 길이 적용
-x105_syakomon,샤코몬,Idle,16,16,baked 길이 적용
-x105_syakomon,샤코몬,Run,13,13,baked 길이 적용
-x105_syakomon,샤코몬,Attack_1,14,14,baked 길이 적용
-x105_syakomon,샤코몬,Stun,,3,UP 동작표
-x105_syakomon,샤코몬,Die,14,14,baked 길이 적용
-x106_tankdramon,탱크드라몬,Idle,13,13,baked 길이 적용
-x106_tankdramon,탱크드라몬,Run,10,10,baked 길이 적용
-x106_tankdramon,탱크드라몬,Attack_1,16,16,baked 길이 적용
-x106_tankdramon,탱크드라몬,Stun,,3,UP 동작표
-x106_tankdramon,탱크드라몬,Die,18,18,baked 길이 적용
-x107_tankmon,탱크몬,Idle,19,19,baked 길이 적용
-x107_tankmon,탱크몬,Run,16,16,baked 길이 적용
-x107_tankmon,탱크몬,Attack_1,18,18,baked 길이 적용
-x107_tankmon,탱크몬,Stun,,3,UP 동작표
-x107_tankmon,탱크몬,Die,14,14,baked 길이 적용
-x108_taomon,도사몬,Idle,16,16,baked 길이 적용
-x108_taomon,도사몬,Run,17,17,baked 길이 적용
-x108_taomon,도사몬,Attack_1,16,16,baked 길이 적용
-x108_taomon,도사몬,Stun,,3,UP 동작표
-x108_taomon,도사몬,Die,18,18,baked 길이 적용
-x108_taomon,도사몬,Evol,,16,UP 동작표
-x109_tialudomon,티아루도몬,Idle,13,13,baked 길이 적용
-x109_tialudomon,티아루도몬,Run,13,13,baked 길이 적용
-x109_tialudomon,티아루도몬,Attack_1,16,16,baked 길이 적용
-x109_tialudomon,티아루도몬,Stun,,3,UP 동작표
-x109_tialudomon,티아루도몬,Die,14,14,baked 길이 적용
-x110_tobiumon,토비우몬,Idle,13,13,baked 길이 적용
-x110_tobiumon,토비우몬,Run,13,13,baked 길이 적용
-x110_tobiumon,토비우몬,Attack_1,16,16,baked 길이 적용
-x110_tobiumon,토비우몬,Stun,,3,UP 동작표
-x110_tobiumon,토비우몬,Die,17,17,baked 길이 적용
-x111_troopmon,트루프몬,Idle,13,13,baked 길이 적용
-x111_troopmon,트루프몬,Run,10,10,baked 길이 적용
-x111_troopmon,트루프몬,Attack_1,16,16,baked 길이 적용
-x111_troopmon,트루프몬,Stun,,3,UP 동작표
-x111_troopmon,트루프몬,Die,15,15,baked 길이 적용
-x112_tsumemon,츠메몬,Idle,13,13,baked 길이 적용
-x112_tsumemon,츠메몬,Run,10,10,baked 길이 적용
-x112_tsumemon,츠메몬,Attack_1,16,16,baked 길이 적용
-x112_tsumemon,츠메몬,Stun,,3,UP 동작표
-x112_tsumemon,츠메몬,Die,18,18,baked 길이 적용
-x113_tumblemon,텀블몬,Idle,13,13,baked 길이 적용
-x113_tumblemon,텀블몬,Run,13,13,baked 길이 적용
-x113_tumblemon,텀블몬,Attack_1,16,16,baked 길이 적용
-x113_tumblemon,텀블몬,Stun,,3,UP 동작표
-x113_tumblemon,텀블몬,Die,17,17,baked 길이 적용
-x114_tuskmon,터스크몬,Idle,13,13,baked 길이 적용
-x114_tuskmon,터스크몬,Run,10,10,baked 길이 적용
-x114_tuskmon,터스크몬,Attack_1,16,16,baked 길이 적용
-x114_tuskmon,터스크몬,Stun,,3,UP 동작표
-x114_tuskmon,터스크몬,Die,18,18,baked 길이 적용
-x115_vilemon,이블몬,Idle,32,32,baked 길이 적용
-x115_vilemon,이블몬,Run,13,13,baked 길이 적용
-x115_vilemon,이블몬,Attack_1,16,16,baked 길이 적용
-x115_vilemon,이블몬,Stun,,3,UP 동작표
-x115_vilemon,이블몬,Die,18,18,baked 길이 적용
-x116_viximon,포코몬,Idle,17,17,baked 길이 적용
-x116_viximon,포코몬,Run,13,13,baked 길이 적용
-x116_viximon,포코몬,Attack_1,16,16,baked 길이 적용
-x116_viximon,포코몬,Stun,,3,UP 동작표
-x116_viximon,포코몬,Die,18,18,baked 길이 적용
-x116_viximon,포코몬,Evol,,16,UP 동작표
-x117_wargrowlmon,메가로그라우몬,Idle,19,19,baked 길이 적용
-x117_wargrowlmon,메가로그라우몬,Run,17,17,baked 길이 적용
-x117_wargrowlmon,메가로그라우몬,Attack_1,22,22,baked 길이 적용
-x117_wargrowlmon,메가로그라우몬,Stun,,3,UP 동작표
-x117_wargrowlmon,메가로그라우몬,Die,21,21,baked 길이 적용
-x117_wargrowlmon,메가로그라우몬,Evol,,22,UP 동작표
-x118_yakiimon,야키이몬,Idle,13,13,baked 길이 적용
-x118_yakiimon,야키이몬,Run,10,10,baked 길이 적용
-x118_yakiimon,야키이몬,Attack_1,16,16,baked 길이 적용
-x118_yakiimon,야키이몬,Stun,,3,UP 동작표
-x118_yakiimon,야키이몬,Die,17,17,baked 길이 적용
-x119_zubaeagermon,즈바이거몬,Idle,10,10,baked 길이 적용
-x119_zubaeagermon,즈바이거몬,Run,6,6,baked 길이 적용
-x119_zubaeagermon,즈바이거몬,Attack_1,16,16,baked 길이 적용
-x119_zubaeagermon,즈바이거몬,Stun,,3,UP 동작표
-x119_zubaeagermon,즈바이거몬,Die,17,17,baked 길이 적용
-x120_zubamon,즈바몬,Idle,13,13,baked 길이 적용
-x120_zubamon,즈바몬,Run,10,10,baked 길이 적용
-x120_zubamon,즈바몬,Attack_1,16,16,baked 길이 적용
-x120_zubamon,즈바몬,Stun,,3,UP 동작표
-x120_zubamon,즈바몬,Die,13,13,baked 길이 적용
-extra_dinobeemon,디노비몬,Idle,16,16,baked 길이 적용
-extra_dinobeemon,디노비몬,Run,13,13,baked 길이 적용
-extra_dinobeemon,디노비몬,Attack_1,18,18,baked 길이 적용
-extra_dinobeemon,디노비몬,Stun,,3,UP 동작표
-extra_dinobeemon,디노비몬,Die,22,22,baked 길이 적용
-extra_dinobeemon,디노비몬,Evol,,18,UP 동작표
-extra_shakkoumon,토우몬,Idle,16,16,baked 길이 적용
-extra_shakkoumon,토우몬,Run,13,13,baked 길이 적용
-extra_shakkoumon,토우몬,Attack_1,16,16,baked 길이 적용
-extra_shakkoumon,토우몬,Stun,,3,UP 동작표
-extra_shakkoumon,토우몬,Die,18,18,baked 길이 적용
-extra_shakkoumon,토우몬,Evol,,16,UP 동작표
-extra_hudiemon,후디에몬,Idle,19,19,baked 길이 적용
-extra_hudiemon,후디에몬,Run,16,16,baked 길이 적용
-extra_hudiemon,후디에몬,Attack_1,16,16,baked 길이 적용
-extra_hudiemon,후디에몬,Stun,,3,UP 동작표
-extra_hudiemon,후디에몬,Die,14,14,baked 길이 적용
-extra_slashangemon,슬래쉬엔젤몬,Idle,16,16,baked 길이 적용
-extra_slashangemon,슬래쉬엔젤몬,Run,13,13,baked 길이 적용
-extra_slashangemon,슬래쉬엔젤몬,Attack_1,16,16,baked 길이 적용
-extra_slashangemon,슬래쉬엔젤몬,Stun,,3,UP 동작표
-extra_slashangemon,슬래쉬엔젤몬,Die,21,21,baked 길이 적용
-extra_slashangemon,슬래쉬엔젤몬,Evol,,16,UP 동작표
-extra_loaderliomon,로더레오몬,Idle,17,17,baked 길이 적용
-extra_loaderliomon,로더레오몬,Run,9,9,baked 길이 적용
-extra_loaderliomon,로더레오몬,Attack_1,16,16,baked 길이 적용
-extra_loaderliomon,로더레오몬,Stun,,3,UP 동작표
-extra_loaderliomon,로더레오몬,Die,19,19,baked 길이 적용
-extra_guardromon_gold,가드로몬(금),Idle,32,32,baked 길이 적용
-extra_guardromon_gold,가드로몬(금),Run,16,16,baked 길이 적용
-extra_guardromon_gold,가드로몬(금),Attack_1,18,18,baked 길이 적용
-extra_guardromon_gold,가드로몬(금),Stun,,3,UP 동작표
-extra_guardromon_gold,가드로몬(금),Die,13,13,baked 길이 적용
-up_agumon,Agumon,Idle,13,13,baked 길이 적용
-up_agumon,Agumon,Run,13,13,baked 길이 적용
-up_agumon,Agumon,Attack_1,16,16,baked 길이 적용
-up_agumon,Agumon,Stun,,3,UP 동작표
-up_agumon,Agumon,Die,18,18,baked 길이 적용
-up_agumon,Agumon,Evol,,16,UP 동작표
-up_akatorimon,Akatorimon,Idle,16,16,baked 길이 적용
-up_akatorimon,Akatorimon,Run,13,13,baked 길이 적용
-up_akatorimon,Akatorimon,Attack_1,16,16,baked 길이 적용
-up_akatorimon,Akatorimon,Stun,,3,UP 동작표
-up_akatorimon,Akatorimon,Die,17,17,baked 길이 적용
-up_andromon,Andromon,Idle,16,16,baked 길이 적용
-up_andromon,Andromon,Run,11,11,baked 길이 적용
-up_andromon,Andromon,Attack_1,16,16,baked 길이 적용
-up_andromon,Andromon,Stun,,3,UP 동작표
-up_andromon,Andromon,Die,19,19,baked 길이 적용
-up_angemon,Angemon,Idle,19,19,baked 길이 적용
-up_angemon,Angemon,Run,17,17,baked 길이 적용
-up_angemon,Angemon,Attack_1,16,16,baked 길이 적용
-up_angemon,Angemon,Stun,,3,UP 동작표
-up_angemon,Angemon,Die,21,21,baked 길이 적용
-up_angemon,Angemon,Evol,,16,UP 동작표
-up_angewomon,Angewomon,Idle,16,16,baked 길이 적용
-up_angewomon,Angewomon,Run,17,17,baked 길이 적용
-up_angewomon,Angewomon,Attack_1,16,16,baked 길이 적용
-up_angewomon,Angewomon,Stun,,3,UP 동작표
-up_angewomon,Angewomon,Die,18,18,baked 길이 적용
-up_angewomon,Angewomon,Evol,,16,UP 동작표
-up_ankiromon,Ankiromon,Idle,16,16,baked 길이 적용
-up_ankiromon,Ankiromon,Run,13,13,baked 길이 적용
-up_ankiromon,Ankiromon,Attack_1,16,16,baked 길이 적용
-up_ankiromon,Ankiromon,Stun,,3,UP 동작표
-up_ankiromon,Ankiromon,Die,22,22,baked 길이 적용
-up_ankiromon,Ankiromon,Evol,,16,UP 동작표
-up_aquilamon,Aquilamon,Idle,26,26,baked 길이 적용
-up_aquilamon,Aquilamon,Run,17,17,baked 길이 적용
-up_aquilamon,Aquilamon,Attack_1,16,16,baked 길이 적용
-up_aquilamon,Aquilamon,Stun,,3,UP 동작표
-up_aquilamon,Aquilamon,Die,19,19,baked 길이 적용
-up_aquilamon,Aquilamon,Evol,,16,UP 동작표
-up_armadillomon,Armadillomon,Idle,13,13,baked 길이 적용
-up_armadillomon,Armadillomon,Run,9,9,baked 길이 적용
-up_armadillomon,Armadillomon,Attack_1,21,21,baked 길이 적용
-up_armadillomon,Armadillomon,Stun,,3,UP 동작표
-up_armadillomon,Armadillomon,Die,22,22,baked 길이 적용
-up_armadillomon,Armadillomon,Evol,,16,UP 동작표
-up_bakemon,Bakemon,Idle,22,22,baked 길이 적용
-up_bakemon,Bakemon,Run,21,21,baked 길이 적용
-up_bakemon,Bakemon,Attack_1,23,23,baked 길이 적용
-up_bakemon,Bakemon,Stun,,3,UP 동작표
-up_bakemon,Bakemon,Die,17,17,baked 길이 적용
-up_birdramon,Birdramon,Idle,17,17,baked 길이 적용
-up_birdramon,Birdramon,Run,13,13,baked 길이 적용
-up_birdramon,Birdramon,Attack_1,16,16,baked 길이 적용
-up_birdramon,Birdramon,Stun,,3,UP 동작표
-up_birdramon,Birdramon,Die,20,20,baked 길이 적용
-up_birdramon,Birdramon,Evol,,16,UP 동작표
-up_biyomon,Biyomon,Idle,16,16,baked 길이 적용
-up_biyomon,Biyomon,Run,10,10,baked 길이 적용
-up_biyomon,Biyomon,Attack_1,16,16,baked 길이 적용
-up_biyomon,Biyomon,Stun,,3,UP 동작표
-up_biyomon,Biyomon,Die,21,21,baked 길이 적용
-up_biyomon,Biyomon,Evol,,16,UP 동작표
-up_bluemeramon,BlueMeramon,Idle,13,13,baked 길이 적용
-up_bluemeramon,BlueMeramon,Run,10,10,baked 길이 적용
-up_bluemeramon,BlueMeramon,Attack_1,16,16,baked 길이 적용
-up_bluemeramon,BlueMeramon,Stun,,3,UP 동작표
-up_bluemeramon,BlueMeramon,Die,17,17,baked 길이 적용
-up_botamon,Botamon,Idle,13,13,baked 길이 적용
-up_botamon,Botamon,Run,14,14,baked 길이 적용
-up_botamon,Botamon,Attack_1,16,16,baked 길이 적용
-up_botamon,Botamon,Stun,,3,UP 동작표
-up_botamon,Botamon,Die,19,19,baked 길이 적용
-up_botamon,Botamon,Evol,,16,UP 동작표
-up_bukamon,Bukamon,Idle,13,13,baked 길이 적용
-up_bukamon,Bukamon,Run,13,13,baked 길이 적용
-up_bukamon,Bukamon,Attack_1,16,16,baked 길이 적용
-up_bukamon,Bukamon,Stun,,3,UP 동작표
-up_bukamon,Bukamon,Die,25,25,baked 길이 적용
-up_bukamon,Bukamon,Evol,,16,UP 동작표
-up_candlemon,Candlemon,Idle,19,19,baked 길이 적용
-up_candlemon,Candlemon,Run,17,17,baked 길이 적용
-up_candlemon,Candlemon,Attack_1,16,16,baked 길이 적용
-up_candlemon,Candlemon,Stun,,3,UP 동작표
-up_candlemon,Candlemon,Die,13,13,baked 길이 적용
-up_cherrymon,Cherrymon,Idle,19,19,baked 길이 적용
-up_cherrymon,Cherrymon,Run,16,16,baked 길이 적용
-up_cherrymon,Cherrymon,Attack_1,18,18,baked 길이 적용
-up_cherrymon,Cherrymon,Stun,,3,UP 동작표
-up_cherrymon,Cherrymon,Die,15,15,baked 길이 적용
-up_choromon,Choromon,Idle,16,16,baked 길이 적용
-up_choromon,Choromon,Run,13,13,baked 길이 적용
-up_choromon,Choromon,Attack_1,16,16,baked 길이 적용
-up_choromon,Choromon,Stun,,3,UP 동작표
-up_choromon,Choromon,Die,18,18,baked 길이 적용
-up_clockmon,Clockmon,Idle,19,19,baked 길이 적용
-up_clockmon,Clockmon,Run,13,13,baked 길이 적용
-up_clockmon,Clockmon,Attack_1,16,16,baked 길이 적용
-up_clockmon,Clockmon,Stun,,3,UP 동작표
-up_clockmon,Clockmon,Die,15,15,baked 길이 적용
-up_crabmon,Crabmon,Idle,16,16,baked 길이 적용
-up_crabmon,Crabmon,Run,13,13,baked 길이 적용
-up_crabmon,Crabmon,Attack_1,18,18,baked 길이 적용
-up_crabmon,Crabmon,Stun,,3,UP 동작표
-up_crabmon,Crabmon,Die,13,13,baked 길이 적용
-up_datamon,Datamon,Idle,19,19,baked 길이 적용
-up_datamon,Datamon,Run,13,13,baked 길이 적용
-up_datamon,Datamon,Attack_1,16,16,baked 길이 적용
-up_datamon,Datamon,Stun,,3,UP 동작표
-up_datamon,Datamon,Die,15,15,baked 길이 적용
-up_demidevilmon,DemiDevilmon,Idle,19,19,baked 길이 적용
-up_demidevilmon,DemiDevilmon,Run,13,13,baked 길이 적용
-up_demidevilmon,DemiDevilmon,Attack_1,16,16,baked 길이 적용
-up_demidevilmon,DemiDevilmon,Stun,,3,UP 동작표
-up_demidevilmon,DemiDevilmon,Die,13,13,baked 길이 적용
-up_demimeramon,DemiMeramon,Idle,13,13,baked 길이 적용
-up_demimeramon,DemiMeramon,Run,10,10,baked 길이 적용
-up_demimeramon,DemiMeramon,Attack_1,16,16,baked 길이 적용
-up_demimeramon,DemiMeramon,Stun,,3,UP 동작표
-up_demimeramon,DemiMeramon,Die,17,17,baked 길이 적용
-up_devidramon,Devidramon,Idle,22,22,baked 길이 적용
-up_devidramon,Devidramon,Run,19,19,baked 길이 적용
-up_devidramon,Devidramon,Attack_1,16,16,baked 길이 적용
-up_devidramon,Devidramon,Stun,,3,UP 동작표
-up_devidramon,Devidramon,Die,18,18,baked 길이 적용
-up_digmon,Digmon,Idle,16,16,baked 길이 적용
-up_digmon,Digmon,Run,10,10,baked 길이 적용
-up_digmon,Digmon,Attack_1,16,16,baked 길이 적용
-up_digmon,Digmon,Stun,,3,UP 동작표
-up_digmon,Digmon,Die,17,17,baked 길이 적용
-up_divermon,Divermon,Idle,16,16,baked 길이 적용
-up_divermon,Divermon,Run,13,13,baked 길이 적용
-up_divermon,Divermon,Attack_1,15,15,baked 길이 적용
-up_divermon,Divermon,Stun,,3,UP 동작표
-up_divermon,Divermon,Die,15,15,baked 길이 적용
-up_etemon,Etemon,Idle,13,13,baked 길이 적용
-up_etemon,Etemon,Run,10,10,baked 길이 적용
-up_etemon,Etemon,Attack_1,16,16,baked 길이 적용
-up_etemon,Etemon,Stun,,3,UP 동작표
-up_etemon,Etemon,Die,18,18,baked 길이 적용
-up_exveemon,ExVeemon,Idle,19,19,baked 길이 적용
-up_exveemon,ExVeemon,Run,13,13,baked 길이 적용
-up_exveemon,ExVeemon,Attack_1,16,16,baked 길이 적용
-up_exveemon,ExVeemon,Stun,,3,UP 동작표
-up_exveemon,ExVeemon,Die,18,18,baked 길이 적용
-up_exveemon,ExVeemon,Evol,,16,UP 동작표
-up_flamedramon,Flamedramon,Idle,13,13,baked 길이 적용
-up_flamedramon,Flamedramon,Run,13,13,baked 길이 적용
-up_flamedramon,Flamedramon,Attack_1,16,16,baked 길이 적용
-up_flamedramon,Flamedramon,Stun,,3,UP 동작표
-up_flamedramon,Flamedramon,Die,17,17,baked 길이 적용
-up_frigimon,Frigimon,Idle,14,14,baked 길이 적용
-up_frigimon,Frigimon,Run,13,13,baked 길이 적용
-up_frigimon,Frigimon,Attack_1,16,16,baked 길이 적용
-up_frigimon,Frigimon,Stun,,3,UP 동작표
-up_frigimon,Frigimon,Die,15,15,baked 길이 적용
-up_gabumon,Gabumon,Idle,13,13,baked 길이 적용
-up_gabumon,Gabumon,Run,13,13,baked 길이 적용
-up_gabumon,Gabumon,Attack_1,16,16,baked 길이 적용
-up_gabumon,Gabumon,Stun,,3,UP 동작표
-up_gabumon,Gabumon,Die,18,18,baked 길이 적용
-up_gabumon,Gabumon,Evol,,16,UP 동작표
-up_gallantmon,Gallantmon,Idle,19,19,baked 길이 적용
-up_gallantmon,Gallantmon,Run,17,17,baked 길이 적용
-up_gallantmon,Gallantmon,Attack_1,16,16,baked 길이 적용
-up_gallantmon,Gallantmon,Stun,,3,UP 동작표
-up_gallantmon,Gallantmon,Die,21,21,baked 길이 적용
-up_gallantmon,Gallantmon,Evol,,19,UP 동작표
-up_garbagemon,Garbagemon,Idle,13,13,baked 길이 적용
-up_garbagemon,Garbagemon,Run,13,13,baked 길이 적용
-up_garbagemon,Garbagemon,Attack_1,16,16,baked 길이 적용
-up_garbagemon,Garbagemon,Stun,,3,UP 동작표
-up_garbagemon,Garbagemon,Die,19,19,baked 길이 적용
-up_gargomon,Gargomon,Idle,16,16,baked 길이 적용
-up_gargomon,Gargomon,Run,11,11,baked 길이 적용
-up_gargomon,Gargomon,Attack_1,16,16,baked 길이 적용
-up_gargomon,Gargomon,Stun,,3,UP 동작표
-up_gargomon,Gargomon,Die,17,17,baked 길이 적용
-up_gargomon,Gargomon,Evol,,16,UP 동작표
-up_garudamon,Garudamon,Idle,21,21,baked 길이 적용
-up_garudamon,Garudamon,Run,11,11,baked 길이 적용
-up_garudamon,Garudamon,Attack_1,16,16,baked 길이 적용
-up_garudamon,Garudamon,Stun,,3,UP 동작표
-up_garudamon,Garudamon,Die,21,21,baked 길이 적용
-up_garudamon,Garudamon,Evol,,16,UP 동작표
-up_garurumon,Garurumon,Idle,13,13,baked 길이 적용
-up_garurumon,Garurumon,Run,13,13,baked 길이 적용
-up_garurumon,Garurumon,Attack_1,16,16,baked 길이 적용
-up_garurumon,Garurumon,Stun,,3,UP 동작표
-up_garurumon,Garurumon,Die,18,18,baked 길이 적용
-up_garurumon,Garurumon,Evol,,16,UP 동작표
-up_gatomon,Gatomon,Idle,16,16,baked 길이 적용
-up_gatomon,Gatomon,Run,9,9,baked 길이 적용
-up_gatomon,Gatomon,Attack_1,21,21,baked 길이 적용
-up_gatomon,Gatomon,Stun,,3,UP 동작표
-up_gatomon,Gatomon,Die,22,22,baked 길이 적용
-up_gatomon,Gatomon,Evol,,16,UP 동작표
-up_gazimon,Gazimon,Idle,19,19,baked 길이 적용
-up_gazimon,Gazimon,Run,19,19,baked 길이 적용
-up_gazimon,Gazimon,Attack_1,18,18,baked 길이 적용
-up_gazimon,Gazimon,Stun,,3,UP 동작표
-up_gazimon,Gazimon,Die,18,18,baked 길이 적용
-up_gekkomon,Gekkomon,Idle,21,21,baked 길이 적용
-up_gekkomon,Gekkomon,Run,10,10,baked 길이 적용
-up_gekkomon,Gekkomon,Attack_1,16,16,baked 길이 적용
-up_gekkomon,Gekkomon,Stun,,3,UP 동작표
-up_gekkomon,Gekkomon,Die,18,18,baked 길이 적용
-up_gekkomon,Gekkomon,Run_Fever,,6,UP 동작표
-up_gekomon,Gekomon,Idle,13,13,baked 길이 적용
-up_gekomon,Gekomon,Run,10,10,baked 길이 적용
-up_gekomon,Gekomon,Attack_1,17,17,baked 길이 적용
-up_gekomon,Gekomon,Stun,,3,UP 동작표
-up_gekomon,Gekomon,Die,19,19,baked 길이 적용
-up_gesomon,Gesomon,Idle,16,16,baked 길이 적용
-up_gesomon,Gesomon,Run,10,10,baked 길이 적용
-up_gesomon,Gesomon,Attack_1,18,18,baked 길이 적용
-up_gesomon,Gesomon,Stun,,3,UP 동작표
-up_gesomon,Gesomon,Die,18,18,baked 길이 적용
-up_gizamon,Gizamon,Idle,16,16,baked 길이 적용
-up_gizamon,Gizamon,Run,10,10,baked 길이 적용
-up_gizamon,Gizamon,Attack_1,12,12,baked 길이 적용
-up_gizamon,Gizamon,Stun,,3,UP 동작표
-up_gizamon,Gizamon,Die,13,13,baked 길이 적용
-up_gomamon,Gomamon,Idle,16,16,baked 길이 적용
-up_gomamon,Gomamon,Run,9,9,baked 길이 적용
-up_gomamon,Gomamon,Attack_1,16,16,baked 길이 적용
-up_gomamon,Gomamon,Stun,,3,UP 동작표
-up_gomamon,Gomamon,Die,20,20,baked 길이 적용
-up_gomamon,Gomamon,Evol,,16,UP 동작표
-up_gotsumon,Gotsumon,Idle,13,13,baked 길이 적용
-up_gotsumon,Gotsumon,Run,13,13,baked 길이 적용
-up_gotsumon,Gotsumon,Attack_1,16,16,baked 길이 적용
-up_gotsumon,Gotsumon,Stun,,3,UP 동작표
-up_gotsumon,Gotsumon,Die,14,14,baked 길이 적용
-up_greymon,Greymon,Idle,13,13,baked 길이 적용
-up_greymon,Greymon,Run,13,13,baked 길이 적용
-up_greymon,Greymon,Attack_1,16,16,baked 길이 적용
-up_greymon,Greymon,Stun,,3,UP 동작표
-up_greymon,Greymon,Die,18,18,baked 길이 적용
-up_greymon,Greymon,Evol,,16,UP 동작표
-up_growlmon,Growlmon,Idle,13,13,baked 길이 적용
-up_growlmon,Growlmon,Run,13,13,baked 길이 적용
-up_growlmon,Growlmon,Attack_1,16,16,baked 길이 적용
-up_growlmon,Growlmon,Stun,,3,UP 동작표
-up_growlmon,Growlmon,Die,18,18,baked 길이 적용
-up_growlmon,Growlmon,Evol,,16,UP 동작표
-up_guardromon,Guardromon,Idle,32,32,baked 길이 적용
-up_guardromon,Guardromon,Run,16,16,baked 길이 적용
-up_guardromon,Guardromon,Attack_1,18,18,baked 길이 적용
-up_guardromon,Guardromon,Stun,,3,UP 동작표
-up_guardromon,Guardromon,Die,13,13,baked 길이 적용
-up_guilmon,Guilmon,Idle,13,13,baked 길이 적용
-up_guilmon,Guilmon,Run,13,13,baked 길이 적용
-up_guilmon,Guilmon,Attack_1,16,16,baked 길이 적용
-up_guilmon,Guilmon,Stun,,3,UP 동작표
-up_guilmon,Guilmon,Die,18,18,baked 길이 적용
-up_guilmon,Guilmon,Evol,,16,UP 동작표
-up_hagurumon,Hagurumon,Idle,34,34,baked 길이 적용
-up_hagurumon,Hagurumon,Run,26,26,baked 길이 적용
-up_hagurumon,Hagurumon,Attack_1,16,16,baked 길이 적용
-up_hagurumon,Hagurumon,Stun,,3,UP 동작표
-up_hagurumon,Hagurumon,Die,27,27,baked 길이 적용
-up_halsemon,Halsemon,Idle,19,19,baked 길이 적용
-up_halsemon,Halsemon,Run,17,17,baked 길이 적용
-up_halsemon,Halsemon,Attack_1,16,16,baked 길이 적용
-up_halsemon,Halsemon,Stun,,3,UP 동작표
-up_halsemon,Halsemon,Die,13,13,baked 길이 적용
-up_hawkmon,Hawkmon,Idle,13,13,baked 길이 적용
-up_hawkmon,Hawkmon,Run,13,13,baked 길이 적용
-up_hawkmon,Hawkmon,Attack_1,16,16,baked 길이 적용
-up_hawkmon,Hawkmon,Stun,,3,UP 동작표
-up_hawkmon,Hawkmon,Die,22,22,baked 길이 적용
-up_hawkmon,Hawkmon,Evol,,16,UP 동작표
-up_herculeskabuterimon,HerculesKabuterimon,Idle,19,19,baked 길이 적용
-up_herculeskabuterimon,HerculesKabuterimon,Run,26,26,baked 길이 적용
-up_herculeskabuterimon,HerculesKabuterimon,Attack_1,16,16,baked 길이 적용
-up_herculeskabuterimon,HerculesKabuterimon,Stun,,3,UP 동작표
-up_herculeskabuterimon,HerculesKabuterimon,Die,22,22,baked 길이 적용
-up_herculeskabuterimon,HerculesKabuterimon,Evol,,16,UP 동작표
-up_icemon,Icemon,Idle,13,13,baked 길이 적용
-up_icemon,Icemon,Run,13,13,baked 길이 적용
-up_icemon,Icemon,Attack_1,16,16,baked 길이 적용
-up_icemon,Icemon,Stun,,3,UP 동작표
-up_icemon,Icemon,Die,14,14,baked 길이 적용
-up_ikkakumon,Ikkakumon,Idle,16,16,baked 길이 적용
-up_ikkakumon,Ikkakumon,Run,13,13,baked 길이 적용
-up_ikkakumon,Ikkakumon,Attack_1,16,16,baked 길이 적용
-up_ikkakumon,Ikkakumon,Stun,,3,UP 동작표
-up_ikkakumon,Ikkakumon,Die,20,20,baked 길이 적용
-up_ikkakumon,Ikkakumon,Evol,,16,UP 동작표
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Idle,13,13,baked 길이 적용
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Run,26,26,baked 길이 적용
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Attack_1,16,16,baked 길이 적용
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Stun,,3,UP 동작표
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Die,22,22,baked 길이 적용
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,Evol,,16,UP 동작표
-up_kabuterimon,Kabuterimon,Idle,16,16,baked 길이 적용
-up_kabuterimon,Kabuterimon,Run,13,13,baked 길이 적용
-up_kabuterimon,Kabuterimon,Attack_1,16,16,baked 길이 적용
-up_kabuterimon,Kabuterimon,Stun,,3,UP 동작표
-up_kabuterimon,Kabuterimon,Die,19,19,baked 길이 적용
-up_kabuterimon,Kabuterimon,Evol,,16,UP 동작표
-up_knightmon,Knightmon,Idle,13,13,baked 길이 적용
-up_knightmon,Knightmon,Run,13,13,baked 길이 적용
-up_knightmon,Knightmon,Attack_1,16,16,baked 길이 적용
-up_knightmon,Knightmon,Stun,,3,UP 동작표
-up_knightmon,Knightmon,Die,17,17,baked 길이 적용
-up_kokatorimon,Kokatorimon,Idle,16,16,baked 길이 적용
-up_kokatorimon,Kokatorimon,Run,13,13,baked 길이 적용
-up_kokatorimon,Kokatorimon,Attack_1,16,16,baked 길이 적용
-up_kokatorimon,Kokatorimon,Stun,,3,UP 동작표
-up_kokatorimon,Kokatorimon,Die,17,17,baked 길이 적용
-up_koromon,Koromon,Idle,13,13,baked 길이 적용
-up_koromon,Koromon,Run,9,9,baked 길이 적용
-up_koromon,Koromon,Attack_1,16,16,baked 길이 적용
-up_koromon,Koromon,Stun,,3,UP 동작표
-up_koromon,Koromon,Die,18,18,baked 길이 적용
-up_koromon,Koromon,Evol,,16,UP 동작표
-up_kuwagamon,Kuwagamon,Idle,13,13,baked 길이 적용
-up_kuwagamon,Kuwagamon,Run,10,10,baked 길이 적용
-up_kuwagamon,Kuwagamon,Attack_1,16,16,baked 길이 적용
-up_kuwagamon,Kuwagamon,Stun,,3,UP 동작표
-up_kuwagamon,Kuwagamon,Die,18,18,baked 길이 적용
-up_kyubimon,Kyubimon,Idle,13,13,baked 길이 적용
-up_kyubimon,Kyubimon,Run,9,9,baked 길이 적용
-up_kyubimon,Kyubimon,Attack_1,16,16,baked 길이 적용
-up_kyubimon,Kyubimon,Stun,,3,UP 동작표
-up_kyubimon,Kyubimon,Die,20,20,baked 길이 적용
-up_kyubimon,Kyubimon,Evol,,16,UP 동작표
-up_ladydevimon,LadyDevimon,Idle,16,16,baked 길이 적용
-up_ladydevimon,LadyDevimon,Run,13,13,baked 길이 적용
-up_ladydevimon,LadyDevimon,Attack_1,17,17,baked 길이 적용
-up_ladydevimon,LadyDevimon,Stun,,3,UP 동작표
-up_ladydevimon,LadyDevimon,Die,13,13,baked 길이 적용
-up_leomon,Leomon,Idle,30,30,baked 길이 적용
-up_leomon,Leomon,Run,13,13,baked 길이 적용
-up_leomon,Leomon,Attack_1,18,18,baked 길이 적용
-up_leomon,Leomon,Stun,,3,UP 동작표
-up_leomon,Leomon,Die,18,18,baked 길이 적용
-up_lillymon,Lillymon,Idle,13,13,baked 길이 적용
-up_lillymon,Lillymon,Run,13,13,baked 길이 적용
-up_lillymon,Lillymon,Attack_1,16,16,baked 길이 적용
-up_lillymon,Lillymon,Stun,,3,UP 동작표
-up_lillymon,Lillymon,Die,18,18,baked 길이 적용
-up_lillymon,Lillymon,Evol,,16,UP 동작표
-up_machinedramon,Machinedramon,Idle,13,13,baked 길이 적용
-up_machinedramon,Machinedramon,Run,13,13,baked 길이 적용
-up_machinedramon,Machinedramon,Attack_1,16,16,baked 길이 적용
-up_machinedramon,Machinedramon,Stun,,3,UP 동작표
-up_machinedramon,Machinedramon,Die,22,22,baked 길이 적용
-up_magnaangemon,MagnaAngemon,Idle,16,16,baked 길이 적용
-up_magnaangemon,MagnaAngemon,Run,13,13,baked 길이 적용
-up_magnaangemon,MagnaAngemon,Attack_1,16,16,baked 길이 적용
-up_magnaangemon,MagnaAngemon,Stun,,3,UP 동작표
-up_magnaangemon,MagnaAngemon,Die,21,21,baked 길이 적용
-up_magnaangemon,MagnaAngemon,Evol,,16,UP 동작표
-up_mammothmon,Mammothmon,Idle,19,19,baked 길이 적용
-up_mammothmon,Mammothmon,Run,17,17,baked 길이 적용
-up_mammothmon,Mammothmon,Attack_1,16,16,baked 길이 적용
-up_mammothmon,Mammothmon,Stun,,3,UP 동작표
-up_mammothmon,Mammothmon,Die,18,18,baked 길이 적용
-up_megagargomon,MegaGargomon,Idle,13,13,baked 길이 적용
-up_megagargomon,MegaGargomon,Run,13,13,baked 길이 적용
-up_megagargomon,MegaGargomon,Attack_1,16,16,baked 길이 적용
-up_megagargomon,MegaGargomon,Stun,,3,UP 동작표
-up_megagargomon,MegaGargomon,Die,18,18,baked 길이 적용
-up_megagargomon,MegaGargomon,Evol,,16,UP 동작표
-up_megakabuterimon,MegaKabuterimon,Idle,13,13,baked 길이 적용
-up_megakabuterimon,MegaKabuterimon,Run,19,19,baked 길이 적용
-up_megakabuterimon,MegaKabuterimon,Attack_1,16,16,baked 길이 적용
-up_megakabuterimon,MegaKabuterimon,Stun,,3,UP 동작표
-up_megakabuterimon,MegaKabuterimon,Die,20,20,baked 길이 적용
-up_megakabuterimon,MegaKabuterimon,Evol,,16,UP 동작표
-up_megaseadramon,MegaSeadramon,Idle,13,13,baked 길이 적용
-up_megaseadramon,MegaSeadramon,Run,10,10,baked 길이 적용
-up_megaseadramon,MegaSeadramon,Attack_1,16,16,baked 길이 적용
-up_megaseadramon,MegaSeadramon,Stun,,3,UP 동작표
-up_megaseadramon,MegaSeadramon,Die,17,17,baked 길이 적용
-up_megadramon,Megadramon,Idle,16,16,baked 길이 적용
-up_megadramon,Megadramon,Run,13,13,baked 길이 적용
-up_megadramon,Megadramon,Attack_1,19,19,baked 길이 적용
-up_megadramon,Megadramon,Stun,,3,UP 동작표
-up_megadramon,Megadramon,Die,20,20,baked 길이 적용
-up_meramon,Meramon,Idle,13,13,baked 길이 적용
-up_meramon,Meramon,Run,13,13,baked 길이 적용
-up_meramon,Meramon,Attack_1,16,16,baked 길이 적용
-up_meramon,Meramon,Stun,,3,UP 동작표
-up_meramon,Meramon,Die,17,17,baked 길이 적용
-up_metalgarurumon,MetalGarurumon,Idle,13,13,baked 길이 적용
-up_metalgarurumon,MetalGarurumon,Run,9,9,baked 길이 적용
-up_metalgarurumon,MetalGarurumon,Attack_1,16,16,baked 길이 적용
-up_metalgarurumon,MetalGarurumon,Stun,,3,UP 동작표
-up_metalgarurumon,MetalGarurumon,Die,21,21,baked 길이 적용
-up_metalgarurumon,MetalGarurumon,Evol,,16,UP 동작표
-up_metalgreymon,MetalGreymon,Idle,16,16,baked 길이 적용
-up_metalgreymon,MetalGreymon,Run,13,13,baked 길이 적용
-up_metalgreymon,MetalGreymon,Attack_1,16,16,baked 길이 적용
-up_metalgreymon,MetalGreymon,Stun,,3,UP 동작표
-up_metalgreymon,MetalGreymon,Die,20,20,baked 길이 적용
-up_metalgreymon,MetalGreymon,Evol,,16,UP 동작표
-up_metalseadramon,MetalSeadramon,Idle,26,26,baked 길이 적용
-up_metalseadramon,MetalSeadramon,Run,13,13,baked 길이 적용
-up_metalseadramon,MetalSeadramon,Attack_1,16,16,baked 길이 적용
-up_metalseadramon,MetalSeadramon,Stun,,3,UP 동작표
-up_metalseadramon,MetalSeadramon,Die,22,22,baked 길이 적용
-up_meteormon,Meteormon,Idle,13,13,baked 길이 적용
-up_meteormon,Meteormon,Run,10,10,baked 길이 적용
-up_meteormon,Meteormon,Attack_1,16,16,baked 길이 적용
-up_meteormon,Meteormon,Stun,,3,UP 동작표
-up_meteormon,Meteormon,Die,14,14,baked 길이 적용
-up_mojyamon,Mojyamon,Idle,19,19,baked 길이 적용
-up_mojyamon,Mojyamon,Run,16,16,baked 길이 적용
-up_mojyamon,Mojyamon,Attack_1,16,16,baked 길이 적용
-up_mojyamon,Mojyamon,Stun,,3,UP 동작표
-up_mojyamon,Mojyamon,Die,20,20,baked 길이 적용
-up_monochromon,Monochromon,Idle,16,16,baked 길이 적용
-up_monochromon,Monochromon,Run,10,10,baked 길이 적용
-up_monochromon,Monochromon,Attack_1,16,16,baked 길이 적용
-up_monochromon,Monochromon,Stun,,3,UP 동작표
-up_monochromon,Monochromon,Die,17,17,baked 길이 적용
-up_monzaemon,Monzaemon,Idle,13,13,baked 길이 적용
-up_monzaemon,Monzaemon,Run,13,13,baked 길이 적용
-up_monzaemon,Monzaemon,Attack_1,16,16,baked 길이 적용
-up_monzaemon,Monzaemon,Stun,,3,UP 동작표
-up_monzaemon,Monzaemon,Die,17,17,baked 길이 적용
-up_motimon,Motimon,Idle,13,13,baked 길이 적용
-up_motimon,Motimon,Run,8,8,baked 길이 적용
-up_motimon,Motimon,Attack_1,16,16,baked 길이 적용
-up_motimon,Motimon,Stun,,3,UP 동작표
-up_motimon,Motimon,Die,17,17,baked 길이 적용
-up_motimon,Motimon,Evol,,16,UP 동작표
-up_mushroomon,Mushroomon,Idle,13,13,baked 길이 적용
-up_mushroomon,Mushroomon,Run,10,10,baked 길이 적용
-up_mushroomon,Mushroomon,Attack_1,16,16,baked 길이 적용
-up_mushroomon,Mushroomon,Stun,,3,UP 동작표
-up_mushroomon,Mushroomon,Die,18,18,baked 길이 적용
-up_nefertimon,Nefertimon,Idle,16,16,baked 길이 적용
-up_nefertimon,Nefertimon,Run,17,17,baked 길이 적용
-up_nefertimon,Nefertimon,Attack_1,16,16,baked 길이 적용
-up_nefertimon,Nefertimon,Stun,,3,UP 동작표
-up_nefertimon,Nefertimon,Die,17,17,baked 길이 적용
-up_numemon,Numemon,Idle,19,19,baked 길이 적용
-up_numemon,Numemon,Run,13,13,baked 길이 적용
-up_numemon,Numemon,Attack_1,14,14,baked 길이 적용
-up_numemon,Numemon,Stun,,3,UP 동작표
-up_numemon,Numemon,Die,13,13,baked 길이 적용
-up_nyaromon,Nyaromon,Idle,16,16,baked 길이 적용
-up_nyaromon,Nyaromon,Run,13,13,baked 길이 적용
-up_nyaromon,Nyaromon,Attack_1,16,16,baked 길이 적용
-up_nyaromon,Nyaromon,Stun,,3,UP 동작표
-up_nyaromon,Nyaromon,Die,18,18,baked 길이 적용
-up_nyaromon,Nyaromon,Evol,,15,UP 동작표
-up_nyokimon,Nyokimon,Idle,16,16,baked 길이 적용
-up_nyokimon,Nyokimon,Run,11,11,baked 길이 적용
-up_nyokimon,Nyokimon,Attack_1,16,16,baked 길이 적용
-up_nyokimon,Nyokimon,Stun,,3,UP 동작표
-up_nyokimon,Nyokimon,Die,18,18,baked 길이 적용
-up_nyokimon,Nyokimon,Evol,,16,UP 동작표
-up_okuwamon,Okuwamon,Idle,13,13,baked 길이 적용
-up_okuwamon,Okuwamon,Run,10,10,baked 길이 적용
-up_okuwamon,Okuwamon,Attack_1,16,16,baked 길이 적용
-up_okuwamon,Okuwamon,Stun,,3,UP 동작표
-up_okuwamon,Okuwamon,Die,20,20,baked 길이 적용
-up_otamamon,Otamamon,Idle,21,21,baked 길이 적용
-up_otamamon,Otamamon,Run,12,12,baked 길이 적용
-up_otamamon,Otamamon,Attack_1,19,19,baked 길이 적용
-up_otamamon,Otamamon,Stun,,3,UP 동작표
-up_otamamon,Otamamon,Die,18,18,baked 길이 적용
-up_pabumon,Pabumon,Idle,13,13,baked 길이 적용
-up_pabumon,Pabumon,Run,10,10,baked 길이 적용
-up_pabumon,Pabumon,Attack_1,16,16,baked 길이 적용
-up_pabumon,Pabumon,Stun,,3,UP 동작표
-up_pabumon,Pabumon,Die,17,17,baked 길이 적용
-up_pabumon,Pabumon,Evol,,16,UP 동작표
-up_pagumon,Pagumon,Idle,16,16,baked 길이 적용
-up_pagumon,Pagumon,Run,13,13,baked 길이 적용
-up_pagumon,Pagumon,Attack_1,16,16,baked 길이 적용
-up_pagumon,Pagumon,Stun,,3,UP 동작표
-up_pagumon,Pagumon,Die,17,17,baked 길이 적용
-up_paildramon,Paildramon,Idle,13,13,baked 길이 적용
-up_paildramon,Paildramon,Run,13,13,baked 길이 적용
-up_paildramon,Paildramon,Attack_1,16,16,baked 길이 적용
-up_paildramon,Paildramon,Stun,,3,UP 동작표
-up_paildramon,Paildramon,Die,21,21,baked 길이 적용
-up_paildramon,Paildramon,Evol,,16,UP 동작표
-up_palmon,Palmon,Idle,17,17,baked 길이 적용
-up_palmon,Palmon,Run,10,10,baked 길이 적용
-up_palmon,Palmon,Attack_1,16,16,baked 길이 적용
-up_palmon,Palmon,Stun,,3,UP 동작표
-up_palmon,Palmon,Die,19,19,baked 길이 적용
-up_palmon,Palmon,Evol,,16,UP 동작표
-up_parrotmon,Parrotmon,Idle,13,13,baked 길이 적용
-up_parrotmon,Parrotmon,Run,13,13,baked 길이 적용
-up_parrotmon,Parrotmon,Attack_1,16,16,baked 길이 적용
-up_parrotmon,Parrotmon,Stun,,3,UP 동작표
-up_parrotmon,Parrotmon,Die,17,17,baked 길이 적용
-up_patamon,Patamon,Idle,13,13,baked 길이 적용
-up_patamon,Patamon,Run,13,13,baked 길이 적용
-up_patamon,Patamon,Attack_1,16,16,baked 길이 적용
-up_patamon,Patamon,Stun,,3,UP 동작표
-up_patamon,Patamon,Die,19,19,baked 길이 적용
-up_patamon,Patamon,Evol,,16,UP 동작표
-up_phantomon,Phantomon,Idle,13,13,baked 길이 적용
-up_phantomon,Phantomon,Run,10,10,baked 길이 적용
-up_phantomon,Phantomon,Attack_1,16,16,baked 길이 적용
-up_phantomon,Phantomon,Stun,,3,UP 동작표
-up_phantomon,Phantomon,Die,18,18,baked 길이 적용
-up_phoenixmon,Phoenixmon,Idle,20,20,baked 길이 적용
-up_phoenixmon,Phoenixmon,Run,17,17,baked 길이 적용
-up_phoenixmon,Phoenixmon,Attack_1,16,16,baked 길이 적용
-up_phoenixmon,Phoenixmon,Stun,,3,UP 동작표
-up_phoenixmon,Phoenixmon,Die,21,21,baked 길이 적용
-up_phoenixmon,Phoenixmon,Evol,,16,UP 동작표
-up_pichimon,Pichimon,Idle,13,13,baked 길이 적용
-up_pichimon,Pichimon,Run,13,13,baked 길이 적용
-up_pichimon,Pichimon,Attack_1,16,16,baked 길이 적용
-up_pichimon,Pichimon,Stun,,3,UP 동작표
-up_pichimon,Pichimon,Die,18,18,baked 길이 적용
-up_pichimon,Pichimon,Evol,,16,UP 동작표
-up_piedmon,Piedmon,Idle,17,17,baked 길이 적용
-up_piedmon,Piedmon,Run,10,10,baked 길이 적용
-up_piedmon,Piedmon,Attack_1,16,16,baked 길이 적용
-up_piedmon,Piedmon,Stun,,3,UP 동작표
-up_piedmon,Piedmon,Die,18,18,baked 길이 적용
-up_piximon,Piximon,Idle,19,19,baked 길이 적용
-up_piximon,Piximon,Run,13,13,baked 길이 적용
-up_piximon,Piximon,Attack_1,21,21,baked 길이 적용
-up_piximon,Piximon,Stun,,3,UP 동작표
-up_piximon,Piximon,Die,13,13,baked 길이 적용
-up_poromon,Poromon,Idle,13,13,baked 길이 적용
-up_poromon,Poromon,Run,14,14,baked 길이 적용
-up_poromon,Poromon,Attack_1,16,16,baked 길이 적용
-up_poromon,Poromon,Stun,,3,UP 동작표
-up_poromon,Poromon,Die,25,25,baked 길이 적용
-up_poromon,Poromon,Evol,,16,UP 동작표
-up_poyomon,Poyomon,Idle,15,15,baked 길이 적용
-up_poyomon,Poyomon,Run,13,13,baked 길이 적용
-up_poyomon,Poyomon,Attack_1,16,16,baked 길이 적용
-up_poyomon,Poyomon,Stun,,3,UP 동작표
-up_poyomon,Poyomon,Die,23,23,baked 길이 적용
-up_poyomon,Poyomon,Evol,,16,UP 동작표
-up_punimon,Punimon,Idle,13,13,baked 길이 적용
-up_punimon,Punimon,Run,13,13,baked 길이 적용
-up_punimon,Punimon,Attack_1,16,16,baked 길이 적용
-up_punimon,Punimon,Stun,,3,UP 동작표
-up_punimon,Punimon,Die,17,17,baked 길이 적용
-up_punimon,Punimon,Evol,,16,UP 동작표
-up_puppetmon,Puppetmon,Idle,22,22,baked 길이 적용
-up_puppetmon,Puppetmon,Run,13,13,baked 길이 적용
-up_puppetmon,Puppetmon,Attack_1,16,16,baked 길이 적용
-up_puppetmon,Puppetmon,Stun,,3,UP 동작표
-up_puppetmon,Puppetmon,Die,18,18,baked 길이 적용
-up_pururumon,Pururumon,Idle,16,16,baked 길이 적용
-up_pururumon,Pururumon,Run,13,13,baked 길이 적용
-up_pururumon,Pururumon,Attack_1,16,16,baked 길이 적용
-up_pururumon,Pururumon,Stun,,3,UP 동작표
-up_pururumon,Pururumon,Die,19,19,baked 길이 적용
-up_pururumon,Pururumon,Evol,,16,UP 동작표
-up_rapidmon,Rapidmon,Idle,13,13,baked 길이 적용
-up_rapidmon,Rapidmon,Run,13,13,baked 길이 적용
-up_rapidmon,Rapidmon,Attack_1,16,16,baked 길이 적용
-up_rapidmon,Rapidmon,Stun,,3,UP 동작표
-up_rapidmon,Rapidmon,Die,17,17,baked 길이 적용
-up_rapidmon,Rapidmon,Evol,,16,UP 동작표
-up_raremon,Raremon,Idle,20,20,baked 길이 적용
-up_raremon,Raremon,Run,19,19,baked 길이 적용
-up_raremon,Raremon,Attack_1,16,16,baked 길이 적용
-up_raremon,Raremon,Stun,,3,UP 동작표
-up_raremon,Raremon,Die,18,18,baked 길이 적용
-up_redvegiemon,RedVegiemon,Idle,16,16,baked 길이 적용
-up_redvegiemon,RedVegiemon,Run,13,13,baked 길이 적용
-up_redvegiemon,RedVegiemon,Attack_1,16,16,baked 길이 적용
-up_redvegiemon,RedVegiemon,Stun,,3,UP 동작표
-up_redvegiemon,RedVegiemon,Die,19,19,baked 길이 적용
-up_rosemon,Rosemon,Idle,17,17,baked 길이 적용
-up_rosemon,Rosemon,Run,10,10,baked 길이 적용
-up_rosemon,Rosemon,Attack_1,16,16,baked 길이 적용
-up_rosemon,Rosemon,Stun,,3,UP 동작표
-up_rosemon,Rosemon,Die,21,21,baked 길이 적용
-up_rosemon,Rosemon,Evol,,16,UP 동작표
-up_salamon,Salamon,Idle,16,16,baked 길이 적용
-up_salamon,Salamon,Run,13,13,baked 길이 적용
-up_salamon,Salamon,Attack_1,16,16,baked 길이 적용
-up_salamon,Salamon,Stun,,3,UP 동작표
-up_salamon,Salamon,Die,18,18,baked 길이 적용
-up_salamon,Salamon,Evol,,16,UP 동작표
-up_scorpiomon,Scorpiomon,Idle,19,19,baked 길이 적용
-up_scorpiomon,Scorpiomon,Run,19,19,baked 길이 적용
-up_scorpiomon,Scorpiomon,Attack_1,14,14,baked 길이 적용
-up_scorpiomon,Scorpiomon,Stun,,3,UP 동작표
-up_scorpiomon,Scorpiomon,Die,18,18,baked 길이 적용
-up_seadramon,Seadramon,Idle,13,13,baked 길이 적용
-up_seadramon,Seadramon,Run,13,13,baked 길이 적용
-up_seadramon,Seadramon,Attack_1,16,16,baked 길이 적용
-up_seadramon,Seadramon,Stun,,3,UP 동작표
-up_seadramon,Seadramon,Die,17,17,baked 길이 적용
-up_shellmon,Shellmon,Idle,19,19,baked 길이 적용
-up_shellmon,Shellmon,Run,16,16,baked 길이 적용
-up_shellmon,Shellmon,Attack_1,19,19,baked 길이 적용
-up_shellmon,Shellmon,Stun,,3,UP 동작표
-up_shellmon,Shellmon,Die,20,20,baked 길이 적용
-up_shogungekomon,ShogunGekomon,Idle,16,16,baked 길이 적용
-up_shogungekomon,ShogunGekomon,Run,11,11,baked 길이 적용
-up_shogungekomon,ShogunGekomon,Attack_1,16,16,baked 길이 적용
-up_shogungekomon,ShogunGekomon,Stun,,3,UP 동작표
-up_shogungekomon,ShogunGekomon,Die,18,18,baked 길이 적용
-up_silphymon,Silphymon,Idle,16,16,baked 길이 적용
-up_silphymon,Silphymon,Run,17,17,baked 길이 적용
-up_silphymon,Silphymon,Attack_1,18,18,baked 길이 적용
-up_silphymon,Silphymon,Stun,,3,UP 동작표
-up_silphymon,Silphymon,Die,18,18,baked 길이 적용
-up_silphymon,Silphymon,Evol,,18,UP 동작표
-up_starmon,Starmon,Idle,16,16,baked 길이 적용
-up_starmon,Starmon,Run,13,13,baked 길이 적용
-up_starmon,Starmon,Attack_1,16,16,baked 길이 적용
-up_starmon,Starmon,Stun,,3,UP 동작표
-up_starmon,Starmon,Die,17,17,baked 길이 적용
-up_tanemon,Tanemon,Idle,13,13,baked 길이 적용
-up_tanemon,Tanemon,Run,10,10,baked 길이 적용
-up_tanemon,Tanemon,Attack_1,16,16,baked 길이 적용
-up_tanemon,Tanemon,Stun,,3,UP 동작표
-up_tanemon,Tanemon,Die,22,22,baked 길이 적용
-up_tanemon,Tanemon,Evol,,16,UP 동작표
-up_tentomon,Tentomon,Idle,16,16,baked 길이 적용
-up_tentomon,Tentomon,Run,13,13,baked 길이 적용
-up_tentomon,Tentomon,Attack_1,16,16,baked 길이 적용
-up_tentomon,Tentomon,Stun,,3,UP 동작표
-up_tentomon,Tentomon,Die,21,21,baked 길이 적용
-up_tentomon,Tentomon,Evol,,16,UP 동작표
-up_terriermon,Terriermon,Idle,16,16,baked 길이 적용
-up_terriermon,Terriermon,Run,13,13,baked 길이 적용
-up_terriermon,Terriermon,Attack_1,16,16,baked 길이 적용
-up_terriermon,Terriermon,Stun,,3,UP 동작표
-up_terriermon,Terriermon,Die,18,18,baked 길이 적용
-up_terriermon,Terriermon,Evol,,16,UP 동작표
-up_togemon,Togemon,Idle,17,17,baked 길이 적용
-up_togemon,Togemon,Run,13,13,baked 길이 적용
-up_togemon,Togemon,Attack_1,16,16,baked 길이 적용
-up_togemon,Togemon,Stun,,3,UP 동작표
-up_togemon,Togemon,Die,18,18,baked 길이 적용
-up_togemon,Togemon,Evol,,16,UP 동작표
-up_tokomon,Tokomon,Idle,19,19,baked 길이 적용
-up_tokomon,Tokomon,Run,13,13,baked 길이 적용
-up_tokomon,Tokomon,Attack_1,16,16,baked 길이 적용
-up_tokomon,Tokomon,Stun,,3,UP 동작표
-up_tokomon,Tokomon,Die,25,25,baked 길이 적용
-up_tokomon,Tokomon,Evol,,16,UP 동작표
-up_tortomon,Tortomon,Idle,19,19,baked 길이 적용
-up_tortomon,Tortomon,Run,13,13,baked 길이 적용
-up_tortomon,Tortomon,Attack_1,16,16,baked 길이 적용
-up_tortomon,Tortomon,Stun,,3,UP 동작표
-up_tortomon,Tortomon,Die,13,13,baked 길이 적용
-up_triceramon,Triceramon,Idle,22,22,baked 길이 적용
-up_triceramon,Triceramon,Run,19,19,baked 길이 적용
-up_triceramon,Triceramon,Attack_1,16,16,baked 길이 적용
-up_triceramon,Triceramon,Stun,,3,UP 동작표
-up_triceramon,Triceramon,Die,18,18,baked 길이 적용
-up_tsunomon,Tsunomon,Idle,13,13,baked 길이 적용
-up_tsunomon,Tsunomon,Run,13,13,baked 길이 적용
-up_tsunomon,Tsunomon,Attack_1,16,16,baked 길이 적용
-up_tsunomon,Tsunomon,Stun,,3,UP 동작표
-up_tsunomon,Tsunomon,Die,20,20,baked 길이 적용
-up_tsunomon,Tsunomon,Evol,,16,UP 동작표
-up_tyrannomon,Tyrannomon,Idle,13,13,baked 길이 적용
-up_tyrannomon,Tyrannomon,Run,13,13,baked 길이 적용
-up_tyrannomon,Tyrannomon,Attack_1,16,16,baked 길이 적용
-up_tyrannomon,Tyrannomon,Stun,,3,UP 동작표
-up_tyrannomon,Tyrannomon,Die,21,21,baked 길이 적용
-up_unimon,Unimon,Idle,13,13,baked 길이 적용
-up_unimon,Unimon,Run,10,10,baked 길이 적용
-up_unimon,Unimon,Attack_1,16,16,baked 길이 적용
-up_unimon,Unimon,Stun,,3,UP 동작표
-up_unimon,Unimon,Die,17,17,baked 길이 적용
-up_valkyrimon,Valkyrimon,Idle,19,19,baked 길이 적용
-up_valkyrimon,Valkyrimon,Run,17,17,baked 길이 적용
-up_valkyrimon,Valkyrimon,Attack_1,16,16,baked 길이 적용
-up_valkyrimon,Valkyrimon,Stun,,3,UP 동작표
-up_valkyrimon,Valkyrimon,Die,21,21,baked 길이 적용
-up_valkyrimon,Valkyrimon,Evol,,16,UP 동작표
-up_veemon,Veemon,Idle,16,16,baked 길이 적용
-up_veemon,Veemon,Run,13,13,baked 길이 적용
-up_veemon,Veemon,Attack_1,16,16,baked 길이 적용
-up_veemon,Veemon,Stun,,3,UP 동작표
-up_veemon,Veemon,Die,22,22,baked 길이 적용
-up_veemon,Veemon,Evol,,16,UP 동작표
-up_vikemon,Vikemon,Idle,23,23,baked 길이 적용
-up_vikemon,Vikemon,Run,17,17,baked 길이 적용
-up_vikemon,Vikemon,Attack_1,18,18,baked 길이 적용
-up_vikemon,Vikemon,Stun,,3,UP 동작표
-up_vikemon,Vikemon,Die,21,21,baked 길이 적용
-up_vikemon,Vikemon,Evol,,18,UP 동작표
-up_wargreymon,WarGreymon,Idle,13,13,baked 길이 적용
-up_wargreymon,WarGreymon,Run,13,13,baked 길이 적용
-up_wargreymon,WarGreymon,Attack_1,16,16,baked 길이 적용
-up_wargreymon,WarGreymon,Stun,,3,UP 동작표
-up_wargreymon,WarGreymon,Die,17,17,baked 길이 적용
-up_wargreymon,WarGreymon,Evol,,16,UP 동작표
-up_warumonzaemon,WaruMonzaemon,Idle,16,16,baked 길이 적용
-up_warumonzaemon,WaruMonzaemon,Run,16,16,baked 길이 적용
-up_warumonzaemon,WaruMonzaemon,Attack_1,16,16,baked 길이 적용
-up_warumonzaemon,WaruMonzaemon,Stun,,3,UP 동작표
-up_warumonzaemon,WaruMonzaemon,Die,17,17,baked 길이 적용
-up_weregarurumon,WereGarurumon,Idle,13,13,baked 길이 적용
-up_weregarurumon,WereGarurumon,Run,13,13,baked 길이 적용
-up_weregarurumon,WereGarurumon,Attack_1,16,16,baked 길이 적용
-up_weregarurumon,WereGarurumon,Stun,,3,UP 동작표
-up_weregarurumon,WereGarurumon,Die,20,20,baked 길이 적용
-up_weregarurumon,WereGarurumon,Evol,,16,UP 동작표
-up_wingdramon,Wingdramon,Idle,19,19,baked 길이 적용
-up_wingdramon,Wingdramon,Run,19,19,baked 길이 적용
-up_wingdramon,Wingdramon,Attack_1,16,16,baked 길이 적용
-up_wingdramon,Wingdramon,Stun,,3,UP 동작표
-up_wingdramon,Wingdramon,Die,19,19,baked 길이 적용
-up_woodmon,Woodmon,Idle,16,16,baked 길이 적용
-up_woodmon,Woodmon,Run,13,13,baked 길이 적용
-up_woodmon,Woodmon,Attack_1,16,16,baked 길이 적용
-up_woodmon,Woodmon,Stun,,3,UP 동작표
-up_woodmon,Woodmon,Die,18,18,baked 길이 적용
-up_yokomon,Yokomon,Idle,16,16,baked 길이 적용
-up_yokomon,Yokomon,Run,12,12,baked 길이 적용
-up_yokomon,Yokomon,Attack_1,16,16,baked 길이 적용
-up_yokomon,Yokomon,Stun,,3,UP 동작표
-up_yokomon,Yokomon,Die,18,18,baked 길이 적용
-up_yokomon,Yokomon,Evol,,16,UP 동작표
-up_youkomon,Youkomon,Idle,13,13,baked 길이 적용
-up_youkomon,Youkomon,Run,9,9,baked 길이 적용
-up_youkomon,Youkomon,Attack_1,16,16,baked 길이 적용
-up_youkomon,Youkomon,Stun,,3,UP 동작표
-up_youkomon,Youkomon,Die,20,20,baked 길이 적용
-up_yukimibotamon,Yukimibotamon,Idle,13,13,baked 길이 적용
-up_yukimibotamon,Yukimibotamon,Run,13,13,baked 길이 적용
-up_yukimibotamon,Yukimibotamon,Attack_1,16,16,baked 길이 적용
-up_yukimibotamon,Yukimibotamon,Stun,,3,UP 동작표
-up_yukimibotamon,Yukimibotamon,Die,23,23,baked 길이 적용
-up_yukimibotamon,Yukimibotamon,Evol,,16,UP 동작표
-up_yuramon,Yuramon,Idle,13,13,baked 길이 적용
-up_yuramon,Yuramon,Run,14,14,baked 길이 적용
-up_yuramon,Yuramon,Attack_1,16,16,baked 길이 적용
-up_yuramon,Yuramon,Stun,,3,UP 동작표
-up_yuramon,Yuramon,Die,19,19,baked 길이 적용
-up_yuramon,Yuramon,Evol,,16,UP 동작표
-up_zudomon,Zudomon,Idle,16,16,baked 길이 적용
-up_zudomon,Zudomon,Run,17,17,baked 길이 적용
-up_zudomon,Zudomon,Attack_1,17,17,baked 길이 적용
-up_zudomon,Zudomon,Stun,,3,UP 동작표
-up_zudomon,Zudomon,Die,22,22,baked 길이 적용
-up_zudomon,Zudomon,Evol,,17,UP 동작표
-up_kiwimon,kiwimon,Idle,13,13,baked 길이 적용
-up_kiwimon,kiwimon,Run,10,10,baked 길이 적용
-up_kiwimon,kiwimon,Attack_1,16,16,baked 길이 적용
-up_kiwimon,kiwimon,Stun,,5,UP 동작표
-up_kiwimon,kiwimon,Die,19,19,baked 길이 적용
-up_devimon,Devimon,Idle,19,19,baked 길이 적용
-up_devimon,Devimon,Run,13,13,baked 길이 적용
-up_devimon,Devimon,Attack_1,19,19,baked 길이 적용
-up_devimon,Devimon,Stun,,3,UP 동작표
-up_devimon,Devimon,Die,20,20,baked 길이 적용
-up_hiandromon,HiAndromon,Idle,13,13,baked 길이 적용
-up_hiandromon,HiAndromon,Run,13,13,baked 길이 적용
-up_hiandromon,HiAndromon,Attack_1,16,16,baked 길이 적용
-up_hiandromon,HiAndromon,Stun,,3,UP 동작표
-up_hiandromon,HiAndromon,Die,22,22,baked 길이 적용
-up_pegasusmon,Pegasusmon,Idle,16,16,baked 길이 적용
-up_pegasusmon,Pegasusmon,Run,15,15,baked 길이 적용
-up_pegasusmon,Pegasusmon,Attack_1,16,16,baked 길이 적용
-up_pegasusmon,Pegasusmon,Stun,,3,UP 동작표
-up_pegasusmon,Pegasusmon,Die,17,17,baked 길이 적용
-up_renamon,Renamon,Idle,13,13,baked 길이 적용
-up_renamon,Renamon,Run,10,10,baked 길이 적용
-up_renamon,Renamon,Attack_1,16,16,baked 길이 적용
-up_renamon,Renamon,Stun,,3,UP 동작표
-up_renamon,Renamon,Die,20,20,baked 길이 적용
-up_renamon,Renamon,Evol,,16,UP 동작표
-up_apocalymon,아포카리몬,Idle,21,21,baked 길이 적용
-up_apocalymon,아포카리몬,Run,16,16,baked 길이 적용
-up_apocalymon,아포카리몬,Attack_1,19,19,baked 길이 적용
-up_apocalymon,아포카리몬,Stun,,3,UP 동작표
-up_apocalymon,아포카리몬,Die,27,27,baked 길이 적용
-up_aegiochusmon,Aegiochusmon,Idle,13,13,baked PNG
-up_aegiochusmon,Aegiochusmon,Run,13,13,baked PNG
-up_aegiochusmon,Aegiochusmon,Die,18,18,baked PNG
-up_aegiochusmon,Aegiochusmon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_aegiomon,Aegiomon,Idle,13,13,baked PNG
-up_aegiomon,Aegiomon,Run,13,13,baked PNG
-up_aegiomon,Aegiomon,Die,18,18,baked PNG
-up_aegiomon,Aegiomon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_apollomon,Apollomon,Idle,13,13,baked PNG
-up_apollomon,Apollomon,Run,13,13,baked PNG
-up_apollomon,Apollomon,Die,17,16,baked PNG
-up_apollomon,Apollomon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Idle,19,19,baked PNG
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Run,17,17,baked PNG
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Die,17,16,baked PNG
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_blackwargreymon,BlackWarGreymon,Idle,13,13,baked PNG
-up_blackwargreymon,BlackWarGreymon,Run,13,13,baked PNG
-up_blackwargreymon,BlackWarGreymon,Die,17,16,baked PNG
-up_blackwargreymon,BlackWarGreymon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Idle,11,11,baked PNG
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Run,19,19,baked PNG
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Die,17,16,baked PNG
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_dianamon,Dianamon,Idle,16,16,baked PNG
-up_dianamon,Dianamon,Run,13,13,baked PNG
-up_dianamon,Dianamon,Die,13,13,baked PNG
-up_dianamon,Dianamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_kimeramon,Kimeramon,Idle,28,28,baked PNG
-up_kimeramon,Kimeramon,Run,19,19,baked PNG
-up_kimeramon,Kimeramon,Die,18,18,baked PNG
-up_kimeramon,Kimeramon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_magnamon,Magnamon,Idle,16,16,baked PNG
-up_magnamon,Magnamon,Run,11,11,baked PNG
-up_magnamon,Magnamon,Die,18,18,baked PNG
-up_magnamon,Magnamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_malomyotismon,MaloMyotismon,Idle,26,26,baked PNG
-up_malomyotismon,MaloMyotismon,Run,13,13,baked PNG
-up_malomyotismon,MaloMyotismon,Die,19,19,baked PNG
-up_malomyotismon,MaloMyotismon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_minervamon,Minervamon,Idle,13,13,baked PNG
-up_minervamon,Minervamon,Run,11,11,baked PNG
-up_minervamon,Minervamon,Die,17,16,baked PNG
-up_minervamon,Minervamon,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Idle,13,13,baked PNG
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Run,13,13,baked PNG
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Die,17,16,baked PNG
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_pristimon_beatbreak,Pristimon_BeatBreak,Idle,17,17,baked PNG
-up_pristimon_beatbreak,Pristimon_BeatBreak,Run,13,13,baked PNG
-up_pristimon_beatbreak,Pristimon_BeatBreak,Die,18,18,baked PNG
-up_pristimon_beatbreak,Pristimon_BeatBreak,Attack_1,16,0,추가 예정 · 이펙트 합성됨
-up_shoutmon_xroswars,샤우트몬,Idle,19,19,baked PNG
-up_shoutmon_xroswars,샤우트몬,Run,9,9,baked PNG
-up_shoutmon_xroswars,샤우트몬,Die,22,22,baked PNG
-up_shoutmon_xroswars,샤우트몬,Attack_1,16,0,추가 예정 · 이펙트 합성됨
+﻿ID,이름,source,원본,동작,한글,원본 PNG 수,검토 프레임(16fps 틱),고유 컷 수,상태,비고
+x002_leafmon,잎새몬,leafmon,266 ZIP,idle,대기,15,15,7,검토 연결,원본 그대로
+x002_leafmon,잎새몬,leafmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+x002_leafmon,잎새몬,leafmon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
+x002_leafmon,잎새몬,leafmon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x003_minomon,데롱몬,minomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x003_minomon,데롱몬,minomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x003_minomon,데롱몬,minomon,266 ZIP,attack,공격,16,16,13,검토 연결,원본 그대로(이펙트 없음)
+x003_minomon,데롱몬,minomon,266 ZIP,faint,쓰러짐,22,11,9,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+x004_wormmon,추추몬,wormmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x004_wormmon,추추몬,wormmon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+x004_wormmon,추추몬,wormmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x004_wormmon,추추몬,wormmon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x005_stingmon,스팅몬,stingmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+x005_stingmon,스팅몬,stingmon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+x005_stingmon,스팅몬,stingmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x005_stingmon,스팅몬,stingmon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x017_chibomon,치코몬,chibomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x017_chibomon,치코몬,chibomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x017_chibomon,치코몬,chibomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x017_chibomon,치코몬,chibomon,266 ZIP,faint,쓰러짐,25,14,14,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+x018_demiveemon,치비몬,demiveemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+x018_demiveemon,치비몬,demiveemon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
+x018_demiveemon,치비몬,demiveemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x018_demiveemon,치비몬,demiveemon,266 ZIP,faint,쓰러짐,17,9,9,검토 연결,"f_000~f_008 사용, 이후 8컷은 사라지는 페이드라 제외"
+x019_tsubumon,츠부몬,tsubumon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x019_tsubumon,츠부몬,tsubumon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+x019_tsubumon,츠부몬,tsubumon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
+x019_tsubumon,츠부몬,tsubumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x020_upamon,우파몬,upamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x020_upamon,우파몬,upamon,266 ZIP,walking,이동,8,8,7,검토 연결,원본 그대로
+x020_upamon,우파몬,upamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x020_upamon,우파몬,upamon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x021_zerimon,제리몬,zerimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x021_zerimon,제리몬,zerimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x021_zerimon,제리몬,zerimon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+x021_zerimon,제리몬,zerimon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x022_gummymon,구미몬,gummymon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+x022_gummymon,구미몬,gummymon,266 ZIP,walking,이동,15,15,13,검토 연결,원본 그대로
+x022_gummymon,구미몬,gummymon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
+x022_gummymon,구미몬,gummymon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x023_jyarimon,쟈리몬,jyarimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x023_jyarimon,쟈리몬,jyarimon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+x023_jyarimon,쟈리몬,jyarimon,266 ZIP,attack,공격,16,16,12,검토 연결,원본 그대로(이펙트 없음)
+x023_jyarimon,쟈리몬,jyarimon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x024_gigimon,기기몬,gigimon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
+x024_gigimon,기기몬,gigimon,266 ZIP,walking,이동,22,22,8,검토 연결,원본 그대로
+x024_gigimon,기기몬,gigimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x024_gigimon,기기몬,gigimon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,faint,쓰러짐,27,22,17,검토 연결,"f_000~f_021 사용, 이후 5컷은 사라지는 페이드라 제외"
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x028_budmon,버드몬,budmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x028_budmon,버드몬,budmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x028_budmon,버드몬,budmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x028_budmon,버드몬,budmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,faint,쓰러짐,17,10,10,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x031_cupimon,큐피몬,cupimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x031_cupimon,큐피몬,cupimon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+x031_cupimon,큐피몬,cupimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x031_cupimon,큐피몬,cupimon,266 ZIP,faint,쓰러짐,17,9,9,검토 연결,"f_000~f_008 사용, 이후 8컷은 사라지는 페이드라 제외"
+x033_diablomon,디아블로몬,diablomon,266 ZIP,idle,대기,23,23,6,검토 연결,원본 그대로
+x033_diablomon,디아블로몬,diablomon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+x033_diablomon,디아블로몬,diablomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x033_diablomon,디아블로몬,diablomon,266 ZIP,faint,쓰러짐,18,12,9,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,faint,쓰러짐,17,12,12,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,idle,대기,13,13,5,검토 연결,원본 그대로
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x036_dracmon,드라크몬,dracmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x036_dracmon,드라크몬,dracmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x036_dracmon,드라크몬,dracmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x036_dracmon,드라크몬,dracmon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x037_duramon,듀라몬,duramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x037_duramon,듀라몬,duramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x037_duramon,듀라몬,duramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x037_duramon,듀라몬,duramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x038_durandamon,듀란다몬,durandamon,266 ZIP,idle,대기,14,14,14,검토 연결,원본 그대로
+x038_durandamon,듀란다몬,durandamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x038_durandamon,듀란다몬,durandamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x038_durandamon,듀란다몬,durandamon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x040_espimon,에스피몬,espimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x040_espimon,에스피몬,espimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x040_espimon,에스피몬,espimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x040_espimon,에스피몬,espimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
+x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,attack,공격,16,16,12,검토 연결,원본 그대로(이펙트 없음)
+x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x042_flymon,플라이몬,flymon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x042_flymon,플라이몬,flymon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x042_flymon,플라이몬,flymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x042_flymon,플라이몬,flymon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x043_fumamon,후우마몬,fumamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x043_fumamon,후우마몬,fumamon,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
+x043_fumamon,후우마몬,fumamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x043_fumamon,후우마몬,fumamon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,attack,공격,12,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+x046_gladimon,글래디몬,gladimon,266 ZIP,idle,대기,11,11,10,검토 연결,원본 그대로
+x046_gladimon,글래디몬,gladimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x046_gladimon,글래디몬,gladimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x046_gladimon,글래디몬,gladimon,266 ZIP,faint,쓰러짐,15,11,9,검토 연결,"f_000~f_010 사용, 이후 4컷은 사라지는 페이드라 제외"
+x047_golemon,골렘몬,golemon,266 ZIP,idle,대기,28,28,6,검토 연결,원본 그대로
+x047_golemon,골렘몬,golemon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+x047_golemon,골렘몬,golemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x047_golemon,골렘몬,golemon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,faint,쓰러짐,19,13,13,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,faint,쓰러짐,22,17,12,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x052_hydramon,히드라몬,hydramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+x052_hydramon,히드라몬,hydramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x052_hydramon,히드라몬,hydramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x052_hydramon,히드라몬,hydramon,266 ZIP,faint,쓰러짐,19,14,12,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,idle,대기,19,19,17,검토 연결,원본 그대로
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x054_infermon,인펠몬,infermon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+x054_infermon,인펠몬,infermon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+x054_infermon,인펠몬,infermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x054_infermon,인펠몬,infermon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x055_jagamon,쟈가몬,jagamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x055_jagamon,쟈가몬,jagamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x055_jagamon,쟈가몬,jagamon,266 ZIP,attack,공격,16,16,9,검토 연결,원본 그대로(이펙트 없음)
+x055_jagamon,쟈가몬,jagamon,266 ZIP,faint,쓰러짐,14,10,10,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x056_jazardmon,재자몬,jazardmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x056_jazardmon,재자몬,jazardmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x056_jazardmon,재자몬,jazardmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x056_jazardmon,재자몬,jazardmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,faint,쓰러짐,22,17,16,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+x058_jijimon,지지몬,jijimon,원본 미확보,idle,대기,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
+x058_jijimon,지지몬,jijimon,원본 미확보,walking,이동,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
+x058_jijimon,지지몬,jijimon,원본 미확보,attack,공격,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
+x058_jijimon,지지몬,jijimon,원본 미확보,faint,쓰러짐,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,walking,이동,6,6,6,검토 연결,원본 그대로
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,faint,쓰러짐,13,10,9,검토 연결,"f_000~f_009 사용, 이후 3컷은 사라지는 페이드라 제외"
+x060_keramon,케라몬,keramon,266 ZIP,idle,대기,19,19,17,검토 연결,원본 그대로
+x060_keramon,케라몬,keramon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+x060_keramon,케라몬,keramon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x060_keramon,케라몬,keramon,266 ZIP,faint,쓰러짐,15,10,8,검토 연결,"f_000~f_009 사용, 이후 5컷은 사라지는 페이드라 제외"
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,faint,쓰러짐,11,6,6,검토 연결,"f_000~f_005 사용, 이후 5컷은 사라지는 페이드라 제외, f_005~f_005 페이드 알파 보정"
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,faint,쓰러짐,19,11,11,검토 연결,"f_000~f_010 사용, 이후 8컷은 사라지는 페이드라 제외"
+x064_kuramon,쿠라몬,kuramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x064_kuramon,쿠라몬,kuramon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x064_kuramon,쿠라몬,kuramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x064_kuramon,쿠라몬,kuramon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x066_lalamon,라라몬,lalamon,266 ZIP,idle,대기,15,15,7,검토 연결,원본 그대로
+x066_lalamon,라라몬,lalamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x066_lalamon,라라몬,lalamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x066_lalamon,라라몬,lalamon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외, f_010~f_010 페이드 알파 보정"
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,faint,쓰러짐,17,10,10,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x069_lilamon,라일라몬,lilamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x069_lilamon,라일라몬,lilamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x069_lilamon,라일라몬,lilamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x069_lilamon,라일라몬,lilamon,266 ZIP,faint,쓰러짐,17,12,11,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+x071_ludomon,루도몬,ludomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x071_ludomon,루도몬,ludomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x071_ludomon,루도몬,ludomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x071_ludomon,루도몬,ludomon,266 ZIP,faint,쓰러짐,14,11,9,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x072_machmon,마하몬,machmon,266 ZIP,idle,대기,8,8,5,검토 연결,원본 그대로
+x072_machmon,마하몬,machmon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+x072_machmon,마하몬,machmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x072_machmon,마하몬,machmon,266 ZIP,faint,쓰러짐,19,12,8,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x073_madleomon,매드레오몬,madleomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x073_madleomon,매드레오몬,madleomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x073_madleomon,매드레오몬,madleomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x073_madleomon,매드레오몬,madleomon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x078_missimon,미사일몬,missimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x078_missimon,미사일몬,missimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x078_missimon,미사일몬,missimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x078_missimon,미사일몬,missimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x079_myotismon,묘티스몬,myotismon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x079_myotismon,묘티스몬,myotismon,266 ZIP,walking,이동,8,8,8,검토 연결,원본 그대로
+x079_myotismon,묘티스몬,myotismon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x079_myotismon,묘티스몬,myotismon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+x080_oboromon,오보로몬,oboromon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x080_oboromon,오보로몬,oboromon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x080_oboromon,오보로몬,oboromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x080_oboromon,오보로몬,oboromon,266 ZIP,faint,쓰러짐,14,11,11,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x081_octmon,옥토몬,octmon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+x081_octmon,옥토몬,octmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x081_octmon,옥토몬,octmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x081_octmon,옥토몬,octmon,266 ZIP,faint,쓰러짐,17,10,8,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x082_petermon,피터몬,petermon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+x082_petermon,피터몬,petermon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x082_petermon,피터몬,petermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x082_petermon,피터몬,petermon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x083_pinamon,피나몬,pinamon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x083_pinamon,피나몬,pinamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x083_pinamon,피나몬,pinamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x083_pinamon,피나몬,pinamon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,faint,쓰러짐,17,14,12,검토 연결,"f_000~f_013 사용, 이후 3컷은 사라지는 페이드라 제외"
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,attack,공격,16,16,15,검토 연결,머리 위 호박·연기(본체와 떨어짐) 제거
+x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+x087_pupumon,푸푸몬,pupumon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x087_pupumon,푸푸몬,pupumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x087_pupumon,푸푸몬,pupumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x087_pupumon,푸푸몬,pupumon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x088_putimon,푸티몬,putimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+x088_putimon,푸티몬,putimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x088_putimon,푸티몬,putimon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+x088_putimon,푸티몬,putimon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x089_puwamon,뿌와몬,puwamon,266 ZIP,idle,대기,19,19,16,검토 연결,원본 그대로
+x089_puwamon,뿌와몬,puwamon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
+x089_puwamon,뿌와몬,puwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x089_puwamon,뿌와몬,puwamon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,faint,쓰러짐,14,14,14,검토 연결,"f_000~f_013 사용, 이후 0컷은 사라지는 페이드라 제외"
+x091_relemon,레레몬,relemon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+x091_relemon,레레몬,relemon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+x091_relemon,레레몬,relemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x091_relemon,레레몬,relemon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x092_roachmon,로치몬,roachmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x092_roachmon,로치몬,roachmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x092_roachmon,로치몬,roachmon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
+x092_roachmon,로치몬,roachmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x093_sakumon,사쿠몬,sakumon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x093_sakumon,사쿠몬,sakumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x093_sakumon,사쿠몬,sakumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x093_sakumon,사쿠몬,sakumon,266 ZIP,faint,쓰러짐,18,11,7,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,attack,공격,15,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,idle,대기,16,16,11,검토 연결,원본 그대로
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x096_sangomon,산호몬,sangomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+x096_sangomon,산호몬,sangomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x096_sangomon,산호몬,sangomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x096_sangomon,산호몬,sangomon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,idle,대기,10,10,10,검토 연결,원본 그대로
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,faint,쓰러짐,14,11,8,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,idle,대기,15,15,12,검토 연결,원본 그대로
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,faint,쓰러짐,22,13,13,검토 연결,"f_000~f_012 사용, 이후 9컷은 사라지는 페이드라 제외"
+x100_skadimon,스카디몬,skadimon,266 ZIP,idle,대기,20,20,20,검토 연결,원본 그대로
+x100_skadimon,스카디몬,skadimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x100_skadimon,스카디몬,skadimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x100_skadimon,스카디몬,skadimon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외, f_006~f_008 페이드 알파 보정"
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x103_solarmon,솔라몬,solarmon,266 ZIP,idle,대기,34,34,30,검토 연결,원본 그대로
+x103_solarmon,솔라몬,solarmon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
+x103_solarmon,솔라몬,solarmon,266 ZIP,attack,공격,24,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x103_solarmon,솔라몬,solarmon,266 ZIP,faint,쓰러짐,27,21,20,검토 연결,"f_000~f_020 사용, 이후 6컷은 사라지는 페이드라 제외, f_020~f_020 페이드 알파 보정"
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x105_syakomon,샤코몬,syakomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+x105_syakomon,샤코몬,syakomon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+x105_syakomon,샤코몬,syakomon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x105_syakomon,샤코몬,syakomon,266 ZIP,faint,쓰러짐,14,8,8,검토 연결,"f_000~f_007 사용, 이후 6컷은 사라지는 페이드라 제외"
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x107_tankmon,탱크몬,tankmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x107_tankmon,탱크몬,tankmon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
+x107_tankmon,탱크몬,tankmon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x107_tankmon,탱크몬,tankmon,266 ZIP,faint,쓰러짐,14,7,6,검토 연결,"f_000~f_006 사용, 이후 7컷은 사라지는 페이드라 제외"
+x108_taomon,도사몬,taomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+x108_taomon,도사몬,taomon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+x108_taomon,도사몬,taomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x108_taomon,도사몬,taomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x111_troopmon,트루프몬,troopmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x111_troopmon,트루프몬,troopmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x111_troopmon,트루프몬,troopmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x111_troopmon,트루프몬,troopmon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x113_tumblemon,텀블몬,tumblemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+x113_tumblemon,텀블몬,tumblemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x113_tumblemon,텀블몬,tumblemon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+x113_tumblemon,텀블몬,tumblemon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+x115_vilemon,이블몬,vilemon,266 ZIP,idle,대기,32,32,10,검토 연결,원본 그대로
+x115_vilemon,이블몬,vilemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+x115_vilemon,이블몬,vilemon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
+x115_vilemon,이블몬,vilemon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x116_viximon,포코몬,viximon,266 ZIP,idle,대기,17,17,8,검토 연결,원본 그대로
+x116_viximon,포코몬,viximon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+x116_viximon,포코몬,viximon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x116_viximon,포코몬,viximon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,attack,공격,22,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,faint,쓰러짐,21,13,10,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,walking,이동,10,10,8,검토 연결,원본 그대로
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,idle,대기,10,10,6,검토 연결,원본 그대로
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x120_zubamon,즈바몬,zubamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+x120_zubamon,즈바몬,zubamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+x120_zubamon,즈바몬,zubamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x120_zubamon,즈바몬,zubamon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,faint,쓰러짐,14,11,11,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외, f_010~f_010 페이드 알파 보정"
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,faint,쓰러짐,21,13,12,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,idle,대기,17,17,8,검토 연결,원본 그대로
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,faint,쓰러짐,19,12,10,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,idle,대기,32,32,13,검토 연결,원본 그대로
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_agumon,Agumon,agumon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_agumon,Agumon,agumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_agumon,Agumon,agumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_agumon,Agumon,agumon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_andromon,Andromon,andromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_andromon,Andromon,andromon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+up_andromon,Andromon,andromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_andromon,Andromon,andromon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_angemon,Angemon,angemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_angemon,Angemon,angemon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
+up_angemon,Angemon,angemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angemon,Angemon,angemon,266 ZIP,faint,쓰러짐,21,13,8,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_angewomon,Angewomon,angewomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_angewomon,Angewomon,angewomon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
+up_angewomon,Angewomon,angewomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angewomon,Angewomon,angewomon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,idle,대기,26,26,23,검토 연결,원본 그대로
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_bakemon,Bakemon,bakemon,266 ZIP,idle,대기,22,22,20,검토 연결,원본 그대로
+up_bakemon,Bakemon,bakemon,266 ZIP,walking,이동,21,21,19,검토 연결,원본 그대로
+up_bakemon,Bakemon,bakemon,266 ZIP,attack,공격,23,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bakemon,Bakemon,bakemon,266 ZIP,faint,쓰러짐,17,12,12,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_birdramon,Birdramon,birdramon,266 ZIP,idle,대기,17,17,17,검토 연결,원본 그대로
+up_birdramon,Birdramon,birdramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_birdramon,Birdramon,birdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_birdramon,Birdramon,birdramon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_biyomon,Biyomon,biyomon,266 ZIP,idle,대기,16,16,12,검토 연결,원본 그대로
+up_biyomon,Biyomon,biyomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_biyomon,Biyomon,biyomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_biyomon,Biyomon,biyomon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_botamon,Botamon,botamon,266 ZIP,idle,대기,13,13,9,검토 연결,원본 그대로
+up_botamon,Botamon,botamon,266 ZIP,walking,이동,14,14,13,검토 연결,원본 그대로
+up_botamon,Botamon,botamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_botamon,Botamon,botamon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_bukamon,Bukamon,bukamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_bukamon,Bukamon,bukamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_bukamon,Bukamon,bukamon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
+up_bukamon,Bukamon,bukamon,266 ZIP,faint,쓰러짐,25,12,11,검토 연결,"f_000~f_011 사용, 이후 13컷은 사라지는 페이드라 제외"
+up_candlemon,Candlemon,candlemon,266 ZIP,idle,대기,19,19,14,검토 연결,원본 그대로
+up_candlemon,Candlemon,candlemon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_candlemon,Candlemon,candlemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_candlemon,Candlemon,candlemon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_choromon,Choromon,choromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_choromon,Choromon,choromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_choromon,Choromon,choromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_choromon,Choromon,choromon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_clockmon,Clockmon,clockmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_clockmon,Clockmon,clockmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_clockmon,Clockmon,clockmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_clockmon,Clockmon,clockmon,266 ZIP,faint,쓰러짐,15,9,8,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_crabmon,Crabmon,crabmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_crabmon,Crabmon,crabmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_crabmon,Crabmon,crabmon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_crabmon,Crabmon,crabmon,266 ZIP,faint,쓰러짐,13,6,6,검토 연결,"f_000~f_005 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_datamon,Datamon,datamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_datamon,Datamon,datamon,266 ZIP,walking,이동,13,13,10,검토 연결,원본 그대로
+up_datamon,Datamon,datamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_datamon,Datamon,datamon,266 ZIP,faint,쓰러짐,15,9,8,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,idle,대기,19,19,18,검토 연결,원본 그대로
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_devidramon,Devidramon,devidramon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
+up_devidramon,Devidramon,devidramon,266 ZIP,walking,이동,19,19,18,검토 연결,원본 그대로
+up_devidramon,Devidramon,devidramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devidramon,Devidramon,devidramon,266 ZIP,faint,쓰러짐,18,12,12,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_digmon,Digmon,digmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_digmon,Digmon,digmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_digmon,Digmon,digmon,266 ZIP,attack,공격,16,16,13,검토 연결,원본 그대로(이펙트 없음)
+up_digmon,Digmon,digmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_divermon,Divermon,divermon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_divermon,Divermon,divermon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
+up_divermon,Divermon,divermon,266 ZIP,attack,공격,15,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_divermon,Divermon,divermon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_etemon,Etemon,etemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_etemon,Etemon,etemon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+up_etemon,Etemon,etemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_etemon,Etemon,etemon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_exveemon,ExVeemon,exveemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_exveemon,ExVeemon,exveemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_exveemon,ExVeemon,exveemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_exveemon,ExVeemon,exveemon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_frigimon,Frigimon,frigimon,266 ZIP,idle,대기,14,14,14,검토 연결,원본 그대로
+up_frigimon,Frigimon,frigimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_frigimon,Frigimon,frigimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_frigimon,Frigimon,frigimon,266 ZIP,faint,쓰러짐,15,11,11,검토 연결,"f_000~f_010 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_gabumon,Gabumon,gabumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_gabumon,Gabumon,gabumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_gabumon,Gabumon,gabumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gabumon,Gabumon,gabumon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_garbagemon,Garbagemon,garbagemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_garbagemon,Garbagemon,garbagemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_garbagemon,Garbagemon,garbagemon,266 ZIP,attack,공격,16,16,11,검토 연결,총구 섬광(본체와 떨어짐) 제거
+up_garbagemon,Garbagemon,garbagemon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gargomon,Gargomon,gargomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+up_gargomon,Gargomon,gargomon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+up_gargomon,Gargomon,gargomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gargomon,Gargomon,gargomon,266 ZIP,faint,쓰러짐,17,12,9,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_garudamon,Garudamon,garudamon,266 ZIP,idle,대기,21,21,17,검토 연결,원본 그대로
+up_garudamon,Garudamon,garudamon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+up_garudamon,Garudamon,garudamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garudamon,Garudamon,garudamon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_garurumon,Garurumon,garurumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_garurumon,Garurumon,garurumon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_garurumon,Garurumon,garurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garurumon,Garurumon,garurumon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gatomon,Gatomon,gatomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_gatomon,Gatomon,gatomon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
+up_gatomon,Gatomon,gatomon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gatomon,Gatomon,gatomon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_gazimon,Gazimon,gazimon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_gazimon,Gazimon,gazimon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+up_gazimon,Gazimon,gazimon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gazimon,Gazimon,gazimon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,idle,대기,21,21,20,검토 연결,원본 그대로
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_gekomon,Gekomon,gekomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_gekomon,Gekomon,gekomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_gekomon,Gekomon,gekomon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekomon,Gekomon,gekomon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_gesomon,Gesomon,gesomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_gesomon,Gesomon,gesomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_gesomon,Gesomon,gesomon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gesomon,Gesomon,gesomon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gizamon,Gizamon,gizamon,266 ZIP,idle,대기,16,16,10,검토 연결,원본 그대로
+up_gizamon,Gizamon,gizamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_gizamon,Gizamon,gizamon,266 ZIP,attack,공격,12,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gizamon,Gizamon,gizamon,266 ZIP,faint,쓰러짐,13,6,6,검토 연결,"f_000~f_005 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gomamon,Gomamon,gomamon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_gomamon,Gomamon,gomamon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
+up_gomamon,Gomamon,gomamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gomamon,Gomamon,gomamon,266 ZIP,faint,쓰러짐,20,20,17,검토 연결,"f_000~f_019 사용, 이후 0컷은 사라지는 페이드라 제외"
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,faint,쓰러짐,14,10,8,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_greymon,Greymon,greymon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+up_greymon,Greymon,greymon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_greymon,Greymon,greymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_greymon,Greymon,greymon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_growlmon,Growlmon,growlmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_growlmon,Growlmon,growlmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_growlmon,Growlmon,growlmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_growlmon,Growlmon,growlmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_guardromon,Guardromon,guardromon,266 ZIP,idle,대기,32,32,13,검토 연결,원본 그대로
+up_guardromon,Guardromon,guardromon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+up_guardromon,Guardromon,guardromon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guardromon,Guardromon,guardromon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_guilmon,Guilmon,guilmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_guilmon,Guilmon,guilmon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+up_guilmon,Guilmon,guilmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guilmon,Guilmon,guilmon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,idle,대기,34,34,30,검토 연결,원본 그대로
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,faint,쓰러짐,27,20,19,검토 연결,"f_000~f_019 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_halsemon,Halsemon,halsemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_halsemon,Halsemon,halsemon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_halsemon,Halsemon,halsemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_halsemon,Halsemon,halsemon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,idle,대기,13,13,4,검토 연결,원본 그대로
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,faint,쓰러짐,22,11,9,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,idle,대기,19,19,18,검토 연결,원본 그대로
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,faint,쓰러짐,22,17,13,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_icemon,Icemon,icemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_icemon,Icemon,icemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_icemon,Icemon,icemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_icemon,Icemon,icemon,266 ZIP,faint,쓰러짐,14,10,8,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,faint,쓰러짐,20,13,10,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,walking,이동,26,26,25,검토 연결,원본 그대로
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,faint,쓰러짐,22,17,13,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,faint,쓰러짐,19,13,11,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_knightmon,Knightmon,knightmon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_knightmon,Knightmon,knightmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_knightmon,Knightmon,knightmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_knightmon,Knightmon,knightmon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_koromon,Koromon,koromon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_koromon,Koromon,koromon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
+up_koromon,Koromon,koromon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+up_koromon,Koromon,koromon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_leomon,Leomon,leomon,266 ZIP,idle,대기,30,30,7,검토 연결,원본 그대로
+up_leomon,Leomon,leomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_leomon,Leomon,leomon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_leomon,Leomon,leomon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_lillymon,Lillymon,lillymon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_lillymon,Lillymon,lillymon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_lillymon,Lillymon,lillymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_lillymon,Lillymon,lillymon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,faint,쓰러짐,22,13,13,검토 연결,"f_000~f_012 사용, 이후 9컷은 사라지는 페이드라 제외"
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,idle,대기,19,19,16,검토 연결,원본 그대로
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,walking,이동,17,17,14,검토 연결,원본 그대로
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,faint,쓰러짐,20,14,11,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_megadramon,Megadramon,megadramon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+up_megadramon,Megadramon,megadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_megadramon,Megadramon,megadramon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megadramon,Megadramon,megadramon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_meramon,Meramon,meramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_meramon,Meramon,meramon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_meramon,Meramon,meramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meramon,Meramon,meramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,faint,쓰러짐,21,15,12,검토 연결,"f_000~f_014 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,faint,쓰러짐,20,14,13,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,idle,대기,26,26,25,검토 연결,원본 그대로
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,faint,쓰러짐,22,17,14,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_meteormon,Meteormon,meteormon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_meteormon,Meteormon,meteormon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_meteormon,Meteormon,meteormon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meteormon,Meteormon,meteormon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,faint,쓰러짐,20,13,12,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_monochromon,Monochromon,monochromon,266 ZIP,idle,대기,16,16,12,검토 연결,원본 그대로
+up_monochromon,Monochromon,monochromon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_monochromon,Monochromon,monochromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monochromon,Monochromon,monochromon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_motimon,Motimon,motimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_motimon,Motimon,motimon,266 ZIP,walking,이동,8,8,8,검토 연결,원본 그대로
+up_motimon,Motimon,motimon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
+up_motimon,Motimon,motimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_numemon,Numemon,numemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_numemon,Numemon,numemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_numemon,Numemon,numemon,266 ZIP,attack,공격,14,14,14,검토 연결,원본 그대로(이펙트 없음)
+up_numemon,Numemon,numemon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,idle,대기,16,16,14,검토 연결,원본 그대로
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_nyokimon,Nyokimon,nyokimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
+up_nyokimon,Nyokimon,nyokimon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
+up_nyokimon,Nyokimon,nyokimon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
+up_nyokimon,Nyokimon,nyokimon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,faint,쓰러짐,20,14,14,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외, f_013~f_013 페이드 알파 보정"
+up_otamamon,Otamamon,otamamon,266 ZIP,idle,대기,21,21,10,검토 연결,원본 그대로
+up_otamamon,Otamamon,otamamon,266 ZIP,walking,이동,12,12,8,검토 연결,원본 그대로
+up_otamamon,Otamamon,otamamon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_otamamon,Otamamon,otamamon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외, f_012~f_012 페이드 알파 보정"
+up_pabumon,Pabumon,pabumon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_pabumon,Pabumon,pabumon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_pabumon,Pabumon,pabumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pabumon,Pabumon,pabumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pagumon,Pagumon,pagumon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
+up_pagumon,Pagumon,pagumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_pagumon,Pagumon,pagumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pagumon,Pagumon,pagumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_paildramon,Paildramon,paildramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_paildramon,Paildramon,paildramon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_paildramon,Paildramon,paildramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_paildramon,Paildramon,paildramon,266 ZIP,faint,쓰러짐,21,13,10,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_palmon,Palmon,palmon,266 ZIP,idle,대기,17,17,14,검토 연결,원본 그대로
+up_palmon,Palmon,palmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_palmon,Palmon,palmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_palmon,Palmon,palmon,266 ZIP,faint,쓰러짐,19,14,13,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,faint,쓰러짐,17,14,13,검토 연결,"f_000~f_013 사용, 이후 3컷은 사라지는 페이드라 제외"
+up_patamon,Patamon,patamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_patamon,Patamon,patamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_patamon,Patamon,patamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_patamon,Patamon,patamon,266 ZIP,faint,쓰러짐,19,12,11,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_phantomon,Phantomon,phantomon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_phantomon,Phantomon,phantomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_phantomon,Phantomon,phantomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phantomon,Phantomon,phantomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,idle,대기,20,20,20,검토 연결,원본 그대로
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_pichimon,Pichimon,pichimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_pichimon,Pichimon,pichimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_pichimon,Pichimon,pichimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pichimon,Pichimon,pichimon,266 ZIP,faint,쓰러짐,18,11,7,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_piedmon,Piedmon,piedmon,266 ZIP,idle,대기,17,17,12,검토 연결,원본 그대로
+up_piedmon,Piedmon,piedmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
+up_piedmon,Piedmon,piedmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piedmon,Piedmon,piedmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_piximon,Piximon,piximon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+up_piximon,Piximon,piximon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_piximon,Piximon,piximon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piximon,Piximon,piximon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_poromon,Poromon,poromon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_poromon,Poromon,poromon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
+up_poromon,Poromon,poromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poromon,Poromon,poromon,266 ZIP,faint,쓰러짐,25,14,13,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_poyomon,Poyomon,poyomon,266 ZIP,idle,대기,15,15,15,검토 연결,원본 그대로
+up_poyomon,Poyomon,poyomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_poyomon,Poyomon,poyomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poyomon,Poyomon,poyomon,266 ZIP,faint,쓰러짐,23,13,10,검토 연결,"f_000~f_012 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_punimon,Punimon,punimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_punimon,Punimon,punimon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_punimon,Punimon,punimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_punimon,Punimon,punimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_pururumon,Pururumon,pururumon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_pururumon,Pururumon,pururumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_pururumon,Pururumon,pururumon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+up_pururumon,Pururumon,pururumon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_raremon,Raremon,raremon,266 ZIP,idle,대기,20,20,6,검토 연결,원본 그대로
+up_raremon,Raremon,raremon,266 ZIP,walking,이동,19,19,16,검토 연결,원본 그대로
+up_raremon,Raremon,raremon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_raremon,Raremon,raremon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,walking,이동,13,13,9,검토 연결,원본 그대로
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_rosemon,Rosemon,rosemon,266 ZIP,idle,대기,17,17,14,검토 연결,원본 그대로
+up_rosemon,Rosemon,rosemon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_rosemon,Rosemon,rosemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rosemon,Rosemon,rosemon,266 ZIP,faint,쓰러짐,21,15,13,검토 연결,"f_000~f_014 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_salamon,Salamon,salamon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_salamon,Salamon,salamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_salamon,Salamon,salamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_salamon,Salamon,salamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_seadramon,Seadramon,seadramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_seadramon,Seadramon,seadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_seadramon,Seadramon,seadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_seadramon,Seadramon,seadramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_shellmon,Shellmon,shellmon,266 ZIP,idle,대기,19,19,15,검토 연결,원본 그대로
+up_shellmon,Shellmon,shellmon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+up_shellmon,Shellmon,shellmon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shellmon,Shellmon,shellmon,266 ZIP,faint,쓰러짐,20,11,10,검토 연결,"f_000~f_010 사용, 이후 9컷은 사라지는 페이드라 제외"
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,walking,이동,11,11,6,검토 연결,원본 그대로
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_silphymon,Silphymon,silphymon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_silphymon,Silphymon,silphymon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+up_silphymon,Silphymon,silphymon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_silphymon,Silphymon,silphymon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_starmon,Starmon,starmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_starmon,Starmon,starmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_starmon,Starmon,starmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_starmon,Starmon,starmon,266 ZIP,faint,쓰러짐,17,10,8,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_tanemon,Tanemon,tanemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
+up_tanemon,Tanemon,tanemon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_tanemon,Tanemon,tanemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tanemon,Tanemon,tanemon,266 ZIP,faint,쓰러짐,22,17,12,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_tentomon,Tentomon,tentomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+up_tentomon,Tentomon,tentomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_tentomon,Tentomon,tentomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tentomon,Tentomon,tentomon,266 ZIP,faint,쓰러짐,21,17,13,검토 연결,"f_000~f_016 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_terriermon,Terriermon,terriermon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
+up_terriermon,Terriermon,terriermon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_terriermon,Terriermon,terriermon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
+up_terriermon,Terriermon,terriermon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_togemon,Togemon,togemon,266 ZIP,idle,대기,17,17,17,검토 연결,원본 그대로
+up_togemon,Togemon,togemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_togemon,Togemon,togemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_togemon,Togemon,togemon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_tokomon,Tokomon,tokomon,266 ZIP,idle,대기,19,19,12,검토 연결,원본 그대로
+up_tokomon,Tokomon,tokomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_tokomon,Tokomon,tokomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tokomon,Tokomon,tokomon,266 ZIP,faint,쓰러짐,25,14,14,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_tortomon,Tortomon,tortomon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_tortomon,Tortomon,tortomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_tortomon,Tortomon,tortomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tortomon,Tortomon,tortomon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_triceramon,Triceramon,triceramon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
+up_triceramon,Triceramon,triceramon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
+up_triceramon,Triceramon,triceramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_triceramon,Triceramon,triceramon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_tsunomon,Tsunomon,tsunomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_tsunomon,Tsunomon,tsunomon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
+up_tsunomon,Tsunomon,tsunomon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
+up_tsunomon,Tsunomon,tsunomon,266 ZIP,faint,쓰러짐,20,14,11,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_unimon,Unimon,unimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_unimon,Unimon,unimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_unimon,Unimon,unimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_unimon,Unimon,unimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_veemon,Veemon,veemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_veemon,Veemon,veemon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+up_veemon,Veemon,veemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_veemon,Veemon,veemon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_vikemon,Vikemon,vikemon,266 ZIP,idle,대기,23,23,6,검토 연결,원본 그대로
+up_vikemon,Vikemon,vikemon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+up_vikemon,Vikemon,vikemon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_vikemon,Vikemon,vikemon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,faint,쓰러짐,19,14,12,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_woodmon,Woodmon,woodmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_woodmon,Woodmon,woodmon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
+up_woodmon,Woodmon,woodmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_woodmon,Woodmon,woodmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_yokomon,Yokomon,yokomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_yokomon,Yokomon,yokomon,266 ZIP,walking,이동,12,12,12,검토 연결,원본 그대로
+up_yokomon,Yokomon,yokomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_yokomon,Yokomon,yokomon,266 ZIP,faint,쓰러짐,18,14,14,검토 연결,"f_000~f_013 사용, 이후 4컷은 사라지는 페이드라 제외, f_013~f_013 페이드 알파 보정"
+up_youkomon,Youkomon,youkomon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
+up_youkomon,Youkomon,youkomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
+up_youkomon,Youkomon,youkomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_youkomon,Youkomon,youkomon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
+up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
+up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
+up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,faint,쓰러짐,23,13,11,검토 연결,"f_000~f_012 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_yuramon,Yuramon,yuramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
+up_yuramon,Yuramon,yuramon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
+up_yuramon,Yuramon,yuramon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
+up_yuramon,Yuramon,yuramon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_zudomon,Zudomon,zudomon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
+up_zudomon,Zudomon,zudomon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
+up_zudomon,Zudomon,zudomon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_zudomon,Zudomon,zudomon,266 ZIP,faint,쓰러짐,22,12,8,검토 연결,"f_000~f_011 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_kiwimon,kiwimon,kiwimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_kiwimon,kiwimon,kiwimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_kiwimon,kiwimon,kiwimon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
+up_kiwimon,kiwimon,kiwimon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_devimon,Devimon,devimon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
+up_devimon,Devimon,devimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
+up_devimon,Devimon,devimon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devimon,Devimon,devimon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,faint,쓰러짐,22,17,11,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,walking,이동,15,15,13,검토 연결,원본 그대로
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_renamon,Renamon,renamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
+up_renamon,Renamon,renamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
+up_renamon,Renamon,renamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_renamon,Renamon,renamon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,idle,대기,21,21,18,검토 연결,원본 그대로
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,faint,쓰러짐,27,20,16,검토 연결,"f_000~f_019 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_aegiomon,Aegiomon,aegiomon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
+up_aegiomon,Aegiomon,aegiomon,14종,walking,이동,13,13,12,검토 연결,원본 그대로
+up_aegiomon,Aegiomon,aegiomon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiomon,Aegiomon,aegiomon,14종,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_apollomon,Apollomon,apollomon,14종,idle,대기,13,13,6,검토 연결,원본 그대로
+up_apollomon,Apollomon,apollomon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
+up_apollomon,Apollomon,apollomon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apollomon,Apollomon,apollomon,14종,faint,쓰러짐,17,12,11,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,idle,대기,19,19,19,검토 연결,원본 그대로
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,walking,이동,17,17,17,검토 연결,원본 그대로
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,walking,이동,13,13,12,검토 연결,원본 그대로
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,idle,대기,11,11,9,검토 연결,원본 그대로
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,walking,이동,19,19,19,검토 연결,원본 그대로
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_dianamon,Dianamon,dianamon,14종,idle,대기,16,16,6,검토 연결,원본 그대로
+up_dianamon,Dianamon,dianamon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
+up_dianamon,Dianamon,dianamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_dianamon,Dianamon,dianamon,14종,faint,쓰러짐,13,10,9,검토 연결,"f_000~f_009 사용, 이후 3컷은 사라지는 페이드라 제외"
+up_kimeramon,Kimeramon,kimeramon,14종,idle,대기,28,28,6,검토 연결,원본 그대로
+up_kimeramon,Kimeramon,kimeramon,14종,walking,이동,19,19,19,검토 연결,원본 그대로
+up_kimeramon,Kimeramon,kimeramon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kimeramon,Kimeramon,kimeramon,14종,faint,쓰러짐,18,12,12,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_magnamon,Magnamon,magnamon,14종,idle,대기,16,16,14,검토 연결,원본 그대로
+up_magnamon,Magnamon,magnamon,14종,walking,이동,11,11,11,검토 연결,원본 그대로
+up_magnamon,Magnamon,magnamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnamon,Magnamon,magnamon,14종,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,idle,대기,26,26,23,검토 연결,원본 그대로
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,faint,쓰러짐,19,14,13,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_minervamon,Minervamon,minervamon,14종,idle,대기,13,13,12,검토 연결,원본 그대로
+up_minervamon,Minervamon,minervamon,14종,walking,이동,11,11,9,검토 연결,원본 그대로
+up_minervamon,Minervamon,minervamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_minervamon,Minervamon,minervamon,14종,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,idle,대기,13,13,10,검토 연결,원본 그대로
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,walking,이동,13,13,11,검토 연결,원본 그대로
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,idle,대기,17,17,14,검토 연결,원본 그대로
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,walking,이동,13,13,11,검토 연결,원본 그대로
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,idle,대기,19,19,19,검토 연결,원본 그대로
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,walking,이동,9,9,8,검토 연결,원본 그대로
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,faint,쓰러짐,22,14,12,검토 연결,"f_000~f_013 사용, 이후 8컷은 사라지는 페이드라 제외"
