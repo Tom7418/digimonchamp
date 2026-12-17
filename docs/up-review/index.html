@@ -1,0 +1,63 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>동작 검토 · 디지몬 UP</title>
+<style>
+*{box-sizing:border-box}body{max-width:1540px;margin:auto;padding:16px;background:#0b1723;color:#e9f1fb;font:15px system-ui}h1{font-size:24px;margin:12px 0}header{position:sticky;top:0;background:#0b1723f8;padding:10px 0;z-index:1}nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}button,select,input{background:#203346;color:inherit;border:1px solid #39536a;border-radius:7px;padding:9px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover{background:#284860}a,b{color:#73e6cb}small,p{color:#acbfd2}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(262px,100%),1fr));gap:12px}article{background:#162738;border-radius:12px;padding:13px;min-width:0}h3{margin:0 0 8px;font-size:16px;cursor:pointer}canvas{display:block;width:100%;image-rendering:pixelated;background:#bbced5;border-radius:6px}body.dark canvas{background:#334863}footer{font-size:13px;color:#bad0df;margin-top:9px;line-height:1.7;overflow-wrap:anywhere}em{color:#ffcd84;font-style:normal}mark{background:#366855;color:white;padding:1px 4px;border-radius:4px}.empty{padding:22px 4px;border-top:1px solid #324455}button:disabled{opacity:.5}input{width:142px}
+</style><h1>동작 검토　<small>102종 · 추가 후보 6종</small></h1>
+<p>이름을 누르면 해당 종의 동작을 모아 봅니다. 기절은 피격과 구분하며 단발 동작도 검토용으로 반복합니다.　<a href="needed.csv">필요 동작 목록</a>　<a href="mapping.csv">전체 대응표</a></p>
+<header><nav><select id="group"><option>기본 102종</option><option>추가 후보 6종</option><option>전체 108종</option></select><input id="find" placeholder="이름 / ID 검색"><select id="who"></select><select id="mode"><option>UP 원본 동작</option><option>우리 게임 40종</option><option>추가 예정만</option></select><select id="act"></select></nav>
+<nav><button id="prev">‹ 이전</button><button id="next">다음 ›</button><button id="toggle">일시정지</button><button id="step">한 컷씩</button><button id="speed">1×</button><button id="bg">배경 전환</button><button id="reset">처음으로</button></nav><small id="info"></small></header>
+<main></main><script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id),main=document.querySelector('main'),who=$('who'),mode=$('mode'),act=$('act'),group=$('group'),find=$('find');
+const up={Idle:'대기',Run:'달리기',Attack_1:'공격',Stun:'기절',Die:'쓰러짐',Evol:'진화',Act_1:'튜토리얼 1',Act_2:'튜토리얼 2'};
+let page=0,playing=true,rate=1,views=[],last=performance.now(),list=[];
+function fill(){
+ list=roster.filter((m,i)=>(group.selectedIndex===2||(i>=102?1:0)===group.selectedIndex)&&[m.name,m.id,m.source].join(' ').toLowerCase().includes(find.value.trim().toLowerCase()));
+ who.replaceChildren(new Option('여러 종 비교',''));list.forEach(m=>who.add(new Option(m.name,m.id)));page=0;render()
+}
+function choices(){
+ act.replaceChildren();Object.entries(mode.selectedIndex?game:up).forEach(([k,v])=>act.add(new Option(k+' · '+v,k)));page=0;render()
+}
+function render(){
+ views=[];main.replaceChildren();const gameMode=mode.selectedIndex>0,only=mode.selectedIndex===2,selected=who.value;
+ act.disabled=!!selected;
+ let cards=[];
+ for(const m of list){
+ if(selected&&selected!==m.id)continue;
+ for(const [key,label] of Object.entries(gameMode?game:up)){
+ if(!selected&&key!==act.value)continue;
+ let tag=gameMode?m.map[key]:key,seq=m.clips[tag];
+ if(!gameMode&&!seq&&selected)continue;
+ if(only&&(seq||tag==='미사용'))continue;
+ cards.push({m,key,label,tag,seq})
+ }}
+ const size=selected?48:10,limit=Math.max(1,Math.ceil(cards.length/size));page=Math.min(page,limit-1);
+ $('prev').disabled=page===0;$('next').disabled=page+1>=limit;
+ $('info').textContent=(page+1)+' / '+limit+' 페이지　·　'+cards.length+'개 항목　·　60틱 = 1초';
+ if(!cards.length)main.textContent='조건에 맞는 동작이 없습니다.';
+ for(const {m,key,label,tag,seq} of cards.slice(page*size,(page+1)*size)){
+ const a=document.createElement('article');main.append(a);
+ a.innerHTML='<h3>'+m.name+'</h3><small>'+key+' · '+label+'</small>';
+ a.firstChild.onclick=()=>{who.value=selected?'':m.id;page=0;render()};
+ if(!seq){a.insertAdjacentHTML('beforeend','<div class="empty"><em>'+(gameMode?tag:'동작 없음')+'</em></div>');continue}
+ const c=document.createElement('canvas'),img=new Image(),note=document.createElement('footer');
+ c.width=384;c.height=288;a.append(c,note);img.src='hd/'+m.id+'.png';img.onerror=()=>note.textContent='시트 읽기 실패';
+ views.push({c,img,note,seq,m,tag,d:seq.reduce((a,f)=>a+f[1],0),t:0,last:-1})
+ }}
+function draw(now){
+ for(const v of views){
+ if(playing)v.t=(v.t+(now-last)*.06*rate)%v.d;
+ if(!v.img.naturalWidth)continue;
+ let t=v.t,k=0;while(k<v.seq.length-1&&t>=v.seq[k][1])t-=v.seq[k++][1];
+ if(k===v.last)continue;v.last=k;
+ const {width:w,height:h}=v.c,x=v.c.getContext('2d');x.clearRect(0,0,w,h);const sw=v.m.width*4,sh=v.m.height*4;
+ const [l,top,bw,bh]=v.m.boxes[v.tag],z=Math.min((w-34)/bw,(h-38)/bh);x.imageSmoothingEnabled=false;
+ x.drawImage(v.img,v.seq[k][0]*sw+l,top,bw,bh,Math.round((w-bw*z)/2),Math.round((h-bh*z)/2),Math.round(bw*z),Math.round(bh*z));
+ v.note.innerHTML='<b>'+v.tag+' · '+v.d+'틱</b>　'+(k+1)+' / '+v.seq.length+'<br>'+v.seq.map(([i,d],j)=>j===k?'<mark>'+i+'('+d+')</mark>':i+'('+d+')').join(' → ')
+ }last=now;requestAnimationFrame(draw)}
+function pause(){playing=!playing;$('toggle').textContent=playing?'일시정지':'재생'}
+$('toggle').onclick=pause;$('step').onclick=()=>{if(playing)pause();for(const v of views){let a=0;for(const f of v.seq){a+=f[1];if(a>v.t)break}v.t=a%v.d}};
+$('speed').onclick=()=>{rate=rate===1?.5:rate===.5?.25:1;$('speed').textContent=rate+'×'};
+$('bg').onclick=()=>document.body.classList.toggle('dark');$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('reset').onclick=()=>{find.value='';mode.selectedIndex=group.selectedIndex=0;fill();choices()};
+group.onchange=find.oninput=fill;who.onchange=act.onchange=()=>{page=0;render()};mode.onchange=choices;fill();choices();requestAnimationFrame(draw);
+</script></html>
