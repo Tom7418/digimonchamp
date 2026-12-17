@@ -1462,14 +1462,12 @@
   }
 
   // 케이지 편집 화면 효과 말풍선 (형규 지정 2026-12-17): 배치된 케이지나 아래 시설 목록에 포인터를 올리면
-  // '케이지 효과' 창의 내용을 줄여 보여 준다. 훈련 결과는 지금 계절, 성격 보정 없이.
+  // '케이지 효과' 창의 내용을 줄여 보여 준다. 훈련 결과·칸 수·케이지 레벨은 빼고 이름·정원·부가·상시 효과만(형규 지정 2026-12-17).
   let cageTipKey = '';
   function cageTipHtml(kind) {
     const type = L.types[kind];
     if (!type) return '';
     const cage = C.getCage(type.core), date = C.dateOf(save.clock), level = C.cageLevelOf(save, cage.id);
-    const factor = C.CAGE_LEVEL_FACTOR[level] ?? 1;
-    const preview = C.isTrainingCage(cage) ? C.trainingPreview(cage, date.season, undefined, factor) : null;
     const signed = (n) => (n > 0 ? `+${n}` : String(n));
     const range = ({ min, max, unit = '' }) => (min === max ? `${signed(min)}${unit}` : `${signed(min)}~${signed(max)}${unit}`);
     const side = C.trainingSidePreview(cage.no, date.season, level);
@@ -1477,12 +1475,11 @@
     const care = C.facilityCareEffects(cage.no, level);
     const careLabel = { hp: '현재 HP', stress: '스트레스', bond: '유대' };
     const interval = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
-    const parts = [`<b>${esc(type.name)}</b> <small>${type.cells.length}칸 · 정원 ${kind === 'free' ? '원본 미확인' : type.capacity}${C.isTrainingCage(cage) ? ` · Lv${level + 1}` : ''}</small>`];
-    if (preview) parts.push(`<div class="tip-head">훈련 결과 <small>${esc(date.seasonName)} 기준</small></div><ul>${preview.outcomes.map((o) => `<li><span>${o.weight}%</span> ${o.changes.length ? o.changes.map((c) => `${esc(c.label)} ${range(c)}`).join(', ') : '변화 없음'}</li>`).join('')}</ul>`);
+    const parts = [`<b>${esc(type.name)}</b> <small>정원 ${kind === 'free' ? '원본 미확인' : type.capacity}</small>`];
     if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
     if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
     if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>배가 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
-    if (!preview && !side.length && !care.length && !cage.autoCare) parts.push('<p>기본 사육용 케이지입니다.</p>');
+    if (!side.length && !care.length && !cage.autoCare) parts.push(C.isTrainingCage(cage) ? '<p>훈련 시설입니다. 훈련 결과는 「케이지 효과」에서 볼 수 있습니다.</p>' : '<p>기본 사육용 케이지입니다.</p>');
     return parts.join('');
   }
   function showCageTip(info, x, y) {
