@@ -76,10 +76,9 @@ x004_wormmon,추추몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x004_wormmon,추추몬,seq_4,놀람,추가 예정,
 x004_wormmon,추추몬,seq_5,피격,추가 예정,
 x004_wormmon,추추몬,seq_6,피격2,추가 예정,
-x004_wormmon,추추몬,seq_7,기술1,추가 예정,
-x004_wormmon,추추몬,seq_8,기술2,추가 예정,
-x004_wormmon,추추몬,seq_9,기술3,추가 예정,
-x004_wormmon,추추몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x004_wormmon,추추몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x004_wormmon,추추몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x004_wormmon,추추몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x004_wormmon,추추몬,seq_11,도주,추가 예정,
 x004_wormmon,추추몬,seq_12,졸며걷기,추가 예정,
 x004_wormmon,추추몬,seq_13,수면,추가 예정,
@@ -113,10 +112,9 @@ x005_stingmon,스팅몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x005_stingmon,스팅몬,seq_4,놀람,추가 예정,
 x005_stingmon,스팅몬,seq_5,피격,추가 예정,
 x005_stingmon,스팅몬,seq_6,피격2,추가 예정,
-x005_stingmon,스팅몬,seq_7,기술1,추가 예정,
-x005_stingmon,스팅몬,seq_8,기술2,추가 예정,
-x005_stingmon,스팅몬,seq_9,기술3,추가 예정,
-x005_stingmon,스팅몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x005_stingmon,스팅몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x005_stingmon,스팅몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x005_stingmon,스팅몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x005_stingmon,스팅몬,seq_11,도주,추가 예정,
 x005_stingmon,스팅몬,seq_12,졸며걷기,추가 예정,
 x005_stingmon,스팅몬,seq_13,수면,추가 예정,
@@ -150,10 +148,9 @@ x017_chibomon,치코몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x017_chibomon,치코몬,seq_4,놀람,추가 예정,
 x017_chibomon,치코몬,seq_5,피격,추가 예정,
 x017_chibomon,치코몬,seq_6,피격2,추가 예정,
-x017_chibomon,치코몬,seq_7,기술1,추가 예정,
-x017_chibomon,치코몬,seq_8,기술2,추가 예정,
-x017_chibomon,치코몬,seq_9,기술3,추가 예정,
-x017_chibomon,치코몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x017_chibomon,치코몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x017_chibomon,치코몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x017_chibomon,치코몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x017_chibomon,치코몬,seq_11,도주,추가 예정,
 x017_chibomon,치코몬,seq_12,졸며걷기,추가 예정,
 x017_chibomon,치코몬,seq_13,수면,추가 예정,
@@ -187,10 +184,9 @@ x018_demiveemon,치비몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x018_demiveemon,치비몬,seq_4,놀람,추가 예정,
 x018_demiveemon,치비몬,seq_5,피격,추가 예정,
 x018_demiveemon,치비몬,seq_6,피격2,추가 예정,
-x018_demiveemon,치비몬,seq_7,기술1,추가 예정,
-x018_demiveemon,치비몬,seq_8,기술2,추가 예정,
-x018_demiveemon,치비몬,seq_9,기술3,추가 예정,
-x018_demiveemon,치비몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x018_demiveemon,치비몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x018_demiveemon,치비몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x018_demiveemon,치비몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x018_demiveemon,치비몬,seq_11,도주,추가 예정,
 x018_demiveemon,치비몬,seq_12,졸며걷기,추가 예정,
 x018_demiveemon,치비몬,seq_13,수면,추가 예정,
@@ -260,10 +256,9 @@ x020_upamon,우파몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 
 x020_upamon,우파몬,seq_4,놀람,추가 예정,
 x020_upamon,우파몬,seq_5,피격,추가 예정,
 x020_upamon,우파몬,seq_6,피격2,추가 예정,
-x020_upamon,우파몬,seq_7,기술1,추가 예정,
-x020_upamon,우파몬,seq_8,기술2,추가 예정,
-x020_upamon,우파몬,seq_9,기술3,추가 예정,
-x020_upamon,우파몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x020_upamon,우파몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x020_upamon,우파몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x020_upamon,우파몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x020_upamon,우파몬,seq_11,도주,추가 예정,
 x020_upamon,우파몬,seq_12,졸며걷기,추가 예정,
 x020_upamon,우파몬,seq_13,수면,추가 예정,
@@ -405,10 +400,9 @@ x024_gigimon,기기몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x024_gigimon,기기몬,seq_4,놀람,추가 예정,
 x024_gigimon,기기몬,seq_5,피격,추가 예정,
 x024_gigimon,기기몬,seq_6,피격2,추가 예정,
-x024_gigimon,기기몬,seq_7,기술1,추가 예정,
-x024_gigimon,기기몬,seq_8,기술2,추가 예정,
-x024_gigimon,기기몬,seq_9,기술3,추가 예정,
-x024_gigimon,기기몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x024_gigimon,기기몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x024_gigimon,기기몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x024_gigimon,기기몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x024_gigimon,기기몬,seq_11,도주,추가 예정,
 x024_gigimon,기기몬,seq_12,졸며걷기,추가 예정,
 x024_gigimon,기기몬,seq_13,수면,추가 예정,
@@ -442,10 +436,9 @@ x026_armageddemon,아마게몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x026_armageddemon,아마게몬,seq_4,놀람,추가 예정,
 x026_armageddemon,아마게몬,seq_5,피격,추가 예정,
 x026_armageddemon,아마게몬,seq_6,피격2,추가 예정,
-x026_armageddemon,아마게몬,seq_7,기술1,추가 예정,
-x026_armageddemon,아마게몬,seq_8,기술2,추가 예정,
-x026_armageddemon,아마게몬,seq_9,기술3,추가 예정,
-x026_armageddemon,아마게몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x026_armageddemon,아마게몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x026_armageddemon,아마게몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x026_armageddemon,아마게몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x026_armageddemon,아마게몬,seq_11,도주,추가 예정,
 x026_armageddemon,아마게몬,seq_12,졸며걷기,추가 예정,
 x026_armageddemon,아마게몬,seq_13,수면,추가 예정,
@@ -469,10 +462,9 @@ x027_bryweludramon,브리웨루드라몬,seq_3,달리기,추가 예정,"walking�
 x027_bryweludramon,브리웨루드라몬,seq_4,놀람,추가 예정,
 x027_bryweludramon,브리웨루드라몬,seq_5,피격,추가 예정,
 x027_bryweludramon,브리웨루드라몬,seq_6,피격2,추가 예정,
-x027_bryweludramon,브리웨루드라몬,seq_7,기술1,추가 예정,
-x027_bryweludramon,브리웨루드라몬,seq_8,기술2,추가 예정,
-x027_bryweludramon,브리웨루드라몬,seq_9,기술3,추가 예정,
-x027_bryweludramon,브리웨루드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x027_bryweludramon,브리웨루드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x027_bryweludramon,브리웨루드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x027_bryweludramon,브리웨루드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x027_bryweludramon,브리웨루드라몬,seq_11,도주,추가 예정,
 x027_bryweludramon,브리웨루드라몬,seq_12,졸며걷기,추가 예정,
 x027_bryweludramon,브리웨루드라몬,seq_13,수면,추가 예정,
@@ -496,10 +488,9 @@ x028_budmon,버드몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 
 x028_budmon,버드몬,seq_4,놀람,추가 예정,
 x028_budmon,버드몬,seq_5,피격,추가 예정,
 x028_budmon,버드몬,seq_6,피격2,추가 예정,
-x028_budmon,버드몬,seq_7,기술1,추가 예정,
-x028_budmon,버드몬,seq_8,기술2,추가 예정,
-x028_budmon,버드몬,seq_9,기술3,추가 예정,
-x028_budmon,버드몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x028_budmon,버드몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x028_budmon,버드몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x028_budmon,버드몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x028_budmon,버드몬,seq_11,도주,추가 예정,
 x028_budmon,버드몬,seq_12,졸며걷기,추가 예정,
 x028_budmon,버드몬,seq_13,수면,추가 예정,
@@ -533,10 +524,9 @@ x029_cotsucomon,코츠코몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 x029_cotsucomon,코츠코몬,seq_4,놀람,추가 예정,
 x029_cotsucomon,코츠코몬,seq_5,피격,추가 예정,
 x029_cotsucomon,코츠코몬,seq_6,피격2,추가 예정,
-x029_cotsucomon,코츠코몬,seq_7,기술1,추가 예정,
-x029_cotsucomon,코츠코몬,seq_8,기술2,추가 예정,
-x029_cotsucomon,코츠코몬,seq_9,기술3,추가 예정,
-x029_cotsucomon,코츠코몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x029_cotsucomon,코츠코몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x029_cotsucomon,코츠코몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x029_cotsucomon,코츠코몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x029_cotsucomon,코츠코몬,seq_11,도주,추가 예정,
 x029_cotsucomon,코츠코몬,seq_12,졸며걷기,추가 예정,
 x029_cotsucomon,코츠코몬,seq_13,수면,추가 예정,
@@ -570,10 +560,9 @@ x031_cupimon,큐피몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x031_cupimon,큐피몬,seq_4,놀람,추가 예정,
 x031_cupimon,큐피몬,seq_5,피격,추가 예정,
 x031_cupimon,큐피몬,seq_6,피격2,추가 예정,
-x031_cupimon,큐피몬,seq_7,기술1,추가 예정,
-x031_cupimon,큐피몬,seq_8,기술2,추가 예정,
-x031_cupimon,큐피몬,seq_9,기술3,추가 예정,
-x031_cupimon,큐피몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x031_cupimon,큐피몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x031_cupimon,큐피몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x031_cupimon,큐피몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x031_cupimon,큐피몬,seq_11,도주,추가 예정,
 x031_cupimon,큐피몬,seq_12,졸며걷기,추가 예정,
 x031_cupimon,큐피몬,seq_13,수면,추가 예정,
@@ -607,10 +596,9 @@ x033_diablomon,디아블로몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x033_diablomon,디아블로몬,seq_4,놀람,추가 예정,
 x033_diablomon,디아블로몬,seq_5,피격,추가 예정,
 x033_diablomon,디아블로몬,seq_6,피격2,추가 예정,
-x033_diablomon,디아블로몬,seq_7,기술1,추가 예정,
-x033_diablomon,디아블로몬,seq_8,기술2,추가 예정,
-x033_diablomon,디아블로몬,seq_9,기술3,추가 예정,
-x033_diablomon,디아블로몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x033_diablomon,디아블로몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x033_diablomon,디아블로몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x033_diablomon,디아블로몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x033_diablomon,디아블로몬,seq_11,도주,추가 예정,
 x033_diablomon,디아블로몬,seq_12,졸며걷기,추가 예정,
 x033_diablomon,디아블로몬,seq_13,수면,추가 예정,
@@ -634,10 +622,9 @@ x034_digitamamon,디지타몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x034_digitamamon,디지타몬,seq_4,놀람,추가 예정,
 x034_digitamamon,디지타몬,seq_5,피격,추가 예정,
 x034_digitamamon,디지타몬,seq_6,피격2,추가 예정,
-x034_digitamamon,디지타몬,seq_7,기술1,추가 예정,
-x034_digitamamon,디지타몬,seq_8,기술2,추가 예정,
-x034_digitamamon,디지타몬,seq_9,기술3,추가 예정,
-x034_digitamamon,디지타몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x034_digitamamon,디지타몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x034_digitamamon,디지타몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x034_digitamamon,디지타몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x034_digitamamon,디지타몬,seq_11,도주,추가 예정,
 x034_digitamamon,디지타몬,seq_12,졸며걷기,추가 예정,
 x034_digitamamon,디지타몬,seq_13,수면,추가 예정,
@@ -671,10 +658,9 @@ x035_dokugumon,도쿠구몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x035_dokugumon,도쿠구몬,seq_4,놀람,추가 예정,
 x035_dokugumon,도쿠구몬,seq_5,피격,추가 예정,
 x035_dokugumon,도쿠구몬,seq_6,피격2,추가 예정,
-x035_dokugumon,도쿠구몬,seq_7,기술1,추가 예정,
-x035_dokugumon,도쿠구몬,seq_8,기술2,추가 예정,
-x035_dokugumon,도쿠구몬,seq_9,기술3,추가 예정,
-x035_dokugumon,도쿠구몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x035_dokugumon,도쿠구몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x035_dokugumon,도쿠구몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x035_dokugumon,도쿠구몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x035_dokugumon,도쿠구몬,seq_11,도주,추가 예정,
 x035_dokugumon,도쿠구몬,seq_12,졸며걷기,추가 예정,
 x035_dokugumon,도쿠구몬,seq_13,수면,추가 예정,
@@ -708,10 +694,9 @@ x036_dracmon,드라크몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x036_dracmon,드라크몬,seq_4,놀람,추가 예정,
 x036_dracmon,드라크몬,seq_5,피격,추가 예정,
 x036_dracmon,드라크몬,seq_6,피격2,추가 예정,
-x036_dracmon,드라크몬,seq_7,기술1,추가 예정,
-x036_dracmon,드라크몬,seq_8,기술2,추가 예정,
-x036_dracmon,드라크몬,seq_9,기술3,추가 예정,
-x036_dracmon,드라크몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x036_dracmon,드라크몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x036_dracmon,드라크몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x036_dracmon,드라크몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x036_dracmon,드라크몬,seq_11,도주,추가 예정,
 x036_dracmon,드라크몬,seq_12,졸며걷기,추가 예정,
 x036_dracmon,드라크몬,seq_13,수면,추가 예정,
@@ -745,10 +730,9 @@ x037_duramon,듀라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x037_duramon,듀라몬,seq_4,놀람,추가 예정,
 x037_duramon,듀라몬,seq_5,피격,추가 예정,
 x037_duramon,듀라몬,seq_6,피격2,추가 예정,
-x037_duramon,듀라몬,seq_7,기술1,추가 예정,
-x037_duramon,듀라몬,seq_8,기술2,추가 예정,
-x037_duramon,듀라몬,seq_9,기술3,추가 예정,
-x037_duramon,듀라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x037_duramon,듀라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x037_duramon,듀라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x037_duramon,듀라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x037_duramon,듀라몬,seq_11,도주,추가 예정,
 x037_duramon,듀라몬,seq_12,졸며걷기,추가 예정,
 x037_duramon,듀라몬,seq_13,수면,추가 예정,
@@ -782,10 +766,9 @@ x038_durandamon,듀란다몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 x038_durandamon,듀란다몬,seq_4,놀람,추가 예정,
 x038_durandamon,듀란다몬,seq_5,피격,추가 예정,
 x038_durandamon,듀란다몬,seq_6,피격2,추가 예정,
-x038_durandamon,듀란다몬,seq_7,기술1,추가 예정,
-x038_durandamon,듀란다몬,seq_8,기술2,추가 예정,
-x038_durandamon,듀란다몬,seq_9,기술3,추가 예정,
-x038_durandamon,듀란다몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x038_durandamon,듀란다몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x038_durandamon,듀란다몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x038_durandamon,듀란다몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x038_durandamon,듀란다몬,seq_11,도주,추가 예정,
 x038_durandamon,듀란다몬,seq_12,졸며걷기,추가 예정,
 x038_durandamon,듀란다몬,seq_13,수면,추가 예정,
@@ -809,10 +792,9 @@ x039_ebidramon,에비드라몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x039_ebidramon,에비드라몬,seq_4,놀람,추가 예정,
 x039_ebidramon,에비드라몬,seq_5,피격,추가 예정,
 x039_ebidramon,에비드라몬,seq_6,피격2,추가 예정,
-x039_ebidramon,에비드라몬,seq_7,기술1,추가 예정,
-x039_ebidramon,에비드라몬,seq_8,기술2,추가 예정,
-x039_ebidramon,에비드라몬,seq_9,기술3,추가 예정,
-x039_ebidramon,에비드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x039_ebidramon,에비드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x039_ebidramon,에비드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x039_ebidramon,에비드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x039_ebidramon,에비드라몬,seq_11,도주,추가 예정,
 x039_ebidramon,에비드라몬,seq_12,졸며걷기,추가 예정,
 x039_ebidramon,에비드라몬,seq_13,수면,추가 예정,
@@ -846,10 +828,9 @@ x040_espimon,에스피몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x040_espimon,에스피몬,seq_4,놀람,추가 예정,
 x040_espimon,에스피몬,seq_5,피격,추가 예정,
 x040_espimon,에스피몬,seq_6,피격2,추가 예정,
-x040_espimon,에스피몬,seq_7,기술1,추가 예정,
-x040_espimon,에스피몬,seq_8,기술2,추가 예정,
-x040_espimon,에스피몬,seq_9,기술3,추가 예정,
-x040_espimon,에스피몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x040_espimon,에스피몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x040_espimon,에스피몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x040_espimon,에스피몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x040_espimon,에스피몬,seq_11,도주,추가 예정,
 x040_espimon,에스피몬,seq_12,졸며걷기,추가 예정,
 x040_espimon,에스피몬,seq_13,수면,추가 예정,
@@ -919,10 +900,9 @@ x042_flymon,플라이몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x042_flymon,플라이몬,seq_4,놀람,추가 예정,
 x042_flymon,플라이몬,seq_5,피격,추가 예정,
 x042_flymon,플라이몬,seq_6,피격2,추가 예정,
-x042_flymon,플라이몬,seq_7,기술1,추가 예정,
-x042_flymon,플라이몬,seq_8,기술2,추가 예정,
-x042_flymon,플라이몬,seq_9,기술3,추가 예정,
-x042_flymon,플라이몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x042_flymon,플라이몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x042_flymon,플라이몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x042_flymon,플라이몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x042_flymon,플라이몬,seq_11,도주,추가 예정,
 x042_flymon,플라이몬,seq_12,졸며걷기,추가 예정,
 x042_flymon,플라이몬,seq_13,수면,추가 예정,
@@ -956,10 +936,9 @@ x043_fumamon,후우마몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x043_fumamon,후우마몬,seq_4,놀람,추가 예정,
 x043_fumamon,후우마몬,seq_5,피격,추가 예정,
 x043_fumamon,후우마몬,seq_6,피격2,추가 예정,
-x043_fumamon,후우마몬,seq_7,기술1,추가 예정,
-x043_fumamon,후우마몬,seq_8,기술2,추가 예정,
-x043_fumamon,후우마몬,seq_9,기술3,추가 예정,
-x043_fumamon,후우마몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x043_fumamon,후우마몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x043_fumamon,후우마몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x043_fumamon,후우마몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x043_fumamon,후우마몬,seq_11,도주,추가 예정,
 x043_fumamon,후우마몬,seq_12,졸며걷기,추가 예정,
 x043_fumamon,후우마몬,seq_13,수면,추가 예정,
@@ -993,10 +972,9 @@ x044_ghostmon,고스트몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x044_ghostmon,고스트몬,seq_4,놀람,추가 예정,
 x044_ghostmon,고스트몬,seq_5,피격,추가 예정,
 x044_ghostmon,고스트몬,seq_6,피격2,추가 예정,
-x044_ghostmon,고스트몬,seq_7,기술1,추가 예정,
-x044_ghostmon,고스트몬,seq_8,기술2,추가 예정,
-x044_ghostmon,고스트몬,seq_9,기술3,추가 예정,
-x044_ghostmon,고스트몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x044_ghostmon,고스트몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x044_ghostmon,고스트몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x044_ghostmon,고스트몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x044_ghostmon,고스트몬,seq_11,도주,추가 예정,
 x044_ghostmon,고스트몬,seq_12,졸며걷기,추가 예정,
 x044_ghostmon,고스트몬,seq_13,수면,추가 예정,
@@ -1030,10 +1008,9 @@ x045_gigadramon,기가드라몬,seq_3,달리기,추가 예정,"walking은 seq_2 
 x045_gigadramon,기가드라몬,seq_4,놀람,추가 예정,
 x045_gigadramon,기가드라몬,seq_5,피격,추가 예정,
 x045_gigadramon,기가드라몬,seq_6,피격2,추가 예정,
-x045_gigadramon,기가드라몬,seq_7,기술1,추가 예정,
-x045_gigadramon,기가드라몬,seq_8,기술2,추가 예정,
-x045_gigadramon,기가드라몬,seq_9,기술3,추가 예정,
-x045_gigadramon,기가드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x045_gigadramon,기가드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x045_gigadramon,기가드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x045_gigadramon,기가드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x045_gigadramon,기가드라몬,seq_11,도주,추가 예정,
 x045_gigadramon,기가드라몬,seq_12,졸며걷기,추가 예정,
 x045_gigadramon,기가드라몬,seq_13,수면,추가 예정,
@@ -1067,10 +1044,9 @@ x046_gladimon,글래디몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x046_gladimon,글래디몬,seq_4,놀람,추가 예정,
 x046_gladimon,글래디몬,seq_5,피격,추가 예정,
 x046_gladimon,글래디몬,seq_6,피격2,추가 예정,
-x046_gladimon,글래디몬,seq_7,기술1,추가 예정,
-x046_gladimon,글래디몬,seq_8,기술2,추가 예정,
-x046_gladimon,글래디몬,seq_9,기술3,추가 예정,
-x046_gladimon,글래디몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x046_gladimon,글래디몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x046_gladimon,글래디몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x046_gladimon,글래디몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x046_gladimon,글래디몬,seq_11,도주,추가 예정,
 x046_gladimon,글래디몬,seq_12,졸며걷기,추가 예정,
 x046_gladimon,글래디몬,seq_13,수면,추가 예정,
@@ -1104,10 +1080,9 @@ x047_golemon,골렘몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x047_golemon,골렘몬,seq_4,놀람,추가 예정,
 x047_golemon,골렘몬,seq_5,피격,추가 예정,
 x047_golemon,골렘몬,seq_6,피격2,추가 예정,
-x047_golemon,골렘몬,seq_7,기술1,추가 예정,
-x047_golemon,골렘몬,seq_8,기술2,추가 예정,
-x047_golemon,골렘몬,seq_9,기술3,추가 예정,
-x047_golemon,골렘몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x047_golemon,골렘몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x047_golemon,골렘몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x047_golemon,골렘몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x047_golemon,골렘몬,seq_11,도주,추가 예정,
 x047_golemon,골렘몬,seq_12,졸며걷기,추가 예정,
 x047_golemon,골렘몬,seq_13,수면,추가 예정,
@@ -1141,10 +1116,9 @@ x048_heavyleomon,헤비레오몬,seq_3,달리기,추가 예정,"walking은 seq_2
 x048_heavyleomon,헤비레오몬,seq_4,놀람,추가 예정,
 x048_heavyleomon,헤비레오몬,seq_5,피격,추가 예정,
 x048_heavyleomon,헤비레오몬,seq_6,피격2,추가 예정,
-x048_heavyleomon,헤비레오몬,seq_7,기술1,추가 예정,
-x048_heavyleomon,헤비레오몬,seq_8,기술2,추가 예정,
-x048_heavyleomon,헤비레오몬,seq_9,기술3,추가 예정,
-x048_heavyleomon,헤비레오몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x048_heavyleomon,헤비레오몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x048_heavyleomon,헤비레오몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x048_heavyleomon,헤비레오몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x048_heavyleomon,헤비레오몬,seq_11,도주,추가 예정,
 x048_heavyleomon,헤비레오몬,seq_12,졸며걷기,추가 예정,
 x048_heavyleomon,헤비레오몬,seq_13,수면,추가 예정,
@@ -1168,10 +1142,9 @@ x049_hi_commandramon,하이커맨드라몬,seq_3,달리기,추가 예정,"walkin
 x049_hi_commandramon,하이커맨드라몬,seq_4,놀람,추가 예정,
 x049_hi_commandramon,하이커맨드라몬,seq_5,피격,추가 예정,
 x049_hi_commandramon,하이커맨드라몬,seq_6,피격2,추가 예정,
-x049_hi_commandramon,하이커맨드라몬,seq_7,기술1,추가 예정,
-x049_hi_commandramon,하이커맨드라몬,seq_8,기술2,추가 예정,
-x049_hi_commandramon,하이커맨드라몬,seq_9,기술3,추가 예정,
-x049_hi_commandramon,하이커맨드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x049_hi_commandramon,하이커맨드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x049_hi_commandramon,하이커맨드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x049_hi_commandramon,하이커맨드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x049_hi_commandramon,하이커맨드라몬,seq_11,도주,추가 예정,
 x049_hi_commandramon,하이커맨드라몬,seq_12,졸며걷기,추가 예정,
 x049_hi_commandramon,하이커맨드라몬,seq_13,수면,추가 예정,
@@ -1205,10 +1178,9 @@ x050_hippogryphonmon,히포그리포몬,seq_3,달리기,추가 예정,"walking�
 x050_hippogryphonmon,히포그리포몬,seq_4,놀람,추가 예정,
 x050_hippogryphonmon,히포그리포몬,seq_5,피격,추가 예정,
 x050_hippogryphonmon,히포그리포몬,seq_6,피격2,추가 예정,
-x050_hippogryphonmon,히포그리포몬,seq_7,기술1,추가 예정,
-x050_hippogryphonmon,히포그리포몬,seq_8,기술2,추가 예정,
-x050_hippogryphonmon,히포그리포몬,seq_9,기술3,추가 예정,
-x050_hippogryphonmon,히포그리포몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x050_hippogryphonmon,히포그리포몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x050_hippogryphonmon,히포그리포몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x050_hippogryphonmon,히포그리포몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x050_hippogryphonmon,히포그리포몬,seq_11,도주,추가 예정,
 x050_hippogryphonmon,히포그리포몬,seq_12,졸며걷기,추가 예정,
 x050_hippogryphonmon,히포그리포몬,seq_13,수면,추가 예정,
@@ -1242,10 +1214,9 @@ x051_hoverespimon,호버에스피몬,seq_3,달리기,추가 예정,"walking은 s
 x051_hoverespimon,호버에스피몬,seq_4,놀람,추가 예정,
 x051_hoverespimon,호버에스피몬,seq_5,피격,추가 예정,
 x051_hoverespimon,호버에스피몬,seq_6,피격2,추가 예정,
-x051_hoverespimon,호버에스피몬,seq_7,기술1,추가 예정,
-x051_hoverespimon,호버에스피몬,seq_8,기술2,추가 예정,
-x051_hoverespimon,호버에스피몬,seq_9,기술3,추가 예정,
-x051_hoverespimon,호버에스피몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x051_hoverespimon,호버에스피몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x051_hoverespimon,호버에스피몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x051_hoverespimon,호버에스피몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x051_hoverespimon,호버에스피몬,seq_11,도주,추가 예정,
 x051_hoverespimon,호버에스피몬,seq_12,졸며걷기,추가 예정,
 x051_hoverespimon,호버에스피몬,seq_13,수면,추가 예정,
@@ -1279,10 +1250,9 @@ x052_hydramon,히드라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x052_hydramon,히드라몬,seq_4,놀람,추가 예정,
 x052_hydramon,히드라몬,seq_5,피격,추가 예정,
 x052_hydramon,히드라몬,seq_6,피격2,추가 예정,
-x052_hydramon,히드라몬,seq_7,기술1,추가 예정,
-x052_hydramon,히드라몬,seq_8,기술2,추가 예정,
-x052_hydramon,히드라몬,seq_9,기술3,추가 예정,
-x052_hydramon,히드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x052_hydramon,히드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x052_hydramon,히드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x052_hydramon,히드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x052_hydramon,히드라몬,seq_11,도주,추가 예정,
 x052_hydramon,히드라몬,seq_12,졸며걷기,추가 예정,
 x052_hydramon,히드라몬,seq_13,수면,추가 예정,
@@ -1306,10 +1276,9 @@ x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_3,달리기,
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_4,놀람,추가 예정,
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_5,피격,추가 예정,
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_6,피격2,추가 예정,
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_7,기술1,추가 예정,
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_8,기술2,추가 예정,
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_9,기술3,추가 예정,
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_11,도주,추가 예정,
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_12,졸며걷기,추가 예정,
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),seq_13,수면,추가 예정,
@@ -1333,10 +1302,9 @@ x054_infermon,인펠몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x054_infermon,인펠몬,seq_4,놀람,추가 예정,
 x054_infermon,인펠몬,seq_5,피격,추가 예정,
 x054_infermon,인펠몬,seq_6,피격2,추가 예정,
-x054_infermon,인펠몬,seq_7,기술1,추가 예정,
-x054_infermon,인펠몬,seq_8,기술2,추가 예정,
-x054_infermon,인펠몬,seq_9,기술3,추가 예정,
-x054_infermon,인펠몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x054_infermon,인펠몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x054_infermon,인펠몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x054_infermon,인펠몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x054_infermon,인펠몬,seq_11,도주,추가 예정,
 x054_infermon,인펠몬,seq_12,졸며걷기,추가 예정,
 x054_infermon,인펠몬,seq_13,수면,추가 예정,
@@ -1406,10 +1374,9 @@ x056_jazardmon,재자몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x056_jazardmon,재자몬,seq_4,놀람,추가 예정,
 x056_jazardmon,재자몬,seq_5,피격,추가 예정,
 x056_jazardmon,재자몬,seq_6,피격2,추가 예정,
-x056_jazardmon,재자몬,seq_7,기술1,추가 예정,
-x056_jazardmon,재자몬,seq_8,기술2,추가 예정,
-x056_jazardmon,재자몬,seq_9,기술3,추가 예정,
-x056_jazardmon,재자몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x056_jazardmon,재자몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x056_jazardmon,재자몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x056_jazardmon,재자몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x056_jazardmon,재자몬,seq_11,도주,추가 예정,
 x056_jazardmon,재자몬,seq_12,졸며걷기,추가 예정,
 x056_jazardmon,재자몬,seq_13,수면,추가 예정,
@@ -1443,10 +1410,9 @@ x057_jazarichmon,재자리치몬,seq_3,달리기,추가 예정,"walking은 seq_2
 x057_jazarichmon,재자리치몬,seq_4,놀람,추가 예정,
 x057_jazarichmon,재자리치몬,seq_5,피격,추가 예정,
 x057_jazarichmon,재자리치몬,seq_6,피격2,추가 예정,
-x057_jazarichmon,재자리치몬,seq_7,기술1,추가 예정,
-x057_jazarichmon,재자리치몬,seq_8,기술2,추가 예정,
-x057_jazarichmon,재자리치몬,seq_9,기술3,추가 예정,
-x057_jazarichmon,재자리치몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x057_jazarichmon,재자리치몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x057_jazarichmon,재자리치몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x057_jazarichmon,재자리치몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x057_jazarichmon,재자리치몬,seq_11,도주,추가 예정,
 x057_jazarichmon,재자리치몬,seq_12,졸며걷기,추가 예정,
 x057_jazarichmon,재자리치몬,seq_13,수면,추가 예정,
@@ -1482,7 +1448,7 @@ x058_jijimon,지지몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x058_jijimon,지지몬,seq_4,놀람,추가 예정,
 x058_jijimon,지지몬,seq_5,피격,추가 예정,
 x058_jijimon,지지몬,seq_6,피격2,추가 예정,
-x058_jijimon,지지몬,seq_7,기술1,추가 예정,
+x058_jijimon,지지몬,seq_7,기술1,추가 예정,원본 미확보
 x058_jijimon,지지몬,seq_8,기술2,추가 예정,
 x058_jijimon,지지몬,seq_9,기술3,추가 예정,
 x058_jijimon,지지몬,seq_10,기본공격,추가 예정,원본 미확보
@@ -1510,10 +1476,9 @@ x059_kakkinmon,캇킨몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x059_kakkinmon,캇킨몬,seq_4,놀람,추가 예정,
 x059_kakkinmon,캇킨몬,seq_5,피격,추가 예정,
 x059_kakkinmon,캇킨몬,seq_6,피격2,추가 예정,
-x059_kakkinmon,캇킨몬,seq_7,기술1,추가 예정,
-x059_kakkinmon,캇킨몬,seq_8,기술2,추가 예정,
-x059_kakkinmon,캇킨몬,seq_9,기술3,추가 예정,
-x059_kakkinmon,캇킨몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x059_kakkinmon,캇킨몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x059_kakkinmon,캇킨몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x059_kakkinmon,캇킨몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x059_kakkinmon,캇킨몬,seq_11,도주,추가 예정,
 x059_kakkinmon,캇킨몬,seq_12,졸며걷기,추가 예정,
 x059_kakkinmon,캇킨몬,seq_13,수면,추가 예정,
@@ -1547,10 +1512,9 @@ x060_keramon,케라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x060_keramon,케라몬,seq_4,놀람,추가 예정,
 x060_keramon,케라몬,seq_5,피격,추가 예정,
 x060_keramon,케라몬,seq_6,피격2,추가 예정,
-x060_keramon,케라몬,seq_7,기술1,추가 예정,
-x060_keramon,케라몬,seq_8,기술2,추가 예정,
-x060_keramon,케라몬,seq_9,기술3,추가 예정,
-x060_keramon,케라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x060_keramon,케라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x060_keramon,케라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x060_keramon,케라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x060_keramon,케라몬,seq_11,도주,추가 예정,
 x060_keramon,케라몬,seq_12,졸며걷기,추가 예정,
 x060_keramon,케라몬,seq_13,수면,추가 예정,
@@ -1584,10 +1548,9 @@ x061_kodokugumon,코도쿠구몬,seq_3,달리기,추가 예정,"walking은 seq_2
 x061_kodokugumon,코도쿠구몬,seq_4,놀람,추가 예정,
 x061_kodokugumon,코도쿠구몬,seq_5,피격,추가 예정,
 x061_kodokugumon,코도쿠구몬,seq_6,피격2,추가 예정,
-x061_kodokugumon,코도쿠구몬,seq_7,기술1,추가 예정,
-x061_kodokugumon,코도쿠구몬,seq_8,기술2,추가 예정,
-x061_kodokugumon,코도쿠구몬,seq_9,기술3,추가 예정,
-x061_kodokugumon,코도쿠구몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x061_kodokugumon,코도쿠구몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x061_kodokugumon,코도쿠구몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x061_kodokugumon,코도쿠구몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x061_kodokugumon,코도쿠구몬,seq_11,도주,추가 예정,
 x061_kodokugumon,코도쿠구몬,seq_12,졸며걷기,추가 예정,
 x061_kodokugumon,코도쿠구몬,seq_13,수면,추가 예정,
@@ -1621,10 +1584,9 @@ x062_kokabuterimon,코카부테리몬,seq_3,달리기,추가 예정,"walking은 
 x062_kokabuterimon,코카부테리몬,seq_4,놀람,추가 예정,
 x062_kokabuterimon,코카부테리몬,seq_5,피격,추가 예정,
 x062_kokabuterimon,코카부테리몬,seq_6,피격2,추가 예정,
-x062_kokabuterimon,코카부테리몬,seq_7,기술1,추가 예정,
-x062_kokabuterimon,코카부테리몬,seq_8,기술2,추가 예정,
-x062_kokabuterimon,코카부테리몬,seq_9,기술3,추가 예정,
-x062_kokabuterimon,코카부테리몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x062_kokabuterimon,코카부테리몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x062_kokabuterimon,코카부테리몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x062_kokabuterimon,코카부테리몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x062_kokabuterimon,코카부테리몬,seq_11,도주,추가 예정,
 x062_kokabuterimon,코카부테리몬,seq_12,졸며걷기,추가 예정,
 x062_kokabuterimon,코카부테리몬,seq_13,수면,추가 예정,
@@ -1658,10 +1620,9 @@ x063_kokuwamon,코쿠와몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x063_kokuwamon,코쿠와몬,seq_4,놀람,추가 예정,
 x063_kokuwamon,코쿠와몬,seq_5,피격,추가 예정,
 x063_kokuwamon,코쿠와몬,seq_6,피격2,추가 예정,
-x063_kokuwamon,코쿠와몬,seq_7,기술1,추가 예정,
-x063_kokuwamon,코쿠와몬,seq_8,기술2,추가 예정,
-x063_kokuwamon,코쿠와몬,seq_9,기술3,추가 예정,
-x063_kokuwamon,코쿠와몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x063_kokuwamon,코쿠와몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x063_kokuwamon,코쿠와몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x063_kokuwamon,코쿠와몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x063_kokuwamon,코쿠와몬,seq_11,도주,추가 예정,
 x063_kokuwamon,코쿠와몬,seq_12,졸며걷기,추가 예정,
 x063_kokuwamon,코쿠와몬,seq_13,수면,추가 예정,
@@ -1695,10 +1656,9 @@ x064_kuramon,쿠라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x064_kuramon,쿠라몬,seq_4,놀람,추가 예정,
 x064_kuramon,쿠라몬,seq_5,피격,추가 예정,
 x064_kuramon,쿠라몬,seq_6,피격2,추가 예정,
-x064_kuramon,쿠라몬,seq_7,기술1,추가 예정,
-x064_kuramon,쿠라몬,seq_8,기술2,추가 예정,
-x064_kuramon,쿠라몬,seq_9,기술3,추가 예정,
-x064_kuramon,쿠라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x064_kuramon,쿠라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x064_kuramon,쿠라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x064_kuramon,쿠라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x064_kuramon,쿠라몬,seq_11,도주,추가 예정,
 x064_kuramon,쿠라몬,seq_12,졸며걷기,추가 예정,
 x064_kuramon,쿠라몬,seq_13,수면,추가 예정,
@@ -1732,10 +1692,9 @@ x065_kyukimon,큐우키몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x065_kyukimon,큐우키몬,seq_4,놀람,추가 예정,
 x065_kyukimon,큐우키몬,seq_5,피격,추가 예정,
 x065_kyukimon,큐우키몬,seq_6,피격2,추가 예정,
-x065_kyukimon,큐우키몬,seq_7,기술1,추가 예정,
-x065_kyukimon,큐우키몬,seq_8,기술2,추가 예정,
-x065_kyukimon,큐우키몬,seq_9,기술3,추가 예정,
-x065_kyukimon,큐우키몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x065_kyukimon,큐우키몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x065_kyukimon,큐우키몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x065_kyukimon,큐우키몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x065_kyukimon,큐우키몬,seq_11,도주,추가 예정,
 x065_kyukimon,큐우키몬,seq_12,졸며걷기,추가 예정,
 x065_kyukimon,큐우키몬,seq_13,수면,추가 예정,
@@ -1769,10 +1728,9 @@ x066_lalamon,라라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x066_lalamon,라라몬,seq_4,놀람,추가 예정,
 x066_lalamon,라라몬,seq_5,피격,추가 예정,
 x066_lalamon,라라몬,seq_6,피격2,추가 예정,
-x066_lalamon,라라몬,seq_7,기술1,추가 예정,
-x066_lalamon,라라몬,seq_8,기술2,추가 예정,
-x066_lalamon,라라몬,seq_9,기술3,추가 예정,
-x066_lalamon,라라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x066_lalamon,라라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x066_lalamon,라라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x066_lalamon,라라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x066_lalamon,라라몬,seq_11,도주,추가 예정,
 x066_lalamon,라라몬,seq_12,졸며걷기,추가 예정,
 x066_lalamon,라라몬,seq_13,수면,추가 예정,
@@ -1806,10 +1764,9 @@ x067_lavogaritamon,라보가리타몬,seq_3,달리기,추가 예정,"walking은 
 x067_lavogaritamon,라보가리타몬,seq_4,놀람,추가 예정,
 x067_lavogaritamon,라보가리타몬,seq_5,피격,추가 예정,
 x067_lavogaritamon,라보가리타몬,seq_6,피격2,추가 예정,
-x067_lavogaritamon,라보가리타몬,seq_7,기술1,추가 예정,
-x067_lavogaritamon,라보가리타몬,seq_8,기술2,추가 예정,
-x067_lavogaritamon,라보가리타몬,seq_9,기술3,추가 예정,
-x067_lavogaritamon,라보가리타몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x067_lavogaritamon,라보가리타몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x067_lavogaritamon,라보가리타몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x067_lavogaritamon,라보가리타몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x067_lavogaritamon,라보가리타몬,seq_11,도주,추가 예정,
 x067_lavogaritamon,라보가리타몬,seq_12,졸며걷기,추가 예정,
 x067_lavogaritamon,라보가리타몬,seq_13,수면,추가 예정,
@@ -1843,10 +1800,9 @@ x068_lavorvomon,라보르보몬,seq_3,달리기,추가 예정,"walking은 seq_2 
 x068_lavorvomon,라보르보몬,seq_4,놀람,추가 예정,
 x068_lavorvomon,라보르보몬,seq_5,피격,추가 예정,
 x068_lavorvomon,라보르보몬,seq_6,피격2,추가 예정,
-x068_lavorvomon,라보르보몬,seq_7,기술1,추가 예정,
-x068_lavorvomon,라보르보몬,seq_8,기술2,추가 예정,
-x068_lavorvomon,라보르보몬,seq_9,기술3,추가 예정,
-x068_lavorvomon,라보르보몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x068_lavorvomon,라보르보몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x068_lavorvomon,라보르보몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x068_lavorvomon,라보르보몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x068_lavorvomon,라보르보몬,seq_11,도주,추가 예정,
 x068_lavorvomon,라보르보몬,seq_12,졸며걷기,추가 예정,
 x068_lavorvomon,라보르보몬,seq_13,수면,추가 예정,
@@ -1880,10 +1836,9 @@ x069_lilamon,라일라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x069_lilamon,라일라몬,seq_4,놀람,추가 예정,
 x069_lilamon,라일라몬,seq_5,피격,추가 예정,
 x069_lilamon,라일라몬,seq_6,피격2,추가 예정,
-x069_lilamon,라일라몬,seq_7,기술1,추가 예정,
-x069_lilamon,라일라몬,seq_8,기술2,추가 예정,
-x069_lilamon,라일라몬,seq_9,기술3,추가 예정,
-x069_lilamon,라일라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x069_lilamon,라일라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x069_lilamon,라일라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x069_lilamon,라일라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x069_lilamon,라일라몬,seq_11,도주,추가 예정,
 x069_lilamon,라일라몬,seq_12,졸며걷기,추가 예정,
 x069_lilamon,라일라몬,seq_13,수면,추가 예정,
@@ -1917,10 +1872,9 @@ x071_ludomon,루도몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x071_ludomon,루도몬,seq_4,놀람,추가 예정,
 x071_ludomon,루도몬,seq_5,피격,추가 예정,
 x071_ludomon,루도몬,seq_6,피격2,추가 예정,
-x071_ludomon,루도몬,seq_7,기술1,추가 예정,
-x071_ludomon,루도몬,seq_8,기술2,추가 예정,
-x071_ludomon,루도몬,seq_9,기술3,추가 예정,
-x071_ludomon,루도몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x071_ludomon,루도몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x071_ludomon,루도몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x071_ludomon,루도몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x071_ludomon,루도몬,seq_11,도주,추가 예정,
 x071_ludomon,루도몬,seq_12,졸며걷기,추가 예정,
 x071_ludomon,루도몬,seq_13,수면,추가 예정,
@@ -1954,10 +1908,9 @@ x072_machmon,마하몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x072_machmon,마하몬,seq_4,놀람,추가 예정,
 x072_machmon,마하몬,seq_5,피격,추가 예정,
 x072_machmon,마하몬,seq_6,피격2,추가 예정,
-x072_machmon,마하몬,seq_7,기술1,추가 예정,
-x072_machmon,마하몬,seq_8,기술2,추가 예정,
-x072_machmon,마하몬,seq_9,기술3,추가 예정,
-x072_machmon,마하몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x072_machmon,마하몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x072_machmon,마하몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x072_machmon,마하몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x072_machmon,마하몬,seq_11,도주,추가 예정,
 x072_machmon,마하몬,seq_12,졸며걷기,추가 예정,
 x072_machmon,마하몬,seq_13,수면,추가 예정,
@@ -1991,10 +1944,9 @@ x073_madleomon,매드레오몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x073_madleomon,매드레오몬,seq_4,놀람,추가 예정,
 x073_madleomon,매드레오몬,seq_5,피격,추가 예정,
 x073_madleomon,매드레오몬,seq_6,피격2,추가 예정,
-x073_madleomon,매드레오몬,seq_7,기술1,추가 예정,
-x073_madleomon,매드레오몬,seq_8,기술2,추가 예정,
-x073_madleomon,매드레오몬,seq_9,기술3,추가 예정,
-x073_madleomon,매드레오몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x073_madleomon,매드레오몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x073_madleomon,매드레오몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x073_madleomon,매드레오몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x073_madleomon,매드레오몬,seq_11,도주,추가 예정,
 x073_madleomon,매드레오몬,seq_12,졸며걷기,추가 예정,
 x073_madleomon,매드레오몬,seq_13,수면,추가 예정,
@@ -2028,10 +1980,9 @@ x074_magnadramon,홀리드라몬,seq_3,달리기,추가 예정,"walking은 seq_2
 x074_magnadramon,홀리드라몬,seq_4,놀람,추가 예정,
 x074_magnadramon,홀리드라몬,seq_5,피격,추가 예정,
 x074_magnadramon,홀리드라몬,seq_6,피격2,추가 예정,
-x074_magnadramon,홀리드라몬,seq_7,기술1,추가 예정,
-x074_magnadramon,홀리드라몬,seq_8,기술2,추가 예정,
-x074_magnadramon,홀리드라몬,seq_9,기술3,추가 예정,
-x074_magnadramon,홀리드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x074_magnadramon,홀리드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x074_magnadramon,홀리드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x074_magnadramon,홀리드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x074_magnadramon,홀리드라몬,seq_11,도주,추가 예정,
 x074_magnadramon,홀리드라몬,seq_12,졸며걷기,추가 예정,
 x074_magnadramon,홀리드라몬,seq_13,수면,추가 예정,
@@ -2055,10 +2006,9 @@ x075_marinbullmon,마린불몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x075_marinbullmon,마린불몬,seq_4,놀람,추가 예정,
 x075_marinbullmon,마린불몬,seq_5,피격,추가 예정,
 x075_marinbullmon,마린불몬,seq_6,피격2,추가 예정,
-x075_marinbullmon,마린불몬,seq_7,기술1,추가 예정,
-x075_marinbullmon,마린불몬,seq_8,기술2,추가 예정,
-x075_marinbullmon,마린불몬,seq_9,기술3,추가 예정,
-x075_marinbullmon,마린불몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x075_marinbullmon,마린불몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x075_marinbullmon,마린불몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x075_marinbullmon,마린불몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x075_marinbullmon,마린불몬,seq_11,도주,추가 예정,
 x075_marinbullmon,마린불몬,seq_12,졸며걷기,추가 예정,
 x075_marinbullmon,마린불몬,seq_13,수면,추가 예정,
@@ -2092,10 +2042,9 @@ x076_mekanorimon,메카노몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 x076_mekanorimon,메카노몬,seq_4,놀람,추가 예정,
 x076_mekanorimon,메카노몬,seq_5,피격,추가 예정,
 x076_mekanorimon,메카노몬,seq_6,피격2,추가 예정,
-x076_mekanorimon,메카노몬,seq_7,기술1,추가 예정,
-x076_mekanorimon,메카노몬,seq_8,기술2,추가 예정,
-x076_mekanorimon,메카노몬,seq_9,기술3,추가 예정,
-x076_mekanorimon,메카노몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x076_mekanorimon,메카노몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x076_mekanorimon,메카노몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x076_mekanorimon,메카노몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x076_mekanorimon,메카노몬,seq_11,도주,추가 예정,
 x076_mekanorimon,메카노몬,seq_12,졸며걷기,추가 예정,
 x076_mekanorimon,메카노몬,seq_13,수면,추가 예정,
@@ -2129,10 +2078,9 @@ x078_missimon,미사일몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x078_missimon,미사일몬,seq_4,놀람,추가 예정,
 x078_missimon,미사일몬,seq_5,피격,추가 예정,
 x078_missimon,미사일몬,seq_6,피격2,추가 예정,
-x078_missimon,미사일몬,seq_7,기술1,추가 예정,
-x078_missimon,미사일몬,seq_8,기술2,추가 예정,
-x078_missimon,미사일몬,seq_9,기술3,추가 예정,
-x078_missimon,미사일몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x078_missimon,미사일몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x078_missimon,미사일몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x078_missimon,미사일몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x078_missimon,미사일몬,seq_11,도주,추가 예정,
 x078_missimon,미사일몬,seq_12,졸며걷기,추가 예정,
 x078_missimon,미사일몬,seq_13,수면,추가 예정,
@@ -2166,10 +2114,9 @@ x079_myotismon,묘티스몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x079_myotismon,묘티스몬,seq_4,놀람,추가 예정,
 x079_myotismon,묘티스몬,seq_5,피격,추가 예정,
 x079_myotismon,묘티스몬,seq_6,피격2,추가 예정,
-x079_myotismon,묘티스몬,seq_7,기술1,추가 예정,
-x079_myotismon,묘티스몬,seq_8,기술2,추가 예정,
-x079_myotismon,묘티스몬,seq_9,기술3,추가 예정,
-x079_myotismon,묘티스몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x079_myotismon,묘티스몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x079_myotismon,묘티스몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x079_myotismon,묘티스몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x079_myotismon,묘티스몬,seq_11,도주,추가 예정,
 x079_myotismon,묘티스몬,seq_12,졸며걷기,추가 예정,
 x079_myotismon,묘티스몬,seq_13,수면,추가 예정,
@@ -2203,10 +2150,9 @@ x080_oboromon,오보로몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x080_oboromon,오보로몬,seq_4,놀람,추가 예정,
 x080_oboromon,오보로몬,seq_5,피격,추가 예정,
 x080_oboromon,오보로몬,seq_6,피격2,추가 예정,
-x080_oboromon,오보로몬,seq_7,기술1,추가 예정,
-x080_oboromon,오보로몬,seq_8,기술2,추가 예정,
-x080_oboromon,오보로몬,seq_9,기술3,추가 예정,
-x080_oboromon,오보로몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x080_oboromon,오보로몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x080_oboromon,오보로몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x080_oboromon,오보로몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x080_oboromon,오보로몬,seq_11,도주,추가 예정,
 x080_oboromon,오보로몬,seq_12,졸며걷기,추가 예정,
 x080_oboromon,오보로몬,seq_13,수면,추가 예정,
@@ -2240,10 +2186,9 @@ x081_octmon,옥토몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 
 x081_octmon,옥토몬,seq_4,놀람,추가 예정,
 x081_octmon,옥토몬,seq_5,피격,추가 예정,
 x081_octmon,옥토몬,seq_6,피격2,추가 예정,
-x081_octmon,옥토몬,seq_7,기술1,추가 예정,
-x081_octmon,옥토몬,seq_8,기술2,추가 예정,
-x081_octmon,옥토몬,seq_9,기술3,추가 예정,
-x081_octmon,옥토몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x081_octmon,옥토몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x081_octmon,옥토몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x081_octmon,옥토몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x081_octmon,옥토몬,seq_11,도주,추가 예정,
 x081_octmon,옥토몬,seq_12,졸며걷기,추가 예정,
 x081_octmon,옥토몬,seq_13,수면,추가 예정,
@@ -2277,10 +2222,9 @@ x082_petermon,피터몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x082_petermon,피터몬,seq_4,놀람,추가 예정,
 x082_petermon,피터몬,seq_5,피격,추가 예정,
 x082_petermon,피터몬,seq_6,피격2,추가 예정,
-x082_petermon,피터몬,seq_7,기술1,추가 예정,
-x082_petermon,피터몬,seq_8,기술2,추가 예정,
-x082_petermon,피터몬,seq_9,기술3,추가 예정,
-x082_petermon,피터몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x082_petermon,피터몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x082_petermon,피터몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x082_petermon,피터몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x082_petermon,피터몬,seq_11,도주,추가 예정,
 x082_petermon,피터몬,seq_12,졸며걷기,추가 예정,
 x082_petermon,피터몬,seq_13,수면,추가 예정,
@@ -2314,10 +2258,9 @@ x083_pinamon,피나몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x083_pinamon,피나몬,seq_4,놀람,추가 예정,
 x083_pinamon,피나몬,seq_5,피격,추가 예정,
 x083_pinamon,피나몬,seq_6,피격2,추가 예정,
-x083_pinamon,피나몬,seq_7,기술1,추가 예정,
-x083_pinamon,피나몬,seq_8,기술2,추가 예정,
-x083_pinamon,피나몬,seq_9,기술3,추가 예정,
-x083_pinamon,피나몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x083_pinamon,피나몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x083_pinamon,피나몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x083_pinamon,피나몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x083_pinamon,피나몬,seq_11,도주,추가 예정,
 x083_pinamon,피나몬,seq_12,졸며걷기,추가 예정,
 x083_pinamon,피나몬,seq_13,수면,추가 예정,
@@ -2351,10 +2294,9 @@ x084_polarbearmon,폴라베어몬,seq_3,달리기,추가 예정,"walking은 seq_
 x084_polarbearmon,폴라베어몬,seq_4,놀람,추가 예정,
 x084_polarbearmon,폴라베어몬,seq_5,피격,추가 예정,
 x084_polarbearmon,폴라베어몬,seq_6,피격2,추가 예정,
-x084_polarbearmon,폴라베어몬,seq_7,기술1,추가 예정,
-x084_polarbearmon,폴라베어몬,seq_8,기술2,추가 예정,
-x084_polarbearmon,폴라베어몬,seq_9,기술3,추가 예정,
-x084_polarbearmon,폴라베어몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x084_polarbearmon,폴라베어몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x084_polarbearmon,폴라베어몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x084_polarbearmon,폴라베어몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x084_polarbearmon,폴라베어몬,seq_11,도주,추가 예정,
 x084_polarbearmon,폴라베어몬,seq_12,졸며걷기,추가 예정,
 x084_polarbearmon,폴라베어몬,seq_13,수면,추가 예정,
@@ -2388,10 +2330,9 @@ x085_porcupamon,포큐파몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 x085_porcupamon,포큐파몬,seq_4,놀람,추가 예정,
 x085_porcupamon,포큐파몬,seq_5,피격,추가 예정,
 x085_porcupamon,포큐파몬,seq_6,피격2,추가 예정,
-x085_porcupamon,포큐파몬,seq_7,기술1,추가 예정,
-x085_porcupamon,포큐파몬,seq_8,기술2,추가 예정,
-x085_porcupamon,포큐파몬,seq_9,기술3,추가 예정,
-x085_porcupamon,포큐파몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x085_porcupamon,포큐파몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x085_porcupamon,포큐파몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x085_porcupamon,포큐파몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x085_porcupamon,포큐파몬,seq_11,도주,추가 예정,
 x085_porcupamon,포큐파몬,seq_12,졸며걷기,추가 예정,
 x085_porcupamon,포큐파몬,seq_13,수면,추가 예정,
@@ -2425,9 +2366,8 @@ x086_pumpkinmon,펌프몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x086_pumpkinmon,펌프몬,seq_4,놀람,추가 예정,
 x086_pumpkinmon,펌프몬,seq_5,피격,추가 예정,
 x086_pumpkinmon,펌프몬,seq_6,피격2,추가 예정,
-x086_pumpkinmon,펌프몬,seq_7,기술1,추가 예정,
-x086_pumpkinmon,펌프몬,seq_8,기술2,추가 예정,
-x086_pumpkinmon,펌프몬,seq_9,기술3,추가 예정,
+x086_pumpkinmon,펌프몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x086_pumpkinmon,펌프몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
 x086_pumpkinmon,펌프몬,seq_11,도주,추가 예정,
 x086_pumpkinmon,펌프몬,seq_12,졸며걷기,추가 예정,
 x086_pumpkinmon,펌프몬,seq_13,수면,추가 예정,
@@ -2461,10 +2401,9 @@ x087_pupumon,푸푸몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x087_pupumon,푸푸몬,seq_4,놀람,추가 예정,
 x087_pupumon,푸푸몬,seq_5,피격,추가 예정,
 x087_pupumon,푸푸몬,seq_6,피격2,추가 예정,
-x087_pupumon,푸푸몬,seq_7,기술1,추가 예정,
-x087_pupumon,푸푸몬,seq_8,기술2,추가 예정,
-x087_pupumon,푸푸몬,seq_9,기술3,추가 예정,
-x087_pupumon,푸푸몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x087_pupumon,푸푸몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x087_pupumon,푸푸몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x087_pupumon,푸푸몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x087_pupumon,푸푸몬,seq_11,도주,추가 예정,
 x087_pupumon,푸푸몬,seq_12,졸며걷기,추가 예정,
 x087_pupumon,푸푸몬,seq_13,수면,추가 예정,
@@ -2534,10 +2473,9 @@ x089_puwamon,뿌와몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x089_puwamon,뿌와몬,seq_4,놀람,추가 예정,
 x089_puwamon,뿌와몬,seq_5,피격,추가 예정,
 x089_puwamon,뿌와몬,seq_6,피격2,추가 예정,
-x089_puwamon,뿌와몬,seq_7,기술1,추가 예정,
-x089_puwamon,뿌와몬,seq_8,기술2,추가 예정,
-x089_puwamon,뿌와몬,seq_9,기술3,추가 예정,
-x089_puwamon,뿌와몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x089_puwamon,뿌와몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x089_puwamon,뿌와몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x089_puwamon,뿌와몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x089_puwamon,뿌와몬,seq_11,도주,추가 예정,
 x089_puwamon,뿌와몬,seq_12,졸며걷기,추가 예정,
 x089_puwamon,뿌와몬,seq_13,수면,추가 예정,
@@ -2571,10 +2509,9 @@ x090_raijiludomon,라이짓루도몬,seq_3,달리기,추가 예정,"walking은 s
 x090_raijiludomon,라이짓루도몬,seq_4,놀람,추가 예정,
 x090_raijiludomon,라이짓루도몬,seq_5,피격,추가 예정,
 x090_raijiludomon,라이짓루도몬,seq_6,피격2,추가 예정,
-x090_raijiludomon,라이짓루도몬,seq_7,기술1,추가 예정,
-x090_raijiludomon,라이짓루도몬,seq_8,기술2,추가 예정,
-x090_raijiludomon,라이짓루도몬,seq_9,기술3,추가 예정,
-x090_raijiludomon,라이짓루도몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x090_raijiludomon,라이짓루도몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x090_raijiludomon,라이짓루도몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x090_raijiludomon,라이짓루도몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x090_raijiludomon,라이짓루도몬,seq_11,도주,추가 예정,
 x090_raijiludomon,라이짓루도몬,seq_12,졸며걷기,추가 예정,
 x090_raijiludomon,라이짓루도몬,seq_13,수면,추가 예정,
@@ -2608,10 +2545,9 @@ x091_relemon,레레몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x091_relemon,레레몬,seq_4,놀람,추가 예정,
 x091_relemon,레레몬,seq_5,피격,추가 예정,
 x091_relemon,레레몬,seq_6,피격2,추가 예정,
-x091_relemon,레레몬,seq_7,기술1,추가 예정,
-x091_relemon,레레몬,seq_8,기술2,추가 예정,
-x091_relemon,레레몬,seq_9,기술3,추가 예정,
-x091_relemon,레레몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x091_relemon,레레몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x091_relemon,레레몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x091_relemon,레레몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x091_relemon,레레몬,seq_11,도주,추가 예정,
 x091_relemon,레레몬,seq_12,졸며걷기,추가 예정,
 x091_relemon,레레몬,seq_13,수면,추가 예정,
@@ -2681,10 +2617,9 @@ x093_sakumon,사쿠몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x093_sakumon,사쿠몬,seq_4,놀람,추가 예정,
 x093_sakumon,사쿠몬,seq_5,피격,추가 예정,
 x093_sakumon,사쿠몬,seq_6,피격2,추가 예정,
-x093_sakumon,사쿠몬,seq_7,기술1,추가 예정,
-x093_sakumon,사쿠몬,seq_8,기술2,추가 예정,
-x093_sakumon,사쿠몬,seq_9,기술3,추가 예정,
-x093_sakumon,사쿠몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x093_sakumon,사쿠몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x093_sakumon,사쿠몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x093_sakumon,사쿠몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x093_sakumon,사쿠몬,seq_11,도주,추가 예정,
 x093_sakumon,사쿠몬,seq_12,졸며걷기,추가 예정,
 x093_sakumon,사쿠몬,seq_13,수면,추가 예정,
@@ -2718,10 +2653,9 @@ x094_sakuttomon,사쿳토몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 x094_sakuttomon,사쿳토몬,seq_4,놀람,추가 예정,
 x094_sakuttomon,사쿳토몬,seq_5,피격,추가 예정,
 x094_sakuttomon,사쿳토몬,seq_6,피격2,추가 예정,
-x094_sakuttomon,사쿳토몬,seq_7,기술1,추가 예정,
-x094_sakuttomon,사쿳토몬,seq_8,기술2,추가 예정,
-x094_sakuttomon,사쿳토몬,seq_9,기술3,추가 예정,
-x094_sakuttomon,사쿳토몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x094_sakuttomon,사쿳토몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x094_sakuttomon,사쿳토몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x094_sakuttomon,사쿳토몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x094_sakuttomon,사쿳토몬,seq_11,도주,추가 예정,
 x094_sakuttomon,사쿳토몬,seq_12,졸며걷기,추가 예정,
 x094_sakuttomon,사쿳토몬,seq_13,수면,추가 예정,
@@ -2755,10 +2689,9 @@ x095_sakuyamon,샤크라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x095_sakuyamon,샤크라몬,seq_4,놀람,추가 예정,
 x095_sakuyamon,샤크라몬,seq_5,피격,추가 예정,
 x095_sakuyamon,샤크라몬,seq_6,피격2,추가 예정,
-x095_sakuyamon,샤크라몬,seq_7,기술1,추가 예정,
-x095_sakuyamon,샤크라몬,seq_8,기술2,추가 예정,
-x095_sakuyamon,샤크라몬,seq_9,기술3,추가 예정,
-x095_sakuyamon,샤크라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x095_sakuyamon,샤크라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x095_sakuyamon,샤크라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x095_sakuyamon,샤크라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x095_sakuyamon,샤크라몬,seq_11,도주,추가 예정,
 x095_sakuyamon,샤크라몬,seq_12,졸며걷기,추가 예정,
 x095_sakuyamon,샤크라몬,seq_13,수면,추가 예정,
@@ -2782,10 +2715,9 @@ x096_sangomon,산호몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x096_sangomon,산호몬,seq_4,놀람,추가 예정,
 x096_sangomon,산호몬,seq_5,피격,추가 예정,
 x096_sangomon,산호몬,seq_6,피격2,추가 예정,
-x096_sangomon,산호몬,seq_7,기술1,추가 예정,
-x096_sangomon,산호몬,seq_8,기술2,추가 예정,
-x096_sangomon,산호몬,seq_9,기술3,추가 예정,
-x096_sangomon,산호몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x096_sangomon,산호몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x096_sangomon,산호몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x096_sangomon,산호몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x096_sangomon,산호몬,seq_11,도주,추가 예정,
 x096_sangomon,산호몬,seq_12,졸며걷기,추가 예정,
 x096_sangomon,산호몬,seq_13,수면,추가 예정,
@@ -2819,10 +2751,9 @@ x097_seraphimon,세라피몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 x097_seraphimon,세라피몬,seq_4,놀람,추가 예정,
 x097_seraphimon,세라피몬,seq_5,피격,추가 예정,
 x097_seraphimon,세라피몬,seq_6,피격2,추가 예정,
-x097_seraphimon,세라피몬,seq_7,기술1,추가 예정,
-x097_seraphimon,세라피몬,seq_8,기술2,추가 예정,
-x097_seraphimon,세라피몬,seq_9,기술3,추가 예정,
-x097_seraphimon,세라피몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x097_seraphimon,세라피몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x097_seraphimon,세라피몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x097_seraphimon,세라피몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x097_seraphimon,세라피몬,seq_11,도주,추가 예정,
 x097_seraphimon,세라피몬,seq_12,졸며걷기,추가 예정,
 x097_seraphimon,세라피몬,seq_13,수면,추가 예정,
@@ -2846,10 +2777,9 @@ x098_sistermon_ciel,시스터몬시엘,seq_3,달리기,추가 예정,"walking은
 x098_sistermon_ciel,시스터몬시엘,seq_4,놀람,추가 예정,
 x098_sistermon_ciel,시스터몬시엘,seq_5,피격,추가 예정,
 x098_sistermon_ciel,시스터몬시엘,seq_6,피격2,추가 예정,
-x098_sistermon_ciel,시스터몬시엘,seq_7,기술1,추가 예정,
-x098_sistermon_ciel,시스터몬시엘,seq_8,기술2,추가 예정,
-x098_sistermon_ciel,시스터몬시엘,seq_9,기술3,추가 예정,
-x098_sistermon_ciel,시스터몬시엘,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x098_sistermon_ciel,시스터몬시엘,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x098_sistermon_ciel,시스터몬시엘,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x098_sistermon_ciel,시스터몬시엘,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x098_sistermon_ciel,시스터몬시엘,seq_11,도주,추가 예정,
 x098_sistermon_ciel,시스터몬시엘,seq_12,졸며걷기,추가 예정,
 x098_sistermon_ciel,시스터몬시엘,seq_13,수면,추가 예정,
@@ -2883,10 +2813,9 @@ x099_sistermon_noir,시스터몬느와르,seq_3,달리기,추가 예정,"walking
 x099_sistermon_noir,시스터몬느와르,seq_4,놀람,추가 예정,
 x099_sistermon_noir,시스터몬느와르,seq_5,피격,추가 예정,
 x099_sistermon_noir,시스터몬느와르,seq_6,피격2,추가 예정,
-x099_sistermon_noir,시스터몬느와르,seq_7,기술1,추가 예정,
-x099_sistermon_noir,시스터몬느와르,seq_8,기술2,추가 예정,
-x099_sistermon_noir,시스터몬느와르,seq_9,기술3,추가 예정,
-x099_sistermon_noir,시스터몬느와르,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x099_sistermon_noir,시스터몬느와르,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x099_sistermon_noir,시스터몬느와르,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x099_sistermon_noir,시스터몬느와르,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x099_sistermon_noir,시스터몬느와르,seq_11,도주,추가 예정,
 x099_sistermon_noir,시스터몬느와르,seq_12,졸며걷기,추가 예정,
 x099_sistermon_noir,시스터몬느와르,seq_13,수면,추가 예정,
@@ -2920,10 +2849,9 @@ x100_skadimon,스카디몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x100_skadimon,스카디몬,seq_4,놀람,추가 예정,
 x100_skadimon,스카디몬,seq_5,피격,추가 예정,
 x100_skadimon,스카디몬,seq_6,피격2,추가 예정,
-x100_skadimon,스카디몬,seq_7,기술1,추가 예정,
-x100_skadimon,스카디몬,seq_8,기술2,추가 예정,
-x100_skadimon,스카디몬,seq_9,기술3,추가 예정,
-x100_skadimon,스카디몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x100_skadimon,스카디몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x100_skadimon,스카디몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x100_skadimon,스카디몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x100_skadimon,스카디몬,seq_11,도주,추가 예정,
 x100_skadimon,스카디몬,seq_12,졸며걷기,추가 예정,
 x100_skadimon,스카디몬,seq_13,수면,추가 예정,
@@ -2947,10 +2875,9 @@ x101_skullknightmon,스컬나이트몬,seq_3,달리기,추가 예정,"walking은
 x101_skullknightmon,스컬나이트몬,seq_4,놀람,추가 예정,
 x101_skullknightmon,스컬나이트몬,seq_5,피격,추가 예정,
 x101_skullknightmon,스컬나이트몬,seq_6,피격2,추가 예정,
-x101_skullknightmon,스컬나이트몬,seq_7,기술1,추가 예정,
-x101_skullknightmon,스컬나이트몬,seq_8,기술2,추가 예정,
-x101_skullknightmon,스컬나이트몬,seq_9,기술3,추가 예정,
-x101_skullknightmon,스컬나이트몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x101_skullknightmon,스컬나이트몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x101_skullknightmon,스컬나이트몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x101_skullknightmon,스컬나이트몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x101_skullknightmon,스컬나이트몬,seq_11,도주,추가 예정,
 x101_skullknightmon,스컬나이트몬,seq_12,졸며걷기,추가 예정,
 x101_skullknightmon,스컬나이트몬,seq_13,수면,추가 예정,
@@ -2984,10 +2911,9 @@ x103_solarmon,솔라몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x103_solarmon,솔라몬,seq_4,놀람,추가 예정,
 x103_solarmon,솔라몬,seq_5,피격,추가 예정,
 x103_solarmon,솔라몬,seq_6,피격2,추가 예정,
-x103_solarmon,솔라몬,seq_7,기술1,추가 예정,
-x103_solarmon,솔라몬,seq_8,기술2,추가 예정,
-x103_solarmon,솔라몬,seq_9,기술3,추가 예정,
-x103_solarmon,솔라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x103_solarmon,솔라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x103_solarmon,솔라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x103_solarmon,솔라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x103_solarmon,솔라몬,seq_11,도주,추가 예정,
 x103_solarmon,솔라몬,seq_12,졸며걷기,추가 예정,
 x103_solarmon,솔라몬,seq_13,수면,추가 예정,
@@ -3021,10 +2947,9 @@ x104_sunflowmon,해바라기몬,seq_3,달리기,추가 예정,"walking은 seq_2 
 x104_sunflowmon,해바라기몬,seq_4,놀람,추가 예정,
 x104_sunflowmon,해바라기몬,seq_5,피격,추가 예정,
 x104_sunflowmon,해바라기몬,seq_6,피격2,추가 예정,
-x104_sunflowmon,해바라기몬,seq_7,기술1,추가 예정,
-x104_sunflowmon,해바라기몬,seq_8,기술2,추가 예정,
-x104_sunflowmon,해바라기몬,seq_9,기술3,추가 예정,
-x104_sunflowmon,해바라기몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x104_sunflowmon,해바라기몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x104_sunflowmon,해바라기몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x104_sunflowmon,해바라기몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x104_sunflowmon,해바라기몬,seq_11,도주,추가 예정,
 x104_sunflowmon,해바라기몬,seq_12,졸며걷기,추가 예정,
 x104_sunflowmon,해바라기몬,seq_13,수면,추가 예정,
@@ -3058,10 +2983,9 @@ x105_syakomon,샤코몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x105_syakomon,샤코몬,seq_4,놀람,추가 예정,
 x105_syakomon,샤코몬,seq_5,피격,추가 예정,
 x105_syakomon,샤코몬,seq_6,피격2,추가 예정,
-x105_syakomon,샤코몬,seq_7,기술1,추가 예정,
-x105_syakomon,샤코몬,seq_8,기술2,추가 예정,
-x105_syakomon,샤코몬,seq_9,기술3,추가 예정,
-x105_syakomon,샤코몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x105_syakomon,샤코몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x105_syakomon,샤코몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x105_syakomon,샤코몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x105_syakomon,샤코몬,seq_11,도주,추가 예정,
 x105_syakomon,샤코몬,seq_12,졸며걷기,추가 예정,
 x105_syakomon,샤코몬,seq_13,수면,추가 예정,
@@ -3095,10 +3019,9 @@ x106_tankdramon,탱크드라몬,seq_3,달리기,추가 예정,"walking은 seq_2 
 x106_tankdramon,탱크드라몬,seq_4,놀람,추가 예정,
 x106_tankdramon,탱크드라몬,seq_5,피격,추가 예정,
 x106_tankdramon,탱크드라몬,seq_6,피격2,추가 예정,
-x106_tankdramon,탱크드라몬,seq_7,기술1,추가 예정,
-x106_tankdramon,탱크드라몬,seq_8,기술2,추가 예정,
-x106_tankdramon,탱크드라몬,seq_9,기술3,추가 예정,
-x106_tankdramon,탱크드라몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x106_tankdramon,탱크드라몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x106_tankdramon,탱크드라몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x106_tankdramon,탱크드라몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x106_tankdramon,탱크드라몬,seq_11,도주,추가 예정,
 x106_tankdramon,탱크드라몬,seq_12,졸며걷기,추가 예정,
 x106_tankdramon,탱크드라몬,seq_13,수면,추가 예정,
@@ -3132,10 +3055,9 @@ x107_tankmon,탱크몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x107_tankmon,탱크몬,seq_4,놀람,추가 예정,
 x107_tankmon,탱크몬,seq_5,피격,추가 예정,
 x107_tankmon,탱크몬,seq_6,피격2,추가 예정,
-x107_tankmon,탱크몬,seq_7,기술1,추가 예정,
-x107_tankmon,탱크몬,seq_8,기술2,추가 예정,
-x107_tankmon,탱크몬,seq_9,기술3,추가 예정,
-x107_tankmon,탱크몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x107_tankmon,탱크몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x107_tankmon,탱크몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x107_tankmon,탱크몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x107_tankmon,탱크몬,seq_11,도주,추가 예정,
 x107_tankmon,탱크몬,seq_12,졸며걷기,추가 예정,
 x107_tankmon,탱크몬,seq_13,수면,추가 예정,
@@ -3169,10 +3091,9 @@ x108_taomon,도사몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 
 x108_taomon,도사몬,seq_4,놀람,추가 예정,
 x108_taomon,도사몬,seq_5,피격,추가 예정,
 x108_taomon,도사몬,seq_6,피격2,추가 예정,
-x108_taomon,도사몬,seq_7,기술1,추가 예정,
-x108_taomon,도사몬,seq_8,기술2,추가 예정,
-x108_taomon,도사몬,seq_9,기술3,추가 예정,
-x108_taomon,도사몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x108_taomon,도사몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x108_taomon,도사몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x108_taomon,도사몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x108_taomon,도사몬,seq_11,도주,추가 예정,
 x108_taomon,도사몬,seq_12,졸며걷기,추가 예정,
 x108_taomon,도사몬,seq_13,수면,추가 예정,
@@ -3206,10 +3127,9 @@ x109_tialudomon,티아루도몬,seq_3,달리기,추가 예정,"walking은 seq_2 
 x109_tialudomon,티아루도몬,seq_4,놀람,추가 예정,
 x109_tialudomon,티아루도몬,seq_5,피격,추가 예정,
 x109_tialudomon,티아루도몬,seq_6,피격2,추가 예정,
-x109_tialudomon,티아루도몬,seq_7,기술1,추가 예정,
-x109_tialudomon,티아루도몬,seq_8,기술2,추가 예정,
-x109_tialudomon,티아루도몬,seq_9,기술3,추가 예정,
-x109_tialudomon,티아루도몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x109_tialudomon,티아루도몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x109_tialudomon,티아루도몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x109_tialudomon,티아루도몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x109_tialudomon,티아루도몬,seq_11,도주,추가 예정,
 x109_tialudomon,티아루도몬,seq_12,졸며걷기,추가 예정,
 x109_tialudomon,티아루도몬,seq_13,수면,추가 예정,
@@ -3243,10 +3163,9 @@ x110_tobiumon,토비우몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x110_tobiumon,토비우몬,seq_4,놀람,추가 예정,
 x110_tobiumon,토비우몬,seq_5,피격,추가 예정,
 x110_tobiumon,토비우몬,seq_6,피격2,추가 예정,
-x110_tobiumon,토비우몬,seq_7,기술1,추가 예정,
-x110_tobiumon,토비우몬,seq_8,기술2,추가 예정,
-x110_tobiumon,토비우몬,seq_9,기술3,추가 예정,
-x110_tobiumon,토비우몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x110_tobiumon,토비우몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x110_tobiumon,토비우몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x110_tobiumon,토비우몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x110_tobiumon,토비우몬,seq_11,도주,추가 예정,
 x110_tobiumon,토비우몬,seq_12,졸며걷기,추가 예정,
 x110_tobiumon,토비우몬,seq_13,수면,추가 예정,
@@ -3280,10 +3199,9 @@ x111_troopmon,트루프몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x111_troopmon,트루프몬,seq_4,놀람,추가 예정,
 x111_troopmon,트루프몬,seq_5,피격,추가 예정,
 x111_troopmon,트루프몬,seq_6,피격2,추가 예정,
-x111_troopmon,트루프몬,seq_7,기술1,추가 예정,
-x111_troopmon,트루프몬,seq_8,기술2,추가 예정,
-x111_troopmon,트루프몬,seq_9,기술3,추가 예정,
-x111_troopmon,트루프몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x111_troopmon,트루프몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x111_troopmon,트루프몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x111_troopmon,트루프몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x111_troopmon,트루프몬,seq_11,도주,추가 예정,
 x111_troopmon,트루프몬,seq_12,졸며걷기,추가 예정,
 x111_troopmon,트루프몬,seq_13,수면,추가 예정,
@@ -3317,10 +3235,9 @@ x112_tsumemon,츠메몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 x112_tsumemon,츠메몬,seq_4,놀람,추가 예정,
 x112_tsumemon,츠메몬,seq_5,피격,추가 예정,
 x112_tsumemon,츠메몬,seq_6,피격2,추가 예정,
-x112_tsumemon,츠메몬,seq_7,기술1,추가 예정,
-x112_tsumemon,츠메몬,seq_8,기술2,추가 예정,
-x112_tsumemon,츠메몬,seq_9,기술3,추가 예정,
-x112_tsumemon,츠메몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x112_tsumemon,츠메몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x112_tsumemon,츠메몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x112_tsumemon,츠메몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x112_tsumemon,츠메몬,seq_11,도주,추가 예정,
 x112_tsumemon,츠메몬,seq_12,졸며걷기,추가 예정,
 x112_tsumemon,츠메몬,seq_13,수면,추가 예정,
@@ -3390,10 +3307,9 @@ x114_tuskmon,터스크몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기
 x114_tuskmon,터스크몬,seq_4,놀람,추가 예정,
 x114_tuskmon,터스크몬,seq_5,피격,추가 예정,
 x114_tuskmon,터스크몬,seq_6,피격2,추가 예정,
-x114_tuskmon,터스크몬,seq_7,기술1,추가 예정,
-x114_tuskmon,터스크몬,seq_8,기술2,추가 예정,
-x114_tuskmon,터스크몬,seq_9,기술3,추가 예정,
-x114_tuskmon,터스크몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x114_tuskmon,터스크몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x114_tuskmon,터스크몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x114_tuskmon,터스크몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x114_tuskmon,터스크몬,seq_11,도주,추가 예정,
 x114_tuskmon,터스크몬,seq_12,졸며걷기,추가 예정,
 x114_tuskmon,터스크몬,seq_13,수면,추가 예정,
@@ -3463,10 +3379,9 @@ x116_viximon,포코몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x116_viximon,포코몬,seq_4,놀람,추가 예정,
 x116_viximon,포코몬,seq_5,피격,추가 예정,
 x116_viximon,포코몬,seq_6,피격2,추가 예정,
-x116_viximon,포코몬,seq_7,기술1,추가 예정,
-x116_viximon,포코몬,seq_8,기술2,추가 예정,
-x116_viximon,포코몬,seq_9,기술3,추가 예정,
-x116_viximon,포코몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x116_viximon,포코몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x116_viximon,포코몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x116_viximon,포코몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x116_viximon,포코몬,seq_11,도주,추가 예정,
 x116_viximon,포코몬,seq_12,졸며걷기,추가 예정,
 x116_viximon,포코몬,seq_13,수면,추가 예정,
@@ -3500,10 +3415,9 @@ x117_wargrowlmon,메가로그라우몬,seq_3,달리기,추가 예정,"walking은
 x117_wargrowlmon,메가로그라우몬,seq_4,놀람,추가 예정,
 x117_wargrowlmon,메가로그라우몬,seq_5,피격,추가 예정,
 x117_wargrowlmon,메가로그라우몬,seq_6,피격2,추가 예정,
-x117_wargrowlmon,메가로그라우몬,seq_7,기술1,추가 예정,
-x117_wargrowlmon,메가로그라우몬,seq_8,기술2,추가 예정,
-x117_wargrowlmon,메가로그라우몬,seq_9,기술3,추가 예정,
-x117_wargrowlmon,메가로그라우몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x117_wargrowlmon,메가로그라우몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x117_wargrowlmon,메가로그라우몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x117_wargrowlmon,메가로그라우몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x117_wargrowlmon,메가로그라우몬,seq_11,도주,추가 예정,
 x117_wargrowlmon,메가로그라우몬,seq_12,졸며걷기,추가 예정,
 x117_wargrowlmon,메가로그라우몬,seq_13,수면,추가 예정,
@@ -3537,10 +3451,9 @@ x118_yakiimon,야키이몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 x118_yakiimon,야키이몬,seq_4,놀람,추가 예정,
 x118_yakiimon,야키이몬,seq_5,피격,추가 예정,
 x118_yakiimon,야키이몬,seq_6,피격2,추가 예정,
-x118_yakiimon,야키이몬,seq_7,기술1,추가 예정,
-x118_yakiimon,야키이몬,seq_8,기술2,추가 예정,
-x118_yakiimon,야키이몬,seq_9,기술3,추가 예정,
-x118_yakiimon,야키이몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x118_yakiimon,야키이몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x118_yakiimon,야키이몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x118_yakiimon,야키이몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x118_yakiimon,야키이몬,seq_11,도주,추가 예정,
 x118_yakiimon,야키이몬,seq_12,졸며걷기,추가 예정,
 x118_yakiimon,야키이몬,seq_13,수면,추가 예정,
@@ -3574,10 +3487,9 @@ x119_zubaeagermon,즈바이거몬,seq_3,달리기,추가 예정,"walking은 seq_
 x119_zubaeagermon,즈바이거몬,seq_4,놀람,추가 예정,
 x119_zubaeagermon,즈바이거몬,seq_5,피격,추가 예정,
 x119_zubaeagermon,즈바이거몬,seq_6,피격2,추가 예정,
-x119_zubaeagermon,즈바이거몬,seq_7,기술1,추가 예정,
-x119_zubaeagermon,즈바이거몬,seq_8,기술2,추가 예정,
-x119_zubaeagermon,즈바이거몬,seq_9,기술3,추가 예정,
-x119_zubaeagermon,즈바이거몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x119_zubaeagermon,즈바이거몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x119_zubaeagermon,즈바이거몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x119_zubaeagermon,즈바이거몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x119_zubaeagermon,즈바이거몬,seq_11,도주,추가 예정,
 x119_zubaeagermon,즈바이거몬,seq_12,졸며걷기,추가 예정,
 x119_zubaeagermon,즈바이거몬,seq_13,수면,추가 예정,
@@ -3611,10 +3523,9 @@ x120_zubamon,즈바몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 x120_zubamon,즈바몬,seq_4,놀람,추가 예정,
 x120_zubamon,즈바몬,seq_5,피격,추가 예정,
 x120_zubamon,즈바몬,seq_6,피격2,추가 예정,
-x120_zubamon,즈바몬,seq_7,기술1,추가 예정,
-x120_zubamon,즈바몬,seq_8,기술2,추가 예정,
-x120_zubamon,즈바몬,seq_9,기술3,추가 예정,
-x120_zubamon,즈바몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x120_zubamon,즈바몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x120_zubamon,즈바몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+x120_zubamon,즈바몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x120_zubamon,즈바몬,seq_11,도주,추가 예정,
 x120_zubamon,즈바몬,seq_12,졸며걷기,추가 예정,
 x120_zubamon,즈바몬,seq_13,수면,추가 예정,
@@ -3648,10 +3559,9 @@ extra_dinobeemon,디노비몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 extra_dinobeemon,디노비몬,seq_4,놀람,추가 예정,
 extra_dinobeemon,디노비몬,seq_5,피격,추가 예정,
 extra_dinobeemon,디노비몬,seq_6,피격2,추가 예정,
-extra_dinobeemon,디노비몬,seq_7,기술1,추가 예정,
-extra_dinobeemon,디노비몬,seq_8,기술2,추가 예정,
-extra_dinobeemon,디노비몬,seq_9,기술3,추가 예정,
-extra_dinobeemon,디노비몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_dinobeemon,디노비몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_dinobeemon,디노비몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_dinobeemon,디노비몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_dinobeemon,디노비몬,seq_11,도주,추가 예정,
 extra_dinobeemon,디노비몬,seq_12,졸며걷기,추가 예정,
 extra_dinobeemon,디노비몬,seq_13,수면,추가 예정,
@@ -3685,10 +3595,9 @@ extra_shakkoumon,토우몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 extra_shakkoumon,토우몬,seq_4,놀람,추가 예정,
 extra_shakkoumon,토우몬,seq_5,피격,추가 예정,
 extra_shakkoumon,토우몬,seq_6,피격2,추가 예정,
-extra_shakkoumon,토우몬,seq_7,기술1,추가 예정,
-extra_shakkoumon,토우몬,seq_8,기술2,추가 예정,
-extra_shakkoumon,토우몬,seq_9,기술3,추가 예정,
-extra_shakkoumon,토우몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_shakkoumon,토우몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_shakkoumon,토우몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_shakkoumon,토우몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_shakkoumon,토우몬,seq_11,도주,추가 예정,
 extra_shakkoumon,토우몬,seq_12,졸며걷기,추가 예정,
 extra_shakkoumon,토우몬,seq_13,수면,추가 예정,
@@ -3722,10 +3631,9 @@ extra_hudiemon,후디에몬,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 extra_hudiemon,후디에몬,seq_4,놀람,추가 예정,
 extra_hudiemon,후디에몬,seq_5,피격,추가 예정,
 extra_hudiemon,후디에몬,seq_6,피격2,추가 예정,
-extra_hudiemon,후디에몬,seq_7,기술1,추가 예정,
-extra_hudiemon,후디에몬,seq_8,기술2,추가 예정,
-extra_hudiemon,후디에몬,seq_9,기술3,추가 예정,
-extra_hudiemon,후디에몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_hudiemon,후디에몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_hudiemon,후디에몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_hudiemon,후디에몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_hudiemon,후디에몬,seq_11,도주,추가 예정,
 extra_hudiemon,후디에몬,seq_12,졸며걷기,추가 예정,
 extra_hudiemon,후디에몬,seq_13,수면,추가 예정,
@@ -3759,10 +3667,9 @@ extra_slashangemon,슬래쉬엔젤몬,seq_3,달리기,추가 예정,"walking은 
 extra_slashangemon,슬래쉬엔젤몬,seq_4,놀람,추가 예정,
 extra_slashangemon,슬래쉬엔젤몬,seq_5,피격,추가 예정,
 extra_slashangemon,슬래쉬엔젤몬,seq_6,피격2,추가 예정,
-extra_slashangemon,슬래쉬엔젤몬,seq_7,기술1,추가 예정,
-extra_slashangemon,슬래쉬엔젤몬,seq_8,기술2,추가 예정,
-extra_slashangemon,슬래쉬엔젤몬,seq_9,기술3,추가 예정,
-extra_slashangemon,슬래쉬엔젤몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_slashangemon,슬래쉬엔젤몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_slashangemon,슬래쉬엔젤몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_slashangemon,슬래쉬엔젤몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_slashangemon,슬래쉬엔젤몬,seq_11,도주,추가 예정,
 extra_slashangemon,슬래쉬엔젤몬,seq_12,졸며걷기,추가 예정,
 extra_slashangemon,슬래쉬엔젤몬,seq_13,수면,추가 예정,
@@ -3786,10 +3693,9 @@ extra_loaderliomon,로더레오몬,seq_3,달리기,추가 예정,"walking은 seq
 extra_loaderliomon,로더레오몬,seq_4,놀람,추가 예정,
 extra_loaderliomon,로더레오몬,seq_5,피격,추가 예정,
 extra_loaderliomon,로더레오몬,seq_6,피격2,추가 예정,
-extra_loaderliomon,로더레오몬,seq_7,기술1,추가 예정,
-extra_loaderliomon,로더레오몬,seq_8,기술2,추가 예정,
-extra_loaderliomon,로더레오몬,seq_9,기술3,추가 예정,
-extra_loaderliomon,로더레오몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_loaderliomon,로더레오몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_loaderliomon,로더레오몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_loaderliomon,로더레오몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_loaderliomon,로더레오몬,seq_11,도주,추가 예정,
 extra_loaderliomon,로더레오몬,seq_12,졸며걷기,추가 예정,
 extra_loaderliomon,로더레오몬,seq_13,수면,추가 예정,
@@ -3823,10 +3729,9 @@ extra_guardromon_gold,가드로몬(금),seq_3,달리기,추가 예정,"walking�
 extra_guardromon_gold,가드로몬(금),seq_4,놀람,추가 예정,
 extra_guardromon_gold,가드로몬(금),seq_5,피격,추가 예정,
 extra_guardromon_gold,가드로몬(금),seq_6,피격2,추가 예정,
-extra_guardromon_gold,가드로몬(금),seq_7,기술1,추가 예정,
-extra_guardromon_gold,가드로몬(금),seq_8,기술2,추가 예정,
-extra_guardromon_gold,가드로몬(금),seq_9,기술3,추가 예정,
-extra_guardromon_gold,가드로몬(금),seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_guardromon_gold,가드로몬(금),seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_guardromon_gold,가드로몬(금),seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+extra_guardromon_gold,가드로몬(금),seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_guardromon_gold,가드로몬(금),seq_11,도주,추가 예정,
 extra_guardromon_gold,가드로몬(금),seq_12,졸며걷기,추가 예정,
 extra_guardromon_gold,가드로몬(금),seq_13,수면,추가 예정,
@@ -3860,10 +3765,9 @@ up_agumon,Agumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_agumon,Agumon,seq_4,놀람,추가 예정,
 up_agumon,Agumon,seq_5,피격,추가 예정,
 up_agumon,Agumon,seq_6,피격2,추가 예정,
-up_agumon,Agumon,seq_7,기술1,추가 예정,
-up_agumon,Agumon,seq_8,기술2,추가 예정,
-up_agumon,Agumon,seq_9,기술3,추가 예정,
-up_agumon,Agumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_agumon,Agumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_agumon,Agumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_agumon,Agumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_agumon,Agumon,seq_11,도주,추가 예정,
 up_agumon,Agumon,seq_12,졸며걷기,추가 예정,
 up_agumon,Agumon,seq_13,수면,추가 예정,
@@ -3897,10 +3801,9 @@ up_akatorimon,Akatorimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_akatorimon,Akatorimon,seq_4,놀람,추가 예정,
 up_akatorimon,Akatorimon,seq_5,피격,추가 예정,
 up_akatorimon,Akatorimon,seq_6,피격2,추가 예정,
-up_akatorimon,Akatorimon,seq_7,기술1,추가 예정,
-up_akatorimon,Akatorimon,seq_8,기술2,추가 예정,
-up_akatorimon,Akatorimon,seq_9,기술3,추가 예정,
-up_akatorimon,Akatorimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_akatorimon,Akatorimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_akatorimon,Akatorimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_akatorimon,Akatorimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_akatorimon,Akatorimon,seq_11,도주,추가 예정,
 up_akatorimon,Akatorimon,seq_12,졸며걷기,추가 예정,
 up_akatorimon,Akatorimon,seq_13,수면,추가 예정,
@@ -3934,10 +3837,9 @@ up_andromon,Andromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_andromon,Andromon,seq_4,놀람,추가 예정,
 up_andromon,Andromon,seq_5,피격,추가 예정,
 up_andromon,Andromon,seq_6,피격2,추가 예정,
-up_andromon,Andromon,seq_7,기술1,추가 예정,
-up_andromon,Andromon,seq_8,기술2,추가 예정,
-up_andromon,Andromon,seq_9,기술3,추가 예정,
-up_andromon,Andromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_andromon,Andromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_andromon,Andromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_andromon,Andromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_andromon,Andromon,seq_11,도주,추가 예정,
 up_andromon,Andromon,seq_12,졸며걷기,추가 예정,
 up_andromon,Andromon,seq_13,수면,추가 예정,
@@ -3971,10 +3873,9 @@ up_angemon,Angemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_angemon,Angemon,seq_4,놀람,추가 예정,
 up_angemon,Angemon,seq_5,피격,추가 예정,
 up_angemon,Angemon,seq_6,피격2,추가 예정,
-up_angemon,Angemon,seq_7,기술1,추가 예정,
-up_angemon,Angemon,seq_8,기술2,추가 예정,
-up_angemon,Angemon,seq_9,기술3,추가 예정,
-up_angemon,Angemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angemon,Angemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_angemon,Angemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_angemon,Angemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_angemon,Angemon,seq_11,도주,추가 예정,
 up_angemon,Angemon,seq_12,졸며걷기,추가 예정,
 up_angemon,Angemon,seq_13,수면,추가 예정,
@@ -4008,10 +3909,9 @@ up_angewomon,Angewomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_angewomon,Angewomon,seq_4,놀람,추가 예정,
 up_angewomon,Angewomon,seq_5,피격,추가 예정,
 up_angewomon,Angewomon,seq_6,피격2,추가 예정,
-up_angewomon,Angewomon,seq_7,기술1,추가 예정,
-up_angewomon,Angewomon,seq_8,기술2,추가 예정,
-up_angewomon,Angewomon,seq_9,기술3,추가 예정,
-up_angewomon,Angewomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angewomon,Angewomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_angewomon,Angewomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_angewomon,Angewomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_angewomon,Angewomon,seq_11,도주,추가 예정,
 up_angewomon,Angewomon,seq_12,졸며걷기,추가 예정,
 up_angewomon,Angewomon,seq_13,수면,추가 예정,
@@ -4045,10 +3945,9 @@ up_ankiromon,Ankiromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_ankiromon,Ankiromon,seq_4,놀람,추가 예정,
 up_ankiromon,Ankiromon,seq_5,피격,추가 예정,
 up_ankiromon,Ankiromon,seq_6,피격2,추가 예정,
-up_ankiromon,Ankiromon,seq_7,기술1,추가 예정,
-up_ankiromon,Ankiromon,seq_8,기술2,추가 예정,
-up_ankiromon,Ankiromon,seq_9,기술3,추가 예정,
-up_ankiromon,Ankiromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ankiromon,Ankiromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ankiromon,Ankiromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ankiromon,Ankiromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ankiromon,Ankiromon,seq_11,도주,추가 예정,
 up_ankiromon,Ankiromon,seq_12,졸며걷기,추가 예정,
 up_ankiromon,Ankiromon,seq_13,수면,추가 예정,
@@ -4082,10 +3981,9 @@ up_aquilamon,Aquilamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_aquilamon,Aquilamon,seq_4,놀람,추가 예정,
 up_aquilamon,Aquilamon,seq_5,피격,추가 예정,
 up_aquilamon,Aquilamon,seq_6,피격2,추가 예정,
-up_aquilamon,Aquilamon,seq_7,기술1,추가 예정,
-up_aquilamon,Aquilamon,seq_8,기술2,추가 예정,
-up_aquilamon,Aquilamon,seq_9,기술3,추가 예정,
-up_aquilamon,Aquilamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aquilamon,Aquilamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aquilamon,Aquilamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aquilamon,Aquilamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aquilamon,Aquilamon,seq_11,도주,추가 예정,
 up_aquilamon,Aquilamon,seq_12,졸며걷기,추가 예정,
 up_aquilamon,Aquilamon,seq_13,수면,추가 예정,
@@ -4119,10 +4017,9 @@ up_armadillomon,Armadillomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_armadillomon,Armadillomon,seq_4,놀람,추가 예정,
 up_armadillomon,Armadillomon,seq_5,피격,추가 예정,
 up_armadillomon,Armadillomon,seq_6,피격2,추가 예정,
-up_armadillomon,Armadillomon,seq_7,기술1,추가 예정,
-up_armadillomon,Armadillomon,seq_8,기술2,추가 예정,
-up_armadillomon,Armadillomon,seq_9,기술3,추가 예정,
-up_armadillomon,Armadillomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_armadillomon,Armadillomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_armadillomon,Armadillomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_armadillomon,Armadillomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_armadillomon,Armadillomon,seq_11,도주,추가 예정,
 up_armadillomon,Armadillomon,seq_12,졸며걷기,추가 예정,
 up_armadillomon,Armadillomon,seq_13,수면,추가 예정,
@@ -4156,10 +4053,9 @@ up_bakemon,Bakemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_bakemon,Bakemon,seq_4,놀람,추가 예정,
 up_bakemon,Bakemon,seq_5,피격,추가 예정,
 up_bakemon,Bakemon,seq_6,피격2,추가 예정,
-up_bakemon,Bakemon,seq_7,기술1,추가 예정,
-up_bakemon,Bakemon,seq_8,기술2,추가 예정,
-up_bakemon,Bakemon,seq_9,기술3,추가 예정,
-up_bakemon,Bakemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bakemon,Bakemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_bakemon,Bakemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_bakemon,Bakemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_bakemon,Bakemon,seq_11,도주,추가 예정,
 up_bakemon,Bakemon,seq_12,졸며걷기,추가 예정,
 up_bakemon,Bakemon,seq_13,수면,추가 예정,
@@ -4193,10 +4089,9 @@ up_birdramon,Birdramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_birdramon,Birdramon,seq_4,놀람,추가 예정,
 up_birdramon,Birdramon,seq_5,피격,추가 예정,
 up_birdramon,Birdramon,seq_6,피격2,추가 예정,
-up_birdramon,Birdramon,seq_7,기술1,추가 예정,
-up_birdramon,Birdramon,seq_8,기술2,추가 예정,
-up_birdramon,Birdramon,seq_9,기술3,추가 예정,
-up_birdramon,Birdramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_birdramon,Birdramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_birdramon,Birdramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_birdramon,Birdramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_birdramon,Birdramon,seq_11,도주,추가 예정,
 up_birdramon,Birdramon,seq_12,졸며걷기,추가 예정,
 up_birdramon,Birdramon,seq_13,수면,추가 예정,
@@ -4230,10 +4125,9 @@ up_biyomon,Biyomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_biyomon,Biyomon,seq_4,놀람,추가 예정,
 up_biyomon,Biyomon,seq_5,피격,추가 예정,
 up_biyomon,Biyomon,seq_6,피격2,추가 예정,
-up_biyomon,Biyomon,seq_7,기술1,추가 예정,
-up_biyomon,Biyomon,seq_8,기술2,추가 예정,
-up_biyomon,Biyomon,seq_9,기술3,추가 예정,
-up_biyomon,Biyomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_biyomon,Biyomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_biyomon,Biyomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_biyomon,Biyomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_biyomon,Biyomon,seq_11,도주,추가 예정,
 up_biyomon,Biyomon,seq_12,졸며걷기,추가 예정,
 up_biyomon,Biyomon,seq_13,수면,추가 예정,
@@ -4267,10 +4161,9 @@ up_bluemeramon,BlueMeramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_bluemeramon,BlueMeramon,seq_4,놀람,추가 예정,
 up_bluemeramon,BlueMeramon,seq_5,피격,추가 예정,
 up_bluemeramon,BlueMeramon,seq_6,피격2,추가 예정,
-up_bluemeramon,BlueMeramon,seq_7,기술1,추가 예정,
-up_bluemeramon,BlueMeramon,seq_8,기술2,추가 예정,
-up_bluemeramon,BlueMeramon,seq_9,기술3,추가 예정,
-up_bluemeramon,BlueMeramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bluemeramon,BlueMeramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_bluemeramon,BlueMeramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_bluemeramon,BlueMeramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_bluemeramon,BlueMeramon,seq_11,도주,추가 예정,
 up_bluemeramon,BlueMeramon,seq_12,졸며걷기,추가 예정,
 up_bluemeramon,BlueMeramon,seq_13,수면,추가 예정,
@@ -4304,10 +4197,9 @@ up_botamon,Botamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_botamon,Botamon,seq_4,놀람,추가 예정,
 up_botamon,Botamon,seq_5,피격,추가 예정,
 up_botamon,Botamon,seq_6,피격2,추가 예정,
-up_botamon,Botamon,seq_7,기술1,추가 예정,
-up_botamon,Botamon,seq_8,기술2,추가 예정,
-up_botamon,Botamon,seq_9,기술3,추가 예정,
-up_botamon,Botamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_botamon,Botamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_botamon,Botamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_botamon,Botamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_botamon,Botamon,seq_11,도주,추가 예정,
 up_botamon,Botamon,seq_12,졸며걷기,추가 예정,
 up_botamon,Botamon,seq_13,수면,추가 예정,
@@ -4377,10 +4269,9 @@ up_candlemon,Candlemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_candlemon,Candlemon,seq_4,놀람,추가 예정,
 up_candlemon,Candlemon,seq_5,피격,추가 예정,
 up_candlemon,Candlemon,seq_6,피격2,추가 예정,
-up_candlemon,Candlemon,seq_7,기술1,추가 예정,
-up_candlemon,Candlemon,seq_8,기술2,추가 예정,
-up_candlemon,Candlemon,seq_9,기술3,추가 예정,
-up_candlemon,Candlemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_candlemon,Candlemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_candlemon,Candlemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_candlemon,Candlemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_candlemon,Candlemon,seq_11,도주,추가 예정,
 up_candlemon,Candlemon,seq_12,졸며걷기,추가 예정,
 up_candlemon,Candlemon,seq_13,수면,추가 예정,
@@ -4414,10 +4305,9 @@ up_cherrymon,Cherrymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_cherrymon,Cherrymon,seq_4,놀람,추가 예정,
 up_cherrymon,Cherrymon,seq_5,피격,추가 예정,
 up_cherrymon,Cherrymon,seq_6,피격2,추가 예정,
-up_cherrymon,Cherrymon,seq_7,기술1,추가 예정,
-up_cherrymon,Cherrymon,seq_8,기술2,추가 예정,
-up_cherrymon,Cherrymon,seq_9,기술3,추가 예정,
-up_cherrymon,Cherrymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_cherrymon,Cherrymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_cherrymon,Cherrymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_cherrymon,Cherrymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_cherrymon,Cherrymon,seq_11,도주,추가 예정,
 up_cherrymon,Cherrymon,seq_12,졸며걷기,추가 예정,
 up_cherrymon,Cherrymon,seq_13,수면,추가 예정,
@@ -4451,10 +4341,9 @@ up_choromon,Choromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_choromon,Choromon,seq_4,놀람,추가 예정,
 up_choromon,Choromon,seq_5,피격,추가 예정,
 up_choromon,Choromon,seq_6,피격2,추가 예정,
-up_choromon,Choromon,seq_7,기술1,추가 예정,
-up_choromon,Choromon,seq_8,기술2,추가 예정,
-up_choromon,Choromon,seq_9,기술3,추가 예정,
-up_choromon,Choromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_choromon,Choromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_choromon,Choromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_choromon,Choromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_choromon,Choromon,seq_11,도주,추가 예정,
 up_choromon,Choromon,seq_12,졸며걷기,추가 예정,
 up_choromon,Choromon,seq_13,수면,추가 예정,
@@ -4488,10 +4377,9 @@ up_clockmon,Clockmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_clockmon,Clockmon,seq_4,놀람,추가 예정,
 up_clockmon,Clockmon,seq_5,피격,추가 예정,
 up_clockmon,Clockmon,seq_6,피격2,추가 예정,
-up_clockmon,Clockmon,seq_7,기술1,추가 예정,
-up_clockmon,Clockmon,seq_8,기술2,추가 예정,
-up_clockmon,Clockmon,seq_9,기술3,추가 예정,
-up_clockmon,Clockmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_clockmon,Clockmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_clockmon,Clockmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_clockmon,Clockmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_clockmon,Clockmon,seq_11,도주,추가 예정,
 up_clockmon,Clockmon,seq_12,졸며걷기,추가 예정,
 up_clockmon,Clockmon,seq_13,수면,추가 예정,
@@ -4525,10 +4413,9 @@ up_crabmon,Crabmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_crabmon,Crabmon,seq_4,놀람,추가 예정,
 up_crabmon,Crabmon,seq_5,피격,추가 예정,
 up_crabmon,Crabmon,seq_6,피격2,추가 예정,
-up_crabmon,Crabmon,seq_7,기술1,추가 예정,
-up_crabmon,Crabmon,seq_8,기술2,추가 예정,
-up_crabmon,Crabmon,seq_9,기술3,추가 예정,
-up_crabmon,Crabmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_crabmon,Crabmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_crabmon,Crabmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_crabmon,Crabmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_crabmon,Crabmon,seq_11,도주,추가 예정,
 up_crabmon,Crabmon,seq_12,졸며걷기,추가 예정,
 up_crabmon,Crabmon,seq_13,수면,추가 예정,
@@ -4562,10 +4449,9 @@ up_datamon,Datamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_datamon,Datamon,seq_4,놀람,추가 예정,
 up_datamon,Datamon,seq_5,피격,추가 예정,
 up_datamon,Datamon,seq_6,피격2,추가 예정,
-up_datamon,Datamon,seq_7,기술1,추가 예정,
-up_datamon,Datamon,seq_8,기술2,추가 예정,
-up_datamon,Datamon,seq_9,기술3,추가 예정,
-up_datamon,Datamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_datamon,Datamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_datamon,Datamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_datamon,Datamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_datamon,Datamon,seq_11,도주,추가 예정,
 up_datamon,Datamon,seq_12,졸며걷기,추가 예정,
 up_datamon,Datamon,seq_13,수면,추가 예정,
@@ -4599,10 +4485,9 @@ up_demidevilmon,DemiDevilmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_demidevilmon,DemiDevilmon,seq_4,놀람,추가 예정,
 up_demidevilmon,DemiDevilmon,seq_5,피격,추가 예정,
 up_demidevilmon,DemiDevilmon,seq_6,피격2,추가 예정,
-up_demidevilmon,DemiDevilmon,seq_7,기술1,추가 예정,
-up_demidevilmon,DemiDevilmon,seq_8,기술2,추가 예정,
-up_demidevilmon,DemiDevilmon,seq_9,기술3,추가 예정,
-up_demidevilmon,DemiDevilmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demidevilmon,DemiDevilmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_demidevilmon,DemiDevilmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_demidevilmon,DemiDevilmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_demidevilmon,DemiDevilmon,seq_11,도주,추가 예정,
 up_demidevilmon,DemiDevilmon,seq_12,졸며걷기,추가 예정,
 up_demidevilmon,DemiDevilmon,seq_13,수면,추가 예정,
@@ -4636,10 +4521,9 @@ up_demimeramon,DemiMeramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_demimeramon,DemiMeramon,seq_4,놀람,추가 예정,
 up_demimeramon,DemiMeramon,seq_5,피격,추가 예정,
 up_demimeramon,DemiMeramon,seq_6,피격2,추가 예정,
-up_demimeramon,DemiMeramon,seq_7,기술1,추가 예정,
-up_demimeramon,DemiMeramon,seq_8,기술2,추가 예정,
-up_demimeramon,DemiMeramon,seq_9,기술3,추가 예정,
-up_demimeramon,DemiMeramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demimeramon,DemiMeramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_demimeramon,DemiMeramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_demimeramon,DemiMeramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_demimeramon,DemiMeramon,seq_11,도주,추가 예정,
 up_demimeramon,DemiMeramon,seq_12,졸며걷기,추가 예정,
 up_demimeramon,DemiMeramon,seq_13,수면,추가 예정,
@@ -4673,10 +4557,9 @@ up_devidramon,Devidramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_devidramon,Devidramon,seq_4,놀람,추가 예정,
 up_devidramon,Devidramon,seq_5,피격,추가 예정,
 up_devidramon,Devidramon,seq_6,피격2,추가 예정,
-up_devidramon,Devidramon,seq_7,기술1,추가 예정,
-up_devidramon,Devidramon,seq_8,기술2,추가 예정,
-up_devidramon,Devidramon,seq_9,기술3,추가 예정,
-up_devidramon,Devidramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devidramon,Devidramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_devidramon,Devidramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_devidramon,Devidramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_devidramon,Devidramon,seq_11,도주,추가 예정,
 up_devidramon,Devidramon,seq_12,졸며걷기,추가 예정,
 up_devidramon,Devidramon,seq_13,수면,추가 예정,
@@ -4746,10 +4629,9 @@ up_divermon,Divermon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_divermon,Divermon,seq_4,놀람,추가 예정,
 up_divermon,Divermon,seq_5,피격,추가 예정,
 up_divermon,Divermon,seq_6,피격2,추가 예정,
-up_divermon,Divermon,seq_7,기술1,추가 예정,
-up_divermon,Divermon,seq_8,기술2,추가 예정,
-up_divermon,Divermon,seq_9,기술3,추가 예정,
-up_divermon,Divermon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_divermon,Divermon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_divermon,Divermon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_divermon,Divermon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_divermon,Divermon,seq_11,도주,추가 예정,
 up_divermon,Divermon,seq_12,졸며걷기,추가 예정,
 up_divermon,Divermon,seq_13,수면,추가 예정,
@@ -4783,10 +4665,9 @@ up_etemon,Etemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_etemon,Etemon,seq_4,놀람,추가 예정,
 up_etemon,Etemon,seq_5,피격,추가 예정,
 up_etemon,Etemon,seq_6,피격2,추가 예정,
-up_etemon,Etemon,seq_7,기술1,추가 예정,
-up_etemon,Etemon,seq_8,기술2,추가 예정,
-up_etemon,Etemon,seq_9,기술3,추가 예정,
-up_etemon,Etemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_etemon,Etemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_etemon,Etemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_etemon,Etemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_etemon,Etemon,seq_11,도주,추가 예정,
 up_etemon,Etemon,seq_12,졸며걷기,추가 예정,
 up_etemon,Etemon,seq_13,수면,추가 예정,
@@ -4820,10 +4701,9 @@ up_exveemon,ExVeemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_exveemon,ExVeemon,seq_4,놀람,추가 예정,
 up_exveemon,ExVeemon,seq_5,피격,추가 예정,
 up_exveemon,ExVeemon,seq_6,피격2,추가 예정,
-up_exveemon,ExVeemon,seq_7,기술1,추가 예정,
-up_exveemon,ExVeemon,seq_8,기술2,추가 예정,
-up_exveemon,ExVeemon,seq_9,기술3,추가 예정,
-up_exveemon,ExVeemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_exveemon,ExVeemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_exveemon,ExVeemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_exveemon,ExVeemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_exveemon,ExVeemon,seq_11,도주,추가 예정,
 up_exveemon,ExVeemon,seq_12,졸며걷기,추가 예정,
 up_exveemon,ExVeemon,seq_13,수면,추가 예정,
@@ -4857,10 +4737,9 @@ up_flamedramon,Flamedramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_flamedramon,Flamedramon,seq_4,놀람,추가 예정,
 up_flamedramon,Flamedramon,seq_5,피격,추가 예정,
 up_flamedramon,Flamedramon,seq_6,피격2,추가 예정,
-up_flamedramon,Flamedramon,seq_7,기술1,추가 예정,
-up_flamedramon,Flamedramon,seq_8,기술2,추가 예정,
-up_flamedramon,Flamedramon,seq_9,기술3,추가 예정,
-up_flamedramon,Flamedramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_flamedramon,Flamedramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_flamedramon,Flamedramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_flamedramon,Flamedramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_flamedramon,Flamedramon,seq_11,도주,추가 예정,
 up_flamedramon,Flamedramon,seq_12,졸며걷기,추가 예정,
 up_flamedramon,Flamedramon,seq_13,수면,추가 예정,
@@ -4894,10 +4773,9 @@ up_frigimon,Frigimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_frigimon,Frigimon,seq_4,놀람,추가 예정,
 up_frigimon,Frigimon,seq_5,피격,추가 예정,
 up_frigimon,Frigimon,seq_6,피격2,추가 예정,
-up_frigimon,Frigimon,seq_7,기술1,추가 예정,
-up_frigimon,Frigimon,seq_8,기술2,추가 예정,
-up_frigimon,Frigimon,seq_9,기술3,추가 예정,
-up_frigimon,Frigimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_frigimon,Frigimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_frigimon,Frigimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_frigimon,Frigimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_frigimon,Frigimon,seq_11,도주,추가 예정,
 up_frigimon,Frigimon,seq_12,졸며걷기,추가 예정,
 up_frigimon,Frigimon,seq_13,수면,추가 예정,
@@ -4931,10 +4809,9 @@ up_gabumon,Gabumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gabumon,Gabumon,seq_4,놀람,추가 예정,
 up_gabumon,Gabumon,seq_5,피격,추가 예정,
 up_gabumon,Gabumon,seq_6,피격2,추가 예정,
-up_gabumon,Gabumon,seq_7,기술1,추가 예정,
-up_gabumon,Gabumon,seq_8,기술2,추가 예정,
-up_gabumon,Gabumon,seq_9,기술3,추가 예정,
-up_gabumon,Gabumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gabumon,Gabumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gabumon,Gabumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gabumon,Gabumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gabumon,Gabumon,seq_11,도주,추가 예정,
 up_gabumon,Gabumon,seq_12,졸며걷기,추가 예정,
 up_gabumon,Gabumon,seq_13,수면,추가 예정,
@@ -4968,10 +4845,9 @@ up_gallantmon,Gallantmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_gallantmon,Gallantmon,seq_4,놀람,추가 예정,
 up_gallantmon,Gallantmon,seq_5,피격,추가 예정,
 up_gallantmon,Gallantmon,seq_6,피격2,추가 예정,
-up_gallantmon,Gallantmon,seq_7,기술1,추가 예정,
-up_gallantmon,Gallantmon,seq_8,기술2,추가 예정,
-up_gallantmon,Gallantmon,seq_9,기술3,추가 예정,
-up_gallantmon,Gallantmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gallantmon,Gallantmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gallantmon,Gallantmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gallantmon,Gallantmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gallantmon,Gallantmon,seq_11,도주,추가 예정,
 up_gallantmon,Gallantmon,seq_12,졸며걷기,추가 예정,
 up_gallantmon,Gallantmon,seq_13,수면,추가 예정,
@@ -5005,9 +4881,8 @@ up_garbagemon,Garbagemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_garbagemon,Garbagemon,seq_4,놀람,추가 예정,
 up_garbagemon,Garbagemon,seq_5,피격,추가 예정,
 up_garbagemon,Garbagemon,seq_6,피격2,추가 예정,
-up_garbagemon,Garbagemon,seq_7,기술1,추가 예정,
-up_garbagemon,Garbagemon,seq_8,기술2,추가 예정,
-up_garbagemon,Garbagemon,seq_9,기술3,추가 예정,
+up_garbagemon,Garbagemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_garbagemon,Garbagemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
 up_garbagemon,Garbagemon,seq_11,도주,추가 예정,
 up_garbagemon,Garbagemon,seq_12,졸며걷기,추가 예정,
 up_garbagemon,Garbagemon,seq_13,수면,추가 예정,
@@ -5041,10 +4916,9 @@ up_gargomon,Gargomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_gargomon,Gargomon,seq_4,놀람,추가 예정,
 up_gargomon,Gargomon,seq_5,피격,추가 예정,
 up_gargomon,Gargomon,seq_6,피격2,추가 예정,
-up_gargomon,Gargomon,seq_7,기술1,추가 예정,
-up_gargomon,Gargomon,seq_8,기술2,추가 예정,
-up_gargomon,Gargomon,seq_9,기술3,추가 예정,
-up_gargomon,Gargomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gargomon,Gargomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gargomon,Gargomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gargomon,Gargomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gargomon,Gargomon,seq_11,도주,추가 예정,
 up_gargomon,Gargomon,seq_12,졸며걷기,추가 예정,
 up_gargomon,Gargomon,seq_13,수면,추가 예정,
@@ -5078,10 +4952,9 @@ up_garudamon,Garudamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_garudamon,Garudamon,seq_4,놀람,추가 예정,
 up_garudamon,Garudamon,seq_5,피격,추가 예정,
 up_garudamon,Garudamon,seq_6,피격2,추가 예정,
-up_garudamon,Garudamon,seq_7,기술1,추가 예정,
-up_garudamon,Garudamon,seq_8,기술2,추가 예정,
-up_garudamon,Garudamon,seq_9,기술3,추가 예정,
-up_garudamon,Garudamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garudamon,Garudamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_garudamon,Garudamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_garudamon,Garudamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_garudamon,Garudamon,seq_11,도주,추가 예정,
 up_garudamon,Garudamon,seq_12,졸며걷기,추가 예정,
 up_garudamon,Garudamon,seq_13,수면,추가 예정,
@@ -5115,10 +4988,9 @@ up_garurumon,Garurumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_garurumon,Garurumon,seq_4,놀람,추가 예정,
 up_garurumon,Garurumon,seq_5,피격,추가 예정,
 up_garurumon,Garurumon,seq_6,피격2,추가 예정,
-up_garurumon,Garurumon,seq_7,기술1,추가 예정,
-up_garurumon,Garurumon,seq_8,기술2,추가 예정,
-up_garurumon,Garurumon,seq_9,기술3,추가 예정,
-up_garurumon,Garurumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garurumon,Garurumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_garurumon,Garurumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_garurumon,Garurumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_garurumon,Garurumon,seq_11,도주,추가 예정,
 up_garurumon,Garurumon,seq_12,졸며걷기,추가 예정,
 up_garurumon,Garurumon,seq_13,수면,추가 예정,
@@ -5152,10 +5024,9 @@ up_gatomon,Gatomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gatomon,Gatomon,seq_4,놀람,추가 예정,
 up_gatomon,Gatomon,seq_5,피격,추가 예정,
 up_gatomon,Gatomon,seq_6,피격2,추가 예정,
-up_gatomon,Gatomon,seq_7,기술1,추가 예정,
-up_gatomon,Gatomon,seq_8,기술2,추가 예정,
-up_gatomon,Gatomon,seq_9,기술3,추가 예정,
-up_gatomon,Gatomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gatomon,Gatomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gatomon,Gatomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gatomon,Gatomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gatomon,Gatomon,seq_11,도주,추가 예정,
 up_gatomon,Gatomon,seq_12,졸며걷기,추가 예정,
 up_gatomon,Gatomon,seq_13,수면,추가 예정,
@@ -5189,10 +5060,9 @@ up_gazimon,Gazimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gazimon,Gazimon,seq_4,놀람,추가 예정,
 up_gazimon,Gazimon,seq_5,피격,추가 예정,
 up_gazimon,Gazimon,seq_6,피격2,추가 예정,
-up_gazimon,Gazimon,seq_7,기술1,추가 예정,
-up_gazimon,Gazimon,seq_8,기술2,추가 예정,
-up_gazimon,Gazimon,seq_9,기술3,추가 예정,
-up_gazimon,Gazimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gazimon,Gazimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gazimon,Gazimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gazimon,Gazimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gazimon,Gazimon,seq_11,도주,추가 예정,
 up_gazimon,Gazimon,seq_12,졸며걷기,추가 예정,
 up_gazimon,Gazimon,seq_13,수면,추가 예정,
@@ -5226,10 +5096,9 @@ up_gekkomon,Gekkomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_gekkomon,Gekkomon,seq_4,놀람,추가 예정,
 up_gekkomon,Gekkomon,seq_5,피격,추가 예정,
 up_gekkomon,Gekkomon,seq_6,피격2,추가 예정,
-up_gekkomon,Gekkomon,seq_7,기술1,추가 예정,
-up_gekkomon,Gekkomon,seq_8,기술2,추가 예정,
-up_gekkomon,Gekkomon,seq_9,기술3,추가 예정,
-up_gekkomon,Gekkomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekkomon,Gekkomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gekkomon,Gekkomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gekkomon,Gekkomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gekkomon,Gekkomon,seq_11,도주,추가 예정,
 up_gekkomon,Gekkomon,seq_12,졸며걷기,추가 예정,
 up_gekkomon,Gekkomon,seq_13,수면,추가 예정,
@@ -5263,10 +5132,9 @@ up_gekomon,Gekomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gekomon,Gekomon,seq_4,놀람,추가 예정,
 up_gekomon,Gekomon,seq_5,피격,추가 예정,
 up_gekomon,Gekomon,seq_6,피격2,추가 예정,
-up_gekomon,Gekomon,seq_7,기술1,추가 예정,
-up_gekomon,Gekomon,seq_8,기술2,추가 예정,
-up_gekomon,Gekomon,seq_9,기술3,추가 예정,
-up_gekomon,Gekomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekomon,Gekomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gekomon,Gekomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gekomon,Gekomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gekomon,Gekomon,seq_11,도주,추가 예정,
 up_gekomon,Gekomon,seq_12,졸며걷기,추가 예정,
 up_gekomon,Gekomon,seq_13,수면,추가 예정,
@@ -5300,10 +5168,9 @@ up_gesomon,Gesomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gesomon,Gesomon,seq_4,놀람,추가 예정,
 up_gesomon,Gesomon,seq_5,피격,추가 예정,
 up_gesomon,Gesomon,seq_6,피격2,추가 예정,
-up_gesomon,Gesomon,seq_7,기술1,추가 예정,
-up_gesomon,Gesomon,seq_8,기술2,추가 예정,
-up_gesomon,Gesomon,seq_9,기술3,추가 예정,
-up_gesomon,Gesomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gesomon,Gesomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gesomon,Gesomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gesomon,Gesomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gesomon,Gesomon,seq_11,도주,추가 예정,
 up_gesomon,Gesomon,seq_12,졸며걷기,추가 예정,
 up_gesomon,Gesomon,seq_13,수면,추가 예정,
@@ -5337,10 +5204,9 @@ up_gizamon,Gizamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gizamon,Gizamon,seq_4,놀람,추가 예정,
 up_gizamon,Gizamon,seq_5,피격,추가 예정,
 up_gizamon,Gizamon,seq_6,피격2,추가 예정,
-up_gizamon,Gizamon,seq_7,기술1,추가 예정,
-up_gizamon,Gizamon,seq_8,기술2,추가 예정,
-up_gizamon,Gizamon,seq_9,기술3,추가 예정,
-up_gizamon,Gizamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gizamon,Gizamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gizamon,Gizamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gizamon,Gizamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gizamon,Gizamon,seq_11,도주,추가 예정,
 up_gizamon,Gizamon,seq_12,졸며걷기,추가 예정,
 up_gizamon,Gizamon,seq_13,수면,추가 예정,
@@ -5374,10 +5240,9 @@ up_gomamon,Gomamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_gomamon,Gomamon,seq_4,놀람,추가 예정,
 up_gomamon,Gomamon,seq_5,피격,추가 예정,
 up_gomamon,Gomamon,seq_6,피격2,추가 예정,
-up_gomamon,Gomamon,seq_7,기술1,추가 예정,
-up_gomamon,Gomamon,seq_8,기술2,추가 예정,
-up_gomamon,Gomamon,seq_9,기술3,추가 예정,
-up_gomamon,Gomamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gomamon,Gomamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gomamon,Gomamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gomamon,Gomamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gomamon,Gomamon,seq_11,도주,추가 예정,
 up_gomamon,Gomamon,seq_12,졸며걷기,추가 예정,
 up_gomamon,Gomamon,seq_13,수면,추가 예정,
@@ -5411,10 +5276,9 @@ up_gotsumon,Gotsumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_gotsumon,Gotsumon,seq_4,놀람,추가 예정,
 up_gotsumon,Gotsumon,seq_5,피격,추가 예정,
 up_gotsumon,Gotsumon,seq_6,피격2,추가 예정,
-up_gotsumon,Gotsumon,seq_7,기술1,추가 예정,
-up_gotsumon,Gotsumon,seq_8,기술2,추가 예정,
-up_gotsumon,Gotsumon,seq_9,기술3,추가 예정,
-up_gotsumon,Gotsumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gotsumon,Gotsumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gotsumon,Gotsumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_gotsumon,Gotsumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gotsumon,Gotsumon,seq_11,도주,추가 예정,
 up_gotsumon,Gotsumon,seq_12,졸며걷기,추가 예정,
 up_gotsumon,Gotsumon,seq_13,수면,추가 예정,
@@ -5448,10 +5312,9 @@ up_greymon,Greymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_greymon,Greymon,seq_4,놀람,추가 예정,
 up_greymon,Greymon,seq_5,피격,추가 예정,
 up_greymon,Greymon,seq_6,피격2,추가 예정,
-up_greymon,Greymon,seq_7,기술1,추가 예정,
-up_greymon,Greymon,seq_8,기술2,추가 예정,
-up_greymon,Greymon,seq_9,기술3,추가 예정,
-up_greymon,Greymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_greymon,Greymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_greymon,Greymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_greymon,Greymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_greymon,Greymon,seq_11,도주,추가 예정,
 up_greymon,Greymon,seq_12,졸며걷기,추가 예정,
 up_greymon,Greymon,seq_13,수면,추가 예정,
@@ -5485,10 +5348,9 @@ up_growlmon,Growlmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_growlmon,Growlmon,seq_4,놀람,추가 예정,
 up_growlmon,Growlmon,seq_5,피격,추가 예정,
 up_growlmon,Growlmon,seq_6,피격2,추가 예정,
-up_growlmon,Growlmon,seq_7,기술1,추가 예정,
-up_growlmon,Growlmon,seq_8,기술2,추가 예정,
-up_growlmon,Growlmon,seq_9,기술3,추가 예정,
-up_growlmon,Growlmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_growlmon,Growlmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_growlmon,Growlmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_growlmon,Growlmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_growlmon,Growlmon,seq_11,도주,추가 예정,
 up_growlmon,Growlmon,seq_12,졸며걷기,추가 예정,
 up_growlmon,Growlmon,seq_13,수면,추가 예정,
@@ -5522,10 +5384,9 @@ up_guardromon,Guardromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_guardromon,Guardromon,seq_4,놀람,추가 예정,
 up_guardromon,Guardromon,seq_5,피격,추가 예정,
 up_guardromon,Guardromon,seq_6,피격2,추가 예정,
-up_guardromon,Guardromon,seq_7,기술1,추가 예정,
-up_guardromon,Guardromon,seq_8,기술2,추가 예정,
-up_guardromon,Guardromon,seq_9,기술3,추가 예정,
-up_guardromon,Guardromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guardromon,Guardromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_guardromon,Guardromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_guardromon,Guardromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_guardromon,Guardromon,seq_11,도주,추가 예정,
 up_guardromon,Guardromon,seq_12,졸며걷기,추가 예정,
 up_guardromon,Guardromon,seq_13,수면,추가 예정,
@@ -5559,10 +5420,9 @@ up_guilmon,Guilmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_guilmon,Guilmon,seq_4,놀람,추가 예정,
 up_guilmon,Guilmon,seq_5,피격,추가 예정,
 up_guilmon,Guilmon,seq_6,피격2,추가 예정,
-up_guilmon,Guilmon,seq_7,기술1,추가 예정,
-up_guilmon,Guilmon,seq_8,기술2,추가 예정,
-up_guilmon,Guilmon,seq_9,기술3,추가 예정,
-up_guilmon,Guilmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guilmon,Guilmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_guilmon,Guilmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_guilmon,Guilmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_guilmon,Guilmon,seq_11,도주,추가 예정,
 up_guilmon,Guilmon,seq_12,졸며걷기,추가 예정,
 up_guilmon,Guilmon,seq_13,수면,추가 예정,
@@ -5596,10 +5456,9 @@ up_hagurumon,Hagurumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_hagurumon,Hagurumon,seq_4,놀람,추가 예정,
 up_hagurumon,Hagurumon,seq_5,피격,추가 예정,
 up_hagurumon,Hagurumon,seq_6,피격2,추가 예정,
-up_hagurumon,Hagurumon,seq_7,기술1,추가 예정,
-up_hagurumon,Hagurumon,seq_8,기술2,추가 예정,
-up_hagurumon,Hagurumon,seq_9,기술3,추가 예정,
-up_hagurumon,Hagurumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hagurumon,Hagurumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hagurumon,Hagurumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hagurumon,Hagurumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hagurumon,Hagurumon,seq_11,도주,추가 예정,
 up_hagurumon,Hagurumon,seq_12,졸며걷기,추가 예정,
 up_hagurumon,Hagurumon,seq_13,수면,추가 예정,
@@ -5633,10 +5492,9 @@ up_halsemon,Halsemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_halsemon,Halsemon,seq_4,놀람,추가 예정,
 up_halsemon,Halsemon,seq_5,피격,추가 예정,
 up_halsemon,Halsemon,seq_6,피격2,추가 예정,
-up_halsemon,Halsemon,seq_7,기술1,추가 예정,
-up_halsemon,Halsemon,seq_8,기술2,추가 예정,
-up_halsemon,Halsemon,seq_9,기술3,추가 예정,
-up_halsemon,Halsemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_halsemon,Halsemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_halsemon,Halsemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_halsemon,Halsemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_halsemon,Halsemon,seq_11,도주,추가 예정,
 up_halsemon,Halsemon,seq_12,졸며걷기,추가 예정,
 up_halsemon,Halsemon,seq_13,수면,추가 예정,
@@ -5670,10 +5528,9 @@ up_hawkmon,Hawkmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_hawkmon,Hawkmon,seq_4,놀람,추가 예정,
 up_hawkmon,Hawkmon,seq_5,피격,추가 예정,
 up_hawkmon,Hawkmon,seq_6,피격2,추가 예정,
-up_hawkmon,Hawkmon,seq_7,기술1,추가 예정,
-up_hawkmon,Hawkmon,seq_8,기술2,추가 예정,
-up_hawkmon,Hawkmon,seq_9,기술3,추가 예정,
-up_hawkmon,Hawkmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hawkmon,Hawkmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hawkmon,Hawkmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hawkmon,Hawkmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hawkmon,Hawkmon,seq_11,도주,추가 예정,
 up_hawkmon,Hawkmon,seq_12,졸며걷기,추가 예정,
 up_hawkmon,Hawkmon,seq_13,수면,추가 예정,
@@ -5707,10 +5564,9 @@ up_herculeskabuterimon,HerculesKabuterimon,seq_3,달리기,추가 예정,"walkin
 up_herculeskabuterimon,HerculesKabuterimon,seq_4,놀람,추가 예정,
 up_herculeskabuterimon,HerculesKabuterimon,seq_5,피격,추가 예정,
 up_herculeskabuterimon,HerculesKabuterimon,seq_6,피격2,추가 예정,
-up_herculeskabuterimon,HerculesKabuterimon,seq_7,기술1,추가 예정,
-up_herculeskabuterimon,HerculesKabuterimon,seq_8,기술2,추가 예정,
-up_herculeskabuterimon,HerculesKabuterimon,seq_9,기술3,추가 예정,
-up_herculeskabuterimon,HerculesKabuterimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_herculeskabuterimon,HerculesKabuterimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_herculeskabuterimon,HerculesKabuterimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_herculeskabuterimon,HerculesKabuterimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_herculeskabuterimon,HerculesKabuterimon,seq_11,도주,추가 예정,
 up_herculeskabuterimon,HerculesKabuterimon,seq_12,졸며걷기,추가 예정,
 up_herculeskabuterimon,HerculesKabuterimon,seq_13,수면,추가 예정,
@@ -5744,10 +5600,9 @@ up_icemon,Icemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_icemon,Icemon,seq_4,놀람,추가 예정,
 up_icemon,Icemon,seq_5,피격,추가 예정,
 up_icemon,Icemon,seq_6,피격2,추가 예정,
-up_icemon,Icemon,seq_7,기술1,추가 예정,
-up_icemon,Icemon,seq_8,기술2,추가 예정,
-up_icemon,Icemon,seq_9,기술3,추가 예정,
-up_icemon,Icemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_icemon,Icemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_icemon,Icemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_icemon,Icemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_icemon,Icemon,seq_11,도주,추가 예정,
 up_icemon,Icemon,seq_12,졸며걷기,추가 예정,
 up_icemon,Icemon,seq_13,수면,추가 예정,
@@ -5781,10 +5636,9 @@ up_ikkakumon,Ikkakumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_ikkakumon,Ikkakumon,seq_4,놀람,추가 예정,
 up_ikkakumon,Ikkakumon,seq_5,피격,추가 예정,
 up_ikkakumon,Ikkakumon,seq_6,피격2,추가 예정,
-up_ikkakumon,Ikkakumon,seq_7,기술1,추가 예정,
-up_ikkakumon,Ikkakumon,seq_8,기술2,추가 예정,
-up_ikkakumon,Ikkakumon,seq_9,기술3,추가 예정,
-up_ikkakumon,Ikkakumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ikkakumon,Ikkakumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ikkakumon,Ikkakumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ikkakumon,Ikkakumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ikkakumon,Ikkakumon,seq_11,도주,추가 예정,
 up_ikkakumon,Ikkakumon,seq_12,졸며걷기,추가 예정,
 up_ikkakumon,Ikkakumon,seq_13,수면,추가 예정,
@@ -5818,10 +5672,9 @@ up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_3,달리기,추가 
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_4,놀람,추가 예정,
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_5,피격,추가 예정,
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_6,피격2,추가 예정,
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_7,기술1,추가 예정,
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_8,기술2,추가 예정,
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_9,기술3,추가 예정,
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_11,도주,추가 예정,
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_12,졸며걷기,추가 예정,
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,seq_13,수면,추가 예정,
@@ -5855,10 +5708,9 @@ up_kabuterimon,Kabuterimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_kabuterimon,Kabuterimon,seq_4,놀람,추가 예정,
 up_kabuterimon,Kabuterimon,seq_5,피격,추가 예정,
 up_kabuterimon,Kabuterimon,seq_6,피격2,추가 예정,
-up_kabuterimon,Kabuterimon,seq_7,기술1,추가 예정,
-up_kabuterimon,Kabuterimon,seq_8,기술2,추가 예정,
-up_kabuterimon,Kabuterimon,seq_9,기술3,추가 예정,
-up_kabuterimon,Kabuterimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kabuterimon,Kabuterimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kabuterimon,Kabuterimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kabuterimon,Kabuterimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kabuterimon,Kabuterimon,seq_11,도주,추가 예정,
 up_kabuterimon,Kabuterimon,seq_12,졸며걷기,추가 예정,
 up_kabuterimon,Kabuterimon,seq_13,수면,추가 예정,
@@ -5892,10 +5744,9 @@ up_knightmon,Knightmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_knightmon,Knightmon,seq_4,놀람,추가 예정,
 up_knightmon,Knightmon,seq_5,피격,추가 예정,
 up_knightmon,Knightmon,seq_6,피격2,추가 예정,
-up_knightmon,Knightmon,seq_7,기술1,추가 예정,
-up_knightmon,Knightmon,seq_8,기술2,추가 예정,
-up_knightmon,Knightmon,seq_9,기술3,추가 예정,
-up_knightmon,Knightmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_knightmon,Knightmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_knightmon,Knightmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_knightmon,Knightmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_knightmon,Knightmon,seq_11,도주,추가 예정,
 up_knightmon,Knightmon,seq_12,졸며걷기,추가 예정,
 up_knightmon,Knightmon,seq_13,수면,추가 예정,
@@ -5929,10 +5780,9 @@ up_kokatorimon,Kokatorimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_kokatorimon,Kokatorimon,seq_4,놀람,추가 예정,
 up_kokatorimon,Kokatorimon,seq_5,피격,추가 예정,
 up_kokatorimon,Kokatorimon,seq_6,피격2,추가 예정,
-up_kokatorimon,Kokatorimon,seq_7,기술1,추가 예정,
-up_kokatorimon,Kokatorimon,seq_8,기술2,추가 예정,
-up_kokatorimon,Kokatorimon,seq_9,기술3,추가 예정,
-up_kokatorimon,Kokatorimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kokatorimon,Kokatorimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kokatorimon,Kokatorimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kokatorimon,Kokatorimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kokatorimon,Kokatorimon,seq_11,도주,추가 예정,
 up_kokatorimon,Kokatorimon,seq_12,졸며걷기,추가 예정,
 up_kokatorimon,Kokatorimon,seq_13,수면,추가 예정,
@@ -6002,10 +5852,9 @@ up_kuwagamon,Kuwagamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_kuwagamon,Kuwagamon,seq_4,놀람,추가 예정,
 up_kuwagamon,Kuwagamon,seq_5,피격,추가 예정,
 up_kuwagamon,Kuwagamon,seq_6,피격2,추가 예정,
-up_kuwagamon,Kuwagamon,seq_7,기술1,추가 예정,
-up_kuwagamon,Kuwagamon,seq_8,기술2,추가 예정,
-up_kuwagamon,Kuwagamon,seq_9,기술3,추가 예정,
-up_kuwagamon,Kuwagamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kuwagamon,Kuwagamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kuwagamon,Kuwagamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kuwagamon,Kuwagamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kuwagamon,Kuwagamon,seq_11,도주,추가 예정,
 up_kuwagamon,Kuwagamon,seq_12,졸며걷기,추가 예정,
 up_kuwagamon,Kuwagamon,seq_13,수면,추가 예정,
@@ -6039,10 +5888,9 @@ up_kyubimon,Kyubimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_kyubimon,Kyubimon,seq_4,놀람,추가 예정,
 up_kyubimon,Kyubimon,seq_5,피격,추가 예정,
 up_kyubimon,Kyubimon,seq_6,피격2,추가 예정,
-up_kyubimon,Kyubimon,seq_7,기술1,추가 예정,
-up_kyubimon,Kyubimon,seq_8,기술2,추가 예정,
-up_kyubimon,Kyubimon,seq_9,기술3,추가 예정,
-up_kyubimon,Kyubimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kyubimon,Kyubimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kyubimon,Kyubimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kyubimon,Kyubimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kyubimon,Kyubimon,seq_11,도주,추가 예정,
 up_kyubimon,Kyubimon,seq_12,졸며걷기,추가 예정,
 up_kyubimon,Kyubimon,seq_13,수면,추가 예정,
@@ -6076,10 +5924,9 @@ up_ladydevimon,LadyDevimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_ladydevimon,LadyDevimon,seq_4,놀람,추가 예정,
 up_ladydevimon,LadyDevimon,seq_5,피격,추가 예정,
 up_ladydevimon,LadyDevimon,seq_6,피격2,추가 예정,
-up_ladydevimon,LadyDevimon,seq_7,기술1,추가 예정,
-up_ladydevimon,LadyDevimon,seq_8,기술2,추가 예정,
-up_ladydevimon,LadyDevimon,seq_9,기술3,추가 예정,
-up_ladydevimon,LadyDevimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ladydevimon,LadyDevimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ladydevimon,LadyDevimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_ladydevimon,LadyDevimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ladydevimon,LadyDevimon,seq_11,도주,추가 예정,
 up_ladydevimon,LadyDevimon,seq_12,졸며걷기,추가 예정,
 up_ladydevimon,LadyDevimon,seq_13,수면,추가 예정,
@@ -6113,10 +5960,9 @@ up_leomon,Leomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_leomon,Leomon,seq_4,놀람,추가 예정,
 up_leomon,Leomon,seq_5,피격,추가 예정,
 up_leomon,Leomon,seq_6,피격2,추가 예정,
-up_leomon,Leomon,seq_7,기술1,추가 예정,
-up_leomon,Leomon,seq_8,기술2,추가 예정,
-up_leomon,Leomon,seq_9,기술3,추가 예정,
-up_leomon,Leomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_leomon,Leomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_leomon,Leomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_leomon,Leomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_leomon,Leomon,seq_11,도주,추가 예정,
 up_leomon,Leomon,seq_12,졸며걷기,추가 예정,
 up_leomon,Leomon,seq_13,수면,추가 예정,
@@ -6150,10 +5996,9 @@ up_lillymon,Lillymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_lillymon,Lillymon,seq_4,놀람,추가 예정,
 up_lillymon,Lillymon,seq_5,피격,추가 예정,
 up_lillymon,Lillymon,seq_6,피격2,추가 예정,
-up_lillymon,Lillymon,seq_7,기술1,추가 예정,
-up_lillymon,Lillymon,seq_8,기술2,추가 예정,
-up_lillymon,Lillymon,seq_9,기술3,추가 예정,
-up_lillymon,Lillymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_lillymon,Lillymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_lillymon,Lillymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_lillymon,Lillymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_lillymon,Lillymon,seq_11,도주,추가 예정,
 up_lillymon,Lillymon,seq_12,졸며걷기,추가 예정,
 up_lillymon,Lillymon,seq_13,수면,추가 예정,
@@ -6187,10 +6032,9 @@ up_machinedramon,Machinedramon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_machinedramon,Machinedramon,seq_4,놀람,추가 예정,
 up_machinedramon,Machinedramon,seq_5,피격,추가 예정,
 up_machinedramon,Machinedramon,seq_6,피격2,추가 예정,
-up_machinedramon,Machinedramon,seq_7,기술1,추가 예정,
-up_machinedramon,Machinedramon,seq_8,기술2,추가 예정,
-up_machinedramon,Machinedramon,seq_9,기술3,추가 예정,
-up_machinedramon,Machinedramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_machinedramon,Machinedramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_machinedramon,Machinedramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_machinedramon,Machinedramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_machinedramon,Machinedramon,seq_11,도주,추가 예정,
 up_machinedramon,Machinedramon,seq_12,졸며걷기,추가 예정,
 up_machinedramon,Machinedramon,seq_13,수면,추가 예정,
@@ -6224,10 +6068,9 @@ up_magnaangemon,MagnaAngemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_magnaangemon,MagnaAngemon,seq_4,놀람,추가 예정,
 up_magnaangemon,MagnaAngemon,seq_5,피격,추가 예정,
 up_magnaangemon,MagnaAngemon,seq_6,피격2,추가 예정,
-up_magnaangemon,MagnaAngemon,seq_7,기술1,추가 예정,
-up_magnaangemon,MagnaAngemon,seq_8,기술2,추가 예정,
-up_magnaangemon,MagnaAngemon,seq_9,기술3,추가 예정,
-up_magnaangemon,MagnaAngemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnaangemon,MagnaAngemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_magnaangemon,MagnaAngemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_magnaangemon,MagnaAngemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_magnaangemon,MagnaAngemon,seq_11,도주,추가 예정,
 up_magnaangemon,MagnaAngemon,seq_12,졸며걷기,추가 예정,
 up_magnaangemon,MagnaAngemon,seq_13,수면,추가 예정,
@@ -6261,10 +6104,9 @@ up_mammothmon,Mammothmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_mammothmon,Mammothmon,seq_4,놀람,추가 예정,
 up_mammothmon,Mammothmon,seq_5,피격,추가 예정,
 up_mammothmon,Mammothmon,seq_6,피격2,추가 예정,
-up_mammothmon,Mammothmon,seq_7,기술1,추가 예정,
-up_mammothmon,Mammothmon,seq_8,기술2,추가 예정,
-up_mammothmon,Mammothmon,seq_9,기술3,추가 예정,
-up_mammothmon,Mammothmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mammothmon,Mammothmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mammothmon,Mammothmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mammothmon,Mammothmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mammothmon,Mammothmon,seq_11,도주,추가 예정,
 up_mammothmon,Mammothmon,seq_12,졸며걷기,추가 예정,
 up_mammothmon,Mammothmon,seq_13,수면,추가 예정,
@@ -6298,10 +6140,9 @@ up_megagargomon,MegaGargomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_megagargomon,MegaGargomon,seq_4,놀람,추가 예정,
 up_megagargomon,MegaGargomon,seq_5,피격,추가 예정,
 up_megagargomon,MegaGargomon,seq_6,피격2,추가 예정,
-up_megagargomon,MegaGargomon,seq_7,기술1,추가 예정,
-up_megagargomon,MegaGargomon,seq_8,기술2,추가 예정,
-up_megagargomon,MegaGargomon,seq_9,기술3,추가 예정,
-up_megagargomon,MegaGargomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megagargomon,MegaGargomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megagargomon,MegaGargomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megagargomon,MegaGargomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megagargomon,MegaGargomon,seq_11,도주,추가 예정,
 up_megagargomon,MegaGargomon,seq_12,졸며걷기,추가 예정,
 up_megagargomon,MegaGargomon,seq_13,수면,추가 예정,
@@ -6335,10 +6176,9 @@ up_megakabuterimon,MegaKabuterimon,seq_3,달리기,추가 예정,"walking은 seq
 up_megakabuterimon,MegaKabuterimon,seq_4,놀람,추가 예정,
 up_megakabuterimon,MegaKabuterimon,seq_5,피격,추가 예정,
 up_megakabuterimon,MegaKabuterimon,seq_6,피격2,추가 예정,
-up_megakabuterimon,MegaKabuterimon,seq_7,기술1,추가 예정,
-up_megakabuterimon,MegaKabuterimon,seq_8,기술2,추가 예정,
-up_megakabuterimon,MegaKabuterimon,seq_9,기술3,추가 예정,
-up_megakabuterimon,MegaKabuterimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megakabuterimon,MegaKabuterimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megakabuterimon,MegaKabuterimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megakabuterimon,MegaKabuterimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megakabuterimon,MegaKabuterimon,seq_11,도주,추가 예정,
 up_megakabuterimon,MegaKabuterimon,seq_12,졸며걷기,추가 예정,
 up_megakabuterimon,MegaKabuterimon,seq_13,수면,추가 예정,
@@ -6372,10 +6212,9 @@ up_megaseadramon,MegaSeadramon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_megaseadramon,MegaSeadramon,seq_4,놀람,추가 예정,
 up_megaseadramon,MegaSeadramon,seq_5,피격,추가 예정,
 up_megaseadramon,MegaSeadramon,seq_6,피격2,추가 예정,
-up_megaseadramon,MegaSeadramon,seq_7,기술1,추가 예정,
-up_megaseadramon,MegaSeadramon,seq_8,기술2,추가 예정,
-up_megaseadramon,MegaSeadramon,seq_9,기술3,추가 예정,
-up_megaseadramon,MegaSeadramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megaseadramon,MegaSeadramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megaseadramon,MegaSeadramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megaseadramon,MegaSeadramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megaseadramon,MegaSeadramon,seq_11,도주,추가 예정,
 up_megaseadramon,MegaSeadramon,seq_12,졸며걷기,추가 예정,
 up_megaseadramon,MegaSeadramon,seq_13,수면,추가 예정,
@@ -6409,10 +6248,9 @@ up_megadramon,Megadramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_megadramon,Megadramon,seq_4,놀람,추가 예정,
 up_megadramon,Megadramon,seq_5,피격,추가 예정,
 up_megadramon,Megadramon,seq_6,피격2,추가 예정,
-up_megadramon,Megadramon,seq_7,기술1,추가 예정,
-up_megadramon,Megadramon,seq_8,기술2,추가 예정,
-up_megadramon,Megadramon,seq_9,기술3,추가 예정,
-up_megadramon,Megadramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megadramon,Megadramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megadramon,Megadramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_megadramon,Megadramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megadramon,Megadramon,seq_11,도주,추가 예정,
 up_megadramon,Megadramon,seq_12,졸며걷기,추가 예정,
 up_megadramon,Megadramon,seq_13,수면,추가 예정,
@@ -6446,10 +6284,9 @@ up_meramon,Meramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_meramon,Meramon,seq_4,놀람,추가 예정,
 up_meramon,Meramon,seq_5,피격,추가 예정,
 up_meramon,Meramon,seq_6,피격2,추가 예정,
-up_meramon,Meramon,seq_7,기술1,추가 예정,
-up_meramon,Meramon,seq_8,기술2,추가 예정,
-up_meramon,Meramon,seq_9,기술3,추가 예정,
-up_meramon,Meramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meramon,Meramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_meramon,Meramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_meramon,Meramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_meramon,Meramon,seq_11,도주,추가 예정,
 up_meramon,Meramon,seq_12,졸며걷기,추가 예정,
 up_meramon,Meramon,seq_13,수면,추가 예정,
@@ -6483,10 +6320,9 @@ up_metalgarurumon,MetalGarurumon,seq_3,달리기,추가 예정,"walking은 seq_2
 up_metalgarurumon,MetalGarurumon,seq_4,놀람,추가 예정,
 up_metalgarurumon,MetalGarurumon,seq_5,피격,추가 예정,
 up_metalgarurumon,MetalGarurumon,seq_6,피격2,추가 예정,
-up_metalgarurumon,MetalGarurumon,seq_7,기술1,추가 예정,
-up_metalgarurumon,MetalGarurumon,seq_8,기술2,추가 예정,
-up_metalgarurumon,MetalGarurumon,seq_9,기술3,추가 예정,
-up_metalgarurumon,MetalGarurumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgarurumon,MetalGarurumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalgarurumon,MetalGarurumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalgarurumon,MetalGarurumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalgarurumon,MetalGarurumon,seq_11,도주,추가 예정,
 up_metalgarurumon,MetalGarurumon,seq_12,졸며걷기,추가 예정,
 up_metalgarurumon,MetalGarurumon,seq_13,수면,추가 예정,
@@ -6520,10 +6356,9 @@ up_metalgreymon,MetalGreymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_metalgreymon,MetalGreymon,seq_4,놀람,추가 예정,
 up_metalgreymon,MetalGreymon,seq_5,피격,추가 예정,
 up_metalgreymon,MetalGreymon,seq_6,피격2,추가 예정,
-up_metalgreymon,MetalGreymon,seq_7,기술1,추가 예정,
-up_metalgreymon,MetalGreymon,seq_8,기술2,추가 예정,
-up_metalgreymon,MetalGreymon,seq_9,기술3,추가 예정,
-up_metalgreymon,MetalGreymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgreymon,MetalGreymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalgreymon,MetalGreymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalgreymon,MetalGreymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalgreymon,MetalGreymon,seq_11,도주,추가 예정,
 up_metalgreymon,MetalGreymon,seq_12,졸며걷기,추가 예정,
 up_metalgreymon,MetalGreymon,seq_13,수면,추가 예정,
@@ -6557,10 +6392,9 @@ up_metalseadramon,MetalSeadramon,seq_3,달리기,추가 예정,"walking은 seq_2
 up_metalseadramon,MetalSeadramon,seq_4,놀람,추가 예정,
 up_metalseadramon,MetalSeadramon,seq_5,피격,추가 예정,
 up_metalseadramon,MetalSeadramon,seq_6,피격2,추가 예정,
-up_metalseadramon,MetalSeadramon,seq_7,기술1,추가 예정,
-up_metalseadramon,MetalSeadramon,seq_8,기술2,추가 예정,
-up_metalseadramon,MetalSeadramon,seq_9,기술3,추가 예정,
-up_metalseadramon,MetalSeadramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalseadramon,MetalSeadramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalseadramon,MetalSeadramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_metalseadramon,MetalSeadramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalseadramon,MetalSeadramon,seq_11,도주,추가 예정,
 up_metalseadramon,MetalSeadramon,seq_12,졸며걷기,추가 예정,
 up_metalseadramon,MetalSeadramon,seq_13,수면,추가 예정,
@@ -6594,10 +6428,9 @@ up_meteormon,Meteormon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_meteormon,Meteormon,seq_4,놀람,추가 예정,
 up_meteormon,Meteormon,seq_5,피격,추가 예정,
 up_meteormon,Meteormon,seq_6,피격2,추가 예정,
-up_meteormon,Meteormon,seq_7,기술1,추가 예정,
-up_meteormon,Meteormon,seq_8,기술2,추가 예정,
-up_meteormon,Meteormon,seq_9,기술3,추가 예정,
-up_meteormon,Meteormon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meteormon,Meteormon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_meteormon,Meteormon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_meteormon,Meteormon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_meteormon,Meteormon,seq_11,도주,추가 예정,
 up_meteormon,Meteormon,seq_12,졸며걷기,추가 예정,
 up_meteormon,Meteormon,seq_13,수면,추가 예정,
@@ -6631,10 +6464,9 @@ up_mojyamon,Mojyamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_mojyamon,Mojyamon,seq_4,놀람,추가 예정,
 up_mojyamon,Mojyamon,seq_5,피격,추가 예정,
 up_mojyamon,Mojyamon,seq_6,피격2,추가 예정,
-up_mojyamon,Mojyamon,seq_7,기술1,추가 예정,
-up_mojyamon,Mojyamon,seq_8,기술2,추가 예정,
-up_mojyamon,Mojyamon,seq_9,기술3,추가 예정,
-up_mojyamon,Mojyamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mojyamon,Mojyamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mojyamon,Mojyamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mojyamon,Mojyamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mojyamon,Mojyamon,seq_11,도주,추가 예정,
 up_mojyamon,Mojyamon,seq_12,졸며걷기,추가 예정,
 up_mojyamon,Mojyamon,seq_13,수면,추가 예정,
@@ -6668,10 +6500,9 @@ up_monochromon,Monochromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_monochromon,Monochromon,seq_4,놀람,추가 예정,
 up_monochromon,Monochromon,seq_5,피격,추가 예정,
 up_monochromon,Monochromon,seq_6,피격2,추가 예정,
-up_monochromon,Monochromon,seq_7,기술1,추가 예정,
-up_monochromon,Monochromon,seq_8,기술2,추가 예정,
-up_monochromon,Monochromon,seq_9,기술3,추가 예정,
-up_monochromon,Monochromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monochromon,Monochromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_monochromon,Monochromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_monochromon,Monochromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_monochromon,Monochromon,seq_11,도주,추가 예정,
 up_monochromon,Monochromon,seq_12,졸며걷기,추가 예정,
 up_monochromon,Monochromon,seq_13,수면,추가 예정,
@@ -6705,10 +6536,9 @@ up_monzaemon,Monzaemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_monzaemon,Monzaemon,seq_4,놀람,추가 예정,
 up_monzaemon,Monzaemon,seq_5,피격,추가 예정,
 up_monzaemon,Monzaemon,seq_6,피격2,추가 예정,
-up_monzaemon,Monzaemon,seq_7,기술1,추가 예정,
-up_monzaemon,Monzaemon,seq_8,기술2,추가 예정,
-up_monzaemon,Monzaemon,seq_9,기술3,추가 예정,
-up_monzaemon,Monzaemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monzaemon,Monzaemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_monzaemon,Monzaemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_monzaemon,Monzaemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_monzaemon,Monzaemon,seq_11,도주,추가 예정,
 up_monzaemon,Monzaemon,seq_12,졸며걷기,추가 예정,
 up_monzaemon,Monzaemon,seq_13,수면,추가 예정,
@@ -6778,10 +6608,9 @@ up_mushroomon,Mushroomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_mushroomon,Mushroomon,seq_4,놀람,추가 예정,
 up_mushroomon,Mushroomon,seq_5,피격,추가 예정,
 up_mushroomon,Mushroomon,seq_6,피격2,추가 예정,
-up_mushroomon,Mushroomon,seq_7,기술1,추가 예정,
-up_mushroomon,Mushroomon,seq_8,기술2,추가 예정,
-up_mushroomon,Mushroomon,seq_9,기술3,추가 예정,
-up_mushroomon,Mushroomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mushroomon,Mushroomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mushroomon,Mushroomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_mushroomon,Mushroomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mushroomon,Mushroomon,seq_11,도주,추가 예정,
 up_mushroomon,Mushroomon,seq_12,졸며걷기,추가 예정,
 up_mushroomon,Mushroomon,seq_13,수면,추가 예정,
@@ -6815,10 +6644,9 @@ up_nefertimon,Nefertimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_nefertimon,Nefertimon,seq_4,놀람,추가 예정,
 up_nefertimon,Nefertimon,seq_5,피격,추가 예정,
 up_nefertimon,Nefertimon,seq_6,피격2,추가 예정,
-up_nefertimon,Nefertimon,seq_7,기술1,추가 예정,
-up_nefertimon,Nefertimon,seq_8,기술2,추가 예정,
-up_nefertimon,Nefertimon,seq_9,기술3,추가 예정,
-up_nefertimon,Nefertimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nefertimon,Nefertimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_nefertimon,Nefertimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_nefertimon,Nefertimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_nefertimon,Nefertimon,seq_11,도주,추가 예정,
 up_nefertimon,Nefertimon,seq_12,졸며걷기,추가 예정,
 up_nefertimon,Nefertimon,seq_13,수면,추가 예정,
@@ -6888,10 +6716,9 @@ up_nyaromon,Nyaromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_nyaromon,Nyaromon,seq_4,놀람,추가 예정,
 up_nyaromon,Nyaromon,seq_5,피격,추가 예정,
 up_nyaromon,Nyaromon,seq_6,피격2,추가 예정,
-up_nyaromon,Nyaromon,seq_7,기술1,추가 예정,
-up_nyaromon,Nyaromon,seq_8,기술2,추가 예정,
-up_nyaromon,Nyaromon,seq_9,기술3,추가 예정,
-up_nyaromon,Nyaromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nyaromon,Nyaromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_nyaromon,Nyaromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_nyaromon,Nyaromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_nyaromon,Nyaromon,seq_11,도주,추가 예정,
 up_nyaromon,Nyaromon,seq_12,졸며걷기,추가 예정,
 up_nyaromon,Nyaromon,seq_13,수면,추가 예정,
@@ -6961,10 +6788,9 @@ up_okuwamon,Okuwamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_okuwamon,Okuwamon,seq_4,놀람,추가 예정,
 up_okuwamon,Okuwamon,seq_5,피격,추가 예정,
 up_okuwamon,Okuwamon,seq_6,피격2,추가 예정,
-up_okuwamon,Okuwamon,seq_7,기술1,추가 예정,
-up_okuwamon,Okuwamon,seq_8,기술2,추가 예정,
-up_okuwamon,Okuwamon,seq_9,기술3,추가 예정,
-up_okuwamon,Okuwamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_okuwamon,Okuwamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_okuwamon,Okuwamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_okuwamon,Okuwamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_okuwamon,Okuwamon,seq_11,도주,추가 예정,
 up_okuwamon,Okuwamon,seq_12,졸며걷기,추가 예정,
 up_okuwamon,Okuwamon,seq_13,수면,추가 예정,
@@ -6998,10 +6824,9 @@ up_otamamon,Otamamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_otamamon,Otamamon,seq_4,놀람,추가 예정,
 up_otamamon,Otamamon,seq_5,피격,추가 예정,
 up_otamamon,Otamamon,seq_6,피격2,추가 예정,
-up_otamamon,Otamamon,seq_7,기술1,추가 예정,
-up_otamamon,Otamamon,seq_8,기술2,추가 예정,
-up_otamamon,Otamamon,seq_9,기술3,추가 예정,
-up_otamamon,Otamamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_otamamon,Otamamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_otamamon,Otamamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_otamamon,Otamamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_otamamon,Otamamon,seq_11,도주,추가 예정,
 up_otamamon,Otamamon,seq_12,졸며걷기,추가 예정,
 up_otamamon,Otamamon,seq_13,수면,추가 예정,
@@ -7035,10 +6860,9 @@ up_pabumon,Pabumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_pabumon,Pabumon,seq_4,놀람,추가 예정,
 up_pabumon,Pabumon,seq_5,피격,추가 예정,
 up_pabumon,Pabumon,seq_6,피격2,추가 예정,
-up_pabumon,Pabumon,seq_7,기술1,추가 예정,
-up_pabumon,Pabumon,seq_8,기술2,추가 예정,
-up_pabumon,Pabumon,seq_9,기술3,추가 예정,
-up_pabumon,Pabumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pabumon,Pabumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pabumon,Pabumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pabumon,Pabumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pabumon,Pabumon,seq_11,도주,추가 예정,
 up_pabumon,Pabumon,seq_12,졸며걷기,추가 예정,
 up_pabumon,Pabumon,seq_13,수면,추가 예정,
@@ -7072,10 +6896,9 @@ up_pagumon,Pagumon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_pagumon,Pagumon,seq_4,놀람,추가 예정,
 up_pagumon,Pagumon,seq_5,피격,추가 예정,
 up_pagumon,Pagumon,seq_6,피격2,추가 예정,
-up_pagumon,Pagumon,seq_7,기술1,추가 예정,
-up_pagumon,Pagumon,seq_8,기술2,추가 예정,
-up_pagumon,Pagumon,seq_9,기술3,추가 예정,
-up_pagumon,Pagumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pagumon,Pagumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pagumon,Pagumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pagumon,Pagumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pagumon,Pagumon,seq_11,도주,추가 예정,
 up_pagumon,Pagumon,seq_12,졸며걷기,추가 예정,
 up_pagumon,Pagumon,seq_13,수면,추가 예정,
@@ -7109,10 +6932,9 @@ up_paildramon,Paildramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_paildramon,Paildramon,seq_4,놀람,추가 예정,
 up_paildramon,Paildramon,seq_5,피격,추가 예정,
 up_paildramon,Paildramon,seq_6,피격2,추가 예정,
-up_paildramon,Paildramon,seq_7,기술1,추가 예정,
-up_paildramon,Paildramon,seq_8,기술2,추가 예정,
-up_paildramon,Paildramon,seq_9,기술3,추가 예정,
-up_paildramon,Paildramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_paildramon,Paildramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_paildramon,Paildramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_paildramon,Paildramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_paildramon,Paildramon,seq_11,도주,추가 예정,
 up_paildramon,Paildramon,seq_12,졸며걷기,추가 예정,
 up_paildramon,Paildramon,seq_13,수면,추가 예정,
@@ -7146,10 +6968,9 @@ up_palmon,Palmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_palmon,Palmon,seq_4,놀람,추가 예정,
 up_palmon,Palmon,seq_5,피격,추가 예정,
 up_palmon,Palmon,seq_6,피격2,추가 예정,
-up_palmon,Palmon,seq_7,기술1,추가 예정,
-up_palmon,Palmon,seq_8,기술2,추가 예정,
-up_palmon,Palmon,seq_9,기술3,추가 예정,
-up_palmon,Palmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_palmon,Palmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_palmon,Palmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_palmon,Palmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_palmon,Palmon,seq_11,도주,추가 예정,
 up_palmon,Palmon,seq_12,졸며걷기,추가 예정,
 up_palmon,Palmon,seq_13,수면,추가 예정,
@@ -7183,10 +7004,9 @@ up_parrotmon,Parrotmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_parrotmon,Parrotmon,seq_4,놀람,추가 예정,
 up_parrotmon,Parrotmon,seq_5,피격,추가 예정,
 up_parrotmon,Parrotmon,seq_6,피격2,추가 예정,
-up_parrotmon,Parrotmon,seq_7,기술1,추가 예정,
-up_parrotmon,Parrotmon,seq_8,기술2,추가 예정,
-up_parrotmon,Parrotmon,seq_9,기술3,추가 예정,
-up_parrotmon,Parrotmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_parrotmon,Parrotmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_parrotmon,Parrotmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_parrotmon,Parrotmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_parrotmon,Parrotmon,seq_11,도주,추가 예정,
 up_parrotmon,Parrotmon,seq_12,졸며걷기,추가 예정,
 up_parrotmon,Parrotmon,seq_13,수면,추가 예정,
@@ -7220,10 +7040,9 @@ up_patamon,Patamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_patamon,Patamon,seq_4,놀람,추가 예정,
 up_patamon,Patamon,seq_5,피격,추가 예정,
 up_patamon,Patamon,seq_6,피격2,추가 예정,
-up_patamon,Patamon,seq_7,기술1,추가 예정,
-up_patamon,Patamon,seq_8,기술2,추가 예정,
-up_patamon,Patamon,seq_9,기술3,추가 예정,
-up_patamon,Patamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_patamon,Patamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_patamon,Patamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_patamon,Patamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_patamon,Patamon,seq_11,도주,추가 예정,
 up_patamon,Patamon,seq_12,졸며걷기,추가 예정,
 up_patamon,Patamon,seq_13,수면,추가 예정,
@@ -7257,10 +7076,9 @@ up_phantomon,Phantomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_phantomon,Phantomon,seq_4,놀람,추가 예정,
 up_phantomon,Phantomon,seq_5,피격,추가 예정,
 up_phantomon,Phantomon,seq_6,피격2,추가 예정,
-up_phantomon,Phantomon,seq_7,기술1,추가 예정,
-up_phantomon,Phantomon,seq_8,기술2,추가 예정,
-up_phantomon,Phantomon,seq_9,기술3,추가 예정,
-up_phantomon,Phantomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phantomon,Phantomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_phantomon,Phantomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_phantomon,Phantomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_phantomon,Phantomon,seq_11,도주,추가 예정,
 up_phantomon,Phantomon,seq_12,졸며걷기,추가 예정,
 up_phantomon,Phantomon,seq_13,수면,추가 예정,
@@ -7294,10 +7112,9 @@ up_phoenixmon,Phoenixmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_phoenixmon,Phoenixmon,seq_4,놀람,추가 예정,
 up_phoenixmon,Phoenixmon,seq_5,피격,추가 예정,
 up_phoenixmon,Phoenixmon,seq_6,피격2,추가 예정,
-up_phoenixmon,Phoenixmon,seq_7,기술1,추가 예정,
-up_phoenixmon,Phoenixmon,seq_8,기술2,추가 예정,
-up_phoenixmon,Phoenixmon,seq_9,기술3,추가 예정,
-up_phoenixmon,Phoenixmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phoenixmon,Phoenixmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_phoenixmon,Phoenixmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_phoenixmon,Phoenixmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_phoenixmon,Phoenixmon,seq_11,도주,추가 예정,
 up_phoenixmon,Phoenixmon,seq_12,졸며걷기,추가 예정,
 up_phoenixmon,Phoenixmon,seq_13,수면,추가 예정,
@@ -7331,10 +7148,9 @@ up_pichimon,Pichimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_pichimon,Pichimon,seq_4,놀람,추가 예정,
 up_pichimon,Pichimon,seq_5,피격,추가 예정,
 up_pichimon,Pichimon,seq_6,피격2,추가 예정,
-up_pichimon,Pichimon,seq_7,기술1,추가 예정,
-up_pichimon,Pichimon,seq_8,기술2,추가 예정,
-up_pichimon,Pichimon,seq_9,기술3,추가 예정,
-up_pichimon,Pichimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pichimon,Pichimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pichimon,Pichimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pichimon,Pichimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pichimon,Pichimon,seq_11,도주,추가 예정,
 up_pichimon,Pichimon,seq_12,졸며걷기,추가 예정,
 up_pichimon,Pichimon,seq_13,수면,추가 예정,
@@ -7368,10 +7184,9 @@ up_piedmon,Piedmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_piedmon,Piedmon,seq_4,놀람,추가 예정,
 up_piedmon,Piedmon,seq_5,피격,추가 예정,
 up_piedmon,Piedmon,seq_6,피격2,추가 예정,
-up_piedmon,Piedmon,seq_7,기술1,추가 예정,
-up_piedmon,Piedmon,seq_8,기술2,추가 예정,
-up_piedmon,Piedmon,seq_9,기술3,추가 예정,
-up_piedmon,Piedmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piedmon,Piedmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_piedmon,Piedmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_piedmon,Piedmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_piedmon,Piedmon,seq_11,도주,추가 예정,
 up_piedmon,Piedmon,seq_12,졸며걷기,추가 예정,
 up_piedmon,Piedmon,seq_13,수면,추가 예정,
@@ -7405,10 +7220,9 @@ up_piximon,Piximon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_piximon,Piximon,seq_4,놀람,추가 예정,
 up_piximon,Piximon,seq_5,피격,추가 예정,
 up_piximon,Piximon,seq_6,피격2,추가 예정,
-up_piximon,Piximon,seq_7,기술1,추가 예정,
-up_piximon,Piximon,seq_8,기술2,추가 예정,
-up_piximon,Piximon,seq_9,기술3,추가 예정,
-up_piximon,Piximon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piximon,Piximon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_piximon,Piximon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_piximon,Piximon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_piximon,Piximon,seq_11,도주,추가 예정,
 up_piximon,Piximon,seq_12,졸며걷기,추가 예정,
 up_piximon,Piximon,seq_13,수면,추가 예정,
@@ -7442,10 +7256,9 @@ up_poromon,Poromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_poromon,Poromon,seq_4,놀람,추가 예정,
 up_poromon,Poromon,seq_5,피격,추가 예정,
 up_poromon,Poromon,seq_6,피격2,추가 예정,
-up_poromon,Poromon,seq_7,기술1,추가 예정,
-up_poromon,Poromon,seq_8,기술2,추가 예정,
-up_poromon,Poromon,seq_9,기술3,추가 예정,
-up_poromon,Poromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poromon,Poromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_poromon,Poromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_poromon,Poromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_poromon,Poromon,seq_11,도주,추가 예정,
 up_poromon,Poromon,seq_12,졸며걷기,추가 예정,
 up_poromon,Poromon,seq_13,수면,추가 예정,
@@ -7479,10 +7292,9 @@ up_poyomon,Poyomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_poyomon,Poyomon,seq_4,놀람,추가 예정,
 up_poyomon,Poyomon,seq_5,피격,추가 예정,
 up_poyomon,Poyomon,seq_6,피격2,추가 예정,
-up_poyomon,Poyomon,seq_7,기술1,추가 예정,
-up_poyomon,Poyomon,seq_8,기술2,추가 예정,
-up_poyomon,Poyomon,seq_9,기술3,추가 예정,
-up_poyomon,Poyomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poyomon,Poyomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_poyomon,Poyomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_poyomon,Poyomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_poyomon,Poyomon,seq_11,도주,추가 예정,
 up_poyomon,Poyomon,seq_12,졸며걷기,추가 예정,
 up_poyomon,Poyomon,seq_13,수면,추가 예정,
@@ -7516,10 +7328,9 @@ up_punimon,Punimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_punimon,Punimon,seq_4,놀람,추가 예정,
 up_punimon,Punimon,seq_5,피격,추가 예정,
 up_punimon,Punimon,seq_6,피격2,추가 예정,
-up_punimon,Punimon,seq_7,기술1,추가 예정,
-up_punimon,Punimon,seq_8,기술2,추가 예정,
-up_punimon,Punimon,seq_9,기술3,추가 예정,
-up_punimon,Punimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_punimon,Punimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_punimon,Punimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_punimon,Punimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_punimon,Punimon,seq_11,도주,추가 예정,
 up_punimon,Punimon,seq_12,졸며걷기,추가 예정,
 up_punimon,Punimon,seq_13,수면,추가 예정,
@@ -7553,10 +7364,9 @@ up_puppetmon,Puppetmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_puppetmon,Puppetmon,seq_4,놀람,추가 예정,
 up_puppetmon,Puppetmon,seq_5,피격,추가 예정,
 up_puppetmon,Puppetmon,seq_6,피격2,추가 예정,
-up_puppetmon,Puppetmon,seq_7,기술1,추가 예정,
-up_puppetmon,Puppetmon,seq_8,기술2,추가 예정,
-up_puppetmon,Puppetmon,seq_9,기술3,추가 예정,
-up_puppetmon,Puppetmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_puppetmon,Puppetmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_puppetmon,Puppetmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_puppetmon,Puppetmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_puppetmon,Puppetmon,seq_11,도주,추가 예정,
 up_puppetmon,Puppetmon,seq_12,졸며걷기,추가 예정,
 up_puppetmon,Puppetmon,seq_13,수면,추가 예정,
@@ -7626,10 +7436,9 @@ up_rapidmon,Rapidmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_rapidmon,Rapidmon,seq_4,놀람,추가 예정,
 up_rapidmon,Rapidmon,seq_5,피격,추가 예정,
 up_rapidmon,Rapidmon,seq_6,피격2,추가 예정,
-up_rapidmon,Rapidmon,seq_7,기술1,추가 예정,
-up_rapidmon,Rapidmon,seq_8,기술2,추가 예정,
-up_rapidmon,Rapidmon,seq_9,기술3,추가 예정,
-up_rapidmon,Rapidmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rapidmon,Rapidmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_rapidmon,Rapidmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_rapidmon,Rapidmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_rapidmon,Rapidmon,seq_11,도주,추가 예정,
 up_rapidmon,Rapidmon,seq_12,졸며걷기,추가 예정,
 up_rapidmon,Rapidmon,seq_13,수면,추가 예정,
@@ -7663,10 +7472,9 @@ up_raremon,Raremon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_raremon,Raremon,seq_4,놀람,추가 예정,
 up_raremon,Raremon,seq_5,피격,추가 예정,
 up_raremon,Raremon,seq_6,피격2,추가 예정,
-up_raremon,Raremon,seq_7,기술1,추가 예정,
-up_raremon,Raremon,seq_8,기술2,추가 예정,
-up_raremon,Raremon,seq_9,기술3,추가 예정,
-up_raremon,Raremon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_raremon,Raremon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_raremon,Raremon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_raremon,Raremon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_raremon,Raremon,seq_11,도주,추가 예정,
 up_raremon,Raremon,seq_12,졸며걷기,추가 예정,
 up_raremon,Raremon,seq_13,수면,추가 예정,
@@ -7700,10 +7508,9 @@ up_redvegiemon,RedVegiemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷�
 up_redvegiemon,RedVegiemon,seq_4,놀람,추가 예정,
 up_redvegiemon,RedVegiemon,seq_5,피격,추가 예정,
 up_redvegiemon,RedVegiemon,seq_6,피격2,추가 예정,
-up_redvegiemon,RedVegiemon,seq_7,기술1,추가 예정,
-up_redvegiemon,RedVegiemon,seq_8,기술2,추가 예정,
-up_redvegiemon,RedVegiemon,seq_9,기술3,추가 예정,
-up_redvegiemon,RedVegiemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_redvegiemon,RedVegiemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_redvegiemon,RedVegiemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_redvegiemon,RedVegiemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_redvegiemon,RedVegiemon,seq_11,도주,추가 예정,
 up_redvegiemon,RedVegiemon,seq_12,졸며걷기,추가 예정,
 up_redvegiemon,RedVegiemon,seq_13,수면,추가 예정,
@@ -7737,10 +7544,9 @@ up_rosemon,Rosemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_rosemon,Rosemon,seq_4,놀람,추가 예정,
 up_rosemon,Rosemon,seq_5,피격,추가 예정,
 up_rosemon,Rosemon,seq_6,피격2,추가 예정,
-up_rosemon,Rosemon,seq_7,기술1,추가 예정,
-up_rosemon,Rosemon,seq_8,기술2,추가 예정,
-up_rosemon,Rosemon,seq_9,기술3,추가 예정,
-up_rosemon,Rosemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rosemon,Rosemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_rosemon,Rosemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_rosemon,Rosemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_rosemon,Rosemon,seq_11,도주,추가 예정,
 up_rosemon,Rosemon,seq_12,졸며걷기,추가 예정,
 up_rosemon,Rosemon,seq_13,수면,추가 예정,
@@ -7774,10 +7580,9 @@ up_salamon,Salamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_salamon,Salamon,seq_4,놀람,추가 예정,
 up_salamon,Salamon,seq_5,피격,추가 예정,
 up_salamon,Salamon,seq_6,피격2,추가 예정,
-up_salamon,Salamon,seq_7,기술1,추가 예정,
-up_salamon,Salamon,seq_8,기술2,추가 예정,
-up_salamon,Salamon,seq_9,기술3,추가 예정,
-up_salamon,Salamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_salamon,Salamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_salamon,Salamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_salamon,Salamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_salamon,Salamon,seq_11,도주,추가 예정,
 up_salamon,Salamon,seq_12,졸며걷기,추가 예정,
 up_salamon,Salamon,seq_13,수면,추가 예정,
@@ -7811,10 +7616,9 @@ up_scorpiomon,Scorpiomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_scorpiomon,Scorpiomon,seq_4,놀람,추가 예정,
 up_scorpiomon,Scorpiomon,seq_5,피격,추가 예정,
 up_scorpiomon,Scorpiomon,seq_6,피격2,추가 예정,
-up_scorpiomon,Scorpiomon,seq_7,기술1,추가 예정,
-up_scorpiomon,Scorpiomon,seq_8,기술2,추가 예정,
-up_scorpiomon,Scorpiomon,seq_9,기술3,추가 예정,
-up_scorpiomon,Scorpiomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_scorpiomon,Scorpiomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_scorpiomon,Scorpiomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_scorpiomon,Scorpiomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_scorpiomon,Scorpiomon,seq_11,도주,추가 예정,
 up_scorpiomon,Scorpiomon,seq_12,졸며걷기,추가 예정,
 up_scorpiomon,Scorpiomon,seq_13,수면,추가 예정,
@@ -7848,10 +7652,9 @@ up_seadramon,Seadramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_seadramon,Seadramon,seq_4,놀람,추가 예정,
 up_seadramon,Seadramon,seq_5,피격,추가 예정,
 up_seadramon,Seadramon,seq_6,피격2,추가 예정,
-up_seadramon,Seadramon,seq_7,기술1,추가 예정,
-up_seadramon,Seadramon,seq_8,기술2,추가 예정,
-up_seadramon,Seadramon,seq_9,기술3,추가 예정,
-up_seadramon,Seadramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_seadramon,Seadramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_seadramon,Seadramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_seadramon,Seadramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_seadramon,Seadramon,seq_11,도주,추가 예정,
 up_seadramon,Seadramon,seq_12,졸며걷기,추가 예정,
 up_seadramon,Seadramon,seq_13,수면,추가 예정,
@@ -7885,10 +7688,9 @@ up_shellmon,Shellmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_shellmon,Shellmon,seq_4,놀람,추가 예정,
 up_shellmon,Shellmon,seq_5,피격,추가 예정,
 up_shellmon,Shellmon,seq_6,피격2,추가 예정,
-up_shellmon,Shellmon,seq_7,기술1,추가 예정,
-up_shellmon,Shellmon,seq_8,기술2,추가 예정,
-up_shellmon,Shellmon,seq_9,기술3,추가 예정,
-up_shellmon,Shellmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shellmon,Shellmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shellmon,Shellmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shellmon,Shellmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shellmon,Shellmon,seq_11,도주,추가 예정,
 up_shellmon,Shellmon,seq_12,졸며걷기,추가 예정,
 up_shellmon,Shellmon,seq_13,수면,추가 예정,
@@ -7922,10 +7724,9 @@ up_shogungekomon,ShogunGekomon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_shogungekomon,ShogunGekomon,seq_4,놀람,추가 예정,
 up_shogungekomon,ShogunGekomon,seq_5,피격,추가 예정,
 up_shogungekomon,ShogunGekomon,seq_6,피격2,추가 예정,
-up_shogungekomon,ShogunGekomon,seq_7,기술1,추가 예정,
-up_shogungekomon,ShogunGekomon,seq_8,기술2,추가 예정,
-up_shogungekomon,ShogunGekomon,seq_9,기술3,추가 예정,
-up_shogungekomon,ShogunGekomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shogungekomon,ShogunGekomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shogungekomon,ShogunGekomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shogungekomon,ShogunGekomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shogungekomon,ShogunGekomon,seq_11,도주,추가 예정,
 up_shogungekomon,ShogunGekomon,seq_12,졸며걷기,추가 예정,
 up_shogungekomon,ShogunGekomon,seq_13,수면,추가 예정,
@@ -7959,10 +7760,9 @@ up_silphymon,Silphymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_silphymon,Silphymon,seq_4,놀람,추가 예정,
 up_silphymon,Silphymon,seq_5,피격,추가 예정,
 up_silphymon,Silphymon,seq_6,피격2,추가 예정,
-up_silphymon,Silphymon,seq_7,기술1,추가 예정,
-up_silphymon,Silphymon,seq_8,기술2,추가 예정,
-up_silphymon,Silphymon,seq_9,기술3,추가 예정,
-up_silphymon,Silphymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_silphymon,Silphymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_silphymon,Silphymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_silphymon,Silphymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_silphymon,Silphymon,seq_11,도주,추가 예정,
 up_silphymon,Silphymon,seq_12,졸며걷기,추가 예정,
 up_silphymon,Silphymon,seq_13,수면,추가 예정,
@@ -7996,10 +7796,9 @@ up_starmon,Starmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_starmon,Starmon,seq_4,놀람,추가 예정,
 up_starmon,Starmon,seq_5,피격,추가 예정,
 up_starmon,Starmon,seq_6,피격2,추가 예정,
-up_starmon,Starmon,seq_7,기술1,추가 예정,
-up_starmon,Starmon,seq_8,기술2,추가 예정,
-up_starmon,Starmon,seq_9,기술3,추가 예정,
-up_starmon,Starmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_starmon,Starmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_starmon,Starmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_starmon,Starmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_starmon,Starmon,seq_11,도주,추가 예정,
 up_starmon,Starmon,seq_12,졸며걷기,추가 예정,
 up_starmon,Starmon,seq_13,수면,추가 예정,
@@ -8033,10 +7832,9 @@ up_tanemon,Tanemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_tanemon,Tanemon,seq_4,놀람,추가 예정,
 up_tanemon,Tanemon,seq_5,피격,추가 예정,
 up_tanemon,Tanemon,seq_6,피격2,추가 예정,
-up_tanemon,Tanemon,seq_7,기술1,추가 예정,
-up_tanemon,Tanemon,seq_8,기술2,추가 예정,
-up_tanemon,Tanemon,seq_9,기술3,추가 예정,
-up_tanemon,Tanemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tanemon,Tanemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tanemon,Tanemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tanemon,Tanemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tanemon,Tanemon,seq_11,도주,추가 예정,
 up_tanemon,Tanemon,seq_12,졸며걷기,추가 예정,
 up_tanemon,Tanemon,seq_13,수면,추가 예정,
@@ -8070,10 +7868,9 @@ up_tentomon,Tentomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_tentomon,Tentomon,seq_4,놀람,추가 예정,
 up_tentomon,Tentomon,seq_5,피격,추가 예정,
 up_tentomon,Tentomon,seq_6,피격2,추가 예정,
-up_tentomon,Tentomon,seq_7,기술1,추가 예정,
-up_tentomon,Tentomon,seq_8,기술2,추가 예정,
-up_tentomon,Tentomon,seq_9,기술3,추가 예정,
-up_tentomon,Tentomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tentomon,Tentomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tentomon,Tentomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tentomon,Tentomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tentomon,Tentomon,seq_11,도주,추가 예정,
 up_tentomon,Tentomon,seq_12,졸며걷기,추가 예정,
 up_tentomon,Tentomon,seq_13,수면,추가 예정,
@@ -8143,10 +7940,9 @@ up_togemon,Togemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_togemon,Togemon,seq_4,놀람,추가 예정,
 up_togemon,Togemon,seq_5,피격,추가 예정,
 up_togemon,Togemon,seq_6,피격2,추가 예정,
-up_togemon,Togemon,seq_7,기술1,추가 예정,
-up_togemon,Togemon,seq_8,기술2,추가 예정,
-up_togemon,Togemon,seq_9,기술3,추가 예정,
-up_togemon,Togemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_togemon,Togemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_togemon,Togemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_togemon,Togemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_togemon,Togemon,seq_11,도주,추가 예정,
 up_togemon,Togemon,seq_12,졸며걷기,추가 예정,
 up_togemon,Togemon,seq_13,수면,추가 예정,
@@ -8180,10 +7976,9 @@ up_tokomon,Tokomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_tokomon,Tokomon,seq_4,놀람,추가 예정,
 up_tokomon,Tokomon,seq_5,피격,추가 예정,
 up_tokomon,Tokomon,seq_6,피격2,추가 예정,
-up_tokomon,Tokomon,seq_7,기술1,추가 예정,
-up_tokomon,Tokomon,seq_8,기술2,추가 예정,
-up_tokomon,Tokomon,seq_9,기술3,추가 예정,
-up_tokomon,Tokomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tokomon,Tokomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tokomon,Tokomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tokomon,Tokomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tokomon,Tokomon,seq_11,도주,추가 예정,
 up_tokomon,Tokomon,seq_12,졸며걷기,추가 예정,
 up_tokomon,Tokomon,seq_13,수면,추가 예정,
@@ -8217,10 +8012,9 @@ up_tortomon,Tortomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_tortomon,Tortomon,seq_4,놀람,추가 예정,
 up_tortomon,Tortomon,seq_5,피격,추가 예정,
 up_tortomon,Tortomon,seq_6,피격2,추가 예정,
-up_tortomon,Tortomon,seq_7,기술1,추가 예정,
-up_tortomon,Tortomon,seq_8,기술2,추가 예정,
-up_tortomon,Tortomon,seq_9,기술3,추가 예정,
-up_tortomon,Tortomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tortomon,Tortomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tortomon,Tortomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tortomon,Tortomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tortomon,Tortomon,seq_11,도주,추가 예정,
 up_tortomon,Tortomon,seq_12,졸며걷기,추가 예정,
 up_tortomon,Tortomon,seq_13,수면,추가 예정,
@@ -8254,10 +8048,9 @@ up_triceramon,Triceramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_triceramon,Triceramon,seq_4,놀람,추가 예정,
 up_triceramon,Triceramon,seq_5,피격,추가 예정,
 up_triceramon,Triceramon,seq_6,피격2,추가 예정,
-up_triceramon,Triceramon,seq_7,기술1,추가 예정,
-up_triceramon,Triceramon,seq_8,기술2,추가 예정,
-up_triceramon,Triceramon,seq_9,기술3,추가 예정,
-up_triceramon,Triceramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_triceramon,Triceramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_triceramon,Triceramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_triceramon,Triceramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_triceramon,Triceramon,seq_11,도주,추가 예정,
 up_triceramon,Triceramon,seq_12,졸며걷기,추가 예정,
 up_triceramon,Triceramon,seq_13,수면,추가 예정,
@@ -8327,10 +8120,9 @@ up_tyrannomon,Tyrannomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_tyrannomon,Tyrannomon,seq_4,놀람,추가 예정,
 up_tyrannomon,Tyrannomon,seq_5,피격,추가 예정,
 up_tyrannomon,Tyrannomon,seq_6,피격2,추가 예정,
-up_tyrannomon,Tyrannomon,seq_7,기술1,추가 예정,
-up_tyrannomon,Tyrannomon,seq_8,기술2,추가 예정,
-up_tyrannomon,Tyrannomon,seq_9,기술3,추가 예정,
-up_tyrannomon,Tyrannomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tyrannomon,Tyrannomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tyrannomon,Tyrannomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_tyrannomon,Tyrannomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tyrannomon,Tyrannomon,seq_11,도주,추가 예정,
 up_tyrannomon,Tyrannomon,seq_12,졸며걷기,추가 예정,
 up_tyrannomon,Tyrannomon,seq_13,수면,추가 예정,
@@ -8364,10 +8156,9 @@ up_unimon,Unimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_unimon,Unimon,seq_4,놀람,추가 예정,
 up_unimon,Unimon,seq_5,피격,추가 예정,
 up_unimon,Unimon,seq_6,피격2,추가 예정,
-up_unimon,Unimon,seq_7,기술1,추가 예정,
-up_unimon,Unimon,seq_8,기술2,추가 예정,
-up_unimon,Unimon,seq_9,기술3,추가 예정,
-up_unimon,Unimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_unimon,Unimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_unimon,Unimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_unimon,Unimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_unimon,Unimon,seq_11,도주,추가 예정,
 up_unimon,Unimon,seq_12,졸며걷기,추가 예정,
 up_unimon,Unimon,seq_13,수면,추가 예정,
@@ -8401,10 +8192,9 @@ up_valkyrimon,Valkyrimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_valkyrimon,Valkyrimon,seq_4,놀람,추가 예정,
 up_valkyrimon,Valkyrimon,seq_5,피격,추가 예정,
 up_valkyrimon,Valkyrimon,seq_6,피격2,추가 예정,
-up_valkyrimon,Valkyrimon,seq_7,기술1,추가 예정,
-up_valkyrimon,Valkyrimon,seq_8,기술2,추가 예정,
-up_valkyrimon,Valkyrimon,seq_9,기술3,추가 예정,
-up_valkyrimon,Valkyrimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_valkyrimon,Valkyrimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_valkyrimon,Valkyrimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_valkyrimon,Valkyrimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_valkyrimon,Valkyrimon,seq_11,도주,추가 예정,
 up_valkyrimon,Valkyrimon,seq_12,졸며걷기,추가 예정,
 up_valkyrimon,Valkyrimon,seq_13,수면,추가 예정,
@@ -8438,10 +8228,9 @@ up_veemon,Veemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연�
 up_veemon,Veemon,seq_4,놀람,추가 예정,
 up_veemon,Veemon,seq_5,피격,추가 예정,
 up_veemon,Veemon,seq_6,피격2,추가 예정,
-up_veemon,Veemon,seq_7,기술1,추가 예정,
-up_veemon,Veemon,seq_8,기술2,추가 예정,
-up_veemon,Veemon,seq_9,기술3,추가 예정,
-up_veemon,Veemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_veemon,Veemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_veemon,Veemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_veemon,Veemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_veemon,Veemon,seq_11,도주,추가 예정,
 up_veemon,Veemon,seq_12,졸며걷기,추가 예정,
 up_veemon,Veemon,seq_13,수면,추가 예정,
@@ -8475,10 +8264,9 @@ up_vikemon,Vikemon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_vikemon,Vikemon,seq_4,놀람,추가 예정,
 up_vikemon,Vikemon,seq_5,피격,추가 예정,
 up_vikemon,Vikemon,seq_6,피격2,추가 예정,
-up_vikemon,Vikemon,seq_7,기술1,추가 예정,
-up_vikemon,Vikemon,seq_8,기술2,추가 예정,
-up_vikemon,Vikemon,seq_9,기술3,추가 예정,
-up_vikemon,Vikemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_vikemon,Vikemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_vikemon,Vikemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_vikemon,Vikemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_vikemon,Vikemon,seq_11,도주,추가 예정,
 up_vikemon,Vikemon,seq_12,졸며걷기,추가 예정,
 up_vikemon,Vikemon,seq_13,수면,추가 예정,
@@ -8512,10 +8300,9 @@ up_wargreymon,WarGreymon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_wargreymon,WarGreymon,seq_4,놀람,추가 예정,
 up_wargreymon,WarGreymon,seq_5,피격,추가 예정,
 up_wargreymon,WarGreymon,seq_6,피격2,추가 예정,
-up_wargreymon,WarGreymon,seq_7,기술1,추가 예정,
-up_wargreymon,WarGreymon,seq_8,기술2,추가 예정,
-up_wargreymon,WarGreymon,seq_9,기술3,추가 예정,
-up_wargreymon,WarGreymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wargreymon,WarGreymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_wargreymon,WarGreymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_wargreymon,WarGreymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_wargreymon,WarGreymon,seq_11,도주,추가 예정,
 up_wargreymon,WarGreymon,seq_12,졸며걷기,추가 예정,
 up_wargreymon,WarGreymon,seq_13,수면,추가 예정,
@@ -8549,10 +8336,9 @@ up_warumonzaemon,WaruMonzaemon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_warumonzaemon,WaruMonzaemon,seq_4,놀람,추가 예정,
 up_warumonzaemon,WaruMonzaemon,seq_5,피격,추가 예정,
 up_warumonzaemon,WaruMonzaemon,seq_6,피격2,추가 예정,
-up_warumonzaemon,WaruMonzaemon,seq_7,기술1,추가 예정,
-up_warumonzaemon,WaruMonzaemon,seq_8,기술2,추가 예정,
-up_warumonzaemon,WaruMonzaemon,seq_9,기술3,추가 예정,
-up_warumonzaemon,WaruMonzaemon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_warumonzaemon,WaruMonzaemon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_warumonzaemon,WaruMonzaemon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_warumonzaemon,WaruMonzaemon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_warumonzaemon,WaruMonzaemon,seq_11,도주,추가 예정,
 up_warumonzaemon,WaruMonzaemon,seq_12,졸며걷기,추가 예정,
 up_warumonzaemon,WaruMonzaemon,seq_13,수면,추가 예정,
@@ -8586,10 +8372,9 @@ up_weregarurumon,WereGarurumon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_weregarurumon,WereGarurumon,seq_4,놀람,추가 예정,
 up_weregarurumon,WereGarurumon,seq_5,피격,추가 예정,
 up_weregarurumon,WereGarurumon,seq_6,피격2,추가 예정,
-up_weregarurumon,WereGarurumon,seq_7,기술1,추가 예정,
-up_weregarurumon,WereGarurumon,seq_8,기술2,추가 예정,
-up_weregarurumon,WereGarurumon,seq_9,기술3,추가 예정,
-up_weregarurumon,WereGarurumon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_weregarurumon,WereGarurumon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_weregarurumon,WereGarurumon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_weregarurumon,WereGarurumon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_weregarurumon,WereGarurumon,seq_11,도주,추가 예정,
 up_weregarurumon,WereGarurumon,seq_12,졸며걷기,추가 예정,
 up_weregarurumon,WereGarurumon,seq_13,수면,추가 예정,
@@ -8623,10 +8408,9 @@ up_wingdramon,Wingdramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_wingdramon,Wingdramon,seq_4,놀람,추가 예정,
 up_wingdramon,Wingdramon,seq_5,피격,추가 예정,
 up_wingdramon,Wingdramon,seq_6,피격2,추가 예정,
-up_wingdramon,Wingdramon,seq_7,기술1,추가 예정,
-up_wingdramon,Wingdramon,seq_8,기술2,추가 예정,
-up_wingdramon,Wingdramon,seq_9,기술3,추가 예정,
-up_wingdramon,Wingdramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wingdramon,Wingdramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_wingdramon,Wingdramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_wingdramon,Wingdramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_wingdramon,Wingdramon,seq_11,도주,추가 예정,
 up_wingdramon,Wingdramon,seq_12,졸며걷기,추가 예정,
 up_wingdramon,Wingdramon,seq_13,수면,추가 예정,
@@ -8660,10 +8444,9 @@ up_woodmon,Woodmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_woodmon,Woodmon,seq_4,놀람,추가 예정,
 up_woodmon,Woodmon,seq_5,피격,추가 예정,
 up_woodmon,Woodmon,seq_6,피격2,추가 예정,
-up_woodmon,Woodmon,seq_7,기술1,추가 예정,
-up_woodmon,Woodmon,seq_8,기술2,추가 예정,
-up_woodmon,Woodmon,seq_9,기술3,추가 예정,
-up_woodmon,Woodmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_woodmon,Woodmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_woodmon,Woodmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_woodmon,Woodmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_woodmon,Woodmon,seq_11,도주,추가 예정,
 up_woodmon,Woodmon,seq_12,졸며걷기,추가 예정,
 up_woodmon,Woodmon,seq_13,수면,추가 예정,
@@ -8697,10 +8480,9 @@ up_yokomon,Yokomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_yokomon,Yokomon,seq_4,놀람,추가 예정,
 up_yokomon,Yokomon,seq_5,피격,추가 예정,
 up_yokomon,Yokomon,seq_6,피격2,추가 예정,
-up_yokomon,Yokomon,seq_7,기술1,추가 예정,
-up_yokomon,Yokomon,seq_8,기술2,추가 예정,
-up_yokomon,Yokomon,seq_9,기술3,추가 예정,
-up_yokomon,Yokomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_yokomon,Yokomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_yokomon,Yokomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_yokomon,Yokomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_yokomon,Yokomon,seq_11,도주,추가 예정,
 up_yokomon,Yokomon,seq_12,졸며걷기,추가 예정,
 up_yokomon,Yokomon,seq_13,수면,추가 예정,
@@ -8734,10 +8516,9 @@ up_youkomon,Youkomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_youkomon,Youkomon,seq_4,놀람,추가 예정,
 up_youkomon,Youkomon,seq_5,피격,추가 예정,
 up_youkomon,Youkomon,seq_6,피격2,추가 예정,
-up_youkomon,Youkomon,seq_7,기술1,추가 예정,
-up_youkomon,Youkomon,seq_8,기술2,추가 예정,
-up_youkomon,Youkomon,seq_9,기술3,추가 예정,
-up_youkomon,Youkomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_youkomon,Youkomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_youkomon,Youkomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_youkomon,Youkomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_youkomon,Youkomon,seq_11,도주,추가 예정,
 up_youkomon,Youkomon,seq_12,졸며걷기,추가 예정,
 up_youkomon,Youkomon,seq_13,수면,추가 예정,
@@ -8843,10 +8624,9 @@ up_zudomon,Zudomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_zudomon,Zudomon,seq_4,놀람,추가 예정,
 up_zudomon,Zudomon,seq_5,피격,추가 예정,
 up_zudomon,Zudomon,seq_6,피격2,추가 예정,
-up_zudomon,Zudomon,seq_7,기술1,추가 예정,
-up_zudomon,Zudomon,seq_8,기술2,추가 예정,
-up_zudomon,Zudomon,seq_9,기술3,추가 예정,
-up_zudomon,Zudomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_zudomon,Zudomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_zudomon,Zudomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_zudomon,Zudomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_zudomon,Zudomon,seq_11,도주,추가 예정,
 up_zudomon,Zudomon,seq_12,졸며걷기,추가 예정,
 up_zudomon,Zudomon,seq_13,수면,추가 예정,
@@ -8916,10 +8696,9 @@ up_devimon,Devimon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_devimon,Devimon,seq_4,놀람,추가 예정,
 up_devimon,Devimon,seq_5,피격,추가 예정,
 up_devimon,Devimon,seq_6,피격2,추가 예정,
-up_devimon,Devimon,seq_7,기술1,추가 예정,
-up_devimon,Devimon,seq_8,기술2,추가 예정,
-up_devimon,Devimon,seq_9,기술3,추가 예정,
-up_devimon,Devimon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devimon,Devimon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_devimon,Devimon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_devimon,Devimon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_devimon,Devimon,seq_11,도주,추가 예정,
 up_devimon,Devimon,seq_12,졸며걷기,추가 예정,
 up_devimon,Devimon,seq_13,수면,추가 예정,
@@ -8953,10 +8732,9 @@ up_hiandromon,HiAndromon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_hiandromon,HiAndromon,seq_4,놀람,추가 예정,
 up_hiandromon,HiAndromon,seq_5,피격,추가 예정,
 up_hiandromon,HiAndromon,seq_6,피격2,추가 예정,
-up_hiandromon,HiAndromon,seq_7,기술1,추가 예정,
-up_hiandromon,HiAndromon,seq_8,기술2,추가 예정,
-up_hiandromon,HiAndromon,seq_9,기술3,추가 예정,
-up_hiandromon,HiAndromon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hiandromon,HiAndromon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hiandromon,HiAndromon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_hiandromon,HiAndromon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hiandromon,HiAndromon,seq_11,도주,추가 예정,
 up_hiandromon,HiAndromon,seq_12,졸며걷기,추가 예정,
 up_hiandromon,HiAndromon,seq_13,수면,추가 예정,
@@ -8990,10 +8768,9 @@ up_pegasusmon,Pegasusmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_pegasusmon,Pegasusmon,seq_4,놀람,추가 예정,
 up_pegasusmon,Pegasusmon,seq_5,피격,추가 예정,
 up_pegasusmon,Pegasusmon,seq_6,피격2,추가 예정,
-up_pegasusmon,Pegasusmon,seq_7,기술1,추가 예정,
-up_pegasusmon,Pegasusmon,seq_8,기술2,추가 예정,
-up_pegasusmon,Pegasusmon,seq_9,기술3,추가 예정,
-up_pegasusmon,Pegasusmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pegasusmon,Pegasusmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pegasusmon,Pegasusmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pegasusmon,Pegasusmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pegasusmon,Pegasusmon,seq_11,도주,추가 예정,
 up_pegasusmon,Pegasusmon,seq_12,졸며걷기,추가 예정,
 up_pegasusmon,Pegasusmon,seq_13,수면,추가 예정,
@@ -9027,10 +8804,9 @@ up_renamon,Renamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 연
 up_renamon,Renamon,seq_4,놀람,추가 예정,
 up_renamon,Renamon,seq_5,피격,추가 예정,
 up_renamon,Renamon,seq_6,피격2,추가 예정,
-up_renamon,Renamon,seq_7,기술1,추가 예정,
-up_renamon,Renamon,seq_8,기술2,추가 예정,
-up_renamon,Renamon,seq_9,기술3,추가 예정,
-up_renamon,Renamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_renamon,Renamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_renamon,Renamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_renamon,Renamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_renamon,Renamon,seq_11,도주,추가 예정,
 up_renamon,Renamon,seq_12,졸며걷기,추가 예정,
 up_renamon,Renamon,seq_13,수면,추가 예정,
@@ -9064,10 +8840,9 @@ up_apocalymon,아포카리몬,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_apocalymon,아포카리몬,seq_4,놀람,추가 예정,
 up_apocalymon,아포카리몬,seq_5,피격,추가 예정,
 up_apocalymon,아포카리몬,seq_6,피격2,추가 예정,
-up_apocalymon,아포카리몬,seq_7,기술1,추가 예정,
-up_apocalymon,아포카리몬,seq_8,기술2,추가 예정,
-up_apocalymon,아포카리몬,seq_9,기술3,추가 예정,
-up_apocalymon,아포카리몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apocalymon,아포카리몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_apocalymon,아포카리몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_apocalymon,아포카리몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_apocalymon,아포카리몬,seq_11,도주,추가 예정,
 up_apocalymon,아포카리몬,seq_12,졸며걷기,추가 예정,
 up_apocalymon,아포카리몬,seq_13,수면,추가 예정,
@@ -9091,10 +8866,9 @@ up_aegiochusmon,Aegiochusmon,seq_3,달리기,추가 예정,"walking은 seq_2 걷
 up_aegiochusmon,Aegiochusmon,seq_4,놀람,추가 예정,
 up_aegiochusmon,Aegiochusmon,seq_5,피격,추가 예정,
 up_aegiochusmon,Aegiochusmon,seq_6,피격2,추가 예정,
-up_aegiochusmon,Aegiochusmon,seq_7,기술1,추가 예정,
-up_aegiochusmon,Aegiochusmon,seq_8,기술2,추가 예정,
-up_aegiochusmon,Aegiochusmon,seq_9,기술3,추가 예정,
-up_aegiochusmon,Aegiochusmon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiochusmon,Aegiochusmon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aegiochusmon,Aegiochusmon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aegiochusmon,Aegiochusmon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aegiochusmon,Aegiochusmon,seq_11,도주,추가 예정,
 up_aegiochusmon,Aegiochusmon,seq_12,졸며걷기,추가 예정,
 up_aegiochusmon,Aegiochusmon,seq_13,수면,추가 예정,
@@ -9128,10 +8902,9 @@ up_aegiomon,Aegiomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_aegiomon,Aegiomon,seq_4,놀람,추가 예정,
 up_aegiomon,Aegiomon,seq_5,피격,추가 예정,
 up_aegiomon,Aegiomon,seq_6,피격2,추가 예정,
-up_aegiomon,Aegiomon,seq_7,기술1,추가 예정,
-up_aegiomon,Aegiomon,seq_8,기술2,추가 예정,
-up_aegiomon,Aegiomon,seq_9,기술3,추가 예정,
-up_aegiomon,Aegiomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiomon,Aegiomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aegiomon,Aegiomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_aegiomon,Aegiomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aegiomon,Aegiomon,seq_11,도주,추가 예정,
 up_aegiomon,Aegiomon,seq_12,졸며걷기,추가 예정,
 up_aegiomon,Aegiomon,seq_13,수면,추가 예정,
@@ -9165,10 +8938,9 @@ up_apollomon,Apollomon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_apollomon,Apollomon,seq_4,놀람,추가 예정,
 up_apollomon,Apollomon,seq_5,피격,추가 예정,
 up_apollomon,Apollomon,seq_6,피격2,추가 예정,
-up_apollomon,Apollomon,seq_7,기술1,추가 예정,
-up_apollomon,Apollomon,seq_8,기술2,추가 예정,
-up_apollomon,Apollomon,seq_9,기술3,추가 예정,
-up_apollomon,Apollomon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apollomon,Apollomon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_apollomon,Apollomon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_apollomon,Apollomon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_apollomon,Apollomon,seq_11,도주,추가 예정,
 up_apollomon,Apollomon,seq_12,졸며걷기,추가 예정,
 up_apollomon,Apollomon,seq_13,수면,추가 예정,
@@ -9202,10 +8974,9 @@ up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_3,달리기,추가 예정,"walk
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_4,놀람,추가 예정,
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_5,피격,추가 예정,
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_6,피격2,추가 예정,
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_7,기술1,추가 예정,
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_8,기술2,추가 예정,
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_9,기술3,추가 예정,
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_11,도주,추가 예정,
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_12,졸며걷기,추가 예정,
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,seq_13,수면,추가 예정,
@@ -9239,10 +9010,9 @@ up_blackwargreymon,BlackWarGreymon,seq_3,달리기,추가 예정,"walking은 seq
 up_blackwargreymon,BlackWarGreymon,seq_4,놀람,추가 예정,
 up_blackwargreymon,BlackWarGreymon,seq_5,피격,추가 예정,
 up_blackwargreymon,BlackWarGreymon,seq_6,피격2,추가 예정,
-up_blackwargreymon,BlackWarGreymon,seq_7,기술1,추가 예정,
-up_blackwargreymon,BlackWarGreymon,seq_8,기술2,추가 예정,
-up_blackwargreymon,BlackWarGreymon,seq_9,기술3,추가 예정,
-up_blackwargreymon,BlackWarGreymon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_blackwargreymon,BlackWarGreymon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_blackwargreymon,BlackWarGreymon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_blackwargreymon,BlackWarGreymon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_blackwargreymon,BlackWarGreymon,seq_11,도주,추가 예정,
 up_blackwargreymon,BlackWarGreymon,seq_12,졸며걷기,추가 예정,
 up_blackwargreymon,BlackWarGreymon,seq_13,수면,추가 예정,
@@ -9276,10 +9046,9 @@ up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_3,달리기,추가 예정,"walkin
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_4,놀람,추가 예정,
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_5,피격,추가 예정,
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_6,피격2,추가 예정,
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_7,기술1,추가 예정,
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_8,기술2,추가 예정,
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_9,기술3,추가 예정,
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_11,도주,추가 예정,
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_12,졸며걷기,추가 예정,
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,seq_13,수면,추가 예정,
@@ -9313,10 +9082,9 @@ up_dianamon,Dianamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_dianamon,Dianamon,seq_4,놀람,추가 예정,
 up_dianamon,Dianamon,seq_5,피격,추가 예정,
 up_dianamon,Dianamon,seq_6,피격2,추가 예정,
-up_dianamon,Dianamon,seq_7,기술1,추가 예정,
-up_dianamon,Dianamon,seq_8,기술2,추가 예정,
-up_dianamon,Dianamon,seq_9,기술3,추가 예정,
-up_dianamon,Dianamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_dianamon,Dianamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_dianamon,Dianamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_dianamon,Dianamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_dianamon,Dianamon,seq_11,도주,추가 예정,
 up_dianamon,Dianamon,seq_12,졸며걷기,추가 예정,
 up_dianamon,Dianamon,seq_13,수면,추가 예정,
@@ -9350,10 +9118,9 @@ up_kimeramon,Kimeramon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에
 up_kimeramon,Kimeramon,seq_4,놀람,추가 예정,
 up_kimeramon,Kimeramon,seq_5,피격,추가 예정,
 up_kimeramon,Kimeramon,seq_6,피격2,추가 예정,
-up_kimeramon,Kimeramon,seq_7,기술1,추가 예정,
-up_kimeramon,Kimeramon,seq_8,기술2,추가 예정,
-up_kimeramon,Kimeramon,seq_9,기술3,추가 예정,
-up_kimeramon,Kimeramon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kimeramon,Kimeramon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kimeramon,Kimeramon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_kimeramon,Kimeramon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kimeramon,Kimeramon,seq_11,도주,추가 예정,
 up_kimeramon,Kimeramon,seq_12,졸며걷기,추가 예정,
 up_kimeramon,Kimeramon,seq_13,수면,추가 예정,
@@ -9387,10 +9154,9 @@ up_magnamon,Magnamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기에 �
 up_magnamon,Magnamon,seq_4,놀람,추가 예정,
 up_magnamon,Magnamon,seq_5,피격,추가 예정,
 up_magnamon,Magnamon,seq_6,피격2,추가 예정,
-up_magnamon,Magnamon,seq_7,기술1,추가 예정,
-up_magnamon,Magnamon,seq_8,기술2,추가 예정,
-up_magnamon,Magnamon,seq_9,기술3,추가 예정,
-up_magnamon,Magnamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnamon,Magnamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_magnamon,Magnamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_magnamon,Magnamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_magnamon,Magnamon,seq_11,도주,추가 예정,
 up_magnamon,Magnamon,seq_12,졸며걷기,추가 예정,
 up_magnamon,Magnamon,seq_13,수면,추가 예정,
@@ -9424,10 +9190,9 @@ up_malomyotismon,MaloMyotismon,seq_3,달리기,추가 예정,"walking은 seq_2 �
 up_malomyotismon,MaloMyotismon,seq_4,놀람,추가 예정,
 up_malomyotismon,MaloMyotismon,seq_5,피격,추가 예정,
 up_malomyotismon,MaloMyotismon,seq_6,피격2,추가 예정,
-up_malomyotismon,MaloMyotismon,seq_7,기술1,추가 예정,
-up_malomyotismon,MaloMyotismon,seq_8,기술2,추가 예정,
-up_malomyotismon,MaloMyotismon,seq_9,기술3,추가 예정,
-up_malomyotismon,MaloMyotismon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_malomyotismon,MaloMyotismon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_malomyotismon,MaloMyotismon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_malomyotismon,MaloMyotismon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_malomyotismon,MaloMyotismon,seq_11,도주,추가 예정,
 up_malomyotismon,MaloMyotismon,seq_12,졸며걷기,추가 예정,
 up_malomyotismon,MaloMyotismon,seq_13,수면,추가 예정,
@@ -9461,10 +9226,9 @@ up_minervamon,Minervamon,seq_3,달리기,추가 예정,"walking은 seq_2 걷기�
 up_minervamon,Minervamon,seq_4,놀람,추가 예정,
 up_minervamon,Minervamon,seq_5,피격,추가 예정,
 up_minervamon,Minervamon,seq_6,피격2,추가 예정,
-up_minervamon,Minervamon,seq_7,기술1,추가 예정,
-up_minervamon,Minervamon,seq_8,기술2,추가 예정,
-up_minervamon,Minervamon,seq_9,기술3,추가 예정,
-up_minervamon,Minervamon,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_minervamon,Minervamon,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_minervamon,Minervamon,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_minervamon,Minervamon,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_minervamon,Minervamon,seq_11,도주,추가 예정,
 up_minervamon,Minervamon,seq_12,졸며걷기,추가 예정,
 up_minervamon,Minervamon,seq_13,수면,추가 예정,
@@ -9498,10 +9262,9 @@ up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_3,달리기,추가 예정,"wa
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_4,놀람,추가 예정,
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_5,피격,추가 예정,
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_6,피격2,추가 예정,
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_7,기술1,추가 예정,
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_8,기술2,추가 예정,
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_9,기술3,추가 예정,
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_11,도주,추가 예정,
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_12,졸며걷기,추가 예정,
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,seq_13,수면,추가 예정,
@@ -9535,10 +9298,9 @@ up_pristimon_beatbreak,Pristimon_BeatBreak,seq_3,달리기,추가 예정,"walkin
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_4,놀람,추가 예정,
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_5,피격,추가 예정,
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_6,피격2,추가 예정,
-up_pristimon_beatbreak,Pristimon_BeatBreak,seq_7,기술1,추가 예정,
-up_pristimon_beatbreak,Pristimon_BeatBreak,seq_8,기술2,추가 예정,
-up_pristimon_beatbreak,Pristimon_BeatBreak,seq_9,기술3,추가 예정,
-up_pristimon_beatbreak,Pristimon_BeatBreak,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pristimon_beatbreak,Pristimon_BeatBreak,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pristimon_beatbreak,Pristimon_BeatBreak,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_pristimon_beatbreak,Pristimon_BeatBreak,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_11,도주,추가 예정,
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_12,졸며걷기,추가 예정,
 up_pristimon_beatbreak,Pristimon_BeatBreak,seq_13,수면,추가 예정,
@@ -9572,10 +9334,9 @@ up_shoutmon_xroswars,샤우트몬,seq_3,달리기,추가 예정,"walking은 seq_
 up_shoutmon_xroswars,샤우트몬,seq_4,놀람,추가 예정,
 up_shoutmon_xroswars,샤우트몬,seq_5,피격,추가 예정,
 up_shoutmon_xroswars,샤우트몬,seq_6,피격2,추가 예정,
-up_shoutmon_xroswars,샤우트몬,seq_7,기술1,추가 예정,
-up_shoutmon_xroswars,샤우트몬,seq_8,기술2,추가 예정,
-up_shoutmon_xroswars,샤우트몬,seq_9,기술3,추가 예정,
-up_shoutmon_xroswars,샤우트몬,seq_10,기본공격,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shoutmon_xroswars,샤우트몬,seq_8,기술2,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shoutmon_xroswars,샤우트몬,seq_9,기술3,추가 예정,UP 원본 공격은 하나뿐이라 seq_7에만 연결
+up_shoutmon_xroswars,샤우트몬,seq_10,기본공격,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shoutmon_xroswars,샤우트몬,seq_11,도주,추가 예정,
 up_shoutmon_xroswars,샤우트몬,seq_12,졸며걷기,추가 예정,
 up_shoutmon_xroswars,샤우트몬,seq_13,수면,추가 예정,

@@ -3,1055 +3,1319 @@ x002_leafmon,잎새몬,leafmon,266 ZIP,idle,대기,15,15,7,검토 연결,원본 
 x002_leafmon,잎새몬,leafmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
 x002_leafmon,잎새몬,leafmon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
 x002_leafmon,잎새몬,leafmon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x002_leafmon,잎새몬,leafmon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x003_minomon,데롱몬,minomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x003_minomon,데롱몬,minomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 x003_minomon,데롱몬,minomon,266 ZIP,attack,공격,16,16,13,검토 연결,원본 그대로(이펙트 없음)
 x003_minomon,데롱몬,minomon,266 ZIP,faint,쓰러짐,22,11,9,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+x003_minomon,데롱몬,minomon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x004_wormmon,추추몬,wormmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x004_wormmon,추추몬,wormmon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
-x004_wormmon,추추몬,wormmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x004_wormmon,추추몬,wormmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x004_wormmon,추추몬,wormmon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x004_wormmon,추추몬,wormmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x005_stingmon,스팅몬,stingmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 x005_stingmon,스팅몬,stingmon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-x005_stingmon,스팅몬,stingmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x005_stingmon,스팅몬,stingmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x005_stingmon,스팅몬,stingmon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x005_stingmon,스팅몬,stingmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x017_chibomon,치코몬,chibomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x017_chibomon,치코몬,chibomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x017_chibomon,치코몬,chibomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x017_chibomon,치코몬,chibomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x017_chibomon,치코몬,chibomon,266 ZIP,faint,쓰러짐,25,14,14,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+x017_chibomon,치코몬,chibomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x018_demiveemon,치비몬,demiveemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 x018_demiveemon,치비몬,demiveemon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
-x018_demiveemon,치비몬,demiveemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x018_demiveemon,치비몬,demiveemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x018_demiveemon,치비몬,demiveemon,266 ZIP,faint,쓰러짐,17,9,9,검토 연결,"f_000~f_008 사용, 이후 8컷은 사라지는 페이드라 제외"
+x018_demiveemon,치비몬,demiveemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x019_tsubumon,츠부몬,tsubumon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x019_tsubumon,츠부몬,tsubumon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
 x019_tsubumon,츠부몬,tsubumon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
 x019_tsubumon,츠부몬,tsubumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x019_tsubumon,츠부몬,tsubumon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x020_upamon,우파몬,upamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x020_upamon,우파몬,upamon,266 ZIP,walking,이동,8,8,7,검토 연결,원본 그대로
-x020_upamon,우파몬,upamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x020_upamon,우파몬,upamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x020_upamon,우파몬,upamon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x020_upamon,우파몬,upamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x021_zerimon,제리몬,zerimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x021_zerimon,제리몬,zerimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 x021_zerimon,제리몬,zerimon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 x021_zerimon,제리몬,zerimon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x021_zerimon,제리몬,zerimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x022_gummymon,구미몬,gummymon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 x022_gummymon,구미몬,gummymon,266 ZIP,walking,이동,15,15,13,검토 연결,원본 그대로
 x022_gummymon,구미몬,gummymon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
 x022_gummymon,구미몬,gummymon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x022_gummymon,구미몬,gummymon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x023_jyarimon,쟈리몬,jyarimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x023_jyarimon,쟈리몬,jyarimon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
 x023_jyarimon,쟈리몬,jyarimon,266 ZIP,attack,공격,16,16,12,검토 연결,원본 그대로(이펙트 없음)
 x023_jyarimon,쟈리몬,jyarimon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x023_jyarimon,쟈리몬,jyarimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x024_gigimon,기기몬,gigimon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
 x024_gigimon,기기몬,gigimon,266 ZIP,walking,이동,22,22,8,검토 연결,원본 그대로
-x024_gigimon,기기몬,gigimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x024_gigimon,기기몬,gigimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x024_gigimon,기기몬,gigimon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x024_gigimon,기기몬,gigimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x026_armageddemon,아마게몬,armageddemon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
 x026_armageddemon,아마게몬,armageddemon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
-x026_armageddemon,아마게몬,armageddemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x026_armageddemon,아마게몬,armageddemon,266 ZIP,faint,쓰러짐,27,22,17,검토 연결,"f_000~f_021 사용, 이후 5컷은 사라지는 페이드라 제외"
+x026_armageddemon,아마게몬,armageddemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
-x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x027_bryweludramon,브리웨루드라몬,bryweludramon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x028_budmon,버드몬,budmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x028_budmon,버드몬,budmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x028_budmon,버드몬,budmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x028_budmon,버드몬,budmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x028_budmon,버드몬,budmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x028_budmon,버드몬,budmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,faint,쓰러짐,17,10,10,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x029_cotsucomon,코츠코몬,cotsucomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x031_cupimon,큐피몬,cupimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x031_cupimon,큐피몬,cupimon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-x031_cupimon,큐피몬,cupimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x031_cupimon,큐피몬,cupimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x031_cupimon,큐피몬,cupimon,266 ZIP,faint,쓰러짐,17,9,9,검토 연결,"f_000~f_008 사용, 이후 8컷은 사라지는 페이드라 제외"
+x031_cupimon,큐피몬,cupimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x033_diablomon,디아블로몬,diablomon,266 ZIP,idle,대기,23,23,6,검토 연결,원본 그대로
 x033_diablomon,디아블로몬,diablomon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-x033_diablomon,디아블로몬,diablomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x033_diablomon,디아블로몬,diablomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x033_diablomon,디아블로몬,diablomon,266 ZIP,faint,쓰러짐,18,12,9,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x033_diablomon,디아블로몬,diablomon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x034_digitamamon,디지타몬,digitamamon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 x034_digitamamon,디지타몬,digitamamon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
-x034_digitamamon,디지타몬,digitamamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x034_digitamamon,디지타몬,digitamamon,266 ZIP,faint,쓰러짐,17,12,12,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+x034_digitamamon,디지타몬,digitamamon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,idle,대기,13,13,5,검토 연결,원본 그대로
 x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x035_dokugumon,도쿠구몬,dokugumon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x036_dracmon,드라크몬,dracmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x036_dracmon,드라크몬,dracmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x036_dracmon,드라크몬,dracmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x036_dracmon,드라크몬,dracmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x036_dracmon,드라크몬,dracmon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x036_dracmon,드라크몬,dracmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x037_duramon,듀라몬,duramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x037_duramon,듀라몬,duramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x037_duramon,듀라몬,duramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x037_duramon,듀라몬,duramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x037_duramon,듀라몬,duramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x037_duramon,듀라몬,duramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x038_durandamon,듀란다몬,durandamon,266 ZIP,idle,대기,14,14,14,검토 연결,원본 그대로
 x038_durandamon,듀란다몬,durandamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x038_durandamon,듀란다몬,durandamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x038_durandamon,듀란다몬,durandamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x038_durandamon,듀란다몬,durandamon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x038_durandamon,듀란다몬,durandamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x039_ebidramon,에비드라몬,ebidramon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
 x039_ebidramon,에비드라몬,ebidramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x039_ebidramon,에비드라몬,ebidramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x039_ebidramon,에비드라몬,ebidramon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x039_ebidramon,에비드라몬,ebidramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x040_espimon,에스피몬,espimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x040_espimon,에스피몬,espimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x040_espimon,에스피몬,espimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x040_espimon,에스피몬,espimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x040_espimon,에스피몬,espimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x040_espimon,에스피몬,espimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
 x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,attack,공격,16,16,12,검토 연결,원본 그대로(이펙트 없음)
 x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x041_flarerizamon,플레어리자몬,flarerizamon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x042_flymon,플라이몬,flymon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x042_flymon,플라이몬,flymon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x042_flymon,플라이몬,flymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x042_flymon,플라이몬,flymon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x042_flymon,플라이몬,flymon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x042_flymon,플라이몬,flymon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x043_fumamon,후우마몬,fumamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x043_fumamon,후우마몬,fumamon,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
-x043_fumamon,후우마몬,fumamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x043_fumamon,후우마몬,fumamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x043_fumamon,후우마몬,fumamon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x043_fumamon,후우마몬,fumamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x044_ghostmon,고스트몬,ghostmon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 x044_ghostmon,고스트몬,ghostmon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
-x044_ghostmon,고스트몬,ghostmon,266 ZIP,attack,공격,12,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,attack,공격,12,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x044_ghostmon,고스트몬,ghostmon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+x044_ghostmon,고스트몬,ghostmon,266 ZIP,skill,기술(이펙트 포함),12,12,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x045_gigadramon,기가드라몬,gigadramon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 x045_gigadramon,기가드라몬,gigadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x045_gigadramon,기가드라몬,gigadramon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x045_gigadramon,기가드라몬,gigadramon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+x045_gigadramon,기가드라몬,gigadramon,266 ZIP,skill,기술(이펙트 포함),19,19,19,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x046_gladimon,글래디몬,gladimon,266 ZIP,idle,대기,11,11,10,검토 연결,원본 그대로
 x046_gladimon,글래디몬,gladimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x046_gladimon,글래디몬,gladimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x046_gladimon,글래디몬,gladimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x046_gladimon,글래디몬,gladimon,266 ZIP,faint,쓰러짐,15,11,9,검토 연결,"f_000~f_010 사용, 이후 4컷은 사라지는 페이드라 제외"
+x046_gladimon,글래디몬,gladimon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x047_golemon,골렘몬,golemon,266 ZIP,idle,대기,28,28,6,검토 연결,원본 그대로
 x047_golemon,골렘몬,golemon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-x047_golemon,골렘몬,golemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x047_golemon,골렘몬,golemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x047_golemon,골렘몬,golemon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x047_golemon,골렘몬,golemon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,faint,쓰러짐,19,13,13,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x048_heavyleomon,헤비레오몬,heavyleomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,faint,쓰러짐,22,17,12,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+x049_hi_commandramon,하이커맨드라몬,hi-commandramon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x050_hippogryphonmon,히포그리포몬,hippogryphonmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x051_hoverespimon,호버에스피몬,hoverespimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x052_hydramon,히드라몬,hydramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 x052_hydramon,히드라몬,hydramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x052_hydramon,히드라몬,hydramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x052_hydramon,히드라몬,hydramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x052_hydramon,히드라몬,hydramon,266 ZIP,faint,쓰러짐,19,14,12,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+x052_hydramon,히드라몬,hydramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,idle,대기,19,19,17,검토 연결,원본 그대로
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x053_imperialdramon_dragonmode,황제드라몬(드래곤모드),imperialdramon_dragonmode,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x054_infermon,인펠몬,infermon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 x054_infermon,인펠몬,infermon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-x054_infermon,인펠몬,infermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x054_infermon,인펠몬,infermon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x054_infermon,인펠몬,infermon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x054_infermon,인펠몬,infermon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x055_jagamon,쟈가몬,jagamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x055_jagamon,쟈가몬,jagamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
 x055_jagamon,쟈가몬,jagamon,266 ZIP,attack,공격,16,16,9,검토 연결,원본 그대로(이펙트 없음)
 x055_jagamon,쟈가몬,jagamon,266 ZIP,faint,쓰러짐,14,10,10,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x055_jagamon,쟈가몬,jagamon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x056_jazardmon,재자몬,jazardmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x056_jazardmon,재자몬,jazardmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x056_jazardmon,재자몬,jazardmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x056_jazardmon,재자몬,jazardmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x056_jazardmon,재자몬,jazardmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x056_jazardmon,재자몬,jazardmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,faint,쓰러짐,22,17,16,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
-x058_jijimon,지지몬,jijimon,원본 미확보,idle,대기,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
-x058_jijimon,지지몬,jijimon,원본 미확보,walking,이동,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
-x058_jijimon,지지몬,jijimon,원본 미확보,attack,공격,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
-x058_jijimon,지지몬,jijimon,원본 미확보,faint,쓰러짐,0,0,0,원본 미확보,"UP baked 폴더 없음, digimon.json에는 프로필만 있음"
+x057_jazarichmon,재자리치몬,jazarichmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
+x058_jijimon,지지몬,jijimon,원본 미확보,idle,대기,0,0,0,원본 미확보,UP baked 폴더 없음(원본 저장소 sprites/jijimon에 개별 셀 14장만 있고 동작 정보 없음)
+x058_jijimon,지지몬,jijimon,원본 미확보,walking,이동,0,0,0,원본 미확보,UP baked 폴더 없음(원본 저장소 sprites/jijimon에 개별 셀 14장만 있고 동작 정보 없음)
+x058_jijimon,지지몬,jijimon,원본 미확보,attack,공격,0,0,0,원본 미확보,UP baked 폴더 없음(원본 저장소 sprites/jijimon에 개별 셀 14장만 있고 동작 정보 없음)
+x058_jijimon,지지몬,jijimon,원본 미확보,faint,쓰러짐,0,0,0,원본 미확보,UP baked 폴더 없음(원본 저장소 sprites/jijimon에 개별 셀 14장만 있고 동작 정보 없음)
+x058_jijimon,지지몬,jijimon,원본 미확보,skill,기술(이펙트 포함),0,0,0,원본 미확보,UP baked 폴더 없음(원본 저장소 sprites/jijimon에 개별 셀 14장만 있고 동작 정보 없음)
 x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,walking,이동,6,6,6,검토 연결,원본 그대로
-x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,faint,쓰러짐,13,10,9,검토 연결,"f_000~f_009 사용, 이후 3컷은 사라지는 페이드라 제외"
+x059_kakkinmon,캇킨몬,kakkinmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x060_keramon,케라몬,keramon,266 ZIP,idle,대기,19,19,17,검토 연결,원본 그대로
 x060_keramon,케라몬,keramon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-x060_keramon,케라몬,keramon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x060_keramon,케라몬,keramon,266 ZIP,attack,공격,14,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x060_keramon,케라몬,keramon,266 ZIP,faint,쓰러짐,15,10,8,검토 연결,"f_000~f_009 사용, 이후 5컷은 사라지는 페이드라 제외"
+x060_keramon,케라몬,keramon,266 ZIP,skill,기술(이펙트 포함),14,14,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
 x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
-x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x061_kodokugumon,코도쿠구몬,kodokugumon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,faint,쓰러짐,11,6,6,검토 연결,"f_000~f_005 사용, 이후 5컷은 사라지는 페이드라 제외, f_005~f_005 페이드 알파 보정"
+x062_kokabuterimon,코카부테리몬,kokabuterimon,266 ZIP,skill,기술(이펙트 포함),16,16,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,faint,쓰러짐,19,11,11,검토 연결,"f_000~f_010 사용, 이후 8컷은 사라지는 페이드라 제외"
+x063_kokuwamon,코쿠와몬,kokuwamon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x064_kuramon,쿠라몬,kuramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x064_kuramon,쿠라몬,kuramon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x064_kuramon,쿠라몬,kuramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x064_kuramon,쿠라몬,kuramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x064_kuramon,쿠라몬,kuramon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x064_kuramon,쿠라몬,kuramon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x065_kyukimon,큐우키몬,kyukimon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x065_kyukimon,큐우키몬,kyukimon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x065_kyukimon,큐우키몬,kyukimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x065_kyukimon,큐우키몬,kyukimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x065_kyukimon,큐우키몬,kyukimon,266 ZIP,skill,기술(이펙트 포함),16,16,9,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x066_lalamon,라라몬,lalamon,266 ZIP,idle,대기,15,15,7,검토 연결,원본 그대로
 x066_lalamon,라라몬,lalamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x066_lalamon,라라몬,lalamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x066_lalamon,라라몬,lalamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x066_lalamon,라라몬,lalamon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외, f_010~f_010 페이드 알파 보정"
+x066_lalamon,라라몬,lalamon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x067_lavogaritamon,라보가리타몬,lavogaritamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,faint,쓰러짐,17,10,10,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x068_lavorvomon,라보르보몬,lavorvomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x069_lilamon,라일라몬,lilamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x069_lilamon,라일라몬,lilamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x069_lilamon,라일라몬,lilamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x069_lilamon,라일라몬,lilamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x069_lilamon,라일라몬,lilamon,266 ZIP,faint,쓰러짐,17,12,11,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+x069_lilamon,라일라몬,lilamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x071_ludomon,루도몬,ludomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x071_ludomon,루도몬,ludomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x071_ludomon,루도몬,ludomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x071_ludomon,루도몬,ludomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x071_ludomon,루도몬,ludomon,266 ZIP,faint,쓰러짐,14,11,9,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x071_ludomon,루도몬,ludomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x072_machmon,마하몬,machmon,266 ZIP,idle,대기,8,8,5,검토 연결,원본 그대로
 x072_machmon,마하몬,machmon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-x072_machmon,마하몬,machmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x072_machmon,마하몬,machmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x072_machmon,마하몬,machmon,266 ZIP,faint,쓰러짐,19,12,8,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x072_machmon,마하몬,machmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x073_madleomon,매드레오몬,madleomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x073_madleomon,매드레오몬,madleomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x073_madleomon,매드레오몬,madleomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x073_madleomon,매드레오몬,madleomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x073_madleomon,매드레오몬,madleomon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x073_madleomon,매드레오몬,madleomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
-x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x074_magnadramon,홀리드라몬,magnadramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
 x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+x075_marinbullmon,마린불몬,marinbullmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x076_mekanorimon,메카노몬,mekanorimon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x078_missimon,미사일몬,missimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x078_missimon,미사일몬,missimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x078_missimon,미사일몬,missimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x078_missimon,미사일몬,missimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x078_missimon,미사일몬,missimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x078_missimon,미사일몬,missimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x079_myotismon,묘티스몬,myotismon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x079_myotismon,묘티스몬,myotismon,266 ZIP,walking,이동,8,8,8,검토 연결,원본 그대로
-x079_myotismon,묘티스몬,myotismon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x079_myotismon,묘티스몬,myotismon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x079_myotismon,묘티스몬,myotismon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+x079_myotismon,묘티스몬,myotismon,266 ZIP,skill,기술(이펙트 포함),18,18,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x080_oboromon,오보로몬,oboromon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x080_oboromon,오보로몬,oboromon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x080_oboromon,오보로몬,oboromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x080_oboromon,오보로몬,oboromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x080_oboromon,오보로몬,oboromon,266 ZIP,faint,쓰러짐,14,11,11,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x080_oboromon,오보로몬,oboromon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x081_octmon,옥토몬,octmon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 x081_octmon,옥토몬,octmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x081_octmon,옥토몬,octmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x081_octmon,옥토몬,octmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x081_octmon,옥토몬,octmon,266 ZIP,faint,쓰러짐,17,10,8,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+x081_octmon,옥토몬,octmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x082_petermon,피터몬,petermon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 x082_petermon,피터몬,petermon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x082_petermon,피터몬,petermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x082_petermon,피터몬,petermon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x082_petermon,피터몬,petermon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x082_petermon,피터몬,petermon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x083_pinamon,피나몬,pinamon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x083_pinamon,피나몬,pinamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x083_pinamon,피나몬,pinamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x083_pinamon,피나몬,pinamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x083_pinamon,피나몬,pinamon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+x083_pinamon,피나몬,pinamon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,faint,쓰러짐,17,14,12,검토 연결,"f_000~f_013 사용, 이후 3컷은 사라지는 페이드라 제외"
+x084_polarbearmon,폴라베어몬,polarbearmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x085_porcupamon,포큐파몬,porcupamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x085_porcupamon,포큐파몬,porcupamon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x085_porcupamon,포큐파몬,porcupamon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x085_porcupamon,포큐파몬,porcupamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x085_porcupamon,포큐파몬,porcupamon,266 ZIP,skill,기술(이펙트 포함),19,19,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
 x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,attack,공격,16,16,15,검토 연결,머리 위 호박·연기(본체와 떨어짐) 제거
 x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+x086_pumpkinmon,펌프몬,pumpkinmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x087_pupumon,푸푸몬,pupumon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x087_pupumon,푸푸몬,pupumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x087_pupumon,푸푸몬,pupumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x087_pupumon,푸푸몬,pupumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x087_pupumon,푸푸몬,pupumon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+x087_pupumon,푸푸몬,pupumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x088_putimon,푸티몬,putimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 x088_putimon,푸티몬,putimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
 x088_putimon,푸티몬,putimon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 x088_putimon,푸티몬,putimon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x088_putimon,푸티몬,putimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x089_puwamon,뿌와몬,puwamon,266 ZIP,idle,대기,19,19,16,검토 연결,원본 그대로
 x089_puwamon,뿌와몬,puwamon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
-x089_puwamon,뿌와몬,puwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x089_puwamon,뿌와몬,puwamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x089_puwamon,뿌와몬,puwamon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x089_puwamon,뿌와몬,puwamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
-x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,faint,쓰러짐,14,14,14,검토 연결,"f_000~f_013 사용, 이후 0컷은 사라지는 페이드라 제외"
+x090_raijiludomon,라이짓루도몬,raijiludomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x091_relemon,레레몬,relemon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 x091_relemon,레레몬,relemon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
-x091_relemon,레레몬,relemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x091_relemon,레레몬,relemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x091_relemon,레레몬,relemon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+x091_relemon,레레몬,relemon,266 ZIP,skill,기술(이펙트 포함),16,16,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x092_roachmon,로치몬,roachmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x092_roachmon,로치몬,roachmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
 x092_roachmon,로치몬,roachmon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
 x092_roachmon,로치몬,roachmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x092_roachmon,로치몬,roachmon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x093_sakumon,사쿠몬,sakumon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x093_sakumon,사쿠몬,sakumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x093_sakumon,사쿠몬,sakumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x093_sakumon,사쿠몬,sakumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x093_sakumon,사쿠몬,sakumon,266 ZIP,faint,쓰러짐,18,11,7,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x093_sakumon,사쿠몬,sakumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,attack,공격,15,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,attack,공격,15,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+x094_sakuttomon,사쿳토몬,sakuttomon,266 ZIP,skill,기술(이펙트 포함),15,15,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,idle,대기,16,16,11,검토 연결,원본 그대로
 x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
-x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x095_sakuyamon,샤크라몬,sakuyamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x096_sangomon,산호몬,sangomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 x096_sangomon,산호몬,sangomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x096_sangomon,산호몬,sangomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x096_sangomon,산호몬,sangomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x096_sangomon,산호몬,sangomon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x096_sangomon,산호몬,sangomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x097_seraphimon,세라피몬,seraphimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 x097_seraphimon,세라피몬,seraphimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x097_seraphimon,세라피몬,seraphimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x097_seraphimon,세라피몬,seraphimon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x097_seraphimon,세라피몬,seraphimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,idle,대기,10,10,10,검토 연결,원본 그대로
 x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
-x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,faint,쓰러짐,14,11,8,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외"
+x098_sistermon_ciel,시스터몬시엘,sistermon_ciel,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,idle,대기,15,15,12,검토 연결,원본 그대로
 x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,faint,쓰러짐,22,13,13,검토 연결,"f_000~f_012 사용, 이후 9컷은 사라지는 페이드라 제외"
+x099_sistermon_noir,시스터몬느와르,sistermon_noir,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x100_skadimon,스카디몬,skadimon,266 ZIP,idle,대기,20,20,20,검토 연결,원본 그대로
 x100_skadimon,스카디몬,skadimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x100_skadimon,스카디몬,skadimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x100_skadimon,스카디몬,skadimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x100_skadimon,스카디몬,skadimon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외, f_006~f_008 페이드 알파 보정"
+x100_skadimon,스카디몬,skadimon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x101_skullknightmon,스컬나이트몬,skullknightmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x103_solarmon,솔라몬,solarmon,266 ZIP,idle,대기,34,34,30,검토 연결,원본 그대로
 x103_solarmon,솔라몬,solarmon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
-x103_solarmon,솔라몬,solarmon,266 ZIP,attack,공격,24,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x103_solarmon,솔라몬,solarmon,266 ZIP,attack,공격,24,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x103_solarmon,솔라몬,solarmon,266 ZIP,faint,쓰러짐,27,21,20,검토 연결,"f_000~f_020 사용, 이후 6컷은 사라지는 페이드라 제외, f_020~f_020 페이드 알파 보정"
+x103_solarmon,솔라몬,solarmon,266 ZIP,skill,기술(이펙트 포함),24,24,24,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x104_sunflowmon,해바라기몬,sunflowmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x105_syakomon,샤코몬,syakomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 x105_syakomon,샤코몬,syakomon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-x105_syakomon,샤코몬,syakomon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x105_syakomon,샤코몬,syakomon,266 ZIP,attack,공격,14,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x105_syakomon,샤코몬,syakomon,266 ZIP,faint,쓰러짐,14,8,8,검토 연결,"f_000~f_007 사용, 이후 6컷은 사라지는 페이드라 제외"
+x105_syakomon,샤코몬,syakomon,266 ZIP,skill,기술(이펙트 포함),14,14,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
-x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x106_tankdramon,탱크드라몬,tankdramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x107_tankmon,탱크몬,tankmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x107_tankmon,탱크몬,tankmon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
-x107_tankmon,탱크몬,tankmon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x107_tankmon,탱크몬,tankmon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x107_tankmon,탱크몬,tankmon,266 ZIP,faint,쓰러짐,14,7,6,검토 연결,"f_000~f_006 사용, 이후 7컷은 사라지는 페이드라 제외"
+x107_tankmon,탱크몬,tankmon,266 ZIP,skill,기술(이펙트 포함),18,18,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x108_taomon,도사몬,taomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 x108_taomon,도사몬,taomon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
-x108_taomon,도사몬,taomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x108_taomon,도사몬,taomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x108_taomon,도사몬,taomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x108_taomon,도사몬,taomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x109_tialudomon,티아루도몬,tialudomon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x109_tialudomon,티아루도몬,tialudomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-x109_tialudomon,티아루도몬,tialudomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x109_tialudomon,티아루도몬,tialudomon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+x109_tialudomon,티아루도몬,tialudomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x110_tobiumon,토비우몬,tobiumon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x110_tobiumon,토비우몬,tobiumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-x110_tobiumon,토비우몬,tobiumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x110_tobiumon,토비우몬,tobiumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x110_tobiumon,토비우몬,tobiumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x111_troopmon,트루프몬,troopmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x111_troopmon,트루프몬,troopmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x111_troopmon,트루프몬,troopmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x111_troopmon,트루프몬,troopmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x111_troopmon,트루프몬,troopmon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+x111_troopmon,트루프몬,troopmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x112_tsumemon,츠메몬,tsumemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x112_tsumemon,츠메몬,tsumemon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x112_tsumemon,츠메몬,tsumemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x112_tsumemon,츠메몬,tsumemon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x112_tsumemon,츠메몬,tsumemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x113_tumblemon,텀블몬,tumblemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 x113_tumblemon,텀블몬,tumblemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 x113_tumblemon,텀블몬,tumblemon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 x113_tumblemon,텀블몬,tumblemon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x113_tumblemon,텀블몬,tumblemon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x114_tuskmon,터스크몬,tuskmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x114_tuskmon,터스크몬,tuskmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-x114_tuskmon,터스크몬,tuskmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x114_tuskmon,터스크몬,tuskmon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+x114_tuskmon,터스크몬,tuskmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x115_vilemon,이블몬,vilemon,266 ZIP,idle,대기,32,32,10,검토 연결,원본 그대로
 x115_vilemon,이블몬,vilemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 x115_vilemon,이블몬,vilemon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
 x115_vilemon,이블몬,vilemon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x115_vilemon,이블몬,vilemon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 x116_viximon,포코몬,viximon,266 ZIP,idle,대기,17,17,8,검토 연결,원본 그대로
 x116_viximon,포코몬,viximon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-x116_viximon,포코몬,viximon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x116_viximon,포코몬,viximon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x116_viximon,포코몬,viximon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+x116_viximon,포코몬,viximon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
-x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,attack,공격,22,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,attack,공격,22,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,faint,쓰러짐,21,13,10,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+x117_wargrowlmon,메가로그라우몬,wargrowlmon,266 ZIP,skill,기술(이펙트 포함),22,22,21,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x118_yakiimon,야키이몬,yakiimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x118_yakiimon,야키이몬,yakiimon,266 ZIP,walking,이동,10,10,8,검토 연결,원본 그대로
-x118_yakiimon,야키이몬,yakiimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x118_yakiimon,야키이몬,yakiimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x118_yakiimon,야키이몬,yakiimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,idle,대기,10,10,6,검토 연결,원본 그대로
 x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,walking,이동,6,6,5,검토 연결,원본 그대로
-x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+x119_zubaeagermon,즈바이거몬,zubaeagermon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 x120_zubamon,즈바몬,zubamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 x120_zubamon,즈바몬,zubamon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-x120_zubamon,즈바몬,zubamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+x120_zubamon,즈바몬,zubamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 x120_zubamon,즈바몬,zubamon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+x120_zubamon,즈바몬,zubamon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+extra_dinobeemon,디노비몬,dinobeemon,266 ZIP,skill,기술(이펙트 포함),18,18,17,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_shakkoumon,토우몬,shakkoumon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 extra_shakkoumon,토우몬,shakkoumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-extra_shakkoumon,토우몬,shakkoumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_shakkoumon,토우몬,shakkoumon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+extra_shakkoumon,토우몬,shakkoumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_hudiemon,후디에몬,hudiemon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 extra_hudiemon,후디에몬,hudiemon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
-extra_hudiemon,후디에몬,hudiemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_hudiemon,후디에몬,hudiemon,266 ZIP,faint,쓰러짐,14,11,11,검토 연결,"f_000~f_010 사용, 이후 3컷은 사라지는 페이드라 제외, f_010~f_010 페이드 알파 보정"
+extra_hudiemon,후디에몬,hudiemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,faint,쓰러짐,21,13,12,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+extra_slashangemon,슬래쉬엔젤몬,slashangemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,idle,대기,17,17,8,검토 연결,원본 그대로
 extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,faint,쓰러짐,19,12,10,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+extra_loaderliomon,로더레오몬,loaderliomon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,idle,대기,32,32,13,검토 연결,원본 그대로
 extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+extra_guardromon_gold,가드로몬(금),guardromon_gold,266 ZIP,skill,기술(이펙트 포함),18,18,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_agumon,Agumon,agumon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_agumon,Agumon,agumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_agumon,Agumon,agumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_agumon,Agumon,agumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_agumon,Agumon,agumon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_agumon,Agumon,agumon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_akatorimon,Akatorimon,akatorimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_akatorimon,Akatorimon,akatorimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_akatorimon,Akatorimon,akatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_akatorimon,Akatorimon,akatorimon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_akatorimon,Akatorimon,akatorimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_andromon,Andromon,andromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_andromon,Andromon,andromon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
-up_andromon,Andromon,andromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_andromon,Andromon,andromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_andromon,Andromon,andromon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_andromon,Andromon,andromon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_angemon,Angemon,angemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_angemon,Angemon,angemon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
-up_angemon,Angemon,angemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angemon,Angemon,angemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_angemon,Angemon,angemon,266 ZIP,faint,쓰러짐,21,13,8,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_angemon,Angemon,angemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_angewomon,Angewomon,angewomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_angewomon,Angewomon,angewomon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
-up_angewomon,Angewomon,angewomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_angewomon,Angewomon,angewomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_angewomon,Angewomon,angewomon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_angewomon,Angewomon,angewomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_ankiromon,Ankiromon,ankiromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_ankiromon,Ankiromon,ankiromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_ankiromon,Ankiromon,ankiromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ankiromon,Ankiromon,ankiromon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_ankiromon,Ankiromon,ankiromon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_aquilamon,Aquilamon,aquilamon,266 ZIP,idle,대기,26,26,23,검토 연결,원본 그대로
 up_aquilamon,Aquilamon,aquilamon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_aquilamon,Aquilamon,aquilamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aquilamon,Aquilamon,aquilamon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_aquilamon,Aquilamon,aquilamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_armadillomon,Armadillomon,armadillomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_armadillomon,Armadillomon,armadillomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-up_armadillomon,Armadillomon,armadillomon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,attack,공격,21,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_armadillomon,Armadillomon,armadillomon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_armadillomon,Armadillomon,armadillomon,266 ZIP,skill,기술(이펙트 포함),21,21,17,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_bakemon,Bakemon,bakemon,266 ZIP,idle,대기,22,22,20,검토 연결,원본 그대로
 up_bakemon,Bakemon,bakemon,266 ZIP,walking,이동,21,21,19,검토 연결,원본 그대로
-up_bakemon,Bakemon,bakemon,266 ZIP,attack,공격,23,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bakemon,Bakemon,bakemon,266 ZIP,attack,공격,23,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_bakemon,Bakemon,bakemon,266 ZIP,faint,쓰러짐,17,12,12,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_bakemon,Bakemon,bakemon,266 ZIP,skill,기술(이펙트 포함),23,23,23,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_birdramon,Birdramon,birdramon,266 ZIP,idle,대기,17,17,17,검토 연결,원본 그대로
 up_birdramon,Birdramon,birdramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_birdramon,Birdramon,birdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_birdramon,Birdramon,birdramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_birdramon,Birdramon,birdramon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_birdramon,Birdramon,birdramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_biyomon,Biyomon,biyomon,266 ZIP,idle,대기,16,16,12,검토 연결,원본 그대로
 up_biyomon,Biyomon,biyomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_biyomon,Biyomon,biyomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_biyomon,Biyomon,biyomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_biyomon,Biyomon,biyomon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_biyomon,Biyomon,biyomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,walking,이동,10,10,9,검토 연결,원본 그대로
-up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_bluemeramon,BlueMeramon,bluemeramon,266 ZIP,skill,기술(이펙트 포함),16,16,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_botamon,Botamon,botamon,266 ZIP,idle,대기,13,13,9,검토 연결,원본 그대로
 up_botamon,Botamon,botamon,266 ZIP,walking,이동,14,14,13,검토 연결,원본 그대로
-up_botamon,Botamon,botamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_botamon,Botamon,botamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_botamon,Botamon,botamon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_botamon,Botamon,botamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_bukamon,Bukamon,bukamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_bukamon,Bukamon,bukamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 up_bukamon,Bukamon,bukamon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
 up_bukamon,Bukamon,bukamon,266 ZIP,faint,쓰러짐,25,12,11,검토 연결,"f_000~f_011 사용, 이후 13컷은 사라지는 페이드라 제외"
+up_bukamon,Bukamon,bukamon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_candlemon,Candlemon,candlemon,266 ZIP,idle,대기,19,19,14,검토 연결,원본 그대로
 up_candlemon,Candlemon,candlemon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_candlemon,Candlemon,candlemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_candlemon,Candlemon,candlemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_candlemon,Candlemon,candlemon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_candlemon,Candlemon,candlemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_cherrymon,Cherrymon,cherrymon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_cherrymon,Cherrymon,cherrymon,266 ZIP,walking,이동,16,16,15,검토 연결,원본 그대로
-up_cherrymon,Cherrymon,cherrymon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_cherrymon,Cherrymon,cherrymon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_cherrymon,Cherrymon,cherrymon,266 ZIP,skill,기술(이펙트 포함),18,18,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_choromon,Choromon,choromon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_choromon,Choromon,choromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_choromon,Choromon,choromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_choromon,Choromon,choromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_choromon,Choromon,choromon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_choromon,Choromon,choromon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_clockmon,Clockmon,clockmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_clockmon,Clockmon,clockmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_clockmon,Clockmon,clockmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_clockmon,Clockmon,clockmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_clockmon,Clockmon,clockmon,266 ZIP,faint,쓰러짐,15,9,8,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_clockmon,Clockmon,clockmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_crabmon,Crabmon,crabmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_crabmon,Crabmon,crabmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_crabmon,Crabmon,crabmon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_crabmon,Crabmon,crabmon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_crabmon,Crabmon,crabmon,266 ZIP,faint,쓰러짐,13,6,6,검토 연결,"f_000~f_005 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_crabmon,Crabmon,crabmon,266 ZIP,skill,기술(이펙트 포함),18,18,18,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_datamon,Datamon,datamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_datamon,Datamon,datamon,266 ZIP,walking,이동,13,13,10,검토 연결,원본 그대로
-up_datamon,Datamon,datamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_datamon,Datamon,datamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_datamon,Datamon,datamon,266 ZIP,faint,쓰러짐,15,9,8,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_datamon,Datamon,datamon,266 ZIP,skill,기술(이펙트 포함),16,16,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,idle,대기,19,19,18,검토 연결,원본 그대로
 up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_demidevilmon,DemiDevilmon,demidevilmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_demimeramon,DemiMeramon,demimeramon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_demimeramon,DemiMeramon,demimeramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_demimeramon,DemiMeramon,demimeramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_demimeramon,DemiMeramon,demimeramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_demimeramon,DemiMeramon,demimeramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_devidramon,Devidramon,devidramon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
 up_devidramon,Devidramon,devidramon,266 ZIP,walking,이동,19,19,18,검토 연결,원본 그대로
-up_devidramon,Devidramon,devidramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devidramon,Devidramon,devidramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_devidramon,Devidramon,devidramon,266 ZIP,faint,쓰러짐,18,12,12,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_devidramon,Devidramon,devidramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_digmon,Digmon,digmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_digmon,Digmon,digmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
 up_digmon,Digmon,digmon,266 ZIP,attack,공격,16,16,13,검토 연결,원본 그대로(이펙트 없음)
 up_digmon,Digmon,digmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_digmon,Digmon,digmon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_divermon,Divermon,divermon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_divermon,Divermon,divermon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
-up_divermon,Divermon,divermon,266 ZIP,attack,공격,15,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_divermon,Divermon,divermon,266 ZIP,attack,공격,15,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_divermon,Divermon,divermon,266 ZIP,faint,쓰러짐,15,9,7,검토 연결,"f_000~f_008 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_divermon,Divermon,divermon,266 ZIP,skill,기술(이펙트 포함),15,15,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_etemon,Etemon,etemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_etemon,Etemon,etemon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-up_etemon,Etemon,etemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_etemon,Etemon,etemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_etemon,Etemon,etemon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_etemon,Etemon,etemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_exveemon,ExVeemon,exveemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_exveemon,ExVeemon,exveemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_exveemon,ExVeemon,exveemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_exveemon,ExVeemon,exveemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_exveemon,ExVeemon,exveemon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_exveemon,ExVeemon,exveemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_flamedramon,Flamedramon,flamedramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_flamedramon,Flamedramon,flamedramon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
-up_flamedramon,Flamedramon,flamedramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_flamedramon,Flamedramon,flamedramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_flamedramon,Flamedramon,flamedramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_frigimon,Frigimon,frigimon,266 ZIP,idle,대기,14,14,14,검토 연결,원본 그대로
 up_frigimon,Frigimon,frigimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_frigimon,Frigimon,frigimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_frigimon,Frigimon,frigimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_frigimon,Frigimon,frigimon,266 ZIP,faint,쓰러짐,15,11,11,검토 연결,"f_000~f_010 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_frigimon,Frigimon,frigimon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gabumon,Gabumon,gabumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_gabumon,Gabumon,gabumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_gabumon,Gabumon,gabumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gabumon,Gabumon,gabumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gabumon,Gabumon,gabumon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gabumon,Gabumon,gabumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gallantmon,Gallantmon,gallantmon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_gallantmon,Gallantmon,gallantmon,266 ZIP,walking,이동,17,17,16,검토 연결,원본 그대로
-up_gallantmon,Gallantmon,gallantmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gallantmon,Gallantmon,gallantmon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_gallantmon,Gallantmon,gallantmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_garbagemon,Garbagemon,garbagemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_garbagemon,Garbagemon,garbagemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 up_garbagemon,Garbagemon,garbagemon,266 ZIP,attack,공격,16,16,11,검토 연결,총구 섬광(본체와 떨어짐) 제거
 up_garbagemon,Garbagemon,garbagemon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_garbagemon,Garbagemon,garbagemon,266 ZIP,skill,기술(이펙트 포함),16,16,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gargomon,Gargomon,gargomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 up_gargomon,Gargomon,gargomon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
-up_gargomon,Gargomon,gargomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gargomon,Gargomon,gargomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gargomon,Gargomon,gargomon,266 ZIP,faint,쓰러짐,17,12,9,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_gargomon,Gargomon,gargomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_garudamon,Garudamon,garudamon,266 ZIP,idle,대기,21,21,17,검토 연결,원본 그대로
 up_garudamon,Garudamon,garudamon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
-up_garudamon,Garudamon,garudamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garudamon,Garudamon,garudamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_garudamon,Garudamon,garudamon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_garudamon,Garudamon,garudamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_garurumon,Garurumon,garurumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_garurumon,Garurumon,garurumon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-up_garurumon,Garurumon,garurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_garurumon,Garurumon,garurumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_garurumon,Garurumon,garurumon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_garurumon,Garurumon,garurumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gatomon,Gatomon,gatomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_gatomon,Gatomon,gatomon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
-up_gatomon,Gatomon,gatomon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gatomon,Gatomon,gatomon,266 ZIP,attack,공격,21,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gatomon,Gatomon,gatomon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_gatomon,Gatomon,gatomon,266 ZIP,skill,기술(이펙트 포함),21,21,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gazimon,Gazimon,gazimon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_gazimon,Gazimon,gazimon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-up_gazimon,Gazimon,gazimon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gazimon,Gazimon,gazimon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gazimon,Gazimon,gazimon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gazimon,Gazimon,gazimon,266 ZIP,skill,기술(이펙트 포함),18,18,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gekkomon,Gekkomon,gekkomon,266 ZIP,idle,대기,21,21,20,검토 연결,원본 그대로
 up_gekkomon,Gekkomon,gekkomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_gekkomon,Gekkomon,gekkomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gekkomon,Gekkomon,gekkomon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_gekkomon,Gekkomon,gekkomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gekomon,Gekomon,gekomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_gekomon,Gekomon,gekomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_gekomon,Gekomon,gekomon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gekomon,Gekomon,gekomon,266 ZIP,attack,공격,17,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gekomon,Gekomon,gekomon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_gekomon,Gekomon,gekomon,266 ZIP,skill,기술(이펙트 포함),17,17,10,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gesomon,Gesomon,gesomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_gesomon,Gesomon,gesomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_gesomon,Gesomon,gesomon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gesomon,Gesomon,gesomon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gesomon,Gesomon,gesomon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gesomon,Gesomon,gesomon,266 ZIP,skill,기술(이펙트 포함),18,18,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gizamon,Gizamon,gizamon,266 ZIP,idle,대기,16,16,10,검토 연결,원본 그대로
 up_gizamon,Gizamon,gizamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_gizamon,Gizamon,gizamon,266 ZIP,attack,공격,12,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gizamon,Gizamon,gizamon,266 ZIP,attack,공격,12,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gizamon,Gizamon,gizamon,266 ZIP,faint,쓰러짐,13,6,6,검토 연결,"f_000~f_005 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_gizamon,Gizamon,gizamon,266 ZIP,skill,기술(이펙트 포함),12,12,12,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gomamon,Gomamon,gomamon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_gomamon,Gomamon,gomamon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
-up_gomamon,Gomamon,gomamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gomamon,Gomamon,gomamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gomamon,Gomamon,gomamon,266 ZIP,faint,쓰러짐,20,20,17,검토 연결,"f_000~f_019 사용, 이후 0컷은 사라지는 페이드라 제외"
+up_gomamon,Gomamon,gomamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_gotsumon,Gotsumon,gotsumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_gotsumon,Gotsumon,gotsumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_gotsumon,Gotsumon,gotsumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_gotsumon,Gotsumon,gotsumon,266 ZIP,faint,쓰러짐,14,10,8,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_gotsumon,Gotsumon,gotsumon,266 ZIP,skill,기술(이펙트 포함),16,16,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_greymon,Greymon,greymon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 up_greymon,Greymon,greymon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_greymon,Greymon,greymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_greymon,Greymon,greymon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_greymon,Greymon,greymon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_greymon,Greymon,greymon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_growlmon,Growlmon,growlmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_growlmon,Growlmon,growlmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-up_growlmon,Growlmon,growlmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_growlmon,Growlmon,growlmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_growlmon,Growlmon,growlmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_growlmon,Growlmon,growlmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_guardromon,Guardromon,guardromon,266 ZIP,idle,대기,32,32,13,검토 연결,원본 그대로
 up_guardromon,Guardromon,guardromon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-up_guardromon,Guardromon,guardromon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guardromon,Guardromon,guardromon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_guardromon,Guardromon,guardromon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_guardromon,Guardromon,guardromon,266 ZIP,skill,기술(이펙트 포함),18,18,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_guilmon,Guilmon,guilmon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_guilmon,Guilmon,guilmon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
-up_guilmon,Guilmon,guilmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_guilmon,Guilmon,guilmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_guilmon,Guilmon,guilmon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_guilmon,Guilmon,guilmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_hagurumon,Hagurumon,hagurumon,266 ZIP,idle,대기,34,34,30,검토 연결,원본 그대로
 up_hagurumon,Hagurumon,hagurumon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
-up_hagurumon,Hagurumon,hagurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hagurumon,Hagurumon,hagurumon,266 ZIP,faint,쓰러짐,27,20,19,검토 연결,"f_000~f_019 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_hagurumon,Hagurumon,hagurumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_halsemon,Halsemon,halsemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_halsemon,Halsemon,halsemon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_halsemon,Halsemon,halsemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_halsemon,Halsemon,halsemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_halsemon,Halsemon,halsemon,266 ZIP,faint,쓰러짐,13,9,9,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_halsemon,Halsemon,halsemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_hawkmon,Hawkmon,hawkmon,266 ZIP,idle,대기,13,13,4,검토 연결,원본 그대로
 up_hawkmon,Hawkmon,hawkmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-up_hawkmon,Hawkmon,hawkmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hawkmon,Hawkmon,hawkmon,266 ZIP,faint,쓰러짐,22,11,9,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_hawkmon,Hawkmon,hawkmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,idle,대기,19,19,18,검토 연결,원본 그대로
 up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,walking,이동,26,26,26,검토 연결,원본 그대로
-up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,faint,쓰러짐,22,17,13,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_herculeskabuterimon,HerculesKabuterimon,herculeskabuterimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_icemon,Icemon,icemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_icemon,Icemon,icemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_icemon,Icemon,icemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_icemon,Icemon,icemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_icemon,Icemon,icemon,266 ZIP,faint,쓰러짐,14,10,8,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_icemon,Icemon,icemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,faint,쓰러짐,20,13,10,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_ikkakumon,Ikkakumon,ikkakumon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,walking,이동,26,26,25,검토 연결,원본 그대로
-up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,faint,쓰러짐,22,17,13,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_imperialdramon_fightermode,Imperialdramon_FighterMode,imperialdramon_fightermode,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,faint,쓰러짐,19,13,11,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_kabuterimon,Kabuterimon,kabuterimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_knightmon,Knightmon,knightmon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_knightmon,Knightmon,knightmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_knightmon,Knightmon,knightmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_knightmon,Knightmon,knightmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_knightmon,Knightmon,knightmon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_knightmon,Knightmon,knightmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_kokatorimon,Kokatorimon,kokatorimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_koromon,Koromon,koromon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_koromon,Koromon,koromon,266 ZIP,walking,이동,9,9,8,검토 연결,원본 그대로
 up_koromon,Koromon,koromon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 up_koromon,Koromon,koromon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_koromon,Koromon,koromon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,faint,쓰러짐,18,12,11,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_kuwagamon,Kuwagamon,kuwagamon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_kyubimon,Kyubimon,kyubimon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 up_kyubimon,Kyubimon,kyubimon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-up_kyubimon,Kyubimon,kyubimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kyubimon,Kyubimon,kyubimon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_kyubimon,Kyubimon,kyubimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
-up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,attack,공격,17,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_ladydevimon,LadyDevimon,ladydevimon,266 ZIP,skill,기술(이펙트 포함),17,17,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_leomon,Leomon,leomon,266 ZIP,idle,대기,30,30,7,검토 연결,원본 그대로
 up_leomon,Leomon,leomon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_leomon,Leomon,leomon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_leomon,Leomon,leomon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_leomon,Leomon,leomon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_leomon,Leomon,leomon,266 ZIP,skill,기술(이펙트 포함),18,18,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_lillymon,Lillymon,lillymon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_lillymon,Lillymon,lillymon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_lillymon,Lillymon,lillymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_lillymon,Lillymon,lillymon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_lillymon,Lillymon,lillymon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_lillymon,Lillymon,lillymon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_machinedramon,Machinedramon,machinedramon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 up_machinedramon,Machinedramon,machinedramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_machinedramon,Machinedramon,machinedramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_machinedramon,Machinedramon,machinedramon,266 ZIP,faint,쓰러짐,22,13,13,검토 연결,"f_000~f_012 사용, 이후 9컷은 사라지는 페이드라 제외"
+up_machinedramon,Machinedramon,machinedramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,faint,쓰러짐,21,13,11,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_magnaangemon,MagnaAngemon,magnaangemon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_mammothmon,Mammothmon,mammothmon,266 ZIP,idle,대기,19,19,16,검토 연결,원본 그대로
 up_mammothmon,Mammothmon,mammothmon,266 ZIP,walking,이동,17,17,14,검토 연결,원본 그대로
-up_mammothmon,Mammothmon,mammothmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mammothmon,Mammothmon,mammothmon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_mammothmon,Mammothmon,mammothmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_megagargomon,MegaGargomon,megagargomon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_megagargomon,MegaGargomon,megagargomon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_megagargomon,MegaGargomon,megagargomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megagargomon,MegaGargomon,megagargomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_megagargomon,MegaGargomon,megagargomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
-up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,faint,쓰러짐,20,14,11,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_megakabuterimon,MegaKabuterimon,megakabuterimon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_megaseadramon,MegaSeadramon,megaseadramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_megadramon,Megadramon,megadramon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 up_megadramon,Megadramon,megadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_megadramon,Megadramon,megadramon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_megadramon,Megadramon,megadramon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_megadramon,Megadramon,megadramon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_megadramon,Megadramon,megadramon,266 ZIP,skill,기술(이펙트 포함),19,19,19,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_meramon,Meramon,meramon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_meramon,Meramon,meramon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_meramon,Meramon,meramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meramon,Meramon,meramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_meramon,Meramon,meramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_meramon,Meramon,meramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,faint,쓰러짐,21,15,12,검토 연결,"f_000~f_014 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_metalgarurumon,MetalGarurumon,metalgarurumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,faint,쓰러짐,20,14,13,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_metalgreymon,MetalGreymon,metalgreymon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,idle,대기,26,26,25,검토 연결,원본 그대로
 up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,faint,쓰러짐,22,17,14,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_metalseadramon,MetalSeadramon,metalseadramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_meteormon,Meteormon,meteormon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_meteormon,Meteormon,meteormon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_meteormon,Meteormon,meteormon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_meteormon,Meteormon,meteormon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_meteormon,Meteormon,meteormon,266 ZIP,faint,쓰러짐,14,10,9,검토 연결,"f_000~f_009 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_meteormon,Meteormon,meteormon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_mojyamon,Mojyamon,mojyamon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_mojyamon,Mojyamon,mojyamon,266 ZIP,walking,이동,16,16,6,검토 연결,원본 그대로
-up_mojyamon,Mojyamon,mojyamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mojyamon,Mojyamon,mojyamon,266 ZIP,faint,쓰러짐,20,13,12,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_mojyamon,Mojyamon,mojyamon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_monochromon,Monochromon,monochromon,266 ZIP,idle,대기,16,16,12,검토 연결,원본 그대로
 up_monochromon,Monochromon,monochromon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_monochromon,Monochromon,monochromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monochromon,Monochromon,monochromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_monochromon,Monochromon,monochromon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_monochromon,Monochromon,monochromon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_monzaemon,Monzaemon,monzaemon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_monzaemon,Monzaemon,monzaemon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_monzaemon,Monzaemon,monzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_monzaemon,Monzaemon,monzaemon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_monzaemon,Monzaemon,monzaemon,266 ZIP,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_motimon,Motimon,motimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_motimon,Motimon,motimon,266 ZIP,walking,이동,8,8,8,검토 연결,원본 그대로
 up_motimon,Motimon,motimon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
 up_motimon,Motimon,motimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_motimon,Motimon,motimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_mushroomon,Mushroomon,mushroomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_mushroomon,Mushroomon,mushroomon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-up_mushroomon,Mushroomon,mushroomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_mushroomon,Mushroomon,mushroomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_mushroomon,Mushroomon,mushroomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_nefertimon,Nefertimon,nefertimon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_nefertimon,Nefertimon,nefertimon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_nefertimon,Nefertimon,nefertimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_nefertimon,Nefertimon,nefertimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_nefertimon,Nefertimon,nefertimon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_numemon,Numemon,numemon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_numemon,Numemon,numemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 up_numemon,Numemon,numemon,266 ZIP,attack,공격,14,14,14,검토 연결,원본 그대로(이펙트 없음)
 up_numemon,Numemon,numemon,266 ZIP,faint,쓰러짐,13,7,7,검토 연결,"f_000~f_006 사용, 이후 6컷은 사라지는 페이드라 제외, f_006~f_006 페이드 알파 보정"
+up_numemon,Numemon,numemon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_nyaromon,Nyaromon,nyaromon,266 ZIP,idle,대기,16,16,14,검토 연결,원본 그대로
 up_nyaromon,Nyaromon,nyaromon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_nyaromon,Nyaromon,nyaromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_nyaromon,Nyaromon,nyaromon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_nyaromon,Nyaromon,nyaromon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_nyokimon,Nyokimon,nyokimon,266 ZIP,idle,대기,16,16,16,검토 연결,원본 그대로
 up_nyokimon,Nyokimon,nyokimon,266 ZIP,walking,이동,11,11,11,검토 연결,원본 그대로
 up_nyokimon,Nyokimon,nyokimon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
 up_nyokimon,Nyokimon,nyokimon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_nyokimon,Nyokimon,nyokimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_okuwamon,Okuwamon,okuwamon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_okuwamon,Okuwamon,okuwamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_okuwamon,Okuwamon,okuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_okuwamon,Okuwamon,okuwamon,266 ZIP,faint,쓰러짐,20,14,14,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외, f_013~f_013 페이드 알파 보정"
+up_okuwamon,Okuwamon,okuwamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_otamamon,Otamamon,otamamon,266 ZIP,idle,대기,21,21,10,검토 연결,원본 그대로
 up_otamamon,Otamamon,otamamon,266 ZIP,walking,이동,12,12,8,검토 연결,원본 그대로
-up_otamamon,Otamamon,otamamon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_otamamon,Otamamon,otamamon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_otamamon,Otamamon,otamamon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외, f_012~f_012 페이드 알파 보정"
+up_otamamon,Otamamon,otamamon,266 ZIP,skill,기술(이펙트 포함),19,19,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pabumon,Pabumon,pabumon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_pabumon,Pabumon,pabumon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_pabumon,Pabumon,pabumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pabumon,Pabumon,pabumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pabumon,Pabumon,pabumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pabumon,Pabumon,pabumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pagumon,Pagumon,pagumon,266 ZIP,idle,대기,16,16,15,검토 연결,원본 그대로
 up_pagumon,Pagumon,pagumon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_pagumon,Pagumon,pagumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pagumon,Pagumon,pagumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pagumon,Pagumon,pagumon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pagumon,Pagumon,pagumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_paildramon,Paildramon,paildramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_paildramon,Paildramon,paildramon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_paildramon,Paildramon,paildramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_paildramon,Paildramon,paildramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_paildramon,Paildramon,paildramon,266 ZIP,faint,쓰러짐,21,13,10,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_paildramon,Paildramon,paildramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_palmon,Palmon,palmon,266 ZIP,idle,대기,17,17,14,검토 연결,원본 그대로
 up_palmon,Palmon,palmon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_palmon,Palmon,palmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_palmon,Palmon,palmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_palmon,Palmon,palmon,266 ZIP,faint,쓰러짐,19,14,13,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_palmon,Palmon,palmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_parrotmon,Parrotmon,parrotmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_parrotmon,Parrotmon,parrotmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_parrotmon,Parrotmon,parrotmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_parrotmon,Parrotmon,parrotmon,266 ZIP,faint,쓰러짐,17,14,13,검토 연결,"f_000~f_013 사용, 이후 3컷은 사라지는 페이드라 제외"
+up_parrotmon,Parrotmon,parrotmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_patamon,Patamon,patamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_patamon,Patamon,patamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_patamon,Patamon,patamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_patamon,Patamon,patamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_patamon,Patamon,patamon,266 ZIP,faint,쓰러짐,19,12,11,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_patamon,Patamon,patamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_phantomon,Phantomon,phantomon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_phantomon,Phantomon,phantomon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_phantomon,Phantomon,phantomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phantomon,Phantomon,phantomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_phantomon,Phantomon,phantomon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_phantomon,Phantomon,phantomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,idle,대기,20,20,20,검토 연결,원본 그대로
 up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_phoenixmon,Phoenixmon,phoenixmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pichimon,Pichimon,pichimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_pichimon,Pichimon,pichimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_pichimon,Pichimon,pichimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pichimon,Pichimon,pichimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pichimon,Pichimon,pichimon,266 ZIP,faint,쓰러짐,18,11,7,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_pichimon,Pichimon,pichimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_piedmon,Piedmon,piedmon,266 ZIP,idle,대기,17,17,12,검토 연결,원본 그대로
 up_piedmon,Piedmon,piedmon,266 ZIP,walking,이동,10,10,6,검토 연결,원본 그대로
-up_piedmon,Piedmon,piedmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piedmon,Piedmon,piedmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_piedmon,Piedmon,piedmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_piedmon,Piedmon,piedmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_piximon,Piximon,piximon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 up_piximon,Piximon,piximon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_piximon,Piximon,piximon,266 ZIP,attack,공격,21,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_piximon,Piximon,piximon,266 ZIP,attack,공격,21,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_piximon,Piximon,piximon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_piximon,Piximon,piximon,266 ZIP,skill,기술(이펙트 포함),21,21,21,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_poromon,Poromon,poromon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_poromon,Poromon,poromon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
-up_poromon,Poromon,poromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poromon,Poromon,poromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_poromon,Poromon,poromon,266 ZIP,faint,쓰러짐,25,14,13,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_poromon,Poromon,poromon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_poyomon,Poyomon,poyomon,266 ZIP,idle,대기,15,15,15,검토 연결,원본 그대로
 up_poyomon,Poyomon,poyomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_poyomon,Poyomon,poyomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_poyomon,Poyomon,poyomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_poyomon,Poyomon,poyomon,266 ZIP,faint,쓰러짐,23,13,10,검토 연결,"f_000~f_012 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_poyomon,Poyomon,poyomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_punimon,Punimon,punimon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_punimon,Punimon,punimon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-up_punimon,Punimon,punimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_punimon,Punimon,punimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_punimon,Punimon,punimon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_punimon,Punimon,punimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_puppetmon,Puppetmon,puppetmon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
 up_puppetmon,Puppetmon,puppetmon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_puppetmon,Puppetmon,puppetmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_puppetmon,Puppetmon,puppetmon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_puppetmon,Puppetmon,puppetmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pururumon,Pururumon,pururumon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_pururumon,Pururumon,pururumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
 up_pururumon,Pururumon,pururumon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 up_pururumon,Pururumon,pururumon,266 ZIP,faint,쓰러짐,19,13,10,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pururumon,Pururumon,pururumon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_rapidmon,Rapidmon,rapidmon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_rapidmon,Rapidmon,rapidmon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_rapidmon,Rapidmon,rapidmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_rapidmon,Rapidmon,rapidmon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_rapidmon,Rapidmon,rapidmon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_raremon,Raremon,raremon,266 ZIP,idle,대기,20,20,6,검토 연결,원본 그대로
 up_raremon,Raremon,raremon,266 ZIP,walking,이동,19,19,16,검토 연결,원본 그대로
-up_raremon,Raremon,raremon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_raremon,Raremon,raremon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_raremon,Raremon,raremon,266 ZIP,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_raremon,Raremon,raremon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,walking,이동,13,13,9,검토 연결,원본 그대로
-up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,faint,쓰러짐,19,13,9,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_redvegiemon,RedVegiemon,redvegiemon,266 ZIP,skill,기술(이펙트 포함),16,16,11,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_rosemon,Rosemon,rosemon,266 ZIP,idle,대기,17,17,14,검토 연결,원본 그대로
 up_rosemon,Rosemon,rosemon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_rosemon,Rosemon,rosemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_rosemon,Rosemon,rosemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_rosemon,Rosemon,rosemon,266 ZIP,faint,쓰러짐,21,15,13,검토 연결,"f_000~f_014 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_rosemon,Rosemon,rosemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_salamon,Salamon,salamon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_salamon,Salamon,salamon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_salamon,Salamon,salamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_salamon,Salamon,salamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_salamon,Salamon,salamon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_salamon,Salamon,salamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,walking,이동,19,19,6,검토 연결,원본 그대로
-up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,attack,공격,14,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,attack,공격,14,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_scorpiomon,Scorpiomon,scorpiomon,266 ZIP,skill,기술(이펙트 포함),14,14,10,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_seadramon,Seadramon,seadramon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_seadramon,Seadramon,seadramon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_seadramon,Seadramon,seadramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_seadramon,Seadramon,seadramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_seadramon,Seadramon,seadramon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_seadramon,Seadramon,seadramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_shellmon,Shellmon,shellmon,266 ZIP,idle,대기,19,19,15,검토 연결,원본 그대로
 up_shellmon,Shellmon,shellmon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-up_shellmon,Shellmon,shellmon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shellmon,Shellmon,shellmon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shellmon,Shellmon,shellmon,266 ZIP,faint,쓰러짐,20,11,10,검토 연결,"f_000~f_010 사용, 이후 9컷은 사라지는 페이드라 제외"
+up_shellmon,Shellmon,shellmon,266 ZIP,skill,기술(이펙트 포함),19,19,19,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,walking,이동,11,11,6,검토 연결,원본 그대로
-up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,faint,쓰러짐,18,13,13,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_shogungekomon,ShogunGekomon,shogungekomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_silphymon,Silphymon,silphymon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_silphymon,Silphymon,silphymon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
-up_silphymon,Silphymon,silphymon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_silphymon,Silphymon,silphymon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_silphymon,Silphymon,silphymon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_silphymon,Silphymon,silphymon,266 ZIP,skill,기술(이펙트 포함),18,18,17,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_starmon,Starmon,starmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_starmon,Starmon,starmon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
-up_starmon,Starmon,starmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_starmon,Starmon,starmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_starmon,Starmon,starmon,266 ZIP,faint,쓰러짐,17,10,8,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_starmon,Starmon,starmon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_tanemon,Tanemon,tanemon,266 ZIP,idle,대기,13,13,13,검토 연결,원본 그대로
 up_tanemon,Tanemon,tanemon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_tanemon,Tanemon,tanemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tanemon,Tanemon,tanemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tanemon,Tanemon,tanemon,266 ZIP,faint,쓰러짐,22,17,12,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_tanemon,Tanemon,tanemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_tentomon,Tentomon,tentomon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 up_tentomon,Tentomon,tentomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_tentomon,Tentomon,tentomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tentomon,Tentomon,tentomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tentomon,Tentomon,tentomon,266 ZIP,faint,쓰러짐,21,17,13,검토 연결,"f_000~f_016 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_tentomon,Tentomon,tentomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_terriermon,Terriermon,terriermon,266 ZIP,idle,대기,16,16,13,검토 연결,원본 그대로
 up_terriermon,Terriermon,terriermon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
 up_terriermon,Terriermon,terriermon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
 up_terriermon,Terriermon,terriermon,266 ZIP,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_terriermon,Terriermon,terriermon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_togemon,Togemon,togemon,266 ZIP,idle,대기,17,17,17,검토 연결,원본 그대로
 up_togemon,Togemon,togemon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_togemon,Togemon,togemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_togemon,Togemon,togemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_togemon,Togemon,togemon,266 ZIP,faint,쓰러짐,18,13,12,검토 연결,"f_000~f_012 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_togemon,Togemon,togemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_tokomon,Tokomon,tokomon,266 ZIP,idle,대기,19,19,12,검토 연결,원본 그대로
 up_tokomon,Tokomon,tokomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_tokomon,Tokomon,tokomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tokomon,Tokomon,tokomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tokomon,Tokomon,tokomon,266 ZIP,faint,쓰러짐,25,14,14,검토 연결,"f_000~f_013 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_tokomon,Tokomon,tokomon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_tortomon,Tortomon,tortomon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_tortomon,Tortomon,tortomon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_tortomon,Tortomon,tortomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tortomon,Tortomon,tortomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tortomon,Tortomon,tortomon,266 ZIP,faint,쓰러짐,13,9,8,검토 연결,"f_000~f_008 사용, 이후 4컷은 사라지는 페이드라 제외"
+up_tortomon,Tortomon,tortomon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_triceramon,Triceramon,triceramon,266 ZIP,idle,대기,22,22,6,검토 연결,원본 그대로
 up_triceramon,Triceramon,triceramon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
-up_triceramon,Triceramon,triceramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_triceramon,Triceramon,triceramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_triceramon,Triceramon,triceramon,266 ZIP,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_triceramon,Triceramon,triceramon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_tsunomon,Tsunomon,tsunomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_tsunomon,Tsunomon,tsunomon,266 ZIP,walking,이동,13,13,11,검토 연결,원본 그대로
 up_tsunomon,Tsunomon,tsunomon,266 ZIP,attack,공격,16,16,14,검토 연결,원본 그대로(이펙트 없음)
 up_tsunomon,Tsunomon,tsunomon,266 ZIP,faint,쓰러짐,20,14,11,검토 연결,"f_000~f_013 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_tsunomon,Tsunomon,tsunomon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_tyrannomon,Tyrannomon,tyrannomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_unimon,Unimon,unimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_unimon,Unimon,unimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_unimon,Unimon,unimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_unimon,Unimon,unimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_unimon,Unimon,unimon,266 ZIP,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_unimon,Unimon,unimon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,idle,대기,19,19,6,검토 연결,원본 그대로
 up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,walking,이동,17,17,17,검토 연결,원본 그대로
-up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,faint,쓰러짐,21,13,13,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_valkyrimon,Valkyrimon,valkyrimon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_veemon,Veemon,veemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_veemon,Veemon,veemon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
-up_veemon,Veemon,veemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_veemon,Veemon,veemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_veemon,Veemon,veemon,266 ZIP,faint,쓰러짐,22,11,8,검토 연결,"f_000~f_010 사용, 이후 11컷은 사라지는 페이드라 제외"
+up_veemon,Veemon,veemon,266 ZIP,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_vikemon,Vikemon,vikemon,266 ZIP,idle,대기,23,23,6,검토 연결,원본 그대로
 up_vikemon,Vikemon,vikemon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
-up_vikemon,Vikemon,vikemon,266 ZIP,attack,공격,18,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_vikemon,Vikemon,vikemon,266 ZIP,attack,공격,18,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_vikemon,Vikemon,vikemon,266 ZIP,faint,쓰러짐,21,13,9,검토 연결,"f_000~f_012 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_vikemon,Vikemon,vikemon,266 ZIP,skill,기술(이펙트 포함),18,18,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_wargreymon,WarGreymon,wargreymon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_wargreymon,WarGreymon,wargreymon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_wargreymon,WarGreymon,wargreymon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_wargreymon,WarGreymon,wargreymon,266 ZIP,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_wargreymon,WarGreymon,wargreymon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_warumonzaemon,WaruMonzaemon,warumonzaemon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,walking,이동,13,13,12,검토 연결,원본 그대로
-up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_weregarurumon,WereGarurumon,weregarurumon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_wingdramon,Wingdramon,wingdramon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 up_wingdramon,Wingdramon,wingdramon,266 ZIP,walking,이동,19,19,19,검토 연결,원본 그대로
-up_wingdramon,Wingdramon,wingdramon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_wingdramon,Wingdramon,wingdramon,266 ZIP,faint,쓰러짐,19,14,12,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_wingdramon,Wingdramon,wingdramon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_woodmon,Woodmon,woodmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_woodmon,Woodmon,woodmon,266 ZIP,walking,이동,13,13,5,검토 연결,원본 그대로
-up_woodmon,Woodmon,woodmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_woodmon,Woodmon,woodmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_woodmon,Woodmon,woodmon,266 ZIP,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_woodmon,Woodmon,woodmon,266 ZIP,skill,기술(이펙트 포함),16,16,10,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_yokomon,Yokomon,yokomon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_yokomon,Yokomon,yokomon,266 ZIP,walking,이동,12,12,12,검토 연결,원본 그대로
-up_yokomon,Yokomon,yokomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_yokomon,Yokomon,yokomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_yokomon,Yokomon,yokomon,266 ZIP,faint,쓰러짐,18,14,14,검토 연결,"f_000~f_013 사용, 이후 4컷은 사라지는 페이드라 제외, f_013~f_013 페이드 알파 보정"
+up_yokomon,Yokomon,yokomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_youkomon,Youkomon,youkomon,266 ZIP,idle,대기,13,13,11,검토 연결,원본 그대로
 up_youkomon,Youkomon,youkomon,266 ZIP,walking,이동,9,9,9,검토 연결,원본 그대로
-up_youkomon,Youkomon,youkomon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_youkomon,Youkomon,youkomon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_youkomon,Youkomon,youkomon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_youkomon,Youkomon,youkomon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,idle,대기,13,13,10,검토 연결,원본 그대로
 up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,walking,이동,13,13,8,검토 연결,원본 그대로
 up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,attack,공격,16,16,15,검토 연결,원본 그대로(이펙트 없음)
 up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,faint,쓰러짐,23,13,11,검토 연결,"f_000~f_012 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_yukimibotamon,Yukimibotamon,yukimibotamon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_yuramon,Yuramon,yuramon,266 ZIP,idle,대기,13,13,12,검토 연결,원본 그대로
 up_yuramon,Yuramon,yuramon,266 ZIP,walking,이동,14,14,14,검토 연결,원본 그대로
 up_yuramon,Yuramon,yuramon,266 ZIP,attack,공격,16,16,16,검토 연결,원본 그대로(이펙트 없음)
 up_yuramon,Yuramon,yuramon,266 ZIP,faint,쓰러짐,19,13,12,검토 연결,"f_000~f_012 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_yuramon,Yuramon,yuramon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_zudomon,Zudomon,zudomon,266 ZIP,idle,대기,16,16,5,검토 연결,원본 그대로
 up_zudomon,Zudomon,zudomon,266 ZIP,walking,이동,17,17,8,검토 연결,원본 그대로
-up_zudomon,Zudomon,zudomon,266 ZIP,attack,공격,17,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_zudomon,Zudomon,zudomon,266 ZIP,attack,공격,17,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_zudomon,Zudomon,zudomon,266 ZIP,faint,쓰러짐,22,12,8,검토 연결,"f_000~f_011 사용, 이후 10컷은 사라지는 페이드라 제외"
+up_zudomon,Zudomon,zudomon,266 ZIP,skill,기술(이펙트 포함),17,17,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_kiwimon,kiwimon,kiwimon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_kiwimon,kiwimon,kiwimon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
 up_kiwimon,kiwimon,kiwimon,266 ZIP,attack,공격,16,16,11,검토 연결,원본 그대로(이펙트 없음)
 up_kiwimon,kiwimon,kiwimon,266 ZIP,faint,쓰러짐,19,12,12,검토 연결,"f_000~f_011 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_kiwimon,kiwimon,kiwimon,266 ZIP,skill,기술(이펙트 포함),0,0,0,해당 없음,이펙트 없는 공격이라 기술로 쓰지 않음(seq_10 기본 공격)
 up_devimon,Devimon,devimon,266 ZIP,idle,대기,19,19,19,검토 연결,원본 그대로
 up_devimon,Devimon,devimon,266 ZIP,walking,이동,13,13,13,검토 연결,원본 그대로
-up_devimon,Devimon,devimon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_devimon,Devimon,devimon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_devimon,Devimon,devimon,266 ZIP,faint,쓰러짐,20,12,12,검토 연결,"f_000~f_011 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_devimon,Devimon,devimon,266 ZIP,skill,기술(이펙트 포함),19,19,19,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_hiandromon,HiAndromon,hiandromon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_hiandromon,HiAndromon,hiandromon,266 ZIP,walking,이동,13,13,6,검토 연결,원본 그대로
-up_hiandromon,HiAndromon,hiandromon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_hiandromon,HiAndromon,hiandromon,266 ZIP,faint,쓰러짐,22,17,11,검토 연결,"f_000~f_016 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_hiandromon,HiAndromon,hiandromon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,idle,대기,16,16,6,검토 연결,원본 그대로
 up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,walking,이동,15,15,13,검토 연결,원본 그대로
-up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_pegasusmon,Pegasusmon,pegasusmon,266 ZIP,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_renamon,Renamon,renamon,266 ZIP,idle,대기,13,13,6,검토 연결,원본 그대로
 up_renamon,Renamon,renamon,266 ZIP,walking,이동,10,10,10,검토 연결,원본 그대로
-up_renamon,Renamon,renamon,266 ZIP,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_renamon,Renamon,renamon,266 ZIP,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_renamon,Renamon,renamon,266 ZIP,faint,쓰러짐,20,13,11,검토 연결,"f_000~f_012 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_renamon,Renamon,renamon,266 ZIP,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_apocalymon,아포카리몬,apocalymon,266 ZIP,idle,대기,21,21,18,검토 연결,원본 그대로
 up_apocalymon,아포카리몬,apocalymon,266 ZIP,walking,이동,16,16,16,검토 연결,원본 그대로
-up_apocalymon,아포카리몬,apocalymon,266 ZIP,attack,공격,19,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,attack,공격,19,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_apocalymon,아포카리몬,apocalymon,266 ZIP,faint,쓰러짐,27,20,16,검토 연결,"f_000~f_019 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_apocalymon,아포카리몬,apocalymon,266 ZIP,skill,기술(이펙트 포함),19,19,19,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
 up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
-up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,faint,쓰러짐,18,11,10,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_aegiochusmon,Aegiochusmon,aegiochusmon,14종,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_aegiomon,Aegiomon,aegiomon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
 up_aegiomon,Aegiomon,aegiomon,14종,walking,이동,13,13,12,검토 연결,원본 그대로
-up_aegiomon,Aegiomon,aegiomon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_aegiomon,Aegiomon,aegiomon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_aegiomon,Aegiomon,aegiomon,14종,faint,쓰러짐,18,11,8,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_aegiomon,Aegiomon,aegiomon,14종,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_apollomon,Apollomon,apollomon,14종,idle,대기,13,13,6,검토 연결,원본 그대로
 up_apollomon,Apollomon,apollomon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
-up_apollomon,Apollomon,apollomon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_apollomon,Apollomon,apollomon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_apollomon,Apollomon,apollomon,14종,faint,쓰러짐,17,12,11,검토 연결,"f_000~f_011 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_apollomon,Apollomon,apollomon,14종,skill,기술(이펙트 포함),16,16,15,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,idle,대기,19,19,19,검토 연결,원본 그대로
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,walking,이동,17,17,17,검토 연결,원본 그대로
-up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,faint,쓰러짐,17,11,10,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_atratusmon_beatbreak,Atratusmon_BeatBreak,atratusmon_beatbreak,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,idle,대기,13,13,10,검토 연결,원본 그대로
 up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,walking,이동,13,13,12,검토 연결,원본 그대로
-up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_blackwargreymon,BlackWarGreymon,blackwargreymon,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,idle,대기,11,11,9,검토 연결,원본 그대로
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,walking,이동,19,19,19,검토 연결,원본 그대로
-up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,faint,쓰러짐,17,11,11,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_chiropmon_beatbreak,Chiropmon_BeatBreak,chiropmon_beatbreak,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_dianamon,Dianamon,dianamon,14종,idle,대기,16,16,6,검토 연결,원본 그대로
 up_dianamon,Dianamon,dianamon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
-up_dianamon,Dianamon,dianamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_dianamon,Dianamon,dianamon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_dianamon,Dianamon,dianamon,14종,faint,쓰러짐,13,10,9,검토 연결,"f_000~f_009 사용, 이후 3컷은 사라지는 페이드라 제외"
+up_dianamon,Dianamon,dianamon,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_kimeramon,Kimeramon,kimeramon,14종,idle,대기,28,28,6,검토 연결,원본 그대로
 up_kimeramon,Kimeramon,kimeramon,14종,walking,이동,19,19,19,검토 연결,원본 그대로
-up_kimeramon,Kimeramon,kimeramon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_kimeramon,Kimeramon,kimeramon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_kimeramon,Kimeramon,kimeramon,14종,faint,쓰러짐,18,12,12,검토 연결,"f_000~f_011 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_kimeramon,Kimeramon,kimeramon,14종,skill,기술(이펙트 포함),16,16,14,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_magnamon,Magnamon,magnamon,14종,idle,대기,16,16,14,검토 연결,원본 그대로
 up_magnamon,Magnamon,magnamon,14종,walking,이동,11,11,11,검토 연결,원본 그대로
-up_magnamon,Magnamon,magnamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_magnamon,Magnamon,magnamon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_magnamon,Magnamon,magnamon,14종,faint,쓰러짐,18,11,9,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_magnamon,Magnamon,magnamon,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_malomyotismon,MaloMyotismon,malomyotismon,14종,idle,대기,26,26,23,검토 연결,원본 그대로
 up_malomyotismon,MaloMyotismon,malomyotismon,14종,walking,이동,13,13,13,검토 연결,원본 그대로
-up_malomyotismon,MaloMyotismon,malomyotismon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_malomyotismon,MaloMyotismon,malomyotismon,14종,faint,쓰러짐,19,14,13,검토 연결,"f_000~f_013 사용, 이후 5컷은 사라지는 페이드라 제외"
+up_malomyotismon,MaloMyotismon,malomyotismon,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_minervamon,Minervamon,minervamon,14종,idle,대기,13,13,12,검토 연결,원본 그대로
 up_minervamon,Minervamon,minervamon,14종,walking,이동,11,11,9,검토 연결,원본 그대로
-up_minervamon,Minervamon,minervamon,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_minervamon,Minervamon,minervamon,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_minervamon,Minervamon,minervamon,14종,faint,쓰러짐,17,10,9,검토 연결,"f_000~f_009 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_minervamon,Minervamon,minervamon,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,idle,대기,13,13,10,검토 연결,원본 그대로
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,walking,이동,13,13,11,검토 연결,원본 그대로
-up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,faint,쓰러짐,17,11,9,검토 연결,"f_000~f_010 사용, 이후 6컷은 사라지는 페이드라 제외"
+up_murasamemon_beatbreak,Murasamemon_BeatBreak,murasamemon_beatbreak,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,idle,대기,17,17,14,검토 연결,원본 그대로
 up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,walking,이동,13,13,11,검토 연결,원본 그대로
-up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,faint,쓰러짐,18,11,11,검토 연결,"f_000~f_010 사용, 이후 7컷은 사라지는 페이드라 제외"
+up_pristimon_beatbreak,Pristimon_BeatBreak,pristimon_beatbreak,14종,skill,기술(이펙트 포함),16,16,16,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
 up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,idle,대기,19,19,19,검토 연결,원본 그대로
 up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,walking,이동,9,9,8,검토 연결,원본 그대로
-up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,attack,공격,16,0,0,추가 예정,이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,attack,공격,16,0,0,추가 예정,"이펙트가 본체에 겹치거나 붙어 있어 분리하지 않음, 이펙트 포함 원본은 seq_7 기술1에 연결"
 up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,faint,쓰러짐,22,14,12,검토 연결,"f_000~f_013 사용, 이후 8컷은 사라지는 페이드라 제외"
+up_shoutmon_xroswars,샤우트몬,shoutmon_xroswars,14종,skill,기술(이펙트 포함),16,16,13,검토 연결,"attack 원본 그대로(이펙트 포함), 이펙트가 있어 기술로 분류"
