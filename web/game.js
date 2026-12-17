@@ -1461,6 +1461,46 @@
     }
   }
 
+  // 케이지 편집 화면 효과 말풍선 (형규 지정 2026-12-17): 배치된 케이지나 아래 시설 목록에 포인터를 올리면
+  // '케이지 효과' 창의 내용을 줄여 보여 준다. 훈련 결과는 지금 계절, 성격 보정 없이.
+  let cageTipKey = '';
+  function cageTipHtml(kind) {
+    const type = L.types[kind];
+    if (!type) return '';
+    const cage = C.getCage(type.core), date = C.dateOf(save.clock), level = C.cageLevelOf(save, cage.id);
+    const factor = C.CAGE_LEVEL_FACTOR[level] ?? 1;
+    const preview = C.isTrainingCage(cage) ? C.trainingPreview(cage, date.season, undefined, factor) : null;
+    const signed = (n) => (n > 0 ? `+${n}` : String(n));
+    const range = ({ min, max, unit = '' }) => (min === max ? `${signed(min)}${unit}` : `${signed(min)}~${signed(max)}${unit}`);
+    const side = C.trainingSidePreview(cage.no, date.season, level);
+    if (cage.battleUp) side.push({ label: '배틀 수', min: cage.battleUp, max: cage.battleUp });
+    const care = C.facilityCareEffects(cage.no, level);
+    const careLabel = { hp: '현재 HP', stress: '스트레스', bond: '유대' };
+    const interval = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
+    const parts = [`<b>${esc(type.name)}</b> <small>${type.cells.length}칸 · 정원 ${kind === 'free' ? '원본 미확인' : type.capacity}${C.isTrainingCage(cage) ? ` · Lv${level + 1}` : ''}</small>`];
+    if (preview) parts.push(`<div class="tip-head">훈련 결과 <small>${esc(date.seasonName)} 기준</small></div><ul>${preview.outcomes.map((o) => `<li><span>${o.weight}%</span> ${o.changes.length ? o.changes.map((c) => `${esc(c.label)} ${range(c)}`).join(', ') : '변화 없음'}</li>`).join('')}</ul>`);
+    if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
+    if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
+    if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>배가 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
+    if (!preview && !side.length && !care.length && !cage.autoCare) parts.push('<p>기본 사육용 케이지입니다.</p>');
+    return parts.join('');
+  }
+  function showCageTip(info, x, y) {
+    let tip = document.getElementById('cage-tip');
+    if (!info || !cageEditing) { if (tip) tip.hidden = true; cageTipKey = ''; return; }
+    if (!tip) { tip = document.createElement('div'); tip.id = 'cage-tip'; tip.className = 'cage-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    const key = `${info.kind}|${C.dateOf(save.clock).season}`;
+    if (key !== cageTipKey) { tip.innerHTML = cageTipHtml(info.kind); cageTipKey = key; }
+    tip.hidden = false;
+    // 포인터 오른쪽 아래에 두되 화면 밖으로 나가면 반대쪽으로 넘긴다
+    const w = tip.offsetWidth, h = tip.offsetHeight, pad = 14;
+    let left = x + pad, top = y + pad;
+    if (left + w > innerWidth - 4) left = x - w - pad;
+    if (top + h > innerHeight - 4) top = y - h - pad;
+    tip.style.left = `${Math.max(4, left)}px`;
+    tip.style.top = `${Math.max(4, top)}px`;
+  }
+
   // 설치 시설의 훈련과 상시 돌봄을 같은 창에서 조회한다.
   function trainingMenu(cageId=view.team[view.selected]?.cageId) {
     const cages=view.layout,chosen=cages.find(c=>c.id===cageId)||cages[0];
@@ -4183,7 +4223,8 @@
   board.onEditSound = (kind) => globalThis.ChampSound?.play({ pick: 'cagePick', lift: 'cageLift', set: 'cageSet' }[kind]);
   // 케이지 편집 화면으로 넘어가고 돌아올 때(형규 지정 2026-12-05): 들고 있던 도구(고기 등)를 내려놓고 제목·화면을 다시 그린다.
   // 편집 화면에서는 아이템 칸·메뉴 단추·오른쪽 창이 감춰지고(championship.css .cage-editing) 육성 시간·진화 연출은 멈춘다
-  board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); render(); };
+  board.onEditChange = (editing) => { cageEditing = editing; clearItemTool(); showCageTip(null); render(); };
+  board.onHoverCage = (info, x, y) => showCageTip(info, x, y);
   boardRef = board;
   // 몸 크기: 그 종 대기 첫 칸의 실제 도트 높이(발끝 위)와 발 기준 반폭(좌우 중 넓은 쪽, 뒤집어도 같게) × 사육장 배율. 종마다 한 번만 잰다
   const bodySizes = new Map();

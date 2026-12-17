@@ -219,3 +219,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-17 Claude (0.9.1 추가 별명 다시 짓기)
 - 원작 NPC 별명 370개 패턴(음절 놀이·영어 낱말·외국 이름·신화 이름, 2~4음절)을 따라 battle.ts EXTRA_TEAMS·ADDED_FOE_NICKS 별명 교체. 원작 별명·종 이름 겹침은 tests에서 검사.
+
+## 2026-12-17 Claude (0.9.2 케이지 편집 효과 말풍선)
+- cage-editor.js: onHoverCage 설정자, canvas pointermove에서 hoverCage(편집 중·끄는 중 아님·도구 없음·터치 아님일 때 배치 케이지), 시설 목록 단추 pointermove/leave.
+- game.js: cageTipHtml(kind)(케이지 효과 창 내용 요약, 성격 보정 없이 지금 계절), showCageTip(#cage-tip, 화면 밖이면 반대쪽). 편집을 끄면 숨김.

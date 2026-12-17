@@ -282,6 +282,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    L.open().push(`${q},${r}`);pendingUnlock=null;onEditSound?.('set');const left=L.unlockCredits();changed(`케이지 칸을 해금했습니다.${left?` 남은 해금 ${left}칸`:''}`);status();};
  toolbar.querySelectorAll('[data-build]').forEach(b=>{
    b.onclick=()=>{if(isBlocked())return;editing=true;tool=tool===b.dataset.build?null:b.dataset.build;selected=null;rotation=0;if(tool)onEditSound?.('pick');status();}; // 원작 목록에서 시설을 집으면 UI_SE_026_2 (overlay15 0x02110668)
+   // 아래 시설 목록에 포인터를 올려도 그 시설 효과를 보여 준다
+   b.onpointermove=e=>{if(e.pointerType!=='touch')onHoverCage?.({kind:b.dataset.build,palette:true},e.clientX,e.clientY);};
+   b.onpointerleave=()=>onHoverCage?.(null);
  });
  function rotate(){if(isBlocked()||!editing)return;rotation=(rotation+1)%6;if(selected){const s=getState(),c=s.layout.find(c=>c.id===selected),next={...c,rotation:(c.rotation+1)%6};if(L.valid(s.layout,next)){moveContents(c,next);Object.assign(c,next);changed('케이지 방향을 바꿨습니다.');}else notify('회전할 공간이 부족합니다.');}status();}
  toolbar.querySelector('#rotate-cage').onclick=rotate;
@@ -294,7 +297,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 디지몬·케이지를 잡지 않았으면 끌어서 사육장을 둘러본다
    if(drag?.click||(editing&&!tool&&!drag)){drag={...(drag||{}),pan:{x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}};}
  };
- canvas.onpointermove=e=>{if(drag?.pan){const box=canvas.getBoundingClientRect(),k=VIEW.w/box.width/zoom,dx=(e.clientX-drag.pan.x)*k,dy=(e.clientY-drag.pan.y)*k;if(Math.hypot(dx,dy)>6)drag.pan.moved=true;if(drag.pan.moved){cam.x=drag.pan.cx-dx;cam.y=drag.pan.cy-dy;clampCam();}}const point=coordinate(e);hover=tile(point);if(drag?.pet!==undefined){drag.point=point;drag.lifted ||= beyondPetDragThreshold(point);}};
+ canvas.onpointermove=e=>{if(drag?.pan){const box=canvas.getBoundingClientRect(),k=VIEW.w/box.width/zoom,dx=(e.clientX-drag.pan.x)*k,dy=(e.clientY-drag.pan.y)*k;if(Math.hypot(dx,dy)>6)drag.pan.moved=true;if(drag.pan.moved){cam.x=drag.pan.cx-dx;cam.y=drag.pan.cy-dy;clampCam();}}const point=coordinate(e);hover=tile(point);if(drag?.pet!==undefined){drag.point=point;drag.lifted ||= beyondPetDragThreshold(point);}hoverCage(e,point);};
+ // 편집 화면에서 배치된 케이지 위에 포인터를 올리면 그 케이지 효과를 보여 준다(형규 지정 2026-12-17). 끄는 동안·도구를 든 동안은 숨긴다
+ function hoverCage(e,point){if(!onHoverCage)return;const c=editing&&!drag&&!tool&&e.pointerType!=='touch'?getState().layout.find(c=>inCage(point,c)):null;onHoverCage(c?{kind:c.kind,id:c.id}:null,e.clientX,e.clientY);}
+ canvas.addEventListener('pointerleave',()=>onHoverCage?.(null));
  canvas.addEventListener('wheel',e=>{if(isBlocked())return;e.preventDefault();const before=coordinate(e),p=screenPoint(e);zoom=Math.max(0.5,Math.min(2.5,zoom*Math.exp(-e.deltaY*0.001)));cam.x=before.x-p.x/zoom;cam.y=before.y-p.y/zoom;clampCam();},{passive:false});
  canvas.onpointerup=e=>{if(isBlocked()){restoreDrag();drag=null;return;}if(drag?.pan?.moved){drag=null;status();return;}const s=getState(),point=coordinate(e),foot=drag?.pet!==undefined?draggedPoint(point):point,t=tile(editing?point:foot);
    // 원작: 제자리에 놓이면(새 자리든 원래 자리로 돌아가든) MENU_SE_018_1 (0x02110948·0x02110908). 목록에서 가져온 것을 못 놓으면 소리 없음
@@ -316,7 +322,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    drag=null;status();
  };
  canvas.onpointercancel=()=>{restoreDrag();drag=null;hover=null;};
- let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null,onEditSound=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
+ let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null,onEditSound=null,onHoverCage=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
  return {
    set hitTest(f){hitTest=f;},
    set onPet(f){onPet=f;},
@@ -325,6 +331,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    set onThrow(f){onThrow=f;},
    set onEditSound(f){onEditSound=f;},
    set onEditChange(f){onEditChange=f;},
+   set onHoverCage(f){onHoverCage=f;},
    // 몸 높이(발에서 머리 끝까지 화면 px). 몸이 케이지 위로 튀어나오지 않게 설 자리를 고를 때 쓴다
    set bodyHeight(f){bodyHeight=typeof f==='function'?f:()=>0;},
    set bodyHalfWidth(f){bodyHalfWidth=typeof f==='function'?f:()=>0;},

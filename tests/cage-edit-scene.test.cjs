@@ -40,7 +40,7 @@ test('편집 화면에서는 메뉴·아이템·오른쪽 창·다음 날·일�
  const css=fs.readFileSync('web/championship.css','utf8'),src=fs.readFileSync('web/game.js','utf8');
  assert.match(css,/\.cage-editing aside,\.cage-editing \.canvas-wrap>\.tray,\.cage-editing \.dock \.actions,\.cage-editing #next-day,\.cage-editing #pause\{display:none!important\}/);
  assert.match(src,/cageEditing \? '케이지 편집' : '사육장'/);
- assert.match(src,/board\.onEditChange = \(editing\) => \{ cageEditing = editing; clearItemTool\(\); render\(\); \};/);
+ assert.match(src,/board\.onEditChange = \(editing\) => \{ cageEditing = editing; clearItemTool\(\); showCageTip\(null\); render\(\); \};/);
  assert.match(src,/function act\(action\) \{\n    if \(battle \|\| board\.editing\) return;/);
 });
 // 해금할 칸 고르기(형규 지정 2026-12-05): 랭크가 올라 늘어난 칸 수만큼 잠긴 칸 중 유저가 고른 칸을 연다
@@ -88,4 +88,16 @@ test('게임 쪽: 해금한 칸을 저장하고, 예전 저장은 지금 칸 수
  assert.ok(src.includes('            openCells: view.openCells,'));
  assert.match(src,/L\.open = \(\) => \(Array\.isArray\(view\.openCells\) \? view\.openCells : \(view\.openCells = L\.firstCells\(C\.cageSpaceOf\(save\)\)\)\);/);
  assert.match(src,/if \(lastUnlockCredits !== null && unlockCredits > lastUnlockCredits\)/);
+});
+
+// 편집 화면 효과 말풍선 (형규 지정 2026-12-17): 배치된 케이지 위·시설 목록에 포인터를 올리면 효과를 보여 준다
+test('편집 중 케이지·시설 목록에 포인터를 올리면 효과 말풍선을 띄우고, 편집이 아니면 숨긴다',()=>{
+ const src=fs.readFileSync('web/cage-editor.js','utf8');
+ assert.match(src,/function hoverCage\(e,point\)\{if\(!onHoverCage\)return;const c=editing&&!drag&&!tool&&e\.pointerType!=='touch'/);
+ assert.match(src,/b\.onpointermove=e=>\{if\(e\.pointerType!=='touch'\)onHoverCage\?\.\(\{kind:b\.dataset\.build,palette:true\}/);
+ const {board}=editor();
+ assert.doesNotThrow(()=>{board.onHoverCage=()=>{};});
+ const game=fs.readFileSync('web/game.js','utf8');
+ assert.match(game,/board\.onHoverCage = \(info, x, y\) => showCageTip\(info, x, y\);/);
+ assert.match(game,/if \(!info \|\| !cageEditing\) \{ if \(tip\) tip\.hidden = true;/);
 });
