@@ -421,7 +421,7 @@ test('고산과 미니 고산은 31프레임 대기와 19프레임 도약을 세
 test('훈련 점프는 케이지 바닥 좌표에서 벽을 멈추고 원본 효과음은 매 도약에 한 번만 호출한다',()=>{
  const calls=[],source=fs.readFileSync('web/game.js','utf8');
  const c=vm.createContext({window:{},ChampSound:{play:key=>calls.push(key)},
-  board:{terrainAt:p=>p.x>6?1:0,movePet:(p,to)=>{Object.assign(p,to);return true;}}});
+  board:{terrainAt:p=>p.x>6?1:0,standable:()=>true,movePet:(p,to)=>{Object.assign(p,to);return true;}}});
  for(const file of ['sound-cues.js','assets/audio/manifest.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
  assert.equal(c.window.ORIGINAL_SOUND_CUES.effects.hop,'TRAINING_SE_036_2');
  const a=source.indexOf('  function applyTrainingHop('),b=source.indexOf('  function drawFarm(',a);

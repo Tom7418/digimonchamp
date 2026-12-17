@@ -185,3 +185,16 @@ test('원작 똥 자리: 쉬기 시작할 때 기회 한 번, 가장자리면 �
  // 일시 정지(시간 정지) 중에는 판정하지 않는다
  vm.runInContext("save.digimon[0]={...save.digimon[0],poopTimer:9999}",ctx);ctx.paused=true;ctx.drawFarm(0,.02);assert.equal(events.length,1);
 });
+
+// 형규 제보 2026-12-18: 평소 걷기(목표 걷기)에서 큰 디지몬의 몸이 케이지 위로 나갔다가 들어왔다
+test('목표 걷기와 뛰기·점프 높이도 몸 전체가 케이지 안인 자리로만 (standable)',()=>{
+ const editor=fs.readFileSync('web/cage-editor.js','utf8'),game=fs.readFileSync('web/game.js','utf8');
+ assert.match(editor,/if\(!\(walk\.escape\|\|stepOk\(p,point,cage\)\)\|\|!movePet\(p,point\)\)\{walk\.goal=null;/);
+ assert.match(editor,/walk\.goal=escapeGoal\(p,cage\);walk\.escape=true;/);
+ assert.match(game,/!board\.standable\(p,point\)\|\|!board\.movePet\(p,point\)\)break;/);
+ const a=game.indexOf('  function cageLift('),b=game.indexOf('  function applyTrainingHop(',a);
+ const c=vm.createContext({board:{standable:(p,q)=>q.y>=40}});vm.runInContext(game.slice(a,b),c);
+ assert.equal(c.cageLift({x:0,y:60},45),17); // 45에서 4px씩 줄여 처음 안에 드는 높이
+ assert.equal(c.cageLift({x:0,y:30},45),0);
+ assert.equal(c.cageLift({x:0,y:200},45),45);
+});

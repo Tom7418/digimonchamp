@@ -2307,6 +2307,11 @@
   ctx.imageSmoothingEnabled = false;
   portrait.imageSmoothingEnabled = false;
 
+  // 그림을 lift만큼 올려도 몸 전체가 케이지 안에 있도록 높이를 줄인다(4px씩)
+  function cageLift(p, lift) {
+    for (let h = lift; h > 0; h -= 4) if (board.standable(p, { x: p.x, y: p.y - h })) return h;
+    return 0;
+  }
   function applyTrainingHop(p,hop,training=p.training) {
     if(training.hopCycle!==hop.cycle) {
       training.hopCycle=hop.cycle;
@@ -2319,7 +2324,7 @@
     while(distance>1e-6) {
       const step=Math.min(2,distance);
       const point={x:p.x+(p.direction>0?step:-step),y:p.y};
-      if(board.terrainAt?.({...point,cageId:p.cageId})===1||!board.movePet(p,point))break;
+      if(board.terrainAt?.({...point,cageId:p.cageId})===1||!board.standable(p,point)||!board.movePet(p,point))break;
       distance-=step;
     }
   }
@@ -2468,6 +2473,8 @@
         continue;
       }
       const frame = trainingFrame ?? animations.pose(p, animationId(d), state, animDt);
+      // 뛰어오른 높이도 몸이 케이지 위로 튀어나오지 않는 만큼만 (형규 제보 2026-12-18)
+      if (trainingLift > 0) trainingLift = cageLift(p, trainingLift);
       spriteFrames.set(p,{frame,speciesId:d.speciesId,isEgg:!!d.isEgg,lift:trainingLift});
       body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
       if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9);

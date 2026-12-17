@@ -179,7 +179,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    if(!walk.goal&&!(walk.frames>0)){
      const from=floorDepth({x:p.x,y:p.y,cageId:cage.id});
      // 벽 위·가장자리(깊이 2 미만)나 몸이 케이지 위로 튀어나온 자리에 있으면 먼저 안쪽으로 빠져나온다
-     if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);walk.run=false;if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
+     if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);walk.escape=true;walk.run=false;if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
      else if(decide){
        // 서 있기(원본 rand(60)프레임)가 끝난 뒤 고른다. 막 걷기를 마쳤으면 먼저 서 있는다
        if(!walk.idle)return rest(decide.idleSeconds?.()??0);
@@ -190,7 +190,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
        walk.idle=false;
        if(plan.kind==='walk'){
          const r=plan.angle*Math.PI/180,len=plan.distance*ORIG_PX();
-         walk.goal=localPoint({x:p.x+Math.cos(r)*len,y:p.y+Math.sin(r)*len},cage);walk.run=false;
+         walk.goal=localPoint({x:p.x+Math.cos(r)*len,y:p.y+Math.sin(r)*len},cage);walk.escape=false;walk.run=false;
        }else{
          if(walk.heading==null)walk.heading=p.direction>0?0:180;
          walk.want=plan.follow?Math.atan2(plan.follow.y-p.y,plan.follow.x-p.x)*180/Math.PI:walk.heading;
@@ -203,7 +203,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      const goal=worldPoint(walk.goal,cage),dx=goal.x-p.x,dy=goal.y-p.y,distance=Math.hypot(dx,dy);
      if(distance<(decide?5*ORIG_PX():1))return rest(decide?.idleSeconds?.());
      const step=Math.min(distance,v*dt),point={x:p.x+dx/distance*step,y:p.y+dy/distance*step};
-     if(!movePet(p,point)){walk.goal=null;walk.wait=decide?0:0.3;if(decide)return rest(decide.idleSeconds?.());roaming.set(p,walk);return false;}
+     // 목표 걷기도 몸 전체가 케이지 안(standable)이고 벽 위가 아닌 칸으로만 간다(형규 제보 2026-12-18: 걷다가 몸이 케이지 밖으로 나감).
+     // 몸이 이미 밖에 걸친 자리에서 빠져나오는 길(escape)만 발 위치로 본다
+     if(!(walk.escape||stepOk(p,point,cage))||!movePet(p,point)){walk.goal=null;walk.wait=decide?0:0.3;if(decide)return rest(decide.idleSeconds?.());roaming.set(p,walk);return false;}
      if(Math.abs(dx)>0.01)p.direction=dx>0?1:-1;
      walk.heading=Math.atan2(dy,dx)*180/Math.PI;
      roaming.set(p,walk);return step>0;

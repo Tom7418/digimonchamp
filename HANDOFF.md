@@ -223,3 +223,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-17 Claude (0.9.2 케이지 편집 효과 말풍선)
 - cage-editor.js: onHoverCage 설정자, canvas pointermove에서 hoverCage(편집 중·끄는 중 아님·도구 없음·터치 아님일 때 배치 케이지), 시설 목록 단추 pointermove/leave.
 - game.js: cageTipHtml(kind)(케이지 효과 창 내용 요약, 성격 보정 없이 지금 계절), showCageTip(#cage-tip, 화면 밖이면 반대쪽). 편집을 끄면 숨김.
+
+## 2026-12-18 Claude (0.9.4 몸이 케이지 밖으로 나가던 문제)
+- 원인: 0.6.0 원작 사육장 행동의 '목표 걷기'(walk 계획)와 escapeGoal이 movePet(발 위치만 inCage)으로만 움직여, 몸 높이·폭 검사(standable)와 벽 깊이를 건너뜀. 뛰기(heading)는 stepOk라 괜찮았음.
+- 고침: cage-editor roamPet 목표 걷기도 stepOk(standable+깊이) — 빠져나오기(walk.escape)만 예외. 고산 뛰기 가로 이동에 board.standable, 그림 높이 trainingLift는 game.js cageLift로 몸이 안에 드는 만큼만.
