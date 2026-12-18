@@ -1491,7 +1491,7 @@
     const parts = [`<b>${esc(type.name)}</b> <small>정원 ${kind === 'free' ? '원본 미확인' : type.capacity}</small>`];
     if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
     if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
-    if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>배가 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
+    if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>포만감이 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
     if (!side.length && !care.length && !cage.autoCare) parts.push(C.isTrainingCage(cage) ? '<p>훈련 시설입니다.</p>' : '<p>기본 사육용 케이지입니다.</p>');
     return parts.join('');
   }
@@ -1533,7 +1533,7 @@
       ${side.length?`<table class="training-effects-table"><caption>훈련 1회당 부가 효과</caption><tbody>${side.map(c=>`<tr><th scope="row">${esc(c.label)}</th><td>${range(c)}</td></tr>`).join('')}</tbody></table>`:''}
       ${preview?`<p class="hint">시설 동작을 세 번 마치면 훈련 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`:''}
       ${care.length?`<table class="training-effects-table"><caption>케이지 상시 효과</caption><thead><tr><th>항목</th><th>간격</th><th>회당 변화</th></tr></thead><tbody>${care.map(c=>`<tr><th scope="row">${careLabel[c.kind]}</th><td>게임 ${interval(c.every)}마다</td><td>${signed(c.amount)}</td></tr>`).join('')}</tbody></table>`:''}
-      ${cage.autoCare?`<p><b>자동 돌봄</b> · 배가 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아 주고, 배설물과 오래된 먹이를 빗자루로 치웁니다.</p>`:''}
+      ${cage.autoCare?`<p><b>자동 돌봄</b> · 포만감이 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아 주고, 배설물과 오래된 먹이를 빗자루로 치웁니다.</p>`:''}
       ${!preview&&!side.length&&!care.length&&!cage.autoCare?'<p>기본 사육용 케이지입니다.</p>':''}`,'TRAINING');
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }

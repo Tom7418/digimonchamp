@@ -8650,7 +8650,7 @@ var ChampCore = (function(exports) {
 		const d = find(save, uid);
 		if (!d || d.isEgg || isSleeping(d)) return fail(save, "먹이를 줄 수 없어요.");
 		if (save.meat <= 0) return fail(save, "고기가 없어요. 상점에서 사세요.");
-		if (d.hunger >= 100) return fail(save, "배가 불러서 안 먹어요.");
+		if (d.hunger >= 100) return fail(save, "포만감이 가득해서 안 먹어요.");
 		const gain = 400 / Math.max(1, getSpecies(d.speciesId).size);
 		return {
 			ok: true,

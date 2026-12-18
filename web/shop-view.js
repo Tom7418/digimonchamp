@@ -7,7 +7,7 @@
 (function (root) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const FOOD = {
-    meat: { src: 'assets/items/meat.png', text: '사육장에 놓아 주는 기본 먹이. 디지몬이 다가와 먹으면 배가 차고 HP도 조금 회복된다.' },
+    meat: { src: 'assets/items/meat.png', text: '사육장에 놓아 주는 기본 먹이. 디지몬이 다가와 먹으면 포만감이 차고 HP도 조금 회복된다.' },
     bigmeat: { src: 'assets/items/big_0.png', text: '고기 2개분의 큰 고기. 도구 줄의 ‘큰 고기’로 사육장에 놓는다.' },
     pill: { src: 'assets/items/pill.png', text: '알약(프로틴). 먹은 디지몬은 다음 배틀을 분노 상태로 시작한다. 대신 부상 위험이 조금 쌓인다.' },
     medicine: { src: 'assets/ui/tool_shot.png', text: '병에 걸린 디지몬에게 놓는 약. 병을 고치고 스트레스도 풀린다.' },
