@@ -31,7 +31,9 @@ test('자율 이동은 몸이 케이지 안에 들어오는 자리로만 간다:
 test('사육장 화면이 종마다 몸 높이를 알려 준다(대기 첫 칸 실제 도트 높이 × 3, 그림을 못 읽었으면 시트 높이로 넉넉히)',()=>{
  const src=fs.readFileSync('web/game.js','utf8');
  assert.match(src,/board\.bodyHeight = \(p\) => \{/);
- assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale;/);
+ assert.match(src,/const frame = a\?\.bakedIdle \? animations\.sample\(a\.id, 'idle', 0\) : 0;/);
+ assert.match(src,/if \(!spriteFrameGeometry\(a, frame\)\) return \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale;/);
+ assert.match(src,/spriteVisualBounds\(a, \{ x: 0, y: 0, scale, flip: false, frame, radius: 16 \}\)/);
  assert.match(src,/out:\(board\.standable\?\.\(p,spot\)===false\?1:0\)\+\(board\.walkable\?\.\(p,spot\)===false\?1:0\)/);
 });
 

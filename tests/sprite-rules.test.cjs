@@ -84,6 +84,40 @@ function addedSheets() {
 
 const { metas, portraits, animations } = addedSheets();
 
+test('UP 대기는 원본 순서와 16fps를 두 주기 유지하고 다른 동작과 셀을 공유하지 않는다', () => {
+  const box = {};
+  vm.runInNewContext(fs.readFileSync(path.join(ASSETS, '../animation.js'), 'utf8'), {window:box});
+  vm.runInNewContext(fs.readFileSync(path.join(ASSETS, 'animations.js'), 'utf8'), {window:box});
+  const player = box.createAnimationPlayer({...box.DIGIMON_ANIMATIONS, ...animations});
+  const source = fs.readFileSync(path.join(__dirname, '../docs/baked-review/data.js'), 'utf8');
+  const rows = vm.runInNewContext(source + '\nroster');
+  const sourceById = new Map(rows.map(r => [r.id, r.source]));
+  const rowsBySource = new Map(rows.map(r => [r.source, r]));
+  let count = 0;
+  for (const m of metas) {
+    const key = sourceById.get(m.id) ?? (m.id === 'x001_xvmon' ? 'exveemon' : m.id.slice(5));
+    const reference = rowsBySource.get(key)?.clips.idle;
+    if (!reference) { assert.ok(!m.bakedIdle, m.id); continue; }
+    count++;
+    const bank = animations.banks[animations.sprites[m.id]];
+    const shared = new Set(bank.slice(1).flatMap(c => c.frames.map(f => f[0])));
+    const ticks = reference.flatMap(([cell, n]) => Array(n).fill(cell));
+    assert.ok(m.bakedIdle && bank[0].loop, m.id);
+    assert.equal(player.duration(m.id, 'idle'), ticks.length / 16, m.id);
+    assert.equal(player.duration(m.id, 'seq_14'), 56 / 60, m.id);
+    const map = new Map();
+    for (let i=0; i<2*ticks.length; i++) {
+      const cell = player.sample(m.id, i%2 ? 'idle' : 'seq_0', i / 16);
+      const ref = ticks[i%ticks.length];
+      if (!map.has(ref)) map.set(ref, cell);
+      assert.equal(cell, map.get(ref), m.id);
+      assert.ok(!shared.has(cell), m.id);
+    }
+    assert.ok(map.size > 0 && new Set(map.values()).size > 1, m.id);
+  }
+  assert.equal(count, 109);
+});
+
 function visibleCell(png, w, h, cell) {
   const buf = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -133,7 +167,8 @@ function checkMeals(meta, png, scale) {
   const id = Number(meta.id.slice(1, 4));
   if (fixedMealOutline.has(id) || fixedBlinkOutline.has(id)) {
     for (const base of [0, 16]) {
-      const idle = pixels(bank[base].frames[0][0]);
+      // 눈감기·식사의 원화는 0번 칸이다. UP 전용 대기는 다른 자세로 시작할 수 있다.
+      const idle = pixels(base ? bank[base].frames[0][0] : 0);
       for (const i of fixedMealOutline.has(id) ? [base + 1, base ? 24 : 14] : [base + 1]) {
         for (const [k] of bank[i].frames) {
           const frame = pixels(k);
@@ -220,7 +255,7 @@ function checkMeals(meta, png, scale) {
   // 왼쪽을 본 구미몬의 식사 표정은 양 눈과 입 세 영역에서만 바뀐다.
   const areas = id === 22 ? [[68,59,82,73], [92,61,110,73], [74,71,98,85]] : [mealArea];
   if (areas[0] && scale === 4) {
-    const idle = pixels(bank[0].frames[0][0]);
+    const idle = pixels(0);
     for (const [k] of bank[14].frames) {
       const pose = pixels(k);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

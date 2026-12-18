@@ -37,7 +37,8 @@
       return sample(id,state,played);
     }
     function duration(id, state) {
-      return sequence(id, state).frames.reduce((n, f) => n + f[1], 0) / data.tickRate;
+      const seq = sequence(id, state);
+      return seq.frames.reduce((n, f) => n + f[1], 0) / (seq.tickRate ?? data.tickRate);
     }
     function mountainTrainingClip(id, elapsed, running) {
       // overlay18 상태13: 30을 넘으면 도약하고 속도는 첫 갱신부터 0.5씩 감소한다.
@@ -73,8 +74,9 @@
       return { recovery: true, moving: running, frame: sample(id, running ? 'run' : 'idle', time) };
     }
     function sample(id, state, elapsed) {
-      const seq = sequence(id, state), total = duration(id, state) * data.tickRate;
-      let tick = Math.max(0, elapsed) * data.tickRate;
+      const seq = sequence(id, state), rate = seq.tickRate ?? data.tickRate;
+      const total = duration(id, state) * rate;
+      let tick = Math.max(0, elapsed) * rate;
       if (tick >= total) {
         if (!seq.loop) return seq.frames[seq.frames.length - 1][0];
         const intro = seq.frames.slice(0, seq.start).reduce((n, f) => n + f[1], 0);

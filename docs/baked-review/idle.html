@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대기 동작 비교 · 디지몬 UP</title>
+<style>
+*{box-sizing:border-box}body{max-width:1240px;margin:auto;background:#0b1623;color:#ecf4ff;padding:14px;font:15px/1.5 system-ui}
+h1{font-size:23px;margin:0}a,small{color:#80dfda}p{color:#c3d2e2;margin:6px 0}nav{position:sticky;top:0;background:#0b1623f5;padding:12px 0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+button,input{font:inherit;color:inherit;border:1px solid #436078;border-radius:6px;background:#183148;padding:6px 10px}input{width:155px}button{cursor:pointer}button:hover{background:#275073}button:disabled{opacity:.45}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px}
+article{padding:12px;background:#14263a;border-radius:10px}h2{font-size:16px;margin:0 0 8px}output{float:right;font:14px monospace;color:#aac0d8}
+section{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:3px;font-size:13px;color:#bfd0df}canvas{display:block;width:100%;background:#30435a;image-rendering:pixelated}
+</style>
+<h1>대기 동작 비교 <small>· 16 fps</small></h1>
+<p>왼쪽은 비교를 위해 좌우 반전한 UP 원본입니다. 게임은 바닥 그림자를 제거하고 기존 셀 크기와 발 기준점에 맞췄습니다.</p>
+<a href="index.html">전체 264종 동작 검토로 돌아가기</a>
+<nav><input id="query" type="search" aria-label="이름 검색" placeholder="이름 또는 ID">
+<button id="prev">이전</button><span id="status"></span><button id="next">다음</button>
+<button id="toggle">일시정지</button><button id="step">한 컷씩</button><button id="reset">첫 컷</button>
+<label><input type="checkbox" id="full" style="width:auto"> 셀 전체 보기</label></nav>
+<main></main>
+<script src="data.js"></script>
+<script src="idle-bounds.js"></script>
+<script src="../../web/assets/animations.js"></script>
+<script>window.SPRITES=[];</script>
+<script src="../../web/assets/added-sprites.js"></script>
+<script src="../../web/animation.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const player = createAnimationPlayer(DIGIMON_ANIMATIONS);
+const list = SPRITES.filter(m => m.bakedIdle);
+const grid = document.querySelector('main');
+let page=0, views=[], playing=true, time=0, last=performance.now();
+function render() {
+  const q=$('query').value.toLowerCase().trim();
+  const found=list.filter(m=>(m.name+' '+m.id).toLowerCase().includes(q));
+  const pages=Math.ceil(found.length/10);
+  $('status').textContent=found.length ? (page+1)+' / '+pages+' · '+found.length+'종' : '검색 결과 없음';
+  $('prev').disabled=page===0;
+  $('next').disabled=page+1>=pages;
+  grid.replaceChildren();
+  time=0;
+  views=found.slice(page*10,page*10+10).map(m=>{
+    const r=roster.find(v=>v.id===m.id || v.source===(m.id==='x001_xvmon'?'exveemon':m.id.slice(5)));
+    const seq=r.clips.idle.flatMap(([i,n])=>Array(n).fill(i));
+    const card=document.createElement('article');
+    card.innerHTML='<h2><output></output>'+m.name+' <small>'+m.id.slice(0,4)+'</small></h2><section></section>';
+    grid.append(card);
+    const cols=['UP 원본','게임 HD','게임 1배'].map((label,j)=>{
+      const div=document.createElement('div');
+      div.textContent=label;
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=288;
+      div.append(canvas);
+      card.querySelector('section').append(div);
+      const img=new Image();
+      img.onerror=()=>{div.firstChild.textContent='읽기 실패'};
+      img.src=j===0?'sheets/'+r.id+'.png':'../../web/assets/'+(j===1?'hd/':'')+m.id+'.png?v=idle16-1';
+      return {img,ctx:canvas.getContext('2d'),frame:-1};
+    });
+    return {m,r,seq,cols,out:card.querySelector('output')};
+  });
+  draw();
+}
+function draw(){
+  for(const {m,r,seq,cols,out} of views){
+    const i=Math.floor(time*16)%seq.length;
+    const cell=player.sample(m.id,'seq_0',time);
+    out.textContent=(i+1)+' / '+seq.length;
+    cols.forEach(({img,ctx,frame},j)=>{
+      const k=j===0?seq[i]:cell;
+      if(frame===k || !img.complete || !img.naturalWidth)return;
+      const factor=j===1?4:1;
+      const w=j===0?r.cw:m.width*factor, h=j===0?r.ch:m.height*factor;
+      const x=j===0?(k%r.cols)*w:k*w, y=j===0?Math.floor(k/r.cols)*h:0;
+      const [l,t,bw,bh]=$('full').checked ? [0,0,w,h] :
+        idleBounds[m.id][j===0?0:1].map(v=>j===2?v/4:v);
+      const zoom=245/Math.max(bw,bh);
+      ctx.clearRect(0,0,288,288);
+      ctx.save();
+      ctx.translate(144,144);
+      if(j===0)ctx.scale(-1,1);
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(img,x,y,w,h,-Math.round((l+bw/2)*zoom),-Math.round((t+bh/2)*zoom),Math.round(w*zoom),Math.round(h*zoom));
+      ctx.restore();
+      cols[j].frame=k;
+    });
+  }
+}
+function pause(value){playing=!value;$('toggle').textContent=playing?'일시정지':'재생'}
+$('toggle').onclick=()=>pause(playing);
+$('step').onclick=()=>{pause(true);time=(Math.floor(time*16)+1)/16;draw()};
+$('reset').onclick=()=>{pause(true);time=0;draw()};
+$('prev').onclick=()=>{page--;render()};
+$('next').onclick=()=>{page++;render()};
+$('query').oninput=()=>{page=0;render()};
+$('full').onchange=()=>{for(const v of views)for(const c of v.cols)c.frame=-1;draw()};
+function loop(now){
+  if(playing) time+=Math.max(0,now-last)/1000;
+  last=now; draw(); requestAnimationFrame(loop);
+}
+render();requestAnimationFrame(loop);
+</script>
+</html>

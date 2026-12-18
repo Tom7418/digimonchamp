@@ -44,14 +44,15 @@
   function asset(id) {
     if (!assets.has(id) && meta.has(id)) {
       const image = new Image();
-      image.src = `assets/${id}.png`;
+      const version = meta.get(id).bakedIdle ? '?v=idle16-1' : '';
+      image.src = `assets/${id}.png${version}`;
       const entry = { ...meta.get(id), image };
       // HD 그림(원작 칸의 N배, web/assets/hd/hd-sprites.js 목록)이 있으면 그리기에만 쓴다. 판정·몸 크기는 원래 그림으로 잰다
       const hdScale = window.HD_SPRITES?.[id];
       if (hdScale > 1) {
         const hdImage = window.PixelScale?.markHD(new Image()) ?? new Image();
         hdImage.onerror = () => { entry.hdImage = null; };
-        hdImage.src = `assets/hd/${id}.png`;
+        hdImage.src = `assets/hd/${id}.png${version}`;
         Object.assign(entry, { hdImage, hdScale });
       }
       assets.set(id, entry);
@@ -3960,8 +3961,9 @@
     if (!bodyHeights.has(key)) {
       const a = spriteOf(d.speciesId, d.isEgg), scale = d.isEgg ? FARM_EGG_SCALE : FARM_SCALE;
       // 그림을 아직 못 읽었으면 시트 발끝 줄 높이로 넉넉히 잡고 저장하지 않는다
-      if (!spriteFrameGeometry(a, 0)) return (a?.baseline ?? a?.height ?? 24) * scale;
-      const b = spriteVisualBounds(a, { x: 0, y: 0, scale, flip: false, frame: 0, radius: 16 });
+      const frame = a?.bakedIdle ? animations.sample(a.id, 'idle', 0) : 0;
+      if (!spriteFrameGeometry(a, frame)) return (a?.baseline ?? a?.height ?? 24) * scale;
+      const b = spriteVisualBounds(a, { x: 0, y: 0, scale, flip: false, frame, radius: 16 });
       bodyHeights.set(key, Math.max(0, -b.top));
     }
     return bodyHeights.get(key);
