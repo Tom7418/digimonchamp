@@ -18,7 +18,7 @@ import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } fro
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -2814,6 +2814,27 @@ describe('지능 판단 추가 (형규 지정 2026-12-19)', () => {
     u.buffs = { atk: b.t + 2 }; u.cd = 0;
     expect(useSupport(b, u, [], 101, () => 0, [5, 6], { key: 'def', self: true, expiring: 3 })).toBe(true);
     expect(Object.keys(u.buffs!)).toEqual(['def']);
+  });
+  it('막판 몰아치기: 지금 TP로 쓰러뜨릴 수 있는 가장 싼 기술, TP가 모자라면 없음', () => {
+    const b = unitOf('그레이몬', '솔직', 1);
+    const [u, f] = b.units;
+    const skills = battleSkills('그레이몬');
+    f.hp = 1;
+    const cheap = Math.min(...skills.map((k) => k.tpCost));
+    expect(cheapestKill(b, u, f, 999)!.tpCost).toBe(cheap);
+    expect(cheapestKill(b, u, f, cheap - 1)).toBeUndefined();
+    f.hp = 99999;
+    expect(cheapestKill(b, u, f, 999)).toBeUndefined();
+  });
+  it('막판 몰아치기: 판단이 걸리면 작전 표가 이동이어도 쓰러뜨릴 기술을 쓴다', () => {
+    const b = unitOf('그레이몬', '솔직', 1);
+    const [u, f] = b.units;
+    u.stats.int = 400; u.tp = 999; f.hp = 1; u.cd = 0; f.cd = 99; u.act = 0;
+    u.x = 100; f.x = 400; // 일반 공격으로 끝낼 거리가 아니다
+    expect(chooseAction(u.mode, 102, 1.2)).not.toBe('special'); // 작전 표 난수 102 → 필살기가 아님
+    const seq = [102.5 / 103, 0]; // 작전 표 난수, 판단 난수(걸림)
+    stepBattle(b, () => seq.shift() ?? 0.5);
+    expect(u.intent?.kind === 'special' || u.tp < 999).toBe(true);
   });
   it('상태이상 기술 점수: 걸릴 확률(0~1)을 덤으로, 상태이상이 없는 기술은 0', () => {
     const b = unitOf('그레이몬', '솔직', 1);

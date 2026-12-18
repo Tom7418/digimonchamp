@@ -17786,6 +17786,11 @@ var ChampCore = (function(exports) {
 		if (kills.length) return kills.reduce((a, b) => b.tpCost < a.tpCost || b.tpCost === a.tpCost && score(b) > score(a) ? b : a);
 		return list.reduce((a, b) => score(b) > score(a) ? b : a);
 	}
+	/** ⑨ 지금 쓸 수 있는 TP(tp) 안에서 상대를 쓰러뜨리는 가장 싼 기술(같으면 더 아픈 것). 없으면 undefined */
+	function cheapestKill(s, u, near, tp) {
+		const kills = battleSkills(u.speciesId).filter((k) => k.tpCost <= tp && estimateDamage(s, u, near, k) >= near.hp);
+		return kills.length ? kills.reduce((a, b) => b.tpCost < a.tpCost || b.tpCost === a.tpCost && estimateDamage(s, u, near, b) > estimateDamage(s, u, near, a) ? b : a) : void 0;
+	}
 	function stepBattle(s, rng, { deferHits = false } = {}) {
 		const events = [];
 		if (s.over) return events;
@@ -17862,12 +17867,12 @@ var ChampCore = (function(exports) {
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 				const budgetNow = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
+				const reserve = wise ? revivalReserve(s, u) : 0;
 				if (wise && !feared && u.hp < u.maxHp * .3 && useSupport(s, u, events, budgetNow, rng, [2, 1])) {
 					u.act = supportSeconds(u, s.t);
 					u.cd = wait;
 					continue;
 				}
-				const reserve = wise ? revivalReserve(s, u) : 0;
 				const hunters = foes.filter((f) => f.target === u.id).length;
 				if (wise && !feared && hunters >= 2 && useSupport(s, u, events, budgetNow, rng, [5, 6], {
 					key: "def",
@@ -17879,10 +17884,15 @@ var ChampCore = (function(exports) {
 					u.cd = wait;
 					continue;
 				}
-				if (action === "special") {
+				const killer = wise && !feared ? cheapestKill(s, u, near, u.tp - reserve) : void 0;
+				const finish = wise && estimateDamage(s, u, near, null) >= near.hp && originalDist(u, near) < 48;
+				if (killer && !finish) u.intent = {
+					kind: "special",
+					skill: killer
+				};
+				else if (action === "special") {
 					const budget = reserve ? Math.min(budgetNow, u.tp - reserve) : budgetNow;
 					const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
-					const finish = wise && estimateDamage(s, u, near, null) >= near.hp && Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h) < 48;
 					const target = near;
 					const skill = budget > 0 && !finish ? pickSpecial(u.speciesId, roll, Math.min(row[2], row[0] * (feared ? 1 : scale)), budget, rng, u.personality, wise ? (list) => bestSkillFor(s, u, target, list) : void 0) : null;
 					u.intent = skill ? {
@@ -17890,7 +17900,7 @@ var ChampCore = (function(exports) {
 						skill
 					} : { kind: "basic" };
 				} else if (action === "basic") u.intent = { kind: "basic" };
-				else if (action === "support" && (wise || !(coward && d <= 70)) && useSupport(s, u, events, budgetNow, rng, void 0, wise && !duel ? {
+				else if (action === "support" && (wise || !(coward && d <= 70)) && useSupport(s, u, events, budgetNow, rng, void 0, wise ? {
 					reserve,
 					skipBuff: foes.length <= 1 && near.hp < near.maxHp * .3 || originalDist(u, near) > 96
 				} : {})) {
@@ -20649,6 +20659,7 @@ var ChampCore = (function(exports) {
 	exports.championshipFoes = championshipFoes;
 	exports.championshipTeam = championshipTeam;
 	exports.championshipToday = championshipToday;
+	exports.cheapestKill = cheapestKill;
 	exports.chooseAction = chooseAction;
 	exports.chooseTarget = chooseTarget;
 	exports.clean = clean;
