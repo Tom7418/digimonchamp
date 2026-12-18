@@ -4680,7 +4680,8 @@ describe('끊긴 공격 (원작 경직)', () => {
     const s = b.createBattle([e(1)], [e(2)], 0, seeded(3));
     s.units[1].x = s.units[0].x + 10; s.units[1].y = s.units[0].y;
     let hit: any = null;
-    for (let i = 0; i < 400 && !hit; i++) hit = b.stepBattle(s, seeded(i), { deferHits: true }).find((x) => x.type === 'hit');
+    // 직선 탄 명중은 탄이 닿을 때 바로 들어가므로 지연 명중만 찾는다
+    for (let i = 0; i < 400 && !hit; i++) hit = b.stepBattle(s, seeded(i), { deferHits: true }).find((x) => x.type === 'hit' && x.deferred);
     expect(hit?.deferred).toBe(true);
     const hp = s.units[hit.to].hp;
     expect(b.cancelBattleHit(s, hit)).toBe(true);
