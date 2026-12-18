@@ -227,3 +227,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-18 Claude (0.9.4 몸이 케이지 밖으로 나가던 문제)
 - 원인: 0.6.0 원작 사육장 행동의 '목표 걷기'(walk 계획)와 escapeGoal이 movePet(발 위치만 inCage)으로만 움직여, 몸 높이·폭 검사(standable)와 벽 깊이를 건너뜀. 뛰기(heading)는 stepOk라 괜찮았음.
 - 고침: cage-editor roamPet 목표 걷기도 stepOk(standable+깊이) — 빠져나오기(walk.escape)만 예외. 고산 뛰기 가로 이동에 board.standable, 그림 높이 trainingLift는 game.js cageLift로 몸이 안에 드는 만큼만.
+
+## 2026-12-18 Claude (0.9.5 말풍선 훈련 1회당)
+- game.js cageTipHtml: 「훈련 1회당」에 trainingPreview 모든 경우를 합친 능력치 범위(그 경우에 없으면 0)를 앞에, 부가 효과(trainingSidePreview)를 뒤에. 형규 제보: 하락만 보였음.

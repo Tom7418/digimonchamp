@@ -1470,7 +1470,20 @@
     const cage = C.getCage(type.core), date = C.dateOf(save.clock), level = C.cageLevelOf(save, cage.id);
     const signed = (n) => (n > 0 ? `+${n}` : String(n));
     const range = ({ min, max, unit = '' }) => (min === max ? `${signed(min)}${unit}` : `${signed(min)}~${signed(max)}${unit}`);
-    const side = C.trainingSidePreview(cage.no, date.season, level);
+    // 훈련 1회당: 오르는 능력치(훈련 결과 모든 경우를 합친 범위, 그 경우에 없으면 0) + 부가 효과(스트레스·배 등)
+    // 형규 제보 2026-12-18: 예전에는 부가 효과(대부분 하락)만 보여 줬다
+    const gains = [];
+    if (C.isTrainingCage(cage)) {
+      const outs = C.trainingPreview(cage, date.season, undefined, C.CAGE_LEVEL_FACTOR[level] ?? 1).outcomes;
+      const labels = [...new Set(outs.flatMap((o) => o.changes.map((c) => c.label)))];
+      for (const label of labels) {
+        const hits = outs.map((o) => o.changes.find((c) => c.label === label));
+        const min = Math.min(...hits.map((c) => c?.min ?? 0)), max = Math.max(...hits.map((c) => c?.max ?? 0));
+        const unit = hits.find((c) => c?.unit)?.unit ?? '';
+        if (min || max) gains.push({ label, min, max, unit });
+      }
+    }
+    const side = [...gains, ...C.trainingSidePreview(cage.no, date.season, level)];
     if (cage.battleUp) side.push({ label: '배틀 수', min: cage.battleUp, max: cage.battleUp });
     const care = C.facilityCareEffects(cage.no, level);
     const careLabel = { hp: '현재 HP', stress: '스트레스', bond: '유대' };
@@ -1479,7 +1492,7 @@
     if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
     if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
     if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>배가 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
-    if (!side.length && !care.length && !cage.autoCare) parts.push(C.isTrainingCage(cage) ? '<p>훈련 시설입니다. 훈련 결과는 「케이지 효과」에서 볼 수 있습니다.</p>' : '<p>기본 사육용 케이지입니다.</p>');
+    if (!side.length && !care.length && !cage.autoCare) parts.push(C.isTrainingCage(cage) ? '<p>훈련 시설입니다.</p>' : '<p>기본 사육용 케이지입니다.</p>');
     return parts.join('');
   }
   function showCageTip(info, x, y) {
