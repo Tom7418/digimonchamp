@@ -19252,7 +19252,7 @@ var ChampCore = (function(exports) {
 	/**
 	* 장면이 끝날 때 처음 한 번만 오는 안내 (원본 overlay9_18, 보낸 표시는 테이머 +0xF0~+0x108).
 	* 메일함이 차 있으면 보내지 않고 다음에 같은 장면이 오면 다시 본다(원본 0x21298FC).
-	* 0x5A·0x5B는 육성 화면 매 프레임(0x21297AC~). 0x5D(케이지에서 도망)는 웹판에 도망 규칙이 없어 오지 않는다.
+	* 0x5A·0x5B는 육성 화면 매 프레임(0x21297AC~). 0x5D(케이지에서 도망)는 원작에서도 도망 표시(+0x45B)를 켜는 코드가 없어 오지 않는다.
 	*/
 	var SCENE_MAIL = {
 		/** 진화 연출 끝 (0x211A9D0) */ evolved: 87,
@@ -19261,7 +19261,7 @@ var ChampCore = (function(exports) {
 		/** 프리 티켓 (+0xEE0, 0x21297D0) */ freeTicket: 90,
 		/** 디지몬 컴플리트 (+0xEDC, 0x21297FC) */ complete: 91,
 		/** 용량 오버로 진화 못 함 (0x2116584) */ capacity: 92,
-		/** 케이지에서 도망 (0x211A794, 웹판 미구현) */ escaped: 93
+		/** 케이지에서 도망 (0x211A794, 원작에서도 쓰이지 않음) */ escaped: 93
 	};
 	var SCENE_FIRST = 87;
 	var SCENE_LAST = 93;
