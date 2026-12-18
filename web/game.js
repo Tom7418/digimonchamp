@@ -41,7 +41,28 @@
   // 217장을 한 번에 받지 않도록 처음 그릴 때 불러온다
   const meta = new Map(window.SPRITES.map((m) => [m.id, m]));
   const assets = new Map();
+  let sweepTimer = null;
+  function sweepHdSheets() {
+    const now = performance.now();
+    let active = false;
+    for (const [key, item] of assets) {
+      if (!item.hdOnly) continue;
+      if (now - item.lastUse >= 30000) assets.delete(key);
+      else active = true;
+    }
+    sweepTimer = active ? setTimeout(sweepHdSheets, 10000) : null;
+  }
   function asset(id) {
+    if (meta.get(id)?.hdOnly) {
+      let entry = assets.get(id);
+      if (!entry) {
+        entry = window.HdSheet.load(meta.get(id));
+        assets.set(id, entry);
+        if (sweepTimer === null) sweepTimer = setTimeout(sweepHdSheets, 30000);
+      }
+      entry.lastUse = performance.now();
+      return entry;
+    }
     if (!assets.has(id) && meta.has(id)) {
       const image = new Image();
       image.src = `assets/${id}.png`;
@@ -883,6 +904,7 @@
   function spriteFrameGeometry(a,frame=0){
     if(!a?.image?.complete||!a.image.naturalWidth)return null;
     frame=((Math.floor(frame)%(a.frames||1))+(a.frames||1))%(a.frames||1);
+    if(a.maskFrame)return a.maskFrame(frame);
     let cache=spriteGeometryCache.get(a.image);
     if(!cache){cache=new Map();spriteGeometryCache.set(a.image,cache);}
     const key=`${a.width}:${a.height}:${frame}`;
@@ -890,7 +912,9 @@
     try{
       const c=document.createElement('canvas');c.width=a.width;c.height=a.height;
       const g=c.getContext('2d',{willReadFrequently:true});
-      g.drawImage(a.image,frame*a.width,0,a.width,a.height,0,0,a.width,a.height);
+      // 판정표가 늦거나 누락된 경우에도 해당 HD 칸만 논리 크기로 축소한다.
+      const k=a.sheetScale??1;
+      g.drawImage(a.image,frame*a.width*k,0,a.width*k,a.height*k,0,0,a.width,a.height);
       const rgba=g.getImageData(0,0,a.width,a.height).data,alpha=new Uint8Array(a.width*a.height);
       let left=a.width,top=a.height,right=0,bottom=0;
       for(let y=0;y<a.height;y++)for(let x=0;x<a.width;x++)if(rgba[(y*a.width+x)*4+3]>16){
@@ -2265,10 +2289,10 @@
     context.translate(Math.round(x), Math.round(y));
     if (flip) context.scale(-1, 1);
     // 실제 배율이 정수에 가까우면(12% 안) 정수로 맞춰 점이 고르게 찍히게 한다. 원점이 발끝이라 위치는 그대로
-    if (window.PixelScale && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = window.PixelScale.snapScale(context, scale);
+    if (window.PixelScale && !a.hdOnly && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = window.PixelScale.snapScale(context, scale);
     // HD 그림이 다 불러와졌으면 그것을, 아니면 원래 그림을 쓴다 (같은 칸 배치, 크기만 hdScale배)
     const hd = a.hdImage?.complete && a.hdImage.naturalWidth ? a.hdScale : 0;
-    const k = hd || 1;
+    const k = a.sheetScale ?? (hd || 1);
     context.drawImage(
       hd ? a.hdImage : a.image,
       (frame % a.frames) * a.width * k,
@@ -2291,7 +2315,8 @@
     const key = isEgg ? (typeof isEgg === 'string' ? isEgg : '디지에그') : C.getSpecies(speciesId).id; // 그림은 종 ID로 찾는다
     const name = isEgg ? '디지에그' : C.getSpecies(speciesId).name;
     if (sprite(context, SPRITE_BY_NAME[key], x, y, scale, frame, flip)) return;
-    if (SPRITE_BY_NAME[key] && asset(SPRITE_BY_NAME[key])) return;
+    const waiting = SPRITE_BY_NAME[key] && asset(SPRITE_BY_NAME[key]);
+    if (waiting && !waiting.failed) return;
     const sp = C.getSpecies(speciesId);
     const r = (6 + sp.stage * 3) * scale * 0.8;
     context.fillStyle = FAMILY_COLOR[sp.family] || '#ccc';

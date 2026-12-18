@@ -35,14 +35,14 @@ records = sorted({s['record'] for v in skills.values() for s in v['skills']}
 # 탄 그림 칸 크기 (웹 효과 자료)
 node = r"""
 const fs=require('fs'),vm=require('vm');const c={window:{}};c.self=c.window;
-for(const f of ['assets/battle/skill-effects.js','assets/sprites.js','assets/animations.js','assets/added-sprites.js'])vm.runInNewContext(fs.readFileSync('web/'+f,'utf8'),c);
+for(const f of ['assets/battle/skill-effects.js','assets/sprites.js','assets/animations.js','assets/hd/hd-sprites.js','assets/added-sprites.js'])vm.runInNewContext(fs.readFileSync('web/'+f,'utf8'),c);
 const D=c.window.BATTLE_SKILL_EFFECTS,A=c.window.DIGIMON_ANIMATIONS;
 const cells={};for(const [r,d] of Object.entries(D.records)){if(!d.flight)continue;const b=D.banks[d.flight[0]],s=b.sequences[d.flight[1]];
  cells[r]=s.frames.map(f=>b.cells[f[0]]).reduce((m,c)=>({w:Math.max(m.w,c.w),h:Math.max(m.h,c.h)}),{w:0,h:0});}
-const sprites=c.window.SPRITES.filter(m=>m.name&&A.sprites[m.id]!==undefined).map(m=>({id:m.id,name:m.name,width:m.width,height:m.height,cx:m.cx??m.width/2,baseline:m.baseline??m.height,body:m.body,cell:A.banks[A.sprites[m.id]][0].frames[0][0]}));
+const sprites=c.window.SPRITES.filter(m=>m.name&&A.sprites[m.id]!==undefined).map(m=>({id:m.id,scale:m.sheetScale??1,name:m.name,width:m.width,height:m.height,cx:m.cx??m.width/2,baseline:m.baseline??m.height,body:m.body,cell:A.banks[A.sprites[m.id]][0].frames[0][0]}));
 process.stdout.write(JSON.stringify({cells,sprites}));
 """
-web = json.loads(subprocess.run(['node', '-e', node], cwd=REPO, capture_output=True, text=True, check=True).stdout)
+web = json.loads(subprocess.run(['node', '-e', node], cwd=REPO, capture_output=True, encoding="utf-8", check=True).stdout)
 
 shots = {}
 for r in records:
@@ -60,12 +60,17 @@ for r in records:
 VIEW = 0.75
 boxes = {}
 for m in web['sprites']:
-    png = REPO / 'web/assets' / f"{m['id']}.png"
+    png = REPO / 'web/assets' / ('hd' if m['scale'] > 1 else '') / f"{m['id']}.png"
     if not png.exists() or m['name'] in boxes:
         continue
-    im = Image.open(png).convert('RGBA')
-    x0 = m['cell'] * m['width']
-    box = im.crop((x0, 0, x0 + m['width'], m['height'])).getchannel('A').point(lambda a: 255 if a >= 128 else 0).getbbox()
+    scale = m['scale']
+    w, h = m['width'], m['height']
+    x0 = m['cell'] * w * scale
+    with Image.open(png) as im:
+        alpha = im.crop((x0, 0, x0 + w*scale, h*scale)).convert('RGBA').getchannel('A')
+    if scale > 1:
+        alpha = alpha.resize((w, h), Image.Resampling.BOX)
+    box = alpha.point(lambda a: 255 if a >= 128 else 0).getbbox()
     if not box:
         continue
     l, t, rr, _ = box
