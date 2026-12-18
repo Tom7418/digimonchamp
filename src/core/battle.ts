@@ -687,15 +687,8 @@ export function curveIndexOf(value: number, column: number): number {
  * 웹판 다시 짬(형규 지정 2026-12-03): 조그레스·디지에그화 보너스로 지능이 310을 넘게 되어, 지능 400 이상을 최대(0.64초)로
  * 잡는다. 원본 곡선 모양은 그대로 두고 가로로 늘려(지능 × 310/400) 칸 사이를 이어서 읽는다. 지능 10은 90프레임(1.5초) 그대로.
  */
-export const THINK_INT_MAX = 400;
-export function thinkIndex(intValue: number) {
-  const curve = STAT_CURVES.slice(0, ORIGINAL_CURVE_TOP + 1).map((row) => row[4]);
-  const v = Math.max(0, intValue) * curve[curve.length - 1] / THINK_INT_MAX;
-  if (v >= curve[curve.length - 1]) return curve.length - 1;
-  let i = 0;
-  while (i + 1 < curve.length && curve[i + 1] <= v) i++;
-  return i + Math.max(0, v - curve[i]) / (curve[i + 1] - curve[i]);
-}
+export { THINK_INT_MAX, thinkIndex } from './intellect';
+import { thinkIndex, intFraction, OPENING_TP_MAX } from './intellect';
 /** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
 export const THINK_MIN_SECONDS = 0.64;
 /** 지원 기술 행동 시간 (원작 120프레임 고정) × 성격·민첩업 — 공격과 같은 배율 */
@@ -732,10 +725,15 @@ export function actionSeconds(record: number | null | undefined, spdValue: numbe
 export const critLevelOf = (speciesId: string) => FORMULA.critLevel[getSpecies(speciesId).id] ?? 0;
 /** 작전 행 번호: 0 특수 · 1 일반 · 2 지원 (overlay19 0x021338E8) */
 const TACTIC_ROW: Record<AttackMode, number> = { 특수: 0, 일반: 1, 지원: 2 };
-/** 작전과 경과 시간으로 쓸 수 있는 TP 예산 (최대 TP × 표 %, 15초마다 단계 +1, 0x21191A4) */
-export function tpBudget(mode: AttackMode, maxTp: number, tp: number, t: number) {
+/**
+ * 작전과 경과 시간으로 쓸 수 있는 TP 예산 (최대 TP × 표 %, 15초마다 단계 +1, 0x21191A4).
+ * 웹판 (형규 지정 2026-12-19): 처음 15초(0단계)에도 지능만큼 예산을 준다 — 지능 400 이상이면 최대 TP의 20%(원작 특수·일반 0%, 지원 10%).
+ */
+export function tpBudget(mode: AttackMode, maxTp: number, tp: number, t: number, intValue = 0) {
   const phase = Math.min(7, Math.floor(t / 15));
-  return Math.min(tp, Math.trunc((maxTp * FORMULA.tpBudget[TACTIC_ROW[mode]][phase]) / 100));
+  let percent = FORMULA.tpBudget[TACTIC_ROW[mode]][phase];
+  if (phase === 0) percent = Math.max(percent, OPENING_TP_MAX * intFraction(intValue));
+  return Math.min(tp, Math.trunc((maxTp * percent) / 100));
 }
 /**
  * 성격별 대상 고르기 (overlay19 0x21156EC, 성격→규칙 표 0x0213384C = 0·12·8·12·1·5·2·8).
@@ -990,10 +988,10 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
       // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음
       const low = wise && !feared && u.hp < u.maxHp * SMART_LOW_HP;
-      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
+      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng, [2, 1])) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
-        const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
+        const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
         const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
         // ② 붙어 있는 상대를 일반 공격 한 번으로 쓰러뜨릴 수 있으면 TP를 아낀다
         const finish = wise && estimateDamage(s, u, near, null) >= near.hp
@@ -1003,7 +1001,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
           wise ? (list) => bestSkillFor(s, u, target, list) : undefined) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
-      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
+      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng)) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, roll103(rng)); }
     }
     const canFlank = !hasStatus(u, s.t, 2, 5);

@@ -16,6 +16,7 @@ import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraini
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
+import { buffSeconds } from '../src/core/intellect';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
@@ -2726,7 +2727,7 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     const s=createBattle([entrantOf(mon(1,'열혈'),'지원'),entrantOf(mon(2),'일반')],[entrantOf(mon(3),'일반')]);s.t=20;s.units[0].cd=0;
     const events=stepBattle(s,firstThen(.63));expect(events).toEqual(expect.arrayContaining([expect.objectContaining({type:'support',skill:expect.objectContaining({id:1})})]));expect(s.units[2].taunt?.from).toBe(0);
     const b=duel('대담','지원');b.t=50;b.units[0].cd=0;const tp=b.units[0].tp;stepBattle(b,firstThen(.63));expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t)).toBe(1.15);
-    b.units[0].cd=0;const out:Parameters<typeof useSupport>[2]=[];expect(useSupport(b,b.units[0],out)).toBe(false);expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t+16)).toBe(1);
+    b.units[0].cd=0;const out:Parameters<typeof useSupport>[2]=[];expect(useSupport(b,b.units[0],out)).toBe(false);expect(b.units[0].tp).toBe(tp-10);expect(buffMultiplier(b.units[0],'def',b.t+buffSeconds(b.units[0].stats.int)+1)).toBe(1);
   });
   it('원본 자력 기상은 동료가 남아 있을 때 두 확률 판정과310프레임을 거친다',()=>{
     const s=createBattle([entrantOf(mon(1)),entrantOf(mon(2))],[entrantOf(mon(3))]);
@@ -2783,7 +2784,7 @@ it('단일/전체 강화와5종 내성 SP가 실제 소유 쌍으로 발동하�
     expect(useSupport(s,s.units[0],events)).toBe(true);expect(events).toEqual([expect.objectContaining({type:'support',targets:id%2?[0,1]:[1],skill:expect.objectContaining({id})})]);
     const who=s.units[id%2?0:1];
     expect(Object.keys(who.buffs!)).toHaveLength(1); // 강화 칸 하나: 이전 강화가 사라진다
-    const key=Object.keys(who.buffs!)[0] as Parameters<typeof buffMultiplier>[1];expect(buffMultiplier(who,key,0)).toBe(1.15);expect(buffMultiplier(who,key,15)).toBe(1);
+    const key=Object.keys(who.buffs!)[0] as Parameters<typeof buffMultiplier>[1];expect(buffMultiplier(who,key,0)).toBe(1.15);const secs=buffSeconds(s.units[0].stats.int);expect(secs).toBeGreaterThanOrEqual(15);expect(buffMultiplier(who,key,secs-0.01)).toBe(1.15);expect(buffMultiplier(who,key,secs)).toBe(1); // 15초 × 쓴 쪽 지능 배율(최대 1.8)
   }
   expect([...seen].sort((a,b)=>a-b)).toEqual(Array.from({length:18},(_,i)=>i+10));
   expect(battleElement(battleSkills('아구몬')[0].record)).toBe('열');expect(battleElement(battleSkills('위자몬')[0].record)).toBe('천둥');
@@ -4003,6 +4004,21 @@ describe('행동 시간과 지능 대기 (원본 +0x24·+0x28, 2026-12-04)', () 
     // 행동 시간이 끝나면 다음 판단에서 공격
     a.cd = 0; a.act = 0; a.x = b.x; a.y = b.y;
     expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(true);
+  });
+  it('지능: 강화 지속 최대 1.8배, 처음 15초 TP 예산 최대 20% (형규 지정 2026-12-19)', () => {
+    expect(buffSeconds(10)).toBeCloseTo(15);
+    expect(buffSeconds(400)).toBeCloseTo(27);
+    expect(buffSeconds(200)).toBeGreaterThan(15); expect(buffSeconds(200)).toBeLessThan(27);
+    // 처음 15초: 원작 특수·일반 0%, 지원 10% → 지능 400이면 20%
+    expect(tpBudget('특수', 100, 100, 0)).toBe(0);
+    expect(tpBudget('특수', 100, 100, 0, 400)).toBe(20);
+    expect(tpBudget('일반', 100, 100, 5, 400)).toBe(20);
+    expect(tpBudget('지원', 100, 100, 0, 10)).toBe(10);
+    expect(tpBudget('지원', 100, 100, 0, 400)).toBe(20);
+    expect(tpBudget('특수', 100, 100, 0, 200)).toBeGreaterThan(0);
+    // 15초부터는 원작 표 그대로
+    expect(tpBudget('특수', 100, 100, 15, 400)).toBe(40);
+    expect(tpBudget('일반', 100, 100, 15, 400)).toBe(15);
   });
   it('공격 속도는 민첩만 정한다 (형규 지정 2026-12-19): 행동 시간이 끝나는 프레임에 대기가 남아 있어도 바로 다음 행동을 정한다', () => {
     const e = { speciesId: '코로몬', stats: { hp: 10000, tp: 0, atk: 10, def: 10, int: 10, spd: 10 }, personality: '솔직' as const, mode: '일반' as const };

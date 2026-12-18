@@ -2,6 +2,7 @@ import table from '../data/support-skills.json';
 import { ADDED_DIGIMON, getSpecies } from './data';
 import type { Personality } from './types';
 import { roll103 } from './rng';
+import { buffSeconds } from './intellect';
 import type { BattleState, BattleEvent, Unit } from './battle';
 
 export interface SupportSkill { id: number; name: string; tpCost: number }
@@ -83,8 +84,10 @@ export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.t
         if(!free.length)continue;
         targets=[free.includes(u)?u:free[roll103(rng)%free.length]];
       }
-      // 배우마다 강화 칸이 하나(+0x160)라 새 강화가 이전 강화를 덮는다. 지속 900프레임=15초 (0x2117FB0)
-      targets.forEach(a=>a.buffs={[key]:s.t+15});
+      // 배우마다 강화 칸이 하나(+0x160)라 새 강화가 이전 강화를 덮는다. 지속 900프레임=15초 (0x2117FB0).
+      // 웹판(형규 지정 2026-12-19): 쓴 쪽의 지능에 따라 최대 1.8배(지능 400 이상 27초)
+      const until=s.t+buffSeconds(u.stats.int);
+      targets.forEach(a=>a.buffs={[key]:until});
     }
     u.tp-=skill.tpCost;u.cd=2;
     if(!amounts.length)events.push({type:'support',from:u.id,targets:targets.map(a=>a.id),skill});

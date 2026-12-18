@@ -245,3 +245,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-19 Claude (0.11.0 공격 속도 = 민첩)
 - battle.ts stepBattle: u.act가 0이 되는 프레임에 u.cd>0이면 0으로(바로 판단). 행동 시간에 민첩업 0.8·대담/제멋대로 0.9를 곱함(공격 act와 supportSeconds). thinkSeconds는 이동·자리 잡기 주기에만.
 - design.md '배틀 AI·지능·민첩' 머리에 변경 기록. 원본 구조는 '올림'이었음(예전 '둘 중 긴 쪽' 설명은 틀림).
+
+## 2026-12-19 Claude (0.12.0 지능 역할 추가)
+- src/core/intellect.ts 새로: THINK_INT_MAX·thinkIndex(battle.ts에서 옮기고 다시 내보냄)·intFraction·buffSeconds(15초 × 최대 1.8)·OPENING_TP_MAX 20.
+- support-skills useSupport 강화 지속 = buffSeconds(쓴 쪽 지능). battle.ts tpBudget 다섯째 인자 intValue — 0단계면 max(표, 20 × intFraction).
