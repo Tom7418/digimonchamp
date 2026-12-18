@@ -9,7 +9,7 @@ h1{font-size:23px;margin:0}a,small{color:#80dfda}p{color:#c3d2e2;margin:6px 0}na
 button,input{font:inherit;color:inherit;border:1px solid #436078;border-radius:6px;background:#183148;padding:6px 10px}input{width:155px}button{cursor:pointer}button:hover{background:#275073}button:disabled{opacity:.45}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px}
 article{padding:12px;background:#14263a;border-radius:10px}h2{font-size:16px;margin:0 0 8px}output{float:right;font:14px monospace;color:#aac0d8}
-section{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:3px;font-size:13px;color:#bfd0df}canvas{display:block;width:100%;background:#30435a;image-rendering:pixelated}
+section{display:grid;grid-template-columns:repeat(2,1fr);text-align:center;gap:3px;font-size:13px;color:#bfd0df}canvas{display:block;width:100%;background:#30435a;image-rendering:pixelated}
 </style>
 <h1>대기 동작 비교 <small>· 16 fps</small></h1>
 <p>왼쪽은 비교를 위해 좌우 반전한 UP 원본입니다. 게임은 바닥 그림자를 제거하고 기존 셀 크기와 발 기준점에 맞췄습니다.</p>
@@ -47,7 +47,7 @@ function render() {
     const card=document.createElement('article');
     card.innerHTML='<h2><output></output>'+m.name+' <small>'+m.id.slice(0,4)+'</small></h2><section></section>';
     grid.append(card);
-    const cols=['UP 원본','게임 HD','게임 1배'].map((label,j)=>{
+    const cols=['UP 원본','게임 HD'].map((label,j)=>{
       const div=document.createElement('div');
       div.textContent=label;
       const canvas=document.createElement('canvas');
@@ -56,7 +56,7 @@ function render() {
       card.querySelector('section').append(div);
       const img=new Image();
       img.onerror=()=>{div.firstChild.textContent='읽기 실패'};
-      img.src=j===0?'sheets/'+r.id+'.png':'../../web/assets/'+(j===1?'hd/':'')+m.id+'.png?v=idle16-1';
+      img.src=j===0?'sheets/'+r.id+'.png':'../../web/assets/hd/'+m.id+'.png?v=hd1';
       return {img,ctx:canvas.getContext('2d'),frame:-1};
     });
     return {m,r,seq,cols,out:card.querySelector('output')};
@@ -75,7 +75,7 @@ function draw(){
       const w=j===0?r.cw:m.width*factor, h=j===0?r.ch:m.height*factor;
       const x=j===0?(k%r.cols)*w:k*w, y=j===0?Math.floor(k/r.cols)*h:0;
       const [l,t,bw,bh]=$('full').checked ? [0,0,w,h] :
-        idleBounds[m.id][j===0?0:1].map(v=>j===2?v/4:v);
+        idleBounds[m.id][j===0?0:1];
       const zoom=245/Math.max(bw,bh);
       ctx.clearRect(0,0,288,288);
       ctx.save();

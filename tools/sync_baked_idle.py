@@ -121,35 +121,34 @@ def sync(meta, originals, write, row, bounds):
     old = meta['idle']
     first = old['frames'][0][0] if old.get('tickRate') == 16 else meta['frames'] - tail
     seq, unique, seen = [], [], {}
-    for scale, folder in [(4, ASSETS / 'hd'), (1, ASSETS)]:
-        path = folder / (name + '.png')
-        sheet = Image.open(path).convert('RGBA')
-        w, h = meta['width']*scale, meta['height']*scale
-        assert sheet.size == (w*meta['frames'], h), name
-        if scale == 4:
-            base = sheet.crop((0, 0, w, h))
-            for im in fitted_frames(meta, base, originals, row, bounds):
-                key = im.tobytes()
-                if key not in seen:
-                    seen[key] = len(unique)
-                    unique.append(im)
-                cell = first + seen[key]
-                if seq and seq[-1][0] == cell:
-                    seq[-1][1] += 1
-                else:
-                    seq.append([cell, 1])
-        new = Image.new('RGBA', ((first+len(unique)+tail)*w, h))
-        new.paste(sheet.crop((0, 0, first*w, h)))
-        if tail:
-            new.paste(sheet.crop((sheet.width-tail*w, 0, sheet.width, h)), ((first+len(unique))*w, 0))
-        for index, im in enumerate(unique):
-            cell = im if scale == 4 else im.resize((w,h), Image.Resampling.BOX)
-            assert cell.getbbox(), (name, index)
-            new.paste(cell, ((first+index)*w, 0))
-        if write:
-            new.save(path)
+    scale, folder = 4, ASSETS / 'hd'
+    path = folder / (name + '.png')
+    sheet = Image.open(path).convert('RGBA')
+    w, h = meta['width']*scale, meta['height']*scale
+    assert sheet.size == (w*meta['frames'], h), name
+    base = sheet.crop((0, 0, w, h))
+    for im in fitted_frames(meta, base, originals, row, bounds):
+        key = im.tobytes()
+        if key not in seen:
+            seen[key] = len(unique)
+            unique.append(im)
+        cell = first + seen[key]
+        if seq and seq[-1][0] == cell:
+            seq[-1][1] += 1
         else:
-            assert sheet.size == new.size and sheet.tobytes() == new.tobytes(), name
+            seq.append([cell, 1])
+    new = Image.new('RGBA', ((first+len(unique)+tail)*w, h))
+    new.paste(sheet.crop((0, 0, first*w, h)))
+    if tail:
+        new.paste(sheet.crop((sheet.width-tail*w, 0, sheet.width, h)), ((first+len(unique))*w, 0))
+    for index, im in enumerate(unique):
+        cell = im
+        assert cell.getbbox(), (name, index)
+        new.paste(cell, ((first+index)*w, 0))
+    if write:
+        new.save(path)
+    else:
+        assert sheet.size == new.size and sheet.tobytes() == new.tobytes(), name
     if not write:
         assert old['loop'] and old.get('tickRate') == 16 and old['frames'] == seq, name
     return seq
@@ -198,6 +197,8 @@ def main():
         lines = [f"    '{k}': {json.dumps(v, separators=(',', ':'))}," for k, v in sorted(table.items())]
         block = START + '\n  const bakedIdle = {\n' + '\n'.join(lines) + '\n  };\n' + END
         JS.write_text(text[:text.index(START)] + block + text[text.index(END)+len(END):], encoding='utf8')
+        from build_hd_masks import build
+        build()
     else:
         assert preview.read_text(encoding='utf8') == script
     print(f'Review: {checked} species, {total} frames. Web: {len(table)} species, {web_frames} frames.')

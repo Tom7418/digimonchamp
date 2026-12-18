@@ -130,7 +130,7 @@ function visibleCell(png, w, h, cell) {
 test('엑스브이몬 보행의 네 자세가 구분되고 피격 시 뿔 위에 여백이 있다', () => {
   const meta = metas.find(m => m.id === 'x001_xvmon');
   const bank = animations.banks[animations.sprites[meta.id]];
-  for (const [folder, scale] of [['', 1], ['hd', 4]]) {
+  for (const [folder, scale] of [['hd', 4]]) {
     const png = readPng(path.join(ASSETS, folder, meta.id + '.png'));
     const w = meta.width * scale, h = meta.height * scale;
     for (const seq of [2, 3, 18, 19]) {
@@ -313,11 +313,33 @@ function checkMeals(meta, png, scale) {
   }
 }
 
+const hdBox = {window:{}, atob};
+vm.runInNewContext(fs.readFileSync(path.join(ASSETS, '../hd-sheet.js'),'utf8'),hdBox);
 for (const meta of metas) {
-  test(`추가 디지몬 시트: ${meta.name} — 칸 수만큼 그림이 있다`, () => {
-    const png = readPng(path.join(ASSETS, `${meta.id}.png`));
-    checkMeals(meta, png, 1);
-    assert.ok(png.width >= meta.width * meta.frames && png.height >= meta.height, `${meta.id}.png ${png.width}×${png.height}, 필요 ${meta.width * meta.frames}×${meta.height}`);
+  test(`HD 단일 시트: ${meta.name} — 판정표의 모든 비트와 경계가 HD 원화와 같다`, () => {
+    assert.ok(meta.hdOnly);
+    assert.ok(!fs.existsSync(path.join(ASSETS, meta.id+'.png')));
+    const png = readPng(path.join(ASSETS, 'hd', meta.id+'.png'));
+    const script = fs.readFileSync(path.join(ASSETS,'hd','masks',meta.id+'.js'),'utf8');
+    const encoded = script.match(/^document\.currentScript\.mask="([A-Za-z0-9+/=]+)";\s*$/);
+    assert.ok(encoded);
+    const read = hdBox.window.HdSheet.openMask(encoded[1],meta);
+    const {width:w,height:h,sheetScale:k}=meta;
+    assert.equal(png.width,w*meta.frames*k);
+    assert.equal(png.height,h*k);
+    for (let i=0; i<meta.frames; i++) {
+      const box=read(i);
+      assert.equal(read(i),box);
+      let l=w,t=h,r=0,b=0;
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+        let alpha=0;
+        for(let v=0;v<k;v++) for(let u=0;u<k;u++) alpha+=png.rgba((i*w+x)*k+u,y*k+v)[3];
+        const bit=Number(alpha>16*k*k);
+        if(box.alpha[y*w+x]!==bit)assert.fail(meta.id+' 판정 오류 '+i+' @ '+x+','+y);
+        if(bit){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);b=Math.max(b,y+1);}
+      }
+      assert.deepEqual([box.left,box.top,box.right,box.bottom],[l,t,r,b]);
+    }
   });
 }
 
@@ -369,7 +391,7 @@ test('PNG 해석기 점검: 원작 스프라이트는 기준을 지킨다', () =
 
 /**
  * 진화 칸(동작 39가 쓰는 칸)은 원작처럼 불투명한 흰색 실루엣이다 (형규 지정 2026-12-09, docs/sprite-spec.md 3장).
- * 원작 216종: 진화 칸이 흰색 (255,255,255) 한 색·반투명 없음. 추가 디지몬: 1배는 같고, HD는 가장자리 안티에일리어싱만 허용.
+ * 원작 216종: 진화 칸이 흰색 (255,255,255) 한 색·반투명 없음. 추가 디지몬 HD는 가장자리 안티에일리어싱만 허용.
  */
 function checkEvolveCell(meta, png, scale) {
   const bank = animations.banks[animations.sprites[meta.id]];
@@ -390,9 +412,8 @@ function checkEvolveCell(meta, png, scale) {
 }
 for (const meta of metas) {
   test(`추가 디지몬 진화 칸: ${meta.name} — 원작처럼 불투명 흰색 실루엣`, () => {
-    checkEvolveCell(meta, readPng(path.join(ASSETS, `${meta.id}.png`)), 1);
     const hd = path.join(ASSETS, 'hd', `${meta.id}.png`);
-    if (fs.existsSync(hd)) checkEvolveCell(meta, readPng(hd), HD_SCALE);
+    checkEvolveCell(meta, readPng(hd), HD_SCALE);
   });
 }
 

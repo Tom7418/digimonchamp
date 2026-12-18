@@ -1,6 +1,6 @@
 'use strict';
 // 원작에 없는 웹판 추가 디지몬의 그림과 동작 (AGENTS.md '새 디지몬 추가 분담').
-// 그림·동작은 Codex 담당: 시트는 assets/<id>.png(칸 가로로 나열), 동작은 seq_0~seq_39(DIGIMON_ANIMATIONS 형식).
+// 그림·동작은 Codex 담당: 시트는 assets/hd/<id>.png, 판정표는 tools/build_hd_masks.py로 생성.
 // 종 자료(진화·능력치·기술)는 src/data/added-digimon.json. name은 종 ID(ChampCore 종 이름)와 같아야 한다.
 // assets/sprites.js·animations.js는 원본 변환 도구가 다시 만드는 파일이라 여기서 뒤에 붙인다.
 (function () {
@@ -552,6 +552,9 @@
   const A = window.DIGIMON_ANIMATIONS;
   for (const { meta, clips } of ADDED) {
     if (window.SPRITES.some((m) => m.id === meta.id)) continue;
+    // 추가종만 HD 단일 시트로 등록한다. width·height·cx·baseline은 논리 좌표다.
+    meta.hdOnly = true;
+    meta.sheetScale = window.HD_SPRITES?.[meta.id] ?? 4;
     window.SPRITES.push(meta);
     A.sprites[meta.id] = A.banks.length;
     const bank = clips.slice();
@@ -606,9 +609,8 @@
     const left = Math.floor((cellWidth - width) / 2), bottom = 4;
     const box = fitted ? `width:${width}px;height:${height}px`
       : `padding:${cellHeight - height - bottom}px ${cellWidth - width - left}px ${bottom}px ${left}px`;
-    const baseImage = `url(assets/${portrait.image ?? (meta.id + ".png")})`;
-    const scale = !portrait.image && window.HD_SPRITES?.[meta.id];
-    const hdImage = scale ? `;background-image:image-set(${baseImage} 1x, url(assets/hd/${meta.id}.png) ${scale}x)` : '';
-    return `${box};box-sizing:border-box;background-origin:content-box;background-clip:content-box;background-image:${baseImage}${hdImage};background-position:-${x}px -${y}px`;
+    const image = portrait.image ?? ('hd/' + meta.id + '.png?v=hd1');
+    const size = portrait.image ? '' : `background-size:${meta.width * meta.frames}px ${meta.height}px;`;
+    return `${box};box-sizing:border-box;background-origin:content-box;background-clip:content-box;background-image:url(assets/${image});${size}background-position:-${x}px -${y}px`;
   };
 })();

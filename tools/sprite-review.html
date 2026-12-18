@@ -33,7 +33,7 @@ main.strip figure{align-self:stretch;display:flex;flex-direction:column;justify-
 <select id="batch" aria-label="묶음"><option value="-2">이번 수정</option><option value="-1">전체</option></select>
 <input id="q" aria-label="이름 또는 ID" placeholder="이름 또는 ID">
 <select id="seq" aria-label="동작"></select>
-<select id="res" aria-label="해상도"><option value="4">HD</option><option value="1">1배</option></select>
+<span>HD 4배</span>
 <button id="strip">동작 전체 컷</button><button id="live">전투 동시 재생</button><button id="battle">공격·피격 비교</button><button id="trio">식사 3컷</button>
 <button id="play">일시 정지</button><button id="step">동작 한 칸</button>
 <button id="raw">시트 한 칸</button><button id="idleRef">대기 비교</button>
@@ -49,8 +49,8 @@ window.DIGIMON_ANIMATIONS={tickRate:60,sprites:{},banks:[],states:{}};
 'use strict';
 const A=window.DIGIMON_ANIMATIONS,player=createAnimationPlayer(A);
 const $=id=>document.getElementById(id);
-const [batch,q,seq,res,battle,trio,play,step,raw,idleRef,count]=
-  ['batch','q','seq','res','battle','trio','play','step','raw','idleRef','count'].map($);
+const [batch,q,seq,battle,trio,play,step,raw,idleRef,count]=
+  ['batch','q','seq','battle','trio','play','step','raw','idleRef','count'].map($);
 const main=document.querySelector('main');
 const strip=$('strip');
 const live=$('live'),duel=[5,10,7,8,9];
@@ -69,7 +69,17 @@ for(const m of list){
   m.note=document.createElement('small');m.a.append(h,m.stage,m.note);main.append(m.a);
   m.im.onerror=()=>{m.note.textContent='시트 로딩 실패 '+m.id};
 }
-function load(){for(const m of list)m.im.src='../web/assets/'+(res.value==='4'?'hd/':'')+m.id+'.png'}
+function load(){
+  const cards=new Map(list.map(m=>[m.a,m]));
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      const m=cards.get(target);
+      if(isIntersecting)m.im.src='../web/assets/hd/'+m.id+'.png?v=hd1';
+      else m.im.removeAttribute('src');
+    }
+  },{rootMargin:'320px 0px'});
+  for(const m of list)observer.observe(m.a);
+}
 function filter(){
   let visible=0;
   for(const [j,m] of list.entries()){
@@ -120,10 +130,10 @@ step.onclick=()=>advance('step');raw.onclick=()=>advance('raw');
 idleRef.onclick=()=>reset(mode==='idle'?'play':'idle');
 play.onclick=()=>{if(mode!=='play'&&mode!=='live')return reset();paused=!paused;play.textContent=paused?'재생':'일시 정지'};
 seq.onchange=()=>reset(mode==='strip'?'strip':mode==='meal'&&[14,24].includes(+seq.value)?'meal':mode==='battle'&&[7,8,9,10].includes(+seq.value)?'battle':'play');
-batch.onchange=filter;q.oninput=()=>{if(q.value)batch.value=-1;filter()};res.onchange=load;
+batch.onchange=filter;q.oninput=()=>{if(q.value)batch.value=-1;filter()};
 function render(now){
   if(!paused&&prev)t+=(now-prev)/1000;prev=now;
-  const i=+seq.value,state='seq_'+i,r=+res.value;
+  const i=+seq.value,state='seq_'+i,r=4;
   for(const m of list){
     if(m.a.hidden||m.im.naturalWidth!==m.frames*m.width*r)continue;
     const rect=m.a.getBoundingClientRect();if(rect.bottom<0||rect.top>innerHeight)continue;

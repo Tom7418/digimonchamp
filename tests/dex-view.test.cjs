@@ -24,7 +24,7 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const C=c.ChampCore,save=C.freshSave(0);save.seen=['엑스브이몬'];
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
- assert.match(html,/X 레이저/);assert.match(html,/assets\/x001_xvmon\.png/);
+ assert.match(html,/X 레이저/);assert.match(html,/assets\/hd\/x001_xvmon\.png/);
  // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 3배, 목록 칸 2배 (형규 지정 2026-12-03)
  assert.match(html,/width:26px;height:27px;[^"]*zoom:3"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
@@ -38,12 +38,12 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
    const added=C.dexEntries(save).find(e=>e.id===name);
    assert.equal(added.no,218+i);
    const meta=c.window.SPRITES.find(m=>m.name===name);
-   const image=fs.readFileSync('web/assets/'+meta.id+'.png');
-   assert.equal(image.readUInt32BE(16),meta.width*meta.frames);
-   assert.equal(image.readUInt32BE(20),meta.height);
+   const image=fs.readFileSync('web/assets/hd/'+meta.id+'.png');
+   assert.equal(image.readUInt32BE(16),meta.width*meta.frames*4);
+   assert.equal(image.readUInt32BE(20),meta.height*4);
    const art=c.window.addedPortraitStyle(name,true);
    const filename=art.match(/url\((assets\/[^)]+)\)/)[1];
-   assert.ok(fs.existsSync('web/'+filename));
+   assert.ok(fs.existsSync('web/'+filename.split('?')[0]));
    assert.ok(c.window.dexViewHtml(C,save,added.no,String).includes(filename));
    const bank=c.window.DIGIMON_ANIMATIONS.banks[i+1];
    assert.equal(bank.length,40);
@@ -90,15 +90,12 @@ test('호크몬 계열 다섯 종(실피드몬 포함)과 오메가몬·엑자�
    const row=C.dexEntries(save).find(e=>e.id===name);
    assert.equal(row.no,224+i,name);assert.ok(C.isAddedDigimon(name));
    const meta=c.window.SPRITES.find(m=>m.name===name);
-   const image=fs.readFileSync('web/assets/'+meta.id+'.png');
-   assert.equal(image.readUInt32BE(16),meta.width*meta.frames);
-   assert.equal(image.readUInt32BE(20),meta.height);
    const hd=fs.readFileSync('web/assets/hd/'+meta.id+'.png');
    assert.equal(c.window.HD_SPRITES[meta.id],4);
    assert.equal(hd.readUInt32BE(16),meta.width*meta.frames*4);
    assert.equal(hd.readUInt32BE(20),meta.height*4);
    const html=c.window.dexViewHtml(C,save,row.no,String);
-   assert.ok(html.includes('assets/'+meta.id+'.png'),name);
+   assert.ok(html.includes('assets/hd/'+meta.id+'.png'),name);
    const bank=c.window.DIGIMON_ANIMATIONS.banks[c.window.DIGIMON_ANIMATIONS.sprites[meta.id]];
    assert.equal(bank.length,40);
    for(const clip of bank)for(const [cell,ticks] of clip.frames)assert.ok(cell>=0&&cell<meta.frames&&ticks>0,name);
