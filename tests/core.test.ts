@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -36,8 +36,8 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(done.save.digimon[0]).toMatchObject({trainDone:true,trainMinutes:0});
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
-import { DEX_ORDER, dexEntries, dexCount } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer } from '../src/core/events';
+import { DEX_ORDER, dexEntries, dexCount, ORIGINAL_DEX, dexComplete } from '../src/core/dex';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -3315,6 +3315,38 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(rollTutorialMail({ ...bad, pendingMails: [1, 2, 3, 4] }).pendingMails).toEqual([1, 2, 3, 4]); // 메일함이 차면 보내지 않음
     expect(mailEvent(0x55)!.from).toBe('안내');
     expect(mailEvent(0x56)!.text).toBe(mailText(99));
+  });
+  it('장면 안내 0x57~0x5C (원본 overlay9_18): 진화·로스트·디지에그화·용량 오버는 처음 한 번, 메일함이 차면 넘어감', () => {
+    const s = freshEggSave(0);
+    expect(sceneMailOf({ type: 'lost', reason: '수명' })).toBe(0x58);
+    expect(sceneMailOf({ type: 'egg' })).toBe(0x59);
+    expect(sceneMailOf({ type: 'blocked', reason: 'capacity' })).toBe(0x5c);
+    expect(sceneMailOf({ type: 'blocked', reason: 'rank' })).toBeUndefined();
+    let r = sceneMail(s, SCENE_MAIL.evolved);
+    expect(r.pendingMails).toEqual([0x57]);
+    expect(sceneMail(r, SCENE_MAIL.evolved)).toBe(r); // 한 번만
+    const full = { ...s, pendingMails: [1, 2, 3, 4] };
+    expect(sceneMail(full, SCENE_MAIL.lost)).toBe(full); // 메일함이 차면 보내지 않고 표시도 안 남김
+    expect(sceneMail(s, 0x52)).toBe(s); // 장면 안내 번호만
+    for (const [id, text] of [[0x57, 100], [0x58, 101], [0x59, 102], [0x5a, 103], [0x5b, 104], [0x5c, 105], [0x5d, 106]]) {
+      expect(mailEvent(id)!.from).toBe('안내'); expect(mailEvent(id)!.text).toBe(mailText(text));
+    }
+  });
+  it('프리 티켓(전 타이틀 제패): 사냥 입장료 0, 안내 0x5A. 디지몬 컴플리트(원본 216종 등록 + 골드 이상): 안내 0x5B', () => {
+    const s = freshEggSave(0);
+    const all = { ...s, titles: TITLES.map((t) => t.id) };
+    expect(hasFreeTicket(s)).toBe(false); expect(hasFreeTicket(all)).toBe(true);
+    expect(huntFields(all).every((f) => f.fee === 0)).toBe(true);
+    expect(huntFields(s).some((f) => f.fee > 0)).toBe(true);
+    expect(rollTutorialMail(all).pendingMails).toEqual([0x5a]);
+    expect(rollTutorialMail(rollTutorialMail(all))).toEqual(rollTutorialMail(all));
+    expect(ORIGINAL_DEX).toHaveLength(216);
+    const seen = { ...s, seen: [...ORIGINAL_DEX] };
+    expect(dexComplete(seen)).toBe(true); expect(dexComplete(s)).toBe(false);
+    expect(rollTutorialMail(seen).pendingMails).toBeUndefined(); // 랭크가 골드 아래
+    const gold = { ...seen, titles: all.titles, tutorialMails: [0x5a] };
+    expect(tamerRank(gold)).toBeGreaterThanOrEqual(7);
+    expect(rollTutorialMail(gold).pendingMails).toEqual([0x5b]);
   });
   it('도움말은 3번부터 0x41번까지 하루 한 통씩 차례로, 다 보내면 멈춘다 (원작 글)', () => {
     let s = freshEggSave(0);

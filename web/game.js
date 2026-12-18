@@ -91,7 +91,7 @@
       if(!event)return;
       // 다음 단계까지 이미 충족했다면 그 연출부터 이어간다. 모든 진화가 끝난 뒤 안내를 연다.
       render();
-      if(!evolutionScene.busy)tipMail('evolve', '디지몬이 진화했습니다.\n스테이터스를 올려 조건을 만족시키거나 시간이 지나면 디지몬은 진화합니다.\n오른쪽 진화 조건표를 확인하세요.');
+      if(!evolutionScene.busy)save=C.sceneMail(save,C.SCENE_MAIL.evolved); // 원작 진화 안내 0x57 (overlay9_18 0x211A9D0, 처음 한 번)
       persist();
     },
   });
@@ -225,6 +225,8 @@
   }
   function logEvent(e) {
     const n = (id) => C.getSpecies(id).name;
+    // 로스트·디지에그화·용량 오버 장면의 처음 한 번 안내(원작 0x58·0x59·0x5C)는 육성 화면이 메일을 볼 때 보낸다
+    const scene = C.sceneMailOf(e); if (scene !== undefined) sceneMails.add(scene);
     if (e.type === 'trained') {
       // 엔진이 확정한 실제 변화량을 마리별로 표시해 동시 훈련도 서로 덮어쓰지 않는다.
       trainingFloats.set(e.uid, {lines:e.changes.split(', '),elapsed:0});
@@ -254,7 +256,6 @@
       log(`${e.name}이(가) 병에 걸렸습니다. 약(주사기)을 선택하고 디지몬을 터치하세요. (페널티 +1)`);
       toast(`${e.name} 발병!`);
       globalThis.ChampSound?.play('sick'); // 원작 DIGI_SE_032_4 (음원이 있을 때만)
-      tipMail('sick', '디지몬이 병에 걸렸습니다.\n아래 약(주사기)을 선택한 뒤 디지몬을 터치하면 주사를 놓습니다. 세대가 낮으면 한 번에 안 나을 수도 있어요.\n내버려두면 빈사 상태가 되어버립니다.');
     } else if (e.type === 'injured') {
       log(`${e.name}이(가) 훈련하다 다쳤습니다. 상처약을 선택하고 디지몬을 터치하세요.`);
       toast(`${e.name} 부상!`);
@@ -263,7 +264,6 @@
       const fix = e.cause === 'sick' ? '약(주사기)으로 병을' : e.cause === 'injured' ? '상처약으로 부상을' : e.cause === 'hp' ? '양호실에서 쉬게 해 HP를' : '먹이로 배고픔을';
       log(`${e.name}이(가) 빈사 상태가 되었습니다! 움직이지 못합니다. ${fix} 고치세요. 계속 내버려두면 로스트됩니다.`);
       toast(`${e.name} 빈사!`);
-      tipMail('dying', '디지몬이 빈사 상태가 되었습니다.\n병·부상·배고픔을 치료하지 않으면 빈사 상태가 되고, 빈사 상태를 내버려두면 로스트되어 사라질 수도 있습니다.\n원인을 치료하면 다시 움직일 수 있어요.');
     } else if (e.type === 'revived') {
       log(`${e.name}이(가) 빈사 상태에서 회복했습니다.`);
       toast(`${e.name} 회복`);
@@ -580,6 +580,8 @@
     mailQueue.push({ text, from, entryKey, eventId, offer });
     if (!mailOpen) nextMail();
   }
+  // 장면 안내 대기 (원작은 장면이 끝날 때 보내고, 메일함이 차 있으면 그냥 넘어간다)
+  const sceneMails = new Set();
   function tipMail(key, text) {
     if (view.tips[key]) return;
     view.tips[key] = true;
@@ -706,7 +708,7 @@
       // 프리 배틀 활약 매입: 후보가 있으면 육성 화면에 돌아와 50%로 제안 (원본 0x2129084)
       if (save.offerCandidate !== undefined && !save.npcOffer) { save = C.rollBattleOffer(save, Math.random); persist(); }
       // 처음 한 번만 오는 안내(원본 0x212961C): 배고픔·스트레스·병·부상·빈사를 처음 보면 한 통씩
-      if (!mailOpen) { const t = C.rollTutorialMail(save); if (t !== save) { save = t; persist(); } }
+      if (!mailOpen) { let t = C.rollTutorialMail(save); for (const id of sceneMails) t = C.sceneMail(t, id); sceneMails.clear(); if (t !== save) { save = t; persist(); } }
       deliverEventMails();
     }
     if (C.isNight(save) && !battle) openDayEnd();

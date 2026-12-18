@@ -11,7 +11,7 @@
 import { huntNightAt } from './hunt-gate';
 import { dateOf, FIELDS, getSpecies, isAddedDigimon, originalSpecies, SEASON_CODE, typicalStats, type Field } from './data';
 import spawnRaw from '../data/hunt-spawns.txt?raw';
-import { rankName, tamerRank, TITLES } from './titles';
+import { rankName, tamerRank, hasFreeTicket, TITLES } from './titles';
 import shopRaw from '../data/shop.txt?raw';
 import type { Digimon, Personality, SaveData } from './types';
 import { speciesPersonalities } from './support-skills';
@@ -81,14 +81,14 @@ export interface HuntField extends Field {
 }
 
 export function huntFields(save: SaveData): HuntField[] {
-  const rank = tamerRank(save);
+  const rank = tamerRank(save), free = hasFreeTicket(save);
   return FIELDS.map((f) => {
     if (rank < f.minRank) return { ...f, open: false, unlocked: false, reason: `${rankName(f.minRank)}부터 열림` };
     if (f.needTitle && !save.titles.includes(f.needTitle)) return { ...f, open: false, unlocked: false, reason: `타이틀 '${TITLES.find((t) => t.id === f.needTitle)?.name}' 획득 시 열림` };
     const p = huntPool(f, save.clock);
     if (!p.babies.length && !p.rookies.length && !p.strong.length) return { ...f, open: false, unlocked: true, reason: '지금은 디지몬이 없음' };
     return { ...f, open: true, unlocked: true };
-  });
+  }).map((f) => (free && f.fee ? { ...f, fee: 0 } : f));
 }
 
 export function canHuntNow(save: SaveData): { ok: boolean; reason?: string } {

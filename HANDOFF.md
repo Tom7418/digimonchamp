@@ -257,3 +257,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-19 Claude (0.14.0 1:1 판단)
 - battle.ts: cheapestKill + ⑨ 막판 몰아치기(판단이 걸리면 작전 표가 이동·지원이어도, 예산이 모자라도 쓰러뜨릴 기술을 씀. ② 일반 공격 마무리가 먼저). ⑧ 강화 타이밍의 1:1 제외를 없앰.
 - 시험 방식을 바꿈: 같은 대진·작전을 양쪽으로 바꿔 두 번, 판마다 난수 씨앗 고정, 1만 판. 0.12.0과 0.13.0이 1:1 82.9%·3:3 95.9%로 같았다 — 0.13.0 때 보고한 3:3 91.3→98.2%는 1000판 시험의 흔들림. 0.14.0은 1:1 90.6%·3:3 99.7%.
+
+## 2026-12-19 Claude (0.15.0 장면 안내·프리 티켓)
+- events.ts: SCENE_MAIL·sceneMail·sceneMailOf, rollTutorialMail 끝에서 0x5A(프리 티켓)·0x5B(컴플리트). tutorialMails에 0x57~0x5D도 같이 기록.
+- game.js: logEvent가 lost/egg/blocked(capacity)를 sceneMails에 담고 육성 프레임(rollTutorialMail 자리)에서 보냄. 진화 0x57은 진화 연출 onDrain. 웹판 글 tipMail evolve·sick·dying 삭제(원작 0x54·0x56과 겹침).
+- titles.ts hasFreeTicket, hunt.ts huntFields 입장료 0. dex.ts ORIGINAL_DEX·dexComplete.

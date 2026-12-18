@@ -9,8 +9,12 @@ import { battleSkills } from './battle-skills';
 import { ADDED_DIGIMON, STAGE_LABEL, getSpecies, originalSpecies } from './data';
 import type { SaveData, Stage } from './types';
 
+/** 원본 도감 216종 (웹판 추가 디지몬 제외) */
+export const ORIGINAL_DEX: readonly string[] = dexRaw.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+/** 디지몬 컴플리트 (원본 ARM9 0x206A26C): 원본 216종 칸이 모두 등록(진화·포획)됐는지. 웹판 추가 디지몬은 보지 않는다 */
+export const dexComplete = (save: Pick<SaveData, 'seen'>) => ORIGINAL_DEX.every((id) => save.seen.includes(id));
 /** 원본 도감 순서 뒤에 웹판 추가 디지몬을 이어 붙인다 */
-export const DEX_ORDER: readonly string[] = [...dexRaw.split(/\r?\n/).filter((l) => l && !l.startsWith('#')), ...Object.keys(ADDED_DIGIMON)];
+export const DEX_ORDER: readonly string[] = [...ORIGINAL_DEX, ...Object.keys(ADDED_DIGIMON)];
 export interface DexEntry {
   no: number;
   id: string;

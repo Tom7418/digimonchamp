@@ -50,7 +50,7 @@ test('그림 대기·읽기 실패·사라진 개체로 큐가 멈추지 않고 
 });
 test('실제 진화 이벤트를 화면 큐에 전달하며 안내 편지는 연출 완료 전 열지 않는다',()=>{
  const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function logEvent('),b=source.indexOf('  // 화면용 목록',a),events=[];
- const ctx=vm.createContext({C:{getSpecies:id=>({name:id})},evolutionScene:{enqueue:e=>events.push(e)},log(){},toast(){throw Error('진화 연출 전에 토스트 금지');},tipMail(){throw Error('진화 연출 전에 편지 금지');}});
+ const ctx=vm.createContext({C:{getSpecies:id=>({name:id}),sceneMailOf:()=>undefined},sceneMails:new Set(),evolutionScene:{enqueue:e=>events.push(e)},log(){},toast(){throw Error('진화 연출 전에 토스트 금지');},tipMail(){throw Error('진화 연출 전에 편지 금지');}});
  vm.runInContext(source.slice(a,b),ctx);ctx.logEvent({type:'evolved',uid:7,from:'아구몬',to:'그레이몬'});
  assert.equal(events.length,1);assert.equal(events[0].uid,7);
 });

@@ -12,7 +12,8 @@ import mailTextRaw from '../data/mail-text.txt?raw';
 import { npcTeam } from './battle';
 import { dateOf, getSpecies, originalSpecies, OFFICIAL_NAMES } from './data';
 import { maxStageForRank } from './evolution';
-import { MONEY_MAX, tamerRank } from './titles';
+import { MONEY_MAX, hasFreeTicket, tamerRank } from './titles';
+import { dexComplete } from './dex';
 import { addCareItem } from './care';
 import { farmHungry } from './farm-behavior';
 import type { SaveData } from './types';
@@ -131,9 +132,24 @@ function morningEvent(id: number, name = '디지몬'): (MailEvent & { gift?: Mor
  */
 export const TIP_FIRST = 0x03, TIP_LAST = 0x41, SEASON_TIP_FIRST = 0x42, SEASON_TIP_LAST = 0x51;
 export const TUTORIAL_FIRST = 0x52, TUTORIAL_LAST = 0x56;
-/** 글만 있는 메일: 도움말 0x03~0x41, 계절 0x42~0x51, 처음 한 번 안내 0x52~0x56 */
+/**
+ * 장면이 끝날 때 처음 한 번만 오는 안내 (원본 overlay9_18, 보낸 표시는 테이머 +0xF0~+0x108).
+ * 메일함이 차 있으면 보내지 않고 다음에 같은 장면이 오면 다시 본다(원본 0x21298FC).
+ * 0x5A·0x5B는 육성 화면 매 프레임(0x21297AC~). 0x5D(케이지에서 도망)는 웹판에 도망 규칙이 없어 오지 않는다.
+ */
+export const SCENE_MAIL = {
+  /** 진화 연출 끝 (0x211A9D0) */ evolved: 0x57,
+  /** 로스트 장면 (0x211A7C0) */ lost: 0x58,
+  /** 디지에그화 장면 (0x211A710) */ egg: 0x59,
+  /** 프리 티켓 (+0xEE0, 0x21297D0) */ freeTicket: 0x5a,
+  /** 디지몬 컴플리트 (+0xEDC, 0x21297FC) */ complete: 0x5b,
+  /** 용량 오버로 진화 못 함 (0x2116584) */ capacity: 0x5c,
+  /** 케이지에서 도망 (0x211A794, 웹판 미구현) */ escaped: 0x5d,
+} as const;
+export const SCENE_FIRST = 0x57, SCENE_LAST = 0x5d;
+/** 글만 있는 메일: 도움말 0x03~0x41, 계절 0x42~0x51, 처음 한 번 안내 0x52~0x5D */
 function tipEvent(id: number): MailEvent | undefined {
-  if (id < TIP_FIRST || id > TUTORIAL_LAST) return undefined;
+  if (id < TIP_FIRST || id > SCENE_LAST) return undefined;
   const text = eventText(id);
   return text ? { id, from: EVENT_ROWS.get(id)?.from ?? '베테랑 테이머', text, foods: [] } : undefined;
 }
@@ -170,14 +186,32 @@ export function rollMorningMail(save: SaveData, dayOfSeason: number, rng: () => 
  */
 export function rollTutorialMail(save: SaveData): SaveData {
   const sent = save.tutorialMails ?? [];
-  if (sent.length >= TUTORIAL_LAST - TUTORIAL_FIRST + 1 || (save.pendingMails ?? []).length >= 4) return save;
-  for (const d of save.digimon) {
-    if (d.isEgg) continue;
-    const states = [farmHungry(d), (d.stress ?? 0) >= 90, d.sick, d.injured, !!d.dying];
-    const k = states.findIndex((on, i) => on && !sent.includes(TUTORIAL_FIRST + i));
-    if (k >= 0) return queueMails({ ...save, tutorialMails: [...sent, TUTORIAL_FIRST + k] }, [TUTORIAL_FIRST + k]);
+  if ((save.pendingMails ?? []).length >= 4) return save;
+  if (sent.filter((id) => id >= TUTORIAL_FIRST && id <= TUTORIAL_LAST).length < TUTORIAL_LAST - TUTORIAL_FIRST + 1) {
+    for (const d of save.digimon) {
+      if (d.isEgg) continue;
+      const states = [farmHungry(d), (d.stress ?? 0) >= 90, d.sick, d.injured, !!d.dying];
+      const k = states.findIndex((on, i) => on && !sent.includes(TUTORIAL_FIRST + i));
+      if (k >= 0) return queueMails({ ...save, tutorialMails: [...sent, TUTORIAL_FIRST + k] }, [TUTORIAL_FIRST + k]);
+    }
   }
+  // 같은 함수 끝(0x21297AC~): 프리 티켓을 얻었으면 0x5A, 디지몬 컴플리트(원본 216종 등록 + 골드 랭크 이상, ARM9 0x206A27C)면 0x5B
+  if (hasFreeTicket(save)) { const t = sceneMail(save, SCENE_MAIL.freeTicket); if (t !== save) return t; }
+  if (tamerRank(save) >= 7 && dexComplete(save)) return sceneMail(save, SCENE_MAIL.complete);
   return save;
+}
+/** 장면 안내 한 통: 아직 안 보냈고 메일함(4통)에 자리가 있으면 보낸다 */
+export function sceneMail(save: SaveData, id: number): SaveData {
+  const sent = save.tutorialMails ?? [];
+  if (id < SCENE_FIRST || id > SCENE_LAST || sent.includes(id) || (save.pendingMails ?? []).length >= 4) return save;
+  return queueMails({ ...save, tutorialMails: [...sent, id] }, [id]);
+}
+/** 육성 사건이 어떤 장면 안내로 이어지는지 (진화 0x57은 연출이 끝날 때 화면이 따로 보낸다) */
+export function sceneMailOf(e: { type: string; reason?: string }): number | undefined {
+  if (e.type === 'lost') return SCENE_MAIL.lost;
+  if (e.type === 'egg') return SCENE_MAIL.egg;
+  if (e.type === 'blocked' && e.reason === 'capacity') return SCENE_MAIL.capacity;
+  return undefined;
 }
 
 /** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */

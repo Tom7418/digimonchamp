@@ -158,6 +158,10 @@ export const RANK_UP: readonly [grade: number, need: number][] = [[0, 2], [0, 4]
 // 웹판 값 (형규 지정). 원본 표는 용량 64·74·96·112·160·168·180·192·200·200G, 공간 14·14·16·16·18·18·20·20·20·20칸
 export const CAPACITY_BY_RANK = [0, 64, 74, 96, 128, 160, 172, 192, 216, 240, 300];
 export const CAGE_SPACE_BY_RANK = [0, 14, 16, 18, 20, 22, 24, 26, 28, 28, 28];
+/** 프리 티켓 (원본 테이머 +0xEE0, 사냥 출발 ov12 0x2112F30: 켜져 있으면 입장료를 내지 않는다).
+ *  켜지는 조건은 원작 안내 메일 0x5A 글('전 타이틀 매치 제패를 축하합니다! 프리 티켓을 입수했습니다')대로 모든 타이틀 매치 승리.
+ *  플래그를 켜는 코드 자리는 아직 못 찾음 */
+export const hasFreeTicket = (save: Pick<SaveData, 'titles'>) => TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
 export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAPACITY_BY_RANK[tamerRank(save)] ?? 300;
 export const cageSpaceOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 
