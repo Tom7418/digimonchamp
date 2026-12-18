@@ -2760,6 +2760,32 @@ var ChampCore = (function(exports) {
 	var ORIGINAL_INITIAL_STAT_SPREAD = .5;
 	var RAISED_INITIAL_STAT_SPREAD = .75;
 	/** 시작 곡선 값부터 다음 곡선 사이에서 난수를 뽑는다. HP는 10 단위, 나머지는 1 단위. */
+	/**
+	* 개체 잠재력 (웹판, 형규 지정 2026-12-18): 처음 능력치를 굴린 위치(가장 낮은 칸 0 ~ 가장 높은 칸 1)를 능력치마다 그대로 잠재력으로 쓴다.
+	* 굴릴 칸이 하나뿐이면(곡선 끝) 0.5. initialStats와 같은 칸 계산.
+	*/
+	function potentialFromRolls(id, rolls, spread = typeof id === "number" ? ORIGINAL_INITIAL_STAT_SPREAD : RAISED_INITIAL_STAT_SPREAD) {
+		const indices = curveProfile(id)?.stats;
+		return Object.fromEntries(STAT_KEYS.map((key, column) => {
+			const index = indices?.[column] ?? 0, step = key === "hp" ? 10 : 1;
+			const start = STAT_CURVES[index][column], next = STAT_CURVES[Math.min(ORIGINAL_CURVE_TOP, index + 1)][column];
+			const slots = Math.trunc((next - start) * spread / step);
+			const roll = Math.min(.999999999, Math.max(0, rolls[column] ?? .5));
+			return [key, slots > 1 ? Math.floor(roll * slots) / (slots - 1) : .5];
+		}));
+	}
+	/** 처음 능력치와 그 잠재력을 함께 굴린다 (난수 순서는 initialStats와 같다) */
+	function rollInitialStats(id, rng = Math.random) {
+		const rolls = [];
+		return {
+			stats: initialStats(id, () => {
+				const v = rng();
+				rolls.push(v);
+				return v;
+			}),
+			potential: potentialFromRolls(id, rolls)
+		};
+	}
 	function initialStats(id, rng = Math.random, spread = typeof id === "number" ? ORIGINAL_INITIAL_STAT_SPREAD : RAISED_INITIAL_STAT_SPREAD) {
 		if (typeof id === "string") getSpecies(id);
 		else if (!training_default.eggProfiles[id]) throw new Error(`Unknown egg profile: ${id}`);
@@ -3373,9 +3399,33 @@ var ChampCore = (function(exports) {
 		perEgg: .25,
 		maxEggs: 100
 	};
-	/** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
-	function digimonBounds(_d, id, key) {
-		return statBounds(id, key);
+	/** 잠재력이 다 차면 종 최대값의 +10% (형규 지정 2026-12-18) */
+	var POTENTIAL_MAX = .1;
+	/** 잠재력 p(0~1)를 받은 개체의 최대값. HP는 10 단위로 내림 */
+	function potentialCap(max, p, key) {
+		const raw = max * (1 + POTENTIAL_MAX * Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0)));
+		return Math.max(max, key === "hp" ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9));
+	}
+	/** 잠재력 등급: S 9% 이상, A 7%, B 4%, C 1% 이상, D 그 아래 (잠재력 × 10%) */
+	function potentialGrade(p) {
+		const pct = Math.max(0, Math.min(1, p ?? 0)) * POTENTIAL_MAX * 100;
+		return pct >= 9 ? "S" : pct >= 7 ? "A" : pct >= 4 ? "B" : pct >= 1 ? "C" : "D";
+	}
+	/** 예전 저장의 디지몬: 지금 능력치가 종 범위(최저~최대)에서 어디쯤인지로 잠재력을 정한다 */
+	function potentialFromStats(d) {
+		return Object.fromEntries(STAT_KEYS.map((k) => {
+			const b = statBounds(d.speciesId, k), w = b.max - b.min;
+			return [k, w > 0 ? Math.max(0, Math.min(1, (d.stats[k] - b.min) / w)) : .5];
+		}));
+	}
+	/** 훈련 범위 = 원작 범위, 최대값만 개체 잠재력만큼 올린다(웹판). 디지에그화 보너스는 범위가 아니라 effectiveStats로 더한다 */
+	function digimonBounds(d, id, key) {
+		const b = statBounds(id, key), p = d?.potential?.[key];
+		if (typeof id !== "string" || p === void 0) return b;
+		return {
+			min: b.min,
+			max: potentialCap(b.max, p, key)
+		};
 	}
 	/** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 0.25% (100번 = 25%). 조그레스 몸은 짝과 큰 쪽 */
 	function eggBonusPercent(d) {
@@ -3402,11 +3452,11 @@ var ChampCore = (function(exports) {
 		const oldSpecies = from?.isEgg ? from.eggTraining?.kind : from?.speciesId;
 		const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
 		for (const key of STAT_KEYS) {
-			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = bounds.max;
+			const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
 			const rebirth = key === "hp" ? Math.trunc(span / 100) * percent : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
 			let carried = 0;
 			if (oldSpecies !== void 0 && oldStats) {
-				const old = statBounds(oldSpecies, key), width = old.max - old.min;
+				const old = digimonBounds(from, oldSpecies, key), width = old.max - old.min;
 				const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
 				carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
 			}
@@ -6988,7 +7038,7 @@ var ChampCore = (function(exports) {
 		for (const k of STAT_KEYS) {
 			const v = parents.map(({ p, evolved }) => Math.max(evolved[k], p.stats[k]));
 			const raw = Math.max((v[0] + v[1]) / 2 * 1.15, Math.max(...v));
-			const b = digimonBounds(null, to, k);
+			const b = digimonBounds(body, to, k);
 			stats[k] = Math.max(b.min, Math.min(b.max, k === "hp" ? Math.round(raw / 10) * 10 : Math.round(raw)));
 		}
 		const base = baseResist(to);
@@ -7047,13 +7097,19 @@ var ChampCore = (function(exports) {
 	var OFFLINE_CAP_MINUTES = 720;
 	var zeroAp = () => Object.fromEntries([...FAMILIES, ...ATTRS].map((k) => [k, 0]));
 	function newDigimon(uid, speciesId, rng = defaultRng, wild = false) {
+		const rolls = [];
+		const rec = () => {
+			const v = rng();
+			if (rolls.length < STAT_KEYS.length) rolls.push(v);
+			return v;
+		};
 		const d = {
 			uid,
 			speciesId,
 			isEgg: false,
 			originBaby: getSpecies(speciesId).stage === 1 ? speciesId : "깜몬",
 			personality: pick(rng, PERSONALITIES),
-			stats: initialStats(speciesId, rng),
+			stats: initialStats(speciesId, rec),
 			statVersion: 1,
 			ap: zeroAp(),
 			stageAge: 0,
@@ -7075,6 +7131,7 @@ var ChampCore = (function(exports) {
 			poopTimer: 0
 		};
 		d.resistance = initialResistance(speciesId, rng);
+		d.potential = potentialFromRolls(speciesId, rolls);
 		const memory = seedMemory(speciesId, rng);
 		if (memory) d.memory = memory;
 		return d;
@@ -7357,7 +7414,7 @@ var ChampCore = (function(exports) {
 		let changed = false;
 		const stats = { ...d.stats };
 		for (const k of STAT_KEYS) {
-			const { max } = statBounds(d.speciesId, k);
+			const { max } = digimonBounds(d, d.speciesId, k);
 			if (stats[k] > max) {
 				stats[k] = max;
 				changed = true;
@@ -7462,6 +7519,10 @@ var ChampCore = (function(exports) {
 		} : d);
 		s.digimon = s.digimon.map((d) => d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d);
 		s.digimon = s.digimon.map((d) => !d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d);
+		s.digimon = s.digimon.map((d) => !d.isEgg && !d.potential && SPECIES[d.speciesId] ? {
+			...d,
+			potential: potentialFromStats(d)
+		} : d);
 		s.digimon = s.digimon.map((d) => {
 			if (!d.ceilingBonus && !d.jogress?.bonus) return d;
 			const { ceilingBonus: _old, ...rest } = d;
@@ -7517,6 +7578,7 @@ var ChampCore = (function(exports) {
 			digimon: [{
 				...newDigimon(1, "깜몬", rng),
 				isEgg: true,
+				potential: void 0,
 				memory: {
 					first: { 1: "깜몬" },
 					second: {}
@@ -8187,7 +8249,14 @@ var ChampCore = (function(exports) {
 					from: "디지에그",
 					to: baby
 				});
-				const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
+				const rolls = [];
+				const rec = d.potential ? ctx.rng : () => {
+					const v = ctx.rng();
+					if (rolls.length < STAT_KEYS.length) rolls.push(v);
+					return v;
+				};
+				const stats = evolvedStats(d, baby, d.eggs, rec);
+				const potential = d.potential ?? potentialFromRolls(baby, rolls);
 				d = {
 					...d,
 					isEgg: false,
@@ -8199,7 +8268,8 @@ var ChampCore = (function(exports) {
 					hpNow: stats.hp,
 					hpRegenMinutes: 0,
 					resistance: evolvedResistance(d, baby, d.eggs, ctx.rng),
-					statVersion: 1
+					statVersion: 1,
+					potential
 				};
 			}
 			return d;
@@ -20370,6 +20440,7 @@ var ChampCore = (function(exports) {
 	exports.POISON_TICK_PERCENT = POISON_TICK_PERCENT;
 	exports.POOP_INTERVAL_BY_STAGE = POOP_INTERVAL_BY_STAGE;
 	exports.POOP_MAX = POOP_MAX;
+	exports.POTENTIAL_MAX = POTENTIAL_MAX;
 	exports.PRELIM = PRELIM;
 	exports.PRELIM_MIN_RANK = PRELIM_MIN_RANK;
 	exports.PRELIM_PRIZE = PRELIM_PRIZE;
@@ -20691,6 +20762,10 @@ var ChampCore = (function(exports) {
 	exports.poopInterval = poopInterval;
 	exports.poopNow = poopNow;
 	exports.poopRoom = poopRoom;
+	exports.potentialCap = potentialCap;
+	exports.potentialFromRolls = potentialFromRolls;
+	exports.potentialFromStats = potentialFromStats;
+	exports.potentialGrade = potentialGrade;
 	exports.preEvolutions = preEvolutions;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;
@@ -20721,6 +20796,7 @@ var ChampCore = (function(exports) {
 	exports.rollBossMail = rollBossMail;
 	exports.rollHuntSpawns = rollHuntSpawns;
 	exports.rollHuntWeather = rollHuntWeather;
+	exports.rollInitialStats = rollInitialStats;
 	exports.rollMorningMail = rollMorningMail;
 	exports.rollNpcOffer = rollNpcOffer;
 	exports.rollRivalChallenge = rollRivalChallenge;

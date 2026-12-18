@@ -259,6 +259,27 @@ export const ORIGINAL_INITIAL_STAT_SPREAD = 0.5;
 const RAISED_INITIAL_STAT_SPREAD = 0.75;
 
 /** 시작 곡선 값부터 다음 곡선 사이에서 난수를 뽑는다. HP는 10 단위, 나머지는 1 단위. */
+/**
+ * 개체 잠재력 (웹판, 형규 지정 2026-12-18): 처음 능력치를 굴린 위치(가장 낮은 칸 0 ~ 가장 높은 칸 1)를 능력치마다 그대로 잠재력으로 쓴다.
+ * 굴릴 칸이 하나뿐이면(곡선 끝) 0.5. initialStats와 같은 칸 계산.
+ */
+export function potentialFromRolls(id: string | number, rolls: number[], spread = typeof id === 'number' ? ORIGINAL_INITIAL_STAT_SPREAD : RAISED_INITIAL_STAT_SPREAD): Record<StatKey, number> {
+  const indices = curveProfile(id)?.stats;
+  return Object.fromEntries(STAT_KEYS.map((key, column) => {
+    const index = indices?.[column] ?? 0, step = key === 'hp' ? 10 : 1;
+    const start = STAT_CURVES[index][column], next = STAT_CURVES[Math.min(ORIGINAL_CURVE_TOP, index + 1)][column];
+    const slots = Math.trunc((next - start) * spread / step);
+    const roll = Math.min(0.999999999, Math.max(0, rolls[column] ?? 0.5));
+    return [key, slots > 1 ? Math.floor(roll * slots) / (slots - 1) : 0.5];
+  })) as Record<StatKey, number>;
+}
+/** 처음 능력치와 그 잠재력을 함께 굴린다 (난수 순서는 initialStats와 같다) */
+export function rollInitialStats(id: string | number, rng: Rng = Math.random): { stats: Stats; potential: Record<StatKey, number> } {
+  const rolls: number[] = [];
+  const stats = initialStats(id, () => { const v = rng(); rolls.push(v); return v; });
+  return { stats, potential: potentialFromRolls(id, rolls) };
+}
+
 export function initialStats(
   id: string | number,
   rng: Rng = Math.random,

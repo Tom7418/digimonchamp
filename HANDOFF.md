@@ -230,3 +230,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-18 Claude (0.9.5 말풍선 훈련 1회당)
 - game.js cageTipHtml: 「훈련 1회당」에 trainingPreview 모든 경우를 합친 능력치 범위(그 경우에 없으면 0)를 앞에, 부가 효과(trainingSidePreview)를 뒤에. 형규 제보: 하락만 보였음.
+
+## 2026-12-18 Claude (0.10.0 개체 잠재력)
+- types Digimon.potential(능력치별 0~1). data.ts potentialFromRolls·rollInitialStats, stats.ts POTENTIAL_MAX·potentialCap·potentialGrade·potentialFromStats, digimonBounds가 잠재력만큼 최대값을 올림(훈련·진화·조그레스·clampToOriginal이 모두 이 함수).
+- newDigimon이 처음 능력치 난수 6개를 기록해 잠재력, 부화는 잠재력이 없을 때만 기록. 시작 알은 potential 없음. upgradeSave가 옛 디지몬에 potentialFromStats(조그레스 자르기 뒤).
+- 화면: 상태 #stats 능력치 이름 옆 등급 배지(.potential-S~D), title에 최대값.

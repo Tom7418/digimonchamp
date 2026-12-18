@@ -17,7 +17,7 @@ test('두 종의 실제 훈련 결과를 머리 위 표시까지 전달하며 �
  vm.runInContext('const C=ChampCore;'+source.slice(a,b)+'}',ctx);
  vm.runInContext(`
    for(const [i,name] of ['아구몬','피요몬'].entries()){
-     const d=C.newDigimon(i+1,name);d.stats.atk=52;d.stats.def=40;
+     const d=C.newDigimon(i+1,name);delete d.potential;d.stats.atk=52;d.stats.def=40; // 잠재력 없는 종 범위로 상한 비교
      d.cage='체육관';d.trainMinutes=14;d.hunger=100;
      const s={...C.freshSave(0),digimon:[d]};
      const r=C.tickFarm(s,()=>0.5);

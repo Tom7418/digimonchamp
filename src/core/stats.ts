@@ -21,9 +21,32 @@ export function rebirthPercent(eggs: number): number {
  */
 export const CEILING_BONUS = { perEgg: 0.25, maxEggs: 100 } as const;
 
-/** 훈련 범위 = 원작 범위. (예전 '상한 올리기' 규칙의 이름을 유지한다 — 보너스는 범위가 아니라 effectiveStats로 더한다) */
-export function digimonBounds(_d: unknown, id: string | number, key: StatKey): { min: number; max: number } {
-  return statBounds(id, key);
+/** 잠재력이 다 차면 종 최대값의 +10% (형규 지정 2026-12-18) */
+export const POTENTIAL_MAX = 0.1;
+/** 잠재력 p(0~1)를 받은 개체의 최대값. HP는 10 단위로 내림 */
+export function potentialCap(max: number, p: number | undefined, key: StatKey): number {
+  const q = Math.max(0, Math.min(1, Number.isFinite(p) ? (p as number) : 0));
+  const raw = max * (1 + POTENTIAL_MAX * q);
+  return Math.max(max, key === 'hp' ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9));
+}
+/** 잠재력 등급: S 9% 이상, A 7%, B 4%, C 1% 이상, D 그 아래 (잠재력 × 10%) */
+export function potentialGrade(p: number | undefined): 'S' | 'A' | 'B' | 'C' | 'D' {
+  const pct = Math.max(0, Math.min(1, p ?? 0)) * POTENTIAL_MAX * 100;
+  return pct >= 9 ? 'S' : pct >= 7 ? 'A' : pct >= 4 ? 'B' : pct >= 1 ? 'C' : 'D';
+}
+/** 예전 저장의 디지몬: 지금 능력치가 종 범위(최저~최대)에서 어디쯤인지로 잠재력을 정한다 */
+export function potentialFromStats(d: Pick<Digimon, 'speciesId' | 'stats'>): Record<StatKey, number> {
+  return Object.fromEntries(STAT_KEYS.map((k) => {
+    const b = statBounds(d.speciesId, k), w = b.max - b.min;
+    return [k, w > 0 ? Math.max(0, Math.min(1, (d.stats[k] - b.min) / w)) : 0.5];
+  })) as Record<StatKey, number>;
+}
+
+/** 훈련 범위 = 원작 범위, 최대값만 개체 잠재력만큼 올린다(웹판). 디지에그화 보너스는 범위가 아니라 effectiveStats로 더한다 */
+export function digimonBounds(d: object | null | undefined, id: string | number, key: StatKey): { min: number; max: number } {
+  const b = statBounds(id, key), p = (d as { potential?: Digimon['potential'] } | null | undefined)?.potential?.[key];
+  if (typeof id !== 'string' || p === undefined) return b;
+  return { min: b.min, max: potentialCap(b.max, p, key) };
 }
 
 type BonusSource = { eggs?: number; jogress?: { partner?: { eggs?: number } } } | null | undefined;
@@ -57,12 +80,13 @@ export function evolvedStats(from: Digimon | null, to: string | number, eggs: nu
   const oldStats = from?.isEgg ? from.eggTraining?.stats : from?.stats;
   for (const key of STAT_KEYS) {
     // 재탄생 보정·이월 계산과 자르기 모두 원작 범위 (디지에그화 보너스는 effectiveStats가 따로 더한다)
-    const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = bounds.max;
+    // 새 범위의 최대값은 개체 잠재력만큼 올린 값 (재탄생 보정 폭은 원작 범위로)
+    const bounds = statBounds(to, key), span = bounds.max - bounds.min, cap = digimonBounds(from, to, key).max;
     const rebirth = key === 'hp' ? Math.trunc(span / 100) * percent
       : Math.trunc(Math.trunc(span * 10 / 100) * percent / 10);
     let carried = 0;
     if (oldSpecies !== undefined && oldStats) {
-      const old = statBounds(oldSpecies, key), width = old.max - old.min;
+      const old = digimonBounds(from, oldSpecies, key), width = old.max - old.min;
       const trained = width > 0 ? Math.trunc(100 * (oldStats[key] - old.min) / width) : 0;
       carried = Math.trunc(width * Math.trunc(trained / 4) / 100);
     }

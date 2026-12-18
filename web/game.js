@@ -491,7 +491,13 @@
     );
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
+    // 개체 잠재력 등급(형규 지정 2026-12-18): 능력치마다 S~D, 마우스를 올리면 이 개체의 최대값
+    const potentialTag = (k) => {
+      if (d.isEgg || d.potential?.[k] === undefined) return '';
+      const g = C.potentialGrade(d.potential[k]), cap = C.digimonBounds(d, d.speciesId, k).max, base = C.statBounds(d.speciesId, k).max;
+      return `<em class="potential potential-${g}" title="잠재력 ${g} — 최대 ${cap}${cap > base ? ` (보통 ${base}보다 +${cap - base})` : ''}">${g}</em>`;
+    };
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     setHtml(
       '#ap',

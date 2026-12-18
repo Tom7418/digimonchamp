@@ -54,6 +54,9 @@ export interface Digimon {
   statVersion?: 1;
   /** 이전 당시 능력치 원본. 새 단위에 맞춰 범위를 조정해도 되돌려 확인할 수 있게 보존한다. */
   legacyStats?: Stats;
+  /** 개체 잠재력 (웹판, 형규 지정 2026-12-18): 능력치마다 0~1. 그 종 최대값에 최대 10%(POTENTIAL_MAX × 값)를 더해 그 개체만의 최대값으로 쓴다.
+   *  태어날 때(잡을 때·부화할 때) 처음 능력치가 범위에서 얼마나 높게 나왔는지로 정하고 진화·디지에그화해도 그대로 간다 */
+  potential?: Partial<Record<StatKey, number>>;
   ap: Record<ApKey, number>;
   /** 훈련 결과로 얻은 내성. 옛 저장은 없으면0, 전투 피해에 반영하는 규칙은 후속. */
   resistance?: Partial<Record<'열' | '추위' | '천둥' | '빛' | '어둠', number>>;

@@ -7,7 +7,7 @@ import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent, potentialGrade } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
@@ -1999,7 +1999,7 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     expect(trainingBounds('아구몬', 'atk')).toEqual({ min: 30, max: 53 });
     expect(trainingBounds('피요몬', 'spd').max).toBeGreaterThan(trainingBounds('아르마몬', 'spd').max);
     expect(trainingBounds('아르마몬', 'def').max).toBeGreaterThan(trainingBounds('피요몬', 'def').max);
-    const d = newDigimon(1, '아구몬',()=>.5);d.stats.atk = 52; d.stats.def = 30;
+    const d = newDigimon(1, '아구몬',()=>.5);delete d.potential;d.stats.atk = 52; d.stats.def = 30; // 잠재력 없는 종 범위
     expect(applyTraining(d, getCage('체육관'), 0, rolls(0, 0.5, 0.5))).toEqual(['공격 +1', '방어 +0 (하한)']);
     expect(d.stats.atk).toBe(53);expect(d.stats.def).toBe(30);
     expect(applyTraining(d, getCage('체육관'), 0, rolls(0, 0.5, 0.5))[0]).toBe('공격 +0 (상한)');
@@ -3160,6 +3160,50 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toBe(mailText(112, { name: '아구몬', num: 6480 }));
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toContain('6,480bit');
   });
+  it('개체 잠재력 (형규 지정 2026-12-18): 처음 굴린 위치로 능력치마다 정하고, 최대값을 최대 10% 올린다', () => {
+    // 아구몬 HP는 600~710(10 단위 12칸) — 650은 5/11 위치
+    const seq = (...v: number[]) => { let i = 0; return () => v[Math.min(i++, v.length - 1)]; };
+    const d = newDigimon(1, '아구몬', seq(0, 5 / 12 + 0.001, 0, 0, 0.999, 0.5, 0.999, 0.5)); // 성격, HP·TP·공격·방어·지능·민첩
+    expect(d.stats.hp).toBe(650);
+    expect(d.potential!.hp).toBeCloseTo(5 / 11);
+    expect(digimonBounds(d, '아구몬', 'hp').max).toBe(1110); // 1070 × 1.045 → 10 단위 내림
+    expect(d.potential!.atk).toBe(0);
+    expect(digimonBounds(d, '아구몬', 'atk').max).toBe(53);
+    expect(digimonBounds(d, '아구몬', 'def').max).toBe(58);
+    expect(potentialGrade(1)).toBe('S');
+    expect(potentialGrade(0.75)).toBe('A');
+    expect(potentialGrade(0.5)).toBe('B');
+    expect(potentialGrade(0.2)).toBe('C');
+    expect(potentialGrade(0)).toBe('D');
+    // 진화해도 잠재력은 그대로, 새 종 최대값에 같은 비율
+    const full = { ...d, potential: { hp: 1, tp: 1, atk: 1, def: 1, int: 1, spd: 1 } };
+    expect(digimonBounds(full, '워그레이몬', 'atk').max).toBe(295);
+    expect(digimonBounds(full, '워그레이몬', 'hp').max).toBe(5920);
+    // 훈련은 개체 최대값까지
+    const t = { ...full, stats: { ...full.stats, atk: 57 } };
+    applyTraining(t, getCage('체육관'), 0, seq(0, 0.5, 0.5));
+    expect(t.stats.atk).toBe(58); // 종 최대 53을 넘어 이 개체 최대 58까지
+    applyTraining(t, getCage('체육관'), 0, seq(0, 0.5, 0.5));
+    expect(t.stats.atk).toBe(58);
+  });
+  it('개체 잠재력: 처음 알은 부화할 때 정하고, 디지에그화로 다시 태어나면 원래 잠재력을 그대로 쓴다', () => {
+    const s0 = freshEggSave(0, () => 0.5);
+    expect(s0.digimon[0].potential).toBeUndefined();
+    const hatched = tickFarm({ ...s0, digimon: [{ ...s0.digimon[0], eggTaps: 3 }] }, () => 0.5).save.digimon[0];
+    expect(hatched.isEgg).toBe(false);
+    expect(hatched.potential).toBeDefined();
+    const kept = { hp: 1, tp: 0, atk: 1, def: 0, int: 1, spd: 0 };
+    const again = tickFarm({ ...s0, digimon: [{ ...s0.digimon[0], eggTaps: 3, potential: kept }] }, () => 0.5).save.digimon[0];
+    expect(again.potential).toEqual(kept);
+  });
+  it('개체 잠재력: 예전 저장의 디지몬은 지금 능력치가 종 범위 어디쯤인지로 정한다', () => {
+    const saved = freshEggSave(0, () => 0.5);
+    const d = { ...newDigimon(1, '아구몬', () => 0.5), potential: undefined };
+    d.stats.atk = 53; d.stats.def = 30;
+    const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [d] })));
+    expect(loaded.digimon[0].potential!.atk).toBe(1);
+    expect(loaded.digimon[0].potential!.def).toBe(0);
+  });
   it('빈사 12시간이 넘으면 빈사 효과가 두 배 빨라진다 (원본 +0x444 0x1000 → 0x2000), 24시간을 넘으면 로스트', () => {
     const d = { ...newDigimon(1, '아구몬', () => 0.5), dying: true, dyingMinutes: 720 };
     expect(dyingCueSpeed(d)).toBe(1);
@@ -3808,7 +3852,7 @@ describe('디지에그화 보너스 (웹판 규칙, 형규 2026-12-03: 디지에
   });
   it('옛 저장: 예전 규칙으로 원작 최고를 넘긴 훈련은 원작 최고로 자르고 예전 보너스 칸은 지운다', () => {
     const saved = freshEggSave(0, rng);
-    const d = { ...newDigimon(1, '워그레이몬', rng), eggs: 8, ceilingBonus: { atk: 20 } };
+    const d = { ...newDigimon(1, '워그레이몬', rng), potential: undefined, eggs: 8, ceilingBonus: { atk: 20 } };
     const max = statBounds('워그레이몬', 'atk').max;
     d.stats.atk = max + 9;
     const loaded = upgradeSave(JSON.parse(JSON.stringify({ ...saved, digimon: [d] })));
@@ -4310,7 +4354,7 @@ describe('조그레스 확장 곡선 25~27번 (웹판, 형규 2026-12-01 규칙)
     expect(Math.max(...table.실피드몬.map((r) => r[1]))).toBe(20);
     expect(Math.max(...table.토우몬.map((r) => r[1]))).toBe(19);
     // 불러올 때 새 최고치를 넘은 능력치는 깎는다 (낮아진 최저치로 올리지는 않음)
-    const old = { ...newDigimon(5, '토우몬', () => 0.5), stats: { hp: 5000, tp: 200, atk: 230, def: 260, int: 100, spd: 210 } };
+    const old = { ...newDigimon(5, '토우몬', () => 0.5), potential: undefined, stats: { hp: 5000, tp: 200, atk: 230, def: 260, int: 100, spd: 210 } };
     const up = upgradeSave({ ...freshEggSave(0), digimon: [old] }).digimon[0];
     expect(up.stats).toEqual({ hp: 4310, tp: 197, atk: 197, def: 215, int: 100, spd: 161 });
     expect(isJogressCurve('바이킹몬')).toBe(false);

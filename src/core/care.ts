@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
-import { evolvedResistance, evolvedStats, upgradeStats } from './stats';
-import { hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
+import { digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
+import { hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
@@ -27,14 +27,16 @@ export const OFFLINE_CAP_MINUTES = 12 * 60;
 const zeroAp = () => Object.fromEntries([...FAMILIES, ...ATTRS].map((k) => [k, 0])) as Record<ApKey, number>;
 
 export function newDigimon(uid: number, speciesId: string, rng: Rng = defaultRng, wild = false): Digimon {
+  const rolls: number[] = [];
+  const rec: Rng = () => { const v = rng(); if (rolls.length < STAT_KEYS.length) rolls.push(v); return v; };
   const d: Digimon = {
     uid,
     speciesId,
     isEgg: false,
     originBaby: getSpecies(speciesId).stage === 1 ? speciesId : '깜몬',
     personality: pick(rng, PERSONALITIES),
-    // 사육·포획 모두 종별 곡선과 웹판 개체 난수 범위를 쓴다.
-    stats: initialStats(speciesId, rng),
+    // 사육·포획 모두 종별 곡선과 웹판 개체 난수 범위를 쓴다. 굴린 위치가 개체 잠재력(아래)
+    stats: initialStats(speciesId, rec),
     statVersion: 1,
     ap: zeroAp(),
     stageAge: 0,
@@ -57,6 +59,8 @@ export function newDigimon(uid: number, speciesId: string, rng: Rng = defaultRng
   };
   // 첫 내성도 원본 생성 함수(arm9 0x02061A8C~)의 범위와 난수 (다른 난수 순서를 바꾸지 않게 맨 뒤에서 뽑는다)
   d.resistance = initialResistance(speciesId, rng);
+  // 개체 잠재력: 처음 능력치를 굴린 위치 (형규 지정 2026-12-18)
+  d.potential = potentialFromRolls(speciesId, rolls);
   // 유년기Ⅱ 이상으로 바로 생긴 디지몬(사냥 등)은 아래 세대 기억을 진화 전 목록에서 거꾸로 채운다 (원본 arm9 0x20620D8)
   const memory = seedMemory(speciesId, rng);
   if (memory) d.memory = memory;
@@ -291,7 +295,7 @@ function clampToOriginal(d: Digimon): Digimon {
   let changed = false;
   const stats = { ...d.stats };
   for (const k of STAT_KEYS) {
-    const { max } = statBounds(d.speciesId, k);
+    const { max } = digimonBounds(d, d.speciesId, k);
     if (stats[k] > max) { stats[k] = max; changed = true; }
   }
   if (!changed) return d;
@@ -369,6 +373,8 @@ export function upgradeSave(save: SaveData): SaveData {
   s.digimon = s.digimon.map((d) => (d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d));
   // 2026-12-14 조그레스 종 등급·능력치별 끝 칸(형규 지정): 새 최고치를 넘은 능력치는 불러올 때 새 최고치로 깎는다(낮아진 최저치로 올리지는 않음)
   s.digimon = s.digimon.map((d) => (!d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d));
+  // 2026-12-18 개체 잠재력(형규 지정): 잠재력이 없는 예전 디지몬은 지금 능력치가 종 범위에서 어디쯤인지로 정한다 (알은 부화할 때). 예전 규칙 자르기 뒤에 해야 넘긴 몫이 잠재력으로 둔갑하지 않는다
+  s.digimon = s.digimon.map((d) => (!d.isEgg && !d.potential && SPECIES[d.speciesId] ? { ...d, potential: potentialFromStats(d) } : d));
   // 2026-12-03 디지에그화 보너스가 '디지에그화 횟수 × 1%'로 바뀌어 예전 칸(ceilingBonus, 생마다 진행도 × 10%)은 쓰지 않는다
   s.digimon = s.digimon.map((d) => {
     if (!d.ceilingBonus && !d.jogress?.bonus) return d;
@@ -413,7 +419,7 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
     cages: [...START_CAGES],
     // 원작처럼 디지에그에서 시작한다 (30분 뒤 깜몬 부화)
     digimon: [{
-      ...newDigimon(1, '깜몬', rng), isEgg: true,
+      ...newDigimon(1, '깜몬', rng), isEgg: true, potential: undefined, // 잠재력은 부화할 때 굴린 위치로
       // 시작 알은 깜몬으로 부화하도록 유년기I 기억을 깜몬으로 둔다 (기억 없는 알은 무작위 유년기I)
       memory: { first: { 1: '깜몬' }, second: {} },
       stats: { hp: 0, tp: 0, atk: 0, def: 0, int: 0, spd: 0 },
@@ -929,9 +935,13 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       // 유년기I 기억이 비었으면 무작위 유년기I (원본은 8 + 난수 % 20이라 유년기II 8종도 섞이지만, 웹판은 원작 유년기I 12종만 — 형규 지정 2026-12-04)
       const baby = first && second ? (ctx.rng() < 0.5 ? second : first) : first ?? randomBabyI(ctx.rng);
       events.push({ type: 'hatched', uid: d.uid, from: '디지에그', to: baby });
-      const stats = evolvedStats(d, baby, d.eggs, ctx.rng);
+      // 처음 태어나는 알이면 이번에 굴린 위치로 잠재력을 정한다. 디지에그화로 다시 태어나면 원래 잠재력을 그대로 쓴다
+      const rolls: number[] = [];
+      const rec: Rng = d.potential ? ctx.rng : () => { const v = ctx.rng(); if (rolls.length < STAT_KEYS.length) rolls.push(v); return v; };
+      const stats = evolvedStats(d, baby, d.eggs, rec);
+      const potential = d.potential ?? potentialFromRolls(baby, rolls);
       // 옛 저장의 알에 남아 있던 이전 개체의 HP도 부화 시 새 최대 HP로 교체한다.
-      d = { ...d, isEgg: false, eggTaps: 0, eggTraining: undefined, speciesId: baby, stageAge: 0, stats, hpNow: stats.hp, hpRegenMinutes: 0, resistance: evolvedResistance(d, baby, d.eggs, ctx.rng), statVersion: 1 };
+      d = { ...d, isEgg: false, eggTaps: 0, eggTraining: undefined, speciesId: baby, stageAge: 0, stats, hpNow: stats.hp, hpRegenMinutes: 0, resistance: evolvedResistance(d, baby, d.eggs, ctx.rng), statVersion: 1, potential };
     }
     return d;
   }
