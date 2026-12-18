@@ -5,7 +5,7 @@ import skillAudit from '../docs/battle-skills-audit.json';
 import { BATTLE_MAPS, RANDOM_BATTLE_MAPS, TITLE_BATTLE_MAPS, battleMapFor } from '../src/core/battle-maps';
 import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE_PREFIX } from '../src/core/link-battle';
 import supportTable from '../src/data/support-skills.json';
-import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
+import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory, revivalReserve } from '../src/core/support-skills';
 import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle-skills';
 import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent, potentialGrade, potentialCap } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,8 @@ import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, ge
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
+import { PERSONALITIES } from '../src/core/types';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -2772,6 +2773,57 @@ it('지원 기술 분류와 시도 조건 (overlay19 0x2117748·0x211932C)',()=>
   const caster2=t2.units[1];caster2.tp=100;caster2.cd=0;const ev2:Parameters<typeof useSupport>[2]=[];
   expect(useSupport(t2,caster2,ev2,101,()=>0)).toBe(true);
   expect(ev2).toEqual([expect.objectContaining({type:'support',targets:[caster2.id]})]);
+});
+describe('지능 판단 추가 (형규 지정 2026-12-19)', () => {
+  // 지원 기술 id를 가진 (종, 성격) 찾기
+  const owner = (ids: number[]) => {
+    for (const sp of Object.keys(supportTable.species)) for (const p of PERSONALITIES)
+      try { if (supportSkills(sp, p).some((k) => ids.includes(k.id))) return { sp, p }; } catch { /* 웹판에 없는 종 */ }
+    throw new Error('없음');
+  };
+  const unitOf = (sp: string, p: Digimon['personality'], n = 3) => {
+    const d = { ...newDigimon(1, sp, () => 0.5), personality: p };
+    const mates = Array.from({ length: n - 1 }, (_, i) => entrantOf(newDigimon(2 + i, '아구몬', () => 0.5), '일반'));
+    return createBattle([entrantOf(d, '지원'), ...mates], Array.from({ length: n }, (_, i) => entrantOf(newDigimon(9 + i, '아구몬', () => 0.5), '일반')));
+  };
+  it('부활 몫: 부활 기술이 있고 기회가 남고 같은 편이 있을 때만 그 TP를 남긴다', () => {
+    const { sp, p } = owner([28, 29]);
+    const cost = supportSkills(sp, p).find((k) => [28, 29].includes(k.id))!.tpCost;
+    const team = unitOf(sp, p);
+    expect(revivalReserve(team, team.units[0])).toBe(cost);
+    team.units[0].revivalTries = 0;
+    expect(revivalReserve(team, team.units[0])).toBe(0);
+    const duel = unitOf(sp, p, 1);
+    expect(revivalReserve(duel, duel.units[0])).toBe(0); // 혼자면 부활할 수 없다
+  });
+  it('남겨 둔 TP는 강화에 쓰지 않고, 강화 타이밍이 아니면 강화하지 않는다', () => {
+    const { sp, p } = owner([10, 11, 12, 13, 14, 15]);
+    const b = unitOf(sp, p);
+    const u = b.units[0]; u.cd = 0; u.tp = 100;
+    const buff = supportSkills(sp, p).find((k) => k.id >= 10 && k.id <= 27)!;
+    expect(useSupport(b, u, [], 101, () => 0, [5, 6], { reserve: 100 - buff.tpCost })).toBe(false);
+    expect(useSupport(b, u, [], 101, () => 0, [5, 6], { skipBuff: true })).toBe(false);
+    expect(useSupport(b, u, [], 101, () => 0, [5, 6], {})).toBe(true);
+  });
+  it('위험할 때 자기 방어 강화: 다른 강화가 3초 넘게 남았으면 덮어쓰지 않는다', () => {
+    const { sp, p } = owner([12, 13]);
+    const b = unitOf(sp, p);
+    const u = b.units[0]; u.tp = 100;
+    u.buffs = { atk: b.t + 10 }; u.cd = 0;
+    expect(useSupport(b, u, [], 101, () => 0, [5, 6], { key: 'def', self: true, expiring: 3 })).toBe(false);
+    u.buffs = { atk: b.t + 2 }; u.cd = 0;
+    expect(useSupport(b, u, [], 101, () => 0, [5, 6], { key: 'def', self: true, expiring: 3 })).toBe(true);
+    expect(Object.keys(u.buffs!)).toEqual(['def']);
+  });
+  it('상태이상 기술 점수: 걸릴 확률(0~1)을 덤으로, 상태이상이 없는 기술은 0', () => {
+    const b = unitOf('그레이몬', '솔직', 1);
+    const [u, f] = b.units;
+    for (const k of battleSkills('그레이몬')) {
+      const odds = statusOdds(b, u, f, k);
+      expect(odds).toBeGreaterThanOrEqual(0); expect(odds).toBeLessThanOrEqual(1);
+    }
+    expect(statusOdds(b, u, f, { ...battleSkills('그레이몬')[0], record: basicRecordOf('그레이몬') ?? 0 })).toBe(0);
+  });
 });
 it('단일/전체 강화와5종 내성 SP가 실제 소유 쌍으로 발동하고15초 뒤 해제된다',()=>{
   const seen=new Set<number>();

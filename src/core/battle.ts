@@ -4,7 +4,7 @@ import { ADDED_DIGIMON, isJogressCurve, baseResist, resistBounds, getSpecies, or
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import shotData from '../data/battle-shots.json';
-import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, type BattleBuff, type SupportSkill } from './support-skills';
+import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, revivalReserve, type BattleBuff, type SupportSkill } from './support-skills';
 import { pick, range, roll103, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
 import holderRaw from '../data/title-holders.txt?raw';
@@ -710,6 +710,11 @@ export const SMART_MAX = 0.7;
 export function smartChance(intValue: number) {
   return SMART_MAX * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
 }
+/** 지능 판단 ⑦: 다른 강화가 이만큼(초) 이하 남았을 때만 방어 강화로 덮어쓴다 */
+export const SMART_BUFF_EXPIRING = 3;
+/** 지능 판단 ⑧: 강화는 상대가 이 거리(원본 화면 px) 안일 때만 */
+export const SMART_BUFF_RANGE = 96;
+const originalDist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot((a.x - b.x) * ORIGINAL_ARENA.w / ARENA.w, (a.y - b.y) * ORIGINAL_ARENA.h / ARENA.h);
 /** HP가 이 비율 아래면 지능 판단 ④(회복 먼저·물러나기) */
 export const SMART_LOW_HP = 0.3;
 /** 쓰러지기 직전으로 보는 HP 비율 (지능 판단 ③) */
@@ -886,9 +891,26 @@ export function finishTarget(s: BattleState, u: Unit, foes: Unit[]): Unit | null
 }
 /** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다.
  *  ⑤: 대상을 쓰러뜨릴 수 있는 기술이 있으면 그 가운데 TP가 가장 적은 것 */
+/** 이 기술로 상태이상이 걸릴 확률(0~1). 실제 판정(resolveBattleHit)과 같은 식에서 크리티컬만 뺐다 */
+export function statusOdds(s: BattleState, u: Unit, near: Unit, k: BattleSkill): number {
+  const effect = attackEffect(k.record), block = EFFECT_BLOCK[effect];
+  if (!EFFECT_STATUS[effect] || block === undefined || block === null) return 0;
+  const { attack, block: guardValue, resistKey } = strikeNumbers(s, u, near, k);
+  const guardIndex = resistKey ? resistIndexOf(guardValue) : curveIndexOf(guardValue, 3);
+  const blockIndex = block === 'guard' ? guardIndex : resistIndexOf(near.resist[block]);
+  return Math.min(103, statusChance(effect, curveIndexOf(attack, 2), blockIndex)) / 103;
+}
+/** 상태이상 한 번의 값어치(피해에 곱하는 덤). 지능 판단 ①이 '피해 × (1 + 이 값 × 걸릴 확률)'로 본다 (웹판 값) */
+export const STATUS_WORTH = 0.5;
 export function bestSkillFor(s: BattleState, u: Unit, near: Unit, list: BattleSkill[]) {
   const statused = !!near.status && near.status.until > s.t;
-  const score = (k: BattleSkill) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? 0.9 : 1);
+  // ① 상태이상 기술은 걸릴 확률을 덤으로 (형규 지정 2026-12-19): 내성이 높아 안 걸릴 상대에게는 덤이 거의 없고,
+  // 이미 상태이상인 상대에게는 예전처럼 ×0.9
+  const score = (k: BattleSkill) => {
+    const dmg = estimateDamage(s, u, near, k);
+    if (!EFFECT_STATUS[attackEffect(k.record)]) return dmg;
+    return statused ? dmg * 0.9 : dmg * (1 + STATUS_WORTH * statusOdds(s, u, near, k));
+  };
   // ⑤ (형규 지정 2026-12-14) 쓰러뜨릴 수 있는 기술이 있으면 그 가운데 TP가 가장 적은 것(같으면 더 아픈 것).
   // 예상 피해는 크리티컬·난수(+0~9.9%)를 뺀 값이라 '쓰러뜨릴 수 있음'은 실제로도 쓰러진다
   const kills = list.filter((k) => estimateDamage(s, u, near, k) >= near.hp);
@@ -986,12 +1008,19 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
         u.target = near.id; d = dist(u, near);
       }
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
-      // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음
+      // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음.
+      // 판단이 걸린 때는 판단이 성격(겁쟁이 '가까우면 지원 안 씀')보다 앞선다 (형규 지정 2026-12-19)
+      const budgetNow = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
       const low = wise && !feared && u.hp < u.maxHp * SMART_LOW_HP;
-      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng, [2, 1])) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
+      if (low && useSupport(s, u, events, budgetNow, rng, [2, 1])) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
+      // ⑥ 부활 몫 남겨 두기: 부활 기술 TP만큼은 필살기·강화에 쓰지 않는다(치료에는 씀)
+      const reserve = wise ? revivalReserve(s, u) : 0;
+      // ⑦ 위험하면 방어 강화: 살아 있는 적 둘 이상이 나를 노리면 (다른 강화가 걸려 있으면 3초 이하 남았을 때만)
+      const hunters = foes.filter((f) => f.target === u.id).length;
+      if (wise && !feared && hunters >= 2 && useSupport(s, u, events, budgetNow, rng, [5, 6], { key: 'def', self: true, expiring: SMART_BUFF_EXPIRING, reserve })) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
-        const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
+        const budget = reserve ? Math.min(budgetNow, u.tp - reserve) : budgetNow;
         const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
         // ② 붙어 있는 상대를 일반 공격 한 번으로 쓰러뜨릴 수 있으면 TP를 아낀다
         const finish = wise && estimateDamage(s, u, near, null) >= near.hp
@@ -1001,7 +1030,10 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
           wise ? (list) => bestSkillFor(s, u, target, list) : undefined) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
-      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng)) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
+      // ⑧ 강화 타이밍: 판단이 걸리면 상대가 가까울 때(원본 거리 96 이하)만 강화하고, 남은 적이 하나뿐이고 HP 30% 아래(거의 끝남)면 강화하지 않는다.
+      //    1:1에서는 쓰지 않는다: 시험(지능 400 vs 10, 1000판)에서 1:1은 강화를 미루면 85.5 → 78.3%로 떨어지고, 3:3은 91.3 → 98.2%로 올랐다
+      else if (action === 'support' && (wise || !(coward && d <= 70)) && useSupport(s, u, events, budgetNow, rng, undefined,
+        wise && !duel ? { reserve, skipBuff: (foes.length <= 1 && near.hp < near.maxHp * SMART_LOW_HP) || originalDist(u, near) > SMART_BUFF_RANGE } : {})) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, roll103(rng)); }
     }
     const canFlank = !hasStatus(u, s.t, 2, 5);

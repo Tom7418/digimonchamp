@@ -249,3 +249,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-19 Claude (0.12.0 지능 역할 추가)
 - src/core/intellect.ts 새로: THINK_INT_MAX·thinkIndex(battle.ts에서 옮기고 다시 내보냄)·intFraction·buffSeconds(15초 × 최대 1.8)·OPENING_TP_MAX 20.
 - support-skills useSupport 강화 지속 = buffSeconds(쓴 쪽 지능). battle.ts tpBudget 다섯째 인자 intValue — 0단계면 max(표, 20 × intFraction).
+
+## 2026-12-19 Claude (0.13.0 지능 판단 추가)
+- support-skills: SupportJudge(reserve·skipBuff·key·self·expiring), revivalReserve. battle.ts: statusOdds·STATUS_WORTH 0.5(bestSkillFor 점수), 결정 루프에 ⑥ 부활 몫 ⑦ 위험 방어 강화(SMART_BUFF_EXPIRING 3) ⑧ 강화 타이밍(SMART_BUFF_RANGE 96, 팀 배틀만). 판단이 걸리면 겁쟁이 지원 금지보다 앞섬.
+- 시험 스크립트는 세션 /tmp에만 있었음: 지능 400 vs 10, 같은 능력치, 1000판 — 1:1 85.5%, 3:3 98.2%(전 91.3%).

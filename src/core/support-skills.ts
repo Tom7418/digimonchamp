@@ -35,14 +35,27 @@ const statusWeight = (a: Unit, t: number) => !a.status || a.status.until <= t ? 
 const pct = (a: Unit) => Math.trunc((a.hp * 100) / a.maxHp);
 /** 시도 순서: 전원 치료 → 단일 치료 → 전원 회복 → 회복 → 전원 강화·도발 → 단일 강화. 각 분류의 첫 기술이 소비 TP < 예산일 때만 쓴다 */
 const ORDER = [2, 1, 4, 3, 6, 5];
-export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.tp+1,rng:()=>number=()=>0,only?:number[]): boolean {
+/** 지능 판단(웹판, 형규 지정 2026-12-19)이 useSupport에 거는 조건.
+ *  reserve: 필살기·강화에 쓰지 않고 남겨 둘 TP(부활 몫, 치료에는 씀) · skipBuff: 이번엔 강화를 쓰지 않음(강화 타이밍)
+ *  key: 이 강화만 · self: 자기에게만 — 다른 강화가 걸려 있으면 남은 시간이 expiring초 이하일 때만 덮어쓴다 */
+export interface SupportJudge { reserve?: number; skipBuff?: boolean; key?: BattleBuff; self?: boolean; expiring?: number }
+/** 부활 몫으로 남겨 둘 TP: 부활 기술이 있고 부활 기회가 남았고 같은 편이 더 있을 때(혼자면 부활할 수 없다) 그 기술 TP */
+export function revivalReserve(s: BattleState, u: Unit): number {
+  if ((u.revivalTries ?? 2) <= 0 || s.units.filter((a) => a.team === u.team).length < 2) return 0;
+  return supportSkills(u.speciesId, u.personality).find((sk) => [28, 29].includes(sk.id))?.tpCost ?? 0;
+}
+export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.tp+1,rng:()=>number=()=>0,only?:number[],judge:SupportJudge={}): boolean {
   if(u.cd>0)return false;
   const allies=s.units.filter(a=>a.team===u.team&&a.alive),foes=s.units.filter(a=>a.team!==u.team&&a.alive);
   const owned=supportSkills(u.speciesId,u.personality);
   const myBuff=Object.entries(u.buffs??{}).find(([,until])=>until>s.t)?.[0];
   for(const cat of ORDER){
     if(only&&!only.includes(cat))continue;
-    const skill=owned.find(sk=>supportCategory(sk.id)===cat&&sk.tpCost<Math.min(budget,u.tp+1));
+    // 강화(5·6)는 부활 몫을 빼고 본다. 치료·회복은 남겨 둔 TP도 쓴다
+    const buffCat=cat===5||cat===6;
+    if(buffCat&&judge.skipBuff)continue;
+    const limit=Math.min(budget,u.tp+1,buffCat&&judge.reserve?u.tp-judge.reserve:Infinity);
+    const skill=owned.find(sk=>supportCategory(sk.id)===cat&&sk.tpCost<limit&&(!judge.key||!buffCat||buffKey(sk.id)===judge.key));
     if(!skill)continue;
     let targets:Unit[]=[],amounts:number[]=[];
     if(cat===2){
@@ -74,7 +87,12 @@ export function useSupport(s: BattleState,u:Unit,events:BattleEvent[],budget=u.t
       targets.forEach(a=>a.taunt={from:u.id,until:s.t+15});
     }else{
       const key=buffKey(skill.id);if(!key)continue;
-      if(cat===6){
+      if(judge.self){
+        // 위험할 때 자기 강화: 다른 강화가 걸려 있으면 거의 끝나갈 때만 덮어쓴다(강화 칸은 하나)
+        const left=Math.max(0,...Object.values(u.buffs??{}).map(until=>until-s.t));
+        if(left>(judge.expiring??0))continue;
+        targets=cat===6?allies:[u];
+      }else if(cat===6){
         // 전원 강화: 자기에게 같은 강화가 걸려 있지 않을 때 편 전체에
         if(myBuff===key)continue;
         targets=allies;

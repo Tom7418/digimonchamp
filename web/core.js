@@ -5470,14 +5470,22 @@ var ChampCore = (function(exports) {
 		6,
 		5
 	];
-	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0, only) {
+	/** 부활 몫으로 남겨 둘 TP: 부활 기술이 있고 부활 기회가 남았고 같은 편이 더 있을 때(혼자면 부활할 수 없다) 그 기술 TP */
+	function revivalReserve(s, u) {
+		if ((u.revivalTries ?? 2) <= 0 || s.units.filter((a) => a.team === u.team).length < 2) return 0;
+		return supportSkills(u.speciesId, u.personality).find((sk) => [28, 29].includes(sk.id))?.tpCost ?? 0;
+	}
+	function useSupport(s, u, events, budget = u.tp + 1, rng = () => 0, only, judge = {}) {
 		if (u.cd > 0) return false;
 		const allies = s.units.filter((a) => a.team === u.team && a.alive), foes = s.units.filter((a) => a.team !== u.team && a.alive);
 		const owned = supportSkills(u.speciesId, u.personality);
 		const myBuff = Object.entries(u.buffs ?? {}).find(([, until]) => until > s.t)?.[0];
 		for (const cat of ORDER) {
 			if (only && !only.includes(cat)) continue;
-			const skill = owned.find((sk) => supportCategory(sk.id) === cat && sk.tpCost < Math.min(budget, u.tp + 1));
+			const buffCat = cat === 5 || cat === 6;
+			if (buffCat && judge.skipBuff) continue;
+			const limit = Math.min(budget, u.tp + 1, buffCat && judge.reserve ? u.tp - judge.reserve : Infinity);
+			const skill = owned.find((sk) => supportCategory(sk.id) === cat && sk.tpCost < limit && (!judge.key || !buffCat || buffKey(sk.id) === judge.key));
 			if (!skill) continue;
 			let targets = [], amounts = [];
 			if (cat === 2) {
@@ -5528,7 +5536,10 @@ var ChampCore = (function(exports) {
 			} else {
 				const key = buffKey(skill.id);
 				if (!key) continue;
-				if (cat === 6) {
+				if (judge.self) {
+					if (Math.max(0, ...Object.values(u.buffs ?? {}).map((until) => until - s.t)) > (judge.expiring ?? 0)) continue;
+					targets = cat === 6 ? allies : [u];
+				} else if (cat === 6) {
 					if (myBuff === key) continue;
 					targets = allies;
 				} else {
@@ -17547,6 +17558,11 @@ var ChampCore = (function(exports) {
 	function smartChance(intValue) {
 		return SMART_MAX * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
 	}
+	/** 지능 판단 ⑦: 다른 강화가 이만큼(초) 이하 남았을 때만 방어 강화로 덮어쓴다 */
+	var SMART_BUFF_EXPIRING = 3;
+	/** 지능 판단 ⑧: 강화는 상대가 이 거리(원본 화면 px) 안일 때만 */
+	var SMART_BUFF_RANGE = 96;
+	var originalDist = (a, b) => Math.hypot((a.x - b.x) * ORIGINAL_ARENA.w / ARENA.w, (a.y - b.y) * ORIGINAL_ARENA.h / ARENA.h);
 	/** HP가 이 비율 아래면 지능 판단 ④(회복 먼저·물러나기) */
 	var SMART_LOW_HP = .3;
 	/** 쓰러지기 직전으로 보는 HP 비율 (지능 판단 ③) */
@@ -17748,9 +17764,24 @@ var ChampCore = (function(exports) {
 	}
 	/** 지능 판단 ①: 고를 수 있는 기술 가운데 예상 피해가 가장 큰 것(같으면 앞쪽). 대상이 이미 상태이상이면 상태이상 기술은 10% 깎아 본다.
 	*  ⑤: 대상을 쓰러뜨릴 수 있는 기술이 있으면 그 가운데 TP가 가장 적은 것 */
+	/** 이 기술로 상태이상이 걸릴 확률(0~1). 실제 판정(resolveBattleHit)과 같은 식에서 크리티컬만 뺐다 */
+	function statusOdds(s, u, near, k) {
+		const effect = attackEffect(k.record), block = EFFECT_BLOCK[effect];
+		if (!EFFECT_STATUS[effect] || block === void 0 || block === null) return 0;
+		const { attack, block: guardValue, resistKey } = strikeNumbers(s, u, near, k);
+		const guardIndex = resistKey ? resistIndexOf(guardValue) : curveIndexOf(guardValue, 3);
+		const blockIndex = block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
+		return Math.min(103, statusChance(effect, curveIndexOf(attack, 2), blockIndex)) / 103;
+	}
+	/** 상태이상 한 번의 값어치(피해에 곱하는 덤). 지능 판단 ①이 '피해 × (1 + 이 값 × 걸릴 확률)'로 본다 (웹판 값) */
+	var STATUS_WORTH = .5;
 	function bestSkillFor(s, u, near, list) {
 		const statused = !!near.status && near.status.until > s.t;
-		const score = (k) => estimateDamage(s, u, near, k) * (statused && EFFECT_STATUS[attackEffect(k.record)] ? .9 : 1);
+		const score = (k) => {
+			const dmg = estimateDamage(s, u, near, k);
+			if (!EFFECT_STATUS[attackEffect(k.record)]) return dmg;
+			return statused ? dmg * .9 : dmg * (1 + STATUS_WORTH * statusOdds(s, u, near, k));
+		};
 		const kills = list.filter((k) => estimateDamage(s, u, near, k) >= near.hp);
 		if (kills.length) return kills.reduce((a, b) => b.tpCost < a.tpCost || b.tpCost === a.tpCost && score(b) > score(a) ? b : a);
 		return list.reduce((a, b) => score(b) > score(a) ? b : a);
@@ -17830,13 +17861,26 @@ var ChampCore = (function(exports) {
 					d = dist(u, near);
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
-				if (wise && !feared && u.hp < u.maxHp * .3 && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng, [2, 1])) {
+				const budgetNow = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
+				if (wise && !feared && u.hp < u.maxHp * .3 && useSupport(s, u, events, budgetNow, rng, [2, 1])) {
+					u.act = supportSeconds(u, s.t);
+					u.cd = wait;
+					continue;
+				}
+				const reserve = wise ? revivalReserve(s, u) : 0;
+				const hunters = foes.filter((f) => f.target === u.id).length;
+				if (wise && !feared && hunters >= 2 && useSupport(s, u, events, budgetNow, rng, [5, 6], {
+					key: "def",
+					self: true,
+					expiring: 3,
+					reserve
+				})) {
 					u.act = supportSeconds(u, s.t);
 					u.cd = wait;
 					continue;
 				}
 				if (action === "special") {
-					const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int);
+					const budget = reserve ? Math.min(budgetNow, u.tp - reserve) : budgetNow;
 					const row = feared ? FORMULA.fearAction : FORMULA.tactics[TACTIC_ROW[u.mode]];
 					const finish = wise && estimateDamage(s, u, near, null) >= near.hp && Math.hypot((u.x - near.x) * ORIGINAL_ARENA.w / ARENA.w, (u.y - near.y) * ORIGINAL_ARENA.h / ARENA.h) < 48;
 					const target = near;
@@ -17846,7 +17890,10 @@ var ChampCore = (function(exports) {
 						skill
 					} : { kind: "basic" };
 				} else if (action === "basic") u.intent = { kind: "basic" };
-				else if (action === "support" && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t, u.stats.int), rng)) {
+				else if (action === "support" && (wise || !(coward && d <= 70)) && useSupport(s, u, events, budgetNow, rng, void 0, wise && !duel ? {
+					reserve,
+					skipBuff: foes.length <= 1 && near.hp < near.maxHp * .3 || originalDist(u, near) > 96
+				} : {})) {
 					u.act = supportSeconds(u, s.t);
 					u.cd = wait;
 					continue;
@@ -20497,6 +20544,8 @@ var ChampCore = (function(exports) {
 	exports.SHOT_WINDUP = SHOT_WINDUP;
 	exports.SLEEP_DROWSY_RATIO = SLEEP_DROWSY_RATIO;
 	exports.SLEEP_HIT_RATIO = SLEEP_HIT_RATIO;
+	exports.SMART_BUFF_EXPIRING = SMART_BUFF_EXPIRING;
+	exports.SMART_BUFF_RANGE = SMART_BUFF_RANGE;
 	exports.SMART_FINISH_HP = SMART_FINISH_HP;
 	exports.SMART_LOW_HP = SMART_LOW_HP;
 	exports.SMART_MAX = SMART_MAX;
@@ -20513,6 +20562,7 @@ var ChampCore = (function(exports) {
 	exports.STATUS_MIN_CHANCE = STATUS_MIN_CHANCE;
 	exports.STATUS_NAMES = STATUS_NAMES;
 	exports.STATUS_TEXT = STATUS_TEXT;
+	exports.STATUS_WORTH = STATUS_WORTH;
 	exports.STAT_CURVES = STAT_CURVES;
 	exports.STAT_KEYS = STAT_KEYS;
 	exports.STAT_LABEL = STAT_LABEL;
@@ -20809,6 +20859,7 @@ var ChampCore = (function(exports) {
 	exports.resolveBattleHit = resolveBattleHit;
 	exports.restoreFloorFood = restoreFloorFood;
 	exports.resultMessages = resultMessages;
+	exports.revivalReserve = revivalReserve;
 	exports.reviveSupport = reviveSupport;
 	exports.rivalBeaten = rivalBeaten;
 	exports.roll103 = roll103;
@@ -20846,6 +20897,7 @@ var ChampCore = (function(exports) {
 	exports.startHuntSpawns = startHuntSpawns;
 	exports.statBounds = statBounds;
 	exports.statusChance = statusChance;
+	exports.statusOdds = statusOdds;
 	exports.steerEscape = steerEscape;
 	exports.stepBattle = stepBattle;
 	exports.supportCategory = supportCategory;
