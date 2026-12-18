@@ -7,7 +7,7 @@ import { decodeLinkTeam, encodeLinkTeam, linkEntrants, linkOwnEntrant, LINK_CODE
 import supportTable from '../src/data/support-skills.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, supportCategory } from '../src/core/support-skills';
 import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle-skills';
-import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent, potentialGrade } from '../src/core/stats';
+import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent, potentialGrade, potentialCap } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
@@ -3897,6 +3897,14 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     expect(decodeLinkTeam(flipped)).toMatchObject({ ok: false, error: expect.stringContaining('바뀌었') });
     expect(decodeLinkTeam('안녕')).toMatchObject({ ok: false });
   });
+  it('잠재력 S에 디지에그화 100번인 조그레스 궁극체도 코드로 보내면 능력치가 깎이지 않는다 (형규 질문 2026-12-19)', () => {
+    const top = { ...mon(1, '오메가몬'), eggs: 100, potential: { hp: 1, tp: 1, atk: 1, def: 1, int: 1, spd: 1 } };
+    top.stats = Object.fromEntries(STAT_KEYS.map((k) => [k, digimonBounds(top, top.speciesId, k).max])) as typeof top.stats;
+    const read = decodeLinkTeam(encodeLinkTeam([top]));
+    if (!read.ok) throw new Error(read.error);
+    expect(linkEntrants(read.team)[0].stats).toEqual(entrantOf(top).stats);
+    expect(effectiveStats(top).atk).toBe(506); // 오메가몬 공격 369 → 잠재력 S 405 → 디지에그화 100번 +25% 506
+  });
   it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위(+디지에그화 보너스 최대치)로 잘린다', () => {
     expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
     const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
@@ -3904,9 +3912,10 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    const hp = statBounds('아구몬', 'hp'), def = statBounds('아구몬', 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp.max + Math.floor(Math.floor(hp.max * 25 / 100) / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def.max + Math.floor(def.max * 25 / 100));
+    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%)
+    const hp = potentialCap(statBounds('아구몬', 'hp').max, 1, 'hp'), def = potentialCap(statBounds('아구몬', 'def').max, 1, 'def');
+    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 25 / 100) / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 25 / 100));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');

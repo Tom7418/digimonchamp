@@ -20187,7 +20187,8 @@ var ChampCore = (function(exports) {
 	function clampMember(speciesId, stats, resist) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
-			const { min, max } = statBounds(speciesId, k), extra = Math.floor(max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg / 100);
+			const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
+			const extra = Math.floor(max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg / 100);
 			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};

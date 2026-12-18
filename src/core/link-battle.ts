@@ -5,7 +5,7 @@
 import { baseResist, getSpecies, RESIST_ORDER, resistBounds, statBounds, type ResistKey } from './data';
 import { PERSONALITIES, STAT_KEYS, type AttackMode, type Digimon, type Personality, type Stats } from './types';
 import { entrantOf, type Entrant } from './battle';
-import { CEILING_BONUS } from './stats';
+import { CEILING_BONUS, potentialCap } from './stats';
 
 export const LINK_CODE_PREFIX = 'DCT1-';
 export const LINK_MODES: readonly AttackMode[] = ['일반', '지원', '특수'];
@@ -51,8 +51,9 @@ export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
-    // 디지에그화 보너스(최대 100번 × 0.25% = 능력치의 25%)까지 받아들인다
-    const { min, max } = statBounds(speciesId, k), extra = Math.floor((max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg) / 100);
+    // 개체 잠재력이 다 찬 최대값(종 최대 +10%, 형규 지정 2026-12-18)에 디지에그화 보너스(최대 100번 × 0.25% = 25%)까지 받아들인다
+    const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
+    const extra = Math.floor((max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg) / 100);
     out[k] = Math.max(min, Math.min(max + (k === 'hp' ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
   });
   const r = {} as Record<ResistKey, number>;

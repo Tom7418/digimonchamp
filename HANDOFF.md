@@ -238,3 +238,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-18 Claude (성장 곡선 정리표)
 - docs/stat-curves.md: 곡선 표(칸별 값), 능력치별 곡선 묶음(같은 칸 쓰는 종 목록), 종별 6능력치(처음 값 범위 → 보통 최대 / 잠재력 최대, 칸 번호). tools/gen_stat_curves.cjs로 생성, tests/stat-curves-doc.test.cjs가 최신 검사. AGENTS.md 7번에 재생성 절차.
+
+## 2026-12-19 Claude (0.10.1 통신 대전 잠재력)
+- link-battle clampMember가 종 최대 + 디지에그화 보너스만 받아 잠재력 몫을 깎던 문제: 상한을 potentialCap(max,1) + 보너스로.
