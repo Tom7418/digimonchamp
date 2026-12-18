@@ -698,6 +698,10 @@ export function thinkIndex(intValue: number) {
 }
 /** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
 export const THINK_MIN_SECONDS = 0.64;
+/** 지원 기술 행동 시간 (원작 120프레임 고정) × 성격·민첩업 — 공격과 같은 배율 */
+function supportSeconds(u: Unit, t: number) {
+  return actionSeconds(null, u.stats.spd) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1) * (buffMultiplier(u, 'spd', t) > 1 ? 0.8 : 1);
+}
 export function thinkSeconds(intValue: number, quick = false) {
   // 90프레임(1.5초)에서 시작해 곡선 24번 자리에서 THINK_MIN_SECONDS가 되도록 칸마다 같은 폭으로 줄인다
   const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
@@ -915,7 +919,10 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     tickStatus(s, u, events, rng);
     if (!u.alive) continue;
     u.cd -= DT;
-    if (u.act) u.act = Math.max(0, u.act - DT);
+    // 공격 속도는 민첩만 정한다 (형규 지정 2026-12-19): 행동 시간(민첩)이 끝나면 지능 대기를 기다리지 않고 바로 다음 행동을 정한다.
+    // 원작은 대기가 끝났을 때 행동 중이면 이동하고 대기를 다시 해, 공격 간격이 '행동 시간을 대기 단위로 올림'이 되어
+    // 지능을 올렸는데 느려지는 구간이 있었다(민첩 30·지능 100 → 3.43초). 지능 대기는 이동·판단 주기에만 남는다
+    if (u.act) { u.act = Math.max(0, u.act - DT); if (u.act === 0 && u.cd > 0) u.cd = 0; }
     u.retreat -= DT;
     if (u.react) continue;
     // 얼음·수면·마비·석화는 움직이지도 행동하지도 못한다 (0x2116B08 상태 동작)
@@ -983,7 +990,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       const wait = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * (['대담','제멋대로'].includes(u.personality) ? 0.9 : 1);
       // ④ HP가 30% 아래면 치료·전원 치료를 먼저 (대상 조건은 원본대로 useSupport가 본다). 물러나기는 시험에서 지는 쪽이 늘어 넣지 않음
       const low = wise && !feared && u.hp < u.maxHp * SMART_LOW_HP;
-      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.act = actionSeconds(null, u.stats.spd); u.cd = wait; continue; }
+      if (low && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       if (action === 'special') {
         // 예산 안에서 고를 기술이 없으면 원본처럼 일반 공격으로 넘어간다 (cost < 예산)
         const budget = tpBudget(u.mode, u.maxTp, u.tp, s.t);
@@ -996,7 +1003,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
           wise ? (list) => bestSkillFor(s, u, target, list) : undefined) : null;
         u.intent = skill ? { kind: 'special', skill } : { kind: 'basic' };
       } else if (action === 'basic') u.intent = { kind: 'basic' };
-      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.act = actionSeconds(null, u.stats.spd); u.cd = wait; continue; }
+      else if (action === 'support' && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) { u.act = supportSeconds(u, s.t); u.cd = wait; continue; }
       else { u.cd = wait; u.keep = keepDistance(hasStatus(u, s.t, 2) ? '공포' : u.mode, roll103(rng)); }
     }
     const canFlank = !hasStatus(u, s.t, 2, 5);
@@ -1025,7 +1032,8 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     if (skill) u.tp -= skill.tpCost;
     // 행동 시간(민첩, +0x24)과 다음 판단까지 기다림(지능, +0x28)은 함께 줄어든다 — 더하지 않는다(0x02110F34). 형규가 정한 대담·제멋대로 0.9배 유지
     const quick = ['대담','제멋대로'].includes(u.personality) ? 0.9 : 1;
-    u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
+    // 성격(대담·제멋대로 0.9배)과 민첩업(0.8배, 원작은 대기에 걸던 값)도 이제 행동 시간에 건다 — 공격 속도가 행동 시간으로만 정해지므로
+    u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick * (buffMultiplier(u, 'spd', s.t) > 1 ? 0.8 : 1);
     u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * quick;
     if (u.personality === '성급한') u.retreat = 0.8;
     // 직선 탄 기술은 지금 맞히지 않고 탄을 쏜다. 날아가다 상대 몸에 닿을 때 맞는다(아래 moveShots)

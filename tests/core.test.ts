@@ -4004,6 +4004,24 @@ describe('행동 시간과 지능 대기 (원본 +0x24·+0x28, 2026-12-04)', () 
     a.cd = 0; a.act = 0; a.x = b.x; a.y = b.y;
     expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(true);
   });
+  it('공격 속도는 민첩만 정한다 (형규 지정 2026-12-19): 행동 시간이 끝나는 프레임에 대기가 남아 있어도 바로 다음 행동을 정한다', () => {
+    const e = { speciesId: '코로몬', stats: { hp: 10000, tp: 0, atk: 10, def: 10, int: 10, spd: 10 }, personality: '솔직' as const, mode: '일반' as const };
+    const s = createBattle([e], [e]);
+    const [a, b] = s.units;
+    b.cd = 999; a.x = b.x; a.y = b.y;
+    a.act = 0.001; a.cd = 1.2; // 지능 대기는 아직 1.2초 남았지만 행동 시간이 이번 프레임에 끝난다
+    expect(stepBattle(s, () => 0.6).some((ev) => ev.type === 'hit' && ev.from === a.id)).toBe(true);
+    // 지능이 달라도 공격 간격(같은 민첩) = 행동 시간: 지능 10과 400의 1분 공격 수가 같다
+    const count = (int: number) => {
+      const f = { ...e, stats: { ...e.stats, int } };
+      const t = createBattle([f], [{ ...e, stats: { ...e.stats, atk: 1 } }]);
+      const [x, y] = t.units; y.cd = 1e9; let hits = 0;
+      for (let i = 0; i < 60 * 60; i++) { x.x = y.x; x.y = y.y; hits += stepBattle(t, () => 0.6).filter((ev) => ev.type === 'hit' && ev.from === x.id).length; }
+      return hits;
+    };
+    expect(count(10)).toBeGreaterThan(10);
+    expect(count(400)).toBe(count(10));
+  });
 });
 
 describe('배틀 원본 마무리 (2026-12-02)', () => {

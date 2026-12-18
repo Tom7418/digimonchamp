@@ -17522,6 +17522,10 @@ var ChampCore = (function(exports) {
 	}
 	/** 지능 400 이상일 때의 가장 짧은 대기(초). 원본 최대는 42프레임 = 0.70초, 형규 지정 0.64초(2026-12-03) */
 	var THINK_MIN_SECONDS = .64;
+	/** 지원 기술 행동 시간 (원작 120프레임 고정) × 성격·민첩업 — 공격과 같은 배율 */
+	function supportSeconds(u, t) {
+		return actionSeconds(null, u.stats.spd) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1) * (buffMultiplier(u, "spd", t) > 1 ? .8 : 1);
+	}
 	function thinkSeconds(intValue, quick = false) {
 		const frames = 90 - (90 - THINK_MIN_SECONDS * 60) * thinkIndex(intValue) / ORIGINAL_CURVE_TOP;
 		return (quick ? frames * .8 : frames) / 60;
@@ -17759,7 +17763,10 @@ var ChampCore = (function(exports) {
 			tickStatus(s, u, events, rng);
 			if (!u.alive) continue;
 			u.cd -= DT;
-			if (u.act) u.act = Math.max(0, u.act - DT);
+			if (u.act) {
+				u.act = Math.max(0, u.act - DT);
+				if (u.act === 0 && u.cd > 0) u.cd = 0;
+			}
 			u.retreat -= DT;
 			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
@@ -17812,7 +17819,7 @@ var ChampCore = (function(exports) {
 				}
 				const wait = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * (["대담", "제멋대로"].includes(u.personality) ? .9 : 1);
 				if (wise && !feared && u.hp < u.maxHp * .3 && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng, [2, 1])) {
-					u.act = actionSeconds(null, u.stats.spd);
+					u.act = supportSeconds(u, s.t);
 					u.cd = wait;
 					continue;
 				}
@@ -17828,7 +17835,7 @@ var ChampCore = (function(exports) {
 					} : { kind: "basic" };
 				} else if (action === "basic") u.intent = { kind: "basic" };
 				else if (action === "support" && !(coward && d <= 70) && useSupport(s, u, events, tpBudget(u.mode, u.maxTp, u.tp, s.t), rng)) {
-					u.act = actionSeconds(null, u.stats.spd);
+					u.act = supportSeconds(u, s.t);
 					u.cd = wait;
 					continue;
 				} else {
@@ -17858,7 +17865,7 @@ var ChampCore = (function(exports) {
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);
 			if (skill) u.tp -= skill.tpCost;
 			const quick = ["대담", "제멋대로"].includes(u.personality) ? .9 : 1;
-			u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick;
+			u.act = actionSeconds(skill ? skill.record : basicRecordOf(u.speciesId), u.stats.spd) * quick * (buffMultiplier(u, "spd", s.t) > 1 ? .8 : 1);
 			u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, "spd", s.t) > 1) * quick;
 			if (u.personality === "성급한") u.retreat = .8;
 			if (skill && isStraightShot(skill.record)) {
