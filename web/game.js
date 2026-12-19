@@ -302,9 +302,7 @@
       if (p) startCareFx('pet', p, true);
       log(`${e.name}(은)는 쓰다듬어 주자 마음이 편해졌다.`);
     } else if (e.type === 'extended') {
-      // 원본 +0x4C 수명 연장 (랭크 때문에 못 한 진화, 또는 수명이 다할 때 유대 50 이상). 알림 문구는 웹판
-      log(e.reason === 'rank' ? `${e.name}: 진화할 힘은 있지만 테이머 랭크가 낮아 기다립니다. 이번 세대의 수명이 늘어났습니다.` : `${e.name}: 테이머와의 유대 덕분에 이번 세대의 수명이 늘어났습니다.`);
-      toast(`${e.name} 수명 연장`);
+      // 원본 +0x4C 수명 연장 (랭크 때문에 못 한 진화, 또는 수명이 다할 때 유대 50 이상). 알림·기록은 띄우지 않는다 (형규 지정 2026-12-19)
     } else if (e.type === 'blocked')
       log(
         e.reason === 'rank'
@@ -3762,7 +3760,6 @@
   }
   function renderHuntCard() {
     const el = $('#hunt-card');
-    $('#hunt-memory')?.classList.toggle('active', !!hunt?.cardOpen);
     if (!el) return;
     if (!hunt?.cardOpen) { el.hidden = true; el.innerHTML = ''; return; }
     const list = huntCardList();
@@ -4688,6 +4685,7 @@
     if (!hunt || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select') || $('#modal').open) return;
     if(e.key==='Escape'&&hunt.cardOpen){closeHuntCard();e.preventDefault();return;}
     if(/^[1-5]$/.test(e.key)){selectHuntGear(hunt.items[Number(e.key)-1]);e.preventDefault();return;}
+    if(e.key==='m'||e.key==='M'){openHuntMemory();e.preventDefault();return;}
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k)) { huntKeys.add(k); e.preventDefault(); }
   });
@@ -4699,11 +4697,11 @@
   $('#tool-gear').onclick = () => setTool('gear');
   $('#gear-select').onchange = () => setTool('gear');
   $('#hunt-item-hud').onclick = e => {
+    if(e.target.closest('[data-hunt-card]')){openHuntMemory();return;}
     const button=e.target.closest('[data-hunt-gear]');
     if(button&&!button.disabled)selectHuntGear(button.dataset.huntGear);
   };
   $('#hunt-leave').onclick = () => endHunt();
-  $('#hunt-memory').onclick = () => openHuntMemory();
 
   function frame(now) {
     if (titleOpen) drawTitleArt(now / 1000);

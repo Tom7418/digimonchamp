@@ -34,7 +34,7 @@ test('사냥 HUD는 출발 순서대로 5칸을 표시하고 소진한 칸을 �
  const save={gear:{bomb1:0,hand1:12,wire2:3}},hunt={items:['bomb1','hand1','wire2'],tool:'gear',plug:{check:new Set()}};
  const html=c.window.huntItemHudHtml(C,save,hunt,'bomb1',esc),slots=[...html.matchAll(/data-hunt-gear="([^"]*)"/g)].map(m=>m[1]);
  assert.deepEqual(slots,['bomb1','hand1','wire2','','']);assert.match(html,/hunt-hud-slot active[^>]*data-hunt-gear="bomb1"[^>]* disabled/);assert.match(html,/모두 사용했습니다/);
- assert.equal((html.match(/class="hunt-item-icon"/g)||[]).length,2);assert.equal((html.match(/aria-keyshortcuts=/g)||[]).length,5);
+ assert.equal((html.match(/class="hunt-item-icon"/g)||[]).length,2);assert.equal((html.match(/aria-keyshortcuts="[1-5]"/g)||[]).length,5);
 });
 test('체커가 없는 수량은 사냥 HUD의 화면·툴팁·접근성 이름 어디에도 드러나지 않는다',()=>{
  const {C,art}=setup(),c=vm.createContext({window:{HUNT_ITEM_UI:art}});vm.runInContext(fs.readFileSync('web/hunt-item-view.js','utf8'),c);
@@ -42,6 +42,15 @@ test('체커가 없는 수량은 사냥 HUD의 화면·툴팁·접근성 이름 
  let html=c.window.huntItemHudHtml(C,save,hunt,'hand1',esc);assert.doesNotMatch(html,/12개|7개|×12|×7|aria-pressed="true"/);
  hunt.plug.check.add('shot');html=c.window.huntItemHudHtml(C,save,hunt,'hand1',esc);assert.match(html,/12개/);assert.match(html,/×12/);assert.doesNotMatch(html,/7개|×7/);
  hunt.plug.check.add('damage');assert.match(c.window.huntItemHudHtml(C,save,hunt,'hand1',esc),/×7/);
+});
+test('장비 칸 옆 메모리카드 단추: 원작 그림, 지금 용량 / 카드 용량, 열려 있으면 눌린 상태 (원작 0x2A = 장비 칸 다음)',()=>{
+ const {C,art}=setup(),c=vm.createContext({window:{HUNT_ITEM_UI:art}});vm.runInContext(fs.readFileSync('web/hunt-item-view.js','utf8'),c);
+ const save={gear:{},memoryCard:20},hunt={items:[],tool:'rope',plug:{check:new Set()},carried:7};
+ let html=c.window.huntItemHudHtml(C,save,hunt,'',esc);
+ assert.match(html,/data-hunt-card aria-pressed="false"/);assert.match(html,/icon_memory_card\.png/);assert.match(html,/7G \/ 20G/);
+ assert.ok(html.indexOf('data-hunt-card')>html.lastIndexOf('data-hunt-gear'),'장비 칸 뒤');
+ hunt.cardOpen=true;html=c.window.huntItemHudHtml(C,save,hunt,'',esc);assert.match(html,/hunt-hud-card active/);assert.match(html,/aria-pressed="true"/);
+ assert.ok(fs.existsSync('web/assets/ui/icon_memory_card.png'));
 });
 test('실제 장비 선택/소진 갱신은 다른 아이템을 자동 선택하지 않고 미완료 와이어를 취소한다',()=>{
  const nodes={'#gear-select':{value:'',innerHTML:''}},noop=()=>{},c=vm.createContext({window:{},esc,$:id=>nodes[id]??={classList:{toggle:noop}},setHtml:(id,html)=>(nodes[id]??={}).html=html});
