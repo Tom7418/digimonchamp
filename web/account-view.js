@@ -18,12 +18,12 @@
 .title-account .account-form{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .title-account .account-form label{display:flex;flex-direction:column;gap:2px;font-size:13px;text-align:left}
 .title-account .account-form input{font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #6b7aa8;background:#fff;color:#14204a;width:100%;box-sizing:border-box}
-.title-account .account-note{font-size:12px;opacity:.85;margin:6px 0 0}
+.title-account .account-note,.title-account .account-or{background:none;border:0;border-radius:0;padding:0!important;font-weight:400;font-size:12px;line-height:1.5;opacity:.85;margin:6px 0 0}
 .title-account .account-pick{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .title-account .account-pick .tbtn{white-space:normal;height:auto;min-height:36px;line-height:1.3}
 .title-account .quiet{margin-top:4px}
 .title-account .account-google{display:flex;justify-content:center;min-height:44px;margin:6px 0 2px}
-.title-account .account-or{font-size:12px;opacity:.8;margin:4px 0 0}
+.title-account .account-or{margin:4px 0 0}
 .title-account.floating{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;max-width:min(92vw,420px);max-height:90vh;overflow:auto;background:#1b2a5c;color:#fff;padding:14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5)}`;
 
   const GIS_SRC = 'https://accounts.google.com/gsi/client';
