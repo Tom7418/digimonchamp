@@ -38,7 +38,7 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
    lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
    spoilFoods(){},checkSchedule(){},render(){},persist(){},poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},drawPortrait(){},requestAnimationFrame(){}});
- ctx.$=()=>({open:!!ctx.menuOpen});
+ ctx.$=id=>({open:id==='#options-dialog'?!!ctx.optionsOpen:!!ctx.menuOpen});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('const C=ChampCore;globalThis.save={...C.freshSave(0),clock:510};const MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;'+source.slice(a,b),ctx);
  for(let i=1;i<=95;i++)ctx.frame(1+i*1000/60);
@@ -59,7 +59,21 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  ctx.hunt={};
  for(let i=1;i<=80;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 8초에 10분
  assert.equal(ctx.save.clock,530);
+ // 옵션은 일반 메뉴와 독립적이다. 사냥 중에도 배틀 창 위에서도 시간을 쌓지 않는다.
+ ctx.optionsOpen=true;
+ const ticks=huntTicks;
+ ctx.frame(32001);
+ assert.equal(huntTicks,ticks);
+ assert.equal(ctx.save.clock,530);
  ctx.hunt=null;
+ let battleTicks=0;
+ ctx.menuOpen=true;ctx.battle={paused:false};ctx.battleTick=()=>battleTicks++;
+ const before=ctx.clock;
+ ctx.frame(40001);
+ assert.equal(battleTicks,0);assert.equal(ctx.clock,before);
+ ctx.optionsOpen=false;ctx.frame(40101);
+ assert.equal(battleTicks,1);assert.ok(Math.abs(ctx.clock-before-.125)<1e-6);
+ ctx.menuOpen=false;ctx.battle=null;ctx.lastTime=24001;
  ctx.save.clock=22*60+50;ctx.clock=0;
  ctx.checkSchedule=()=>{if(ctx.ChampCore.isNight(ctx.save))ctx.dayEnding=true;};
  for(let i=1;i<=480;i++)ctx.frame(24001+i*1000/60);

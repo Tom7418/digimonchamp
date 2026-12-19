@@ -90,7 +90,33 @@ test('옵션 창은 네 종류 음량과 소리 켜기·기본값·발소리 켜
  for(const k of ['volume','music','sfx','ui'])assert.match(src,new RegExp(`\\['${k}',`));
  assert.ok(!src.includes("['steps',"),'발소리는 막대가 아니라 켜짐/꺼짐');
  for(const attr of ['data-sound-toggle','data-sound-reset','data-footstep-toggle','data-liquid-toggle','data-volume=','data-volume-out='])assert.ok(src.includes(attr),attr);
- // 화면에는 막대 대신 옵션 단추만 (타이틀·육성 화면 아래)
- assert.equal((html.match(/data-open-options/g)||[]).length,2);
+ // 타이틀, 사육장·사냥 하단, 상점·배틀 등 공용 창에서 같은 옵션 창을 연다.
+ for (const host of ['id="title-options"', 'class="world-bottom"', '<dialog id="modal"']) {
+  assert.ok(html.split('\n').some(line=>line.includes(host)&&line.includes('data-open-options')),host);
+ }
+ assert.ok(!html.includes('data-sound-toggle'),'장면별 음소거 단추 없음');
+ assert.equal((game.match(/data-sound-toggle/g)||[]).length,1);
  assert.ok(!/type="range"[^>]*data-(sound|music)-volume|data-(sound|music)-volume/.test(html));
+});
+
+test('옵션은 기존 메뉴와 배경곡을 유지하고 열 때마다 같은 창에 저장된 설정을 채운다',()=>{
+ const game=fs.readFileSync('web/game.js','utf8');
+ const src=game.slice(game.indexOf('  const optionsDialog ='),game.indexOf("  document.addEventListener('click'",game.indexOf('  function openOptions(){')));
+ const panel={childElementCount:0}, dialog={
+  open:false,addEventListener(){},querySelector:()=>panel,showModal(){this.open=true;}
+ };
+ let refresh=0, sync=0;
+ // #modal, showModal, 음악 변경 함수에는 접근할 필요가 없다.
+ const ctx=vm.createContext({$:id=>{assert.equal(id,'#options-dialog');return dialog;},hunt:null,
+  window:{HuntLiquid:{sync(){sync++;}}},ChampSound:{refresh(){refresh++;}}});
+ vm.runInContext(src,ctx);
+ ctx.openOptions();
+ assert.equal(dialog.open,true);
+ assert.equal((panel.innerHTML.match(/data-volume="/g)||[]).length,4);
+ panel.childElementCount=1;
+ dialog.open=false;
+ ctx.openOptions();
+ assert.equal(dialog.open,true);
+ assert.equal(refresh,2);
+ assert.equal(sync,2);
 });

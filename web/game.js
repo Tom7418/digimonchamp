@@ -1466,7 +1466,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','options-modal','patch-modal');
+    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;
@@ -4402,22 +4402,33 @@
     render();
     persist();
   };
-  // 옵션: 소리 종류별 음량·소리 켜기·화면 설정을 한 곳에서 (형규 지정 2026-12-05). 타이틀과 육성 화면 아래 ⚙ 옵션 단추로 연다.
-  // 공용 창(#modal)으로 띄워, 창이 열린 동안에는 다른 메뉴 창처럼 시간·사냥·단축키가 멈춘다. 값은 game-audio.js가 저장·적용한다
+  // 상점 선택·사냥 지구본·배틀을 그대로 둔 채 그 위에 옵션만 연다.
+  // 공용 창을 다시 그리거나 장면의 배경곡을 바꾸지 않는다. 음량 저장과 적용은 game-audio.js가 맡는다.
+  const optionsDialog = $('#options-dialog');
+  // Esc는 맨 위 창만 닫고 숫자·방향키는 뒤쪽 게임 도구에 전달하지 않는다.
+  optionsDialog.addEventListener('keydown', (e) => e.stopPropagation());
   const OPTION_SOUNDS=[['volume','전체','모든 소리'],['music','배경음','배경곡·징글'],['sfx','효과음','육성·사냥·배틀'],['ui','시스템음','메뉴·버튼']];
   function openOptions(){
     const row=([key,name,hint])=>`<label class="opt-row"><span class="opt-name">${name}<small>${hint}</small></span><input type="range" min="0" max="100" step="1" data-volume="${key}" aria-label="${name} 음량"><output data-volume-out="${key}"></output></label>`;
-    showModal('옵션',`<div class="options">
+    if (optionsDialog.open) return;
+    const panel = optionsDialog.querySelector('.options');
+    if (!panel.childElementCount) panel.innerHTML = `
       <h3>소리</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-sound-toggle aria-label="게임 소리">소리 켜짐</button><button type="button" class="opt-btn" data-sound-reset>소리 기본값</button></div>
       ${OPTION_SOUNDS.map(row).join('')}
       <div class="opt-line opt-steps"><button type="button" class="opt-btn" data-footstep-toggle aria-label="사냥 발소리"></button><span class="opt-note">사냥터 야생 디지몬 발소리 (켜면 효과음 음량을 따름)</span></div>
       <h3>화면</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
-    </div>`,'OPTIONS','닫기');
-    $('#modal').classList.add('options-modal');
+    `;
+    if (hunt) {
+      hunt.rapidShot = null;
+      globalThis.ChampSound?.setLoop?.('draw', false);
+      globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), true);
+    }
     globalThis.ChampSound?.refresh?.();
     window.HuntLiquid?.sync?.();
+    optionsDialog.showModal();
+    optionsDialog.scrollTop = 0;
   }
   document.addEventListener('click',(e)=>{
     if(!e.target?.closest?.('[data-open-options]'))return;
@@ -4719,7 +4730,8 @@
     const elapsed = lastTime ? Math.min(C.OFFLINE_CAP_MINUTES / MINUTES_PER_SECOND, Math.max(0, (now - lastTime) / 1000)) : 0;
     const dt = Math.min(0.05, elapsed);
     lastTime = now;
-    if (!document.hidden) {
+    // 옵션을 보는 시간은 쌓지 않는다. 닫으면 배틀을 포함해 열기 전의 일시 정지 상태로 이어진다.
+    if (!document.hidden && !$('#options-dialog').open) {
       if (battle) {
         battleTick(dt);
         // 배틀 중에도 게임 시간은 육성과 같은 1:75로 흐른다(형규 지정 2026-12-04, 예전에는 배틀 동안 멈춤).

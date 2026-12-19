@@ -329,11 +329,13 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .world-bottom{padding:3px 12px!important;min-height:0;font-size:11px}
 .world-bottom #pause{padding:2px 8px;font-size:11px}
 .sound-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
-.world-bottom [data-sound-toggle]{padding:2px 8px;font-size:11px;white-space:nowrap}
-[data-open-options].quiet{padding:2px 8px;font-size:11px;white-space:nowrap}
+[data-open-options].quiet{padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap;color:#ffdf85;border:1px solid #c8943f;border-radius:5px;background:#17324d}
+[data-open-options].quiet:is(:hover,:focus-visible){color:#fff;background:#275076;border-color:#ffe294}
 /* 옵션 창: 소리 종류별 음량·화면 설정 (형규 지정 2026-12-05) */
-dialog#modal.options-modal{width:min(calc(100vw - 24px),480px)!important}
-dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 안에 같은 단추가 있다 */
+#options-dialog{width:min(calc(100vw - 24px),480px);max-height:calc(100dvh - 24px);padding:16px 22px;overflow:auto;overscroll-behavior:contain}
+#options-dialog .modal-head{margin-bottom:10px}
+#options-dialog h2{margin:0}
+#options-dialog .primary{padding:9px}
 .options h3{margin:12px 0 4px;font-size:13px;color:#ffe59b;letter-spacing:.05em}
 .options h3:first-child{margin-top:0}
 .opt-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
@@ -341,11 +343,20 @@ dialog#modal.options-modal .modal-head [data-sound-toggle]{display:none} /* 창 
 .opt-btn{border:1px solid #6f9bb7;background:linear-gradient(#2f5b80,#1f3f5e);color:#e7f6ff;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:800;box-shadow:inset 0 -2px #142c44}
 .opt-btn[aria-pressed=false]{color:#9fb6c9;background:#1a2f45}
 .opt-note{font-size:11px;color:#9fc3e6}
-.opt-row{display:grid;grid-template-columns:minmax(96px,auto) 1fr 44px;align-items:center;gap:12px;padding:7px 2px;border-bottom:1px solid #2f5674;cursor:pointer}
+.opt-row{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;align-items:center;gap:12px;padding:7px 2px;border-bottom:1px solid #2f5674;cursor:pointer}
 .opt-name{display:flex;flex-direction:column;font-weight:800;color:#e7f6ff;font-size:13px;line-height:1.3}
 .opt-name small{font-weight:400;color:#9fc3e6;font-size:10px}
-.opt-row input[type=range]{width:100%;margin:0;accent-color:#ffd164}
+.opt-row input[type=range]{min-width:0;width:100%;margin:0;accent-color:#ffd164}
 .opt-row output{text-align:right;font-family:monospace;font-size:13px;color:#ffe59b}
+@media (max-height:540px){
+ #options-dialog{padding:8px 14px;max-height:calc(100dvh - 12px)}
+ #options-dialog .modal-head{margin-bottom:4px}
+ #options-dialog h2{font-size:16px;padding:2px 14px}
+ #options-dialog .opt-row{padding:3px 0}
+ #options-dialog .opt-line{margin:4px 0}
+ #options-dialog h3{margin:3px 0}
+ #options-dialog .primary{margin-top:4px;padding:5px}
+}
 .side-body>.partner>.section-label{display:none}
 .partner .portrait{height:140px}
 @media (min-width:1000px) and (min-height:560px){
