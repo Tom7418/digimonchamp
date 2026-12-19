@@ -5,7 +5,7 @@
 // 이메일 가입은 인증 메일의 링크를 눌러 확인한 뒤에만 쓸 수 있다(형규 지정 2026-12-19: 실제 이메일만. 무료 요금제는 숫자 인증번호를 보낼 수 없어 링크 방식).
 //   가입하면 accounts:sendOobCode(VERIFY_EMAIL)로 메일을 보내고, accounts:lookup으로 확인 여부를 본다. 규칙도 email_verified가 아니면 저장을 막는다.
 // 구글 로그인(형규 결정 2026-12-19, 이메일과 함께): 구글 단추(Google Identity Services)가 준 ID 토큰을 accounts:signInWithIdp로 Firebase 계정에 바꾼다.
-// 올리는 내용은 기록 백업 파일(save-backup.js)과 같은 스냅샷 data(champion-web-v2 + 소리 설정)를 gzip+base64로 줄인 문자열이다.
+// 계정 저장은 서버 검사 대상과 나머지 압축 본문으로 나눈다. 기기와 백업 파일은 기존 형식을 그대로 쓴다.
 // 충돌 처리: 마지막으로 맞춘 클라우드 문서의 updateTime·rev와 기록 지문(hash)을 이 브라우저에 기억해 두고 decide()로 판단한다.
 // 올릴 때는 그 updateTime을 전제 조건으로 붙여, 다른 기기가 그 사이 올린 기록을 모르고 덮어쓰지 못하게 한다.
 // 화면은 account-view.js, 보안 규칙은 firebase/firestore.rules, 설정 순서는 docs/cloud-save.md.
@@ -33,6 +33,9 @@
     TOO_BIG: '육성 기록이 너무 커서 계정에 올릴 수 없습니다. 파일 백업을 써 주세요.',
     NO_DECOMPRESS: '이 브라우저는 계정 기록을 풀 수 없습니다. 브라우저를 업데이트해 주세요.',
     BROKEN: '계정에 저장된 기록을 읽을 수 없습니다.',
+    INVALID_PROGRESS: '육성 기록 검증을 통과하지 못했습니다. 계정 기록은 바뀌지 않았습니다. 기기 기록을 파일로 백업한 뒤 확인해 주세요.',
+    SAVE_DENIED: '서버가 저장을 거절했습니다. 최근 저장 후 20초가 지났다면 진행 기록을 확인해 주세요. 기기 기록은 그대로입니다.',
+    IMPORT_LIMIT: '처음 연결하는 계정의 소지금 한도(500만 비트 + 메달당 200만)를 넘었습니다. 기기 기록은 그대로입니다. 기록 백업에서 파일로 보관해 주세요.',
     CREDENTIAL_TOO_OLD_LOGIN_AGAIN: '보안을 위해 로그아웃했다가 다시 로그인한 뒤 해 주세요.',
     WRONG_ACCOUNT: '현재 로그인한 계정과 같은 계정으로 다시 인증해 주세요.',
     INVALID_IDP_RESPONSE: '구글 로그인에 실패했습니다. 다시 해 주세요.',
@@ -85,6 +88,70 @@
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     return u;
   }
+  // 서버가 검사하는 값은 압축 본문에 중복 저장하지 않는다. null 자리로 순서를 보존해 기존 지문과 호환한다.
+  // team 한 줄은 세대(알 0), HP·TP·공격·방어·지능·민첩, 디지에그화 횟수다.
+  function splitSave(data) {
+    const C = root.ChampCore;
+    const reject = () => { throw fail('INVALID_PROGRESS'); };
+    const uint = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+    let raw;
+    try { raw = JSON.parse(data[SAVE_KEY]); } catch { reject(); }
+    const s = raw?.save;
+    if (s?.version !== 2 || !Array.isArray(s.digimon) || !Array.isArray(s.titles)
+        || !uint(s.bits, 999999999) || !uint(s.clock, 2147483647) || typeof s.champion !== 'boolean'
+        || !(s.qualifiedYear === null || (uint(s.qualifiedYear, C.dateOf(s.clock).year) && s.qualifiedYear > 0))
+        || new Set(s.titles).size !== s.titles.length || s.titles.some(id => !C.TITLES.some(t => t.id === id))) reject();
+    const ids = new Set();
+    let eggs = 0;
+    const team = s.digimon.map(d => {
+      if (!d || !Number.isSafeInteger(d.uid) || ids.has(d.uid) || typeof d.isEgg !== 'boolean'
+          || typeof d.speciesId !== 'string' || !Object.hasOwn(C.SPECIES, d.speciesId)
+          || !uint(d.eggs, 100) || !d.stats || typeof d.stats !== 'object' || Array.isArray(d.stats)) reject();
+      ids.add(d.uid);
+      if (d.isEgg) eggs++;
+      const stage = d.isEgg ? 0 : C.SPECIES[d.speciesId].stage;
+      const values = C.STAT_KEYS.map(k => {
+        const p = d.potential?.[k], n = d.stats[k];
+        if (p !== undefined && (!Number.isFinite(p) || p < 0 || p > 1)) reject();
+        if (!uint(n, d.isEgg ? 0 : C.digimonBounds(d, d.speciesId, k).max)) reject();
+        d.stats[k] = null;
+        return n;
+      });
+      const row = stage + ':' + [...values, d.eggs].join(',');
+      d.eggs = null;
+      return row;
+    }).join(';');
+    const guard = {clock: int(s.clock), medals: {arrayValue: {values: s.titles.map(stringValue => ({stringValue}))}},
+      champion: {booleanValue: s.champion}, qualified: int(s.qualifiedYear || 0), team: {stringValue: team}};
+    const summary = {digimon: int(ids.size - eggs), eggs: int(eggs), bits: int(s.bits), titles: int(s.titles.length)};
+    s.bits = s.clock = s.titles = s.champion = s.qualifiedYear = null;
+    return {guard, summary, body: {...data, [SAVE_KEY]: JSON.stringify(raw)}};
+  }
+
+  function restoreProgress(data, cloud) {
+    try {
+      const g = cloud.guard, sm = cloud.summary, raw = JSON.parse(data[SAVE_KEY]), s = raw.save;
+      const rows = g.team.stringValue ? g.team.stringValue.split(';') : [];
+      if (s.digimon.length !== rows.length || [s.bits,s.clock,s.titles,s.champion,s.qualifiedYear].some(v => v !== null)) throw fail('BROKEN');
+      s.bits = sm.bits;
+      s.clock = num(g.clock);
+      s.titles = (g.medals.arrayValue.values || []).map(v => v.stringValue);
+      s.champion = g.champion.booleanValue;
+      s.qualifiedYear = num(g.qualified) || null;
+      s.digimon.forEach((d,i) => {
+        const values = rows[i].slice(2).split(',').map(Number);
+        if (d.eggs !== null || root.ChampCore.STAT_KEYS.some(k => d.stats[k] !== null)) throw fail('BROKEN');
+        root.ChampCore.STAT_KEYS.forEach((k,j) => { d.stats[k] = values[j]; });
+        d.eggs = values[6];
+      });
+      const restored = {...data, [SAVE_KEY]: JSON.stringify(raw)};
+      // 세대를 다른 값으로 신고하거나 본문에 다른 능력치를 넣은 문서는 복원하지 않는다.
+      const check = splitSave(restored);
+      if (check.guard.team.stringValue !== g.team.stringValue || ['digimon','eggs','titles'].some(k => num(check.summary[k]) !== sm[k])) throw fail('BROKEN');
+      return restored;
+    } catch { throw fail('BROKEN'); }
+  }
+
   /** data → {fmt, body}. 압축을 못 쓰는 브라우저는 JSON 그대로 */
   async function pack(data) {
     const text = JSON.stringify(data);
@@ -291,12 +358,18 @@
         hash: f.hash?.stringValue || '',
         fmt: f.fmt?.stringValue || '',
         body: f.data?.stringValue || '',
+        guard: f.guard?.mapValue?.fields,
         savedAt: f.savedAt?.timestampValue || r.updateTime,
         summary: {digimon: num(sm.digimon), eggs: num(sm.eggs), bits: num(sm.bits), titles: num(sm.titles), exportedAt: f.savedAt?.timestampValue || r.updateTime},
       };
     }
     async function cloudData(cloud) {
-      const data = await unpack(cloud.fmt, cloud.body);
+      // 옛 문서는 읽기만 지원한다. 다음 저장부터 보호 필드 없이 쓰는 요청은 서버가 거절한다.
+      const guarded = cloud.fmt === 'g1' || cloud.fmt === 'j1';
+      if (guarded !== !!cloud.guard) throw fail('BROKEN');
+      const fmt = guarded ? (cloud.fmt === 'g1' ? 'gz64' : 'json') : cloud.fmt;
+      const body = await unpack(fmt, cloud.body);
+      const data = guarded ? restoreProgress(body, cloud) : body;
       // 지문은 전송·저장 오류 확인용이다. 계정 권한은 Firestore 규칙이 검사한다.
       if (fingerprint(data) !== cloud.hash) throw fail('BROKEN');
       return data;
@@ -320,23 +393,26 @@
      * 올리기. 마지막 기준(updateTime)을 전제 조건으로 붙인다.
      * @returns {Promise<{ok:true}|{ok:false, conflict?:true, retry?:true}>}
      */
-    async function push(data, summary, {keepalive = false} = {}) {
+    async function push(data, _summary, {keepalive = false} = {}) {
       if (st.uid && !st.verified && st.provider !== 'google.com') throw fail('NOT_VERIFIED');
       const hash = fingerprint(data);
       if (!hash) throw fail('BROKEN');
       const t = await token(keepalive);
       const uid = st.uid;
-      const p = await pack(data);
+      const split = splitSave(data);
+      if (!st.sync?.updateTime && num(split.summary.bits) > 5000000 + 2000000 * num(split.summary.titles)) throw fail('IMPORT_LIMIT');
+      const p = await pack(split.body);
       checkSession(uid);
       if (p.body.length > MAX_CHARS) throw fail('TOO_BIG');
       const rev = (st.sync?.updateTime ? st.sync.rev || 0 : 0) + 1;
       const fields = {
         data: {stringValue: p.body},
-        fmt: {stringValue: p.fmt},
+        fmt: {stringValue: p.fmt === 'gz64' ? 'g1' : 'j1'},
+        guard: {mapValue: {fields: split.guard}},
         rev: int(rev),
         hash: {stringValue: hash},
         bytes: int(p.body.length),
-        summary: {mapValue: {fields: {digimon: int(summary?.digimon), eggs: int(summary?.eggs), bits: int(summary?.bits), titles: int(summary?.titles)}}},
+        summary: {mapValue: {fields: split.summary}},
       };
       const currentDocument = st.sync?.updateTime ? {updateTime: st.sync.updateTime} : {exists: false};
       let r;
@@ -345,12 +421,14 @@
           update: {name: docName(), fields},
           updateTransforms: [{fieldPath: 'savedAt', setToServerValue: 'REQUEST_TIME'}],
           currentDocument,
-        }]}, {headers: auth(t), keepalive: keepalive && p.body.length < KEEPALIVE_MAX});
+        }]}, {headers: auth(t), keepalive: keepalive && p.body.length + split.guard.team.stringValue.length + 2400 < KEEPALIVE_MAX});
       } catch (e) {
         // 전제 조건 실패 = 그 사이 다른 기기가 올렸다(또는 처음인데 이미 문서가 있다)
         if (e.state === 'FAILED_PRECONDITION' || e.state === 'ALREADY_EXISTS' || e.state === 'NOT_FOUND' || e.status === 409) return {ok: false, conflict: true};
-        // 권한 거절은 20초 안 재저장 막기(규칙)일 수 있다
-        if (e.state === 'PERMISSION_DENIED') return {ok: false, retry: true};
+        if (e.state === 'PERMISSION_DENIED') {
+          if (st.sync?.updateTime && now() - st.sync.at < 20000) return {ok: false, retry: true};
+          throw fail('SAVE_DENIED');
+        }
         throw e;
       }
       checkSession(uid);

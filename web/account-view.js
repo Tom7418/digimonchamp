@@ -72,6 +72,8 @@
     const clientId = root.GOOGLE_CLIENT_ID;
     // 이전 탭에서 로그아웃·계정 전환 뒤 저장하거나 기존 토큰을 되살리지 않게 한다.
     let leaving = false;
+    let saveNotice = '';
+    const rejected = e => ['INVALID_PROGRESS', 'IMPORT_LIMIT', 'SAVE_DENIED'].includes(e?.code);
     function bindSlot() {
       const uid = client.user?.uid;
       return B.bindAccount(uid, () => (client.sync?.uid === uid && !!client.sync.updateTime) ||
@@ -157,6 +159,7 @@
       const r = await client.push(data, summaryOf(data), {keepalive});
       lastPush = Date.now();
       if (r.ok) {
+        saveNotice = '';
         if (!quiet) show('in', '계정에 저장했습니다.');
         else if (mode === 'in' && !panel.hidden) show('in');
         return true;
@@ -181,6 +184,7 @@
         await client.push(data, summaryOf(data)).then((r) => {
           lastPush = Date.now();
           if (r.conflict) return runCheck({auto});
+          if (r.ok) saveNotice = '';
           if (!auto) show('in', r.ok ? '이 기기 기록을 계정에 저장했습니다.' : '잠시 뒤에 다시 저장할 수 있어요.');
         });
         return;
@@ -240,7 +244,7 @@
 <button type="button" class="quiet" data-act="signout">다른 계정으로 로그인</button>`;
       } else if (mode === 'in') {
         const s = client.sync;
-        text.textContent = msg || `${u.email}${u.provider === 'google.com' ? '(구글)' : ''}로 로그인했습니다.`;
+        text.textContent = msg || saveNotice || `${u.email}${u.provider === 'google.com' ? '(구글)' : ''}로 로그인했습니다.`;
         body.innerHTML = `<p class="account-note">${s?.at ? `마지막으로 맞춘 때: ${esc(when(s.at))}` : '아직 계정에 저장하지 않았습니다.'}<br>로그인해 있으면 15분마다, 창을 닫을 때 자동으로 저장합니다.</p>
 <div class="tbtn-row"><button class="tbtn small blue" type="button" data-act="save">지금 저장</button><button class="tbtn small navy" type="button" data-act="check">계정 기록 확인</button></div>
 <div class="tbtn-row"><button class="tbtn small navy" type="button" data-act="signout">로그아웃</button><button class="tbtn small red" type="button" data-act="delete">계정 삭제</button></div>`;
@@ -347,7 +351,13 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       const data = localData();
       if (!data || !client.dirty(data)) return;
       busy = true;
-      try { await upload({keepalive, quiet: true}); } catch { /* 다음 기회에 */ }
+      try { await upload({keepalive, quiet: true}); } catch (e) {
+        // 전투·사냥을 가로막지 않고 다음 계정 화면에서 실패 사유를 알린다.
+        if (rejected(e)) {
+          saveNotice = CS.message(e);
+          if (mode === 'in' && !panel.hidden) show('in');
+        }
+      }
       busy = false;
       for (const b of panel.querySelectorAll('button')) b.disabled = false; // 저장 중에 다시 그린 단추를 풀어 준다
     }
@@ -370,7 +380,11 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       busy = true;
       runCheck({auto: true}).catch((e) => {
         if (e.code === 'SIGNED_OUT') reloadSlot();
-        if (e.code === 'BROKEN') { checked = false; open('in'); show('in', CS.message(e)); }
+        if (e.code === 'BROKEN' || rejected(e)) {
+          checked = false;
+          saveNotice = CS.message(e);
+          open('in');
+        }
       }).finally(() => {
         busy = false;
         if (!panel.hidden) for (const b of panel.querySelectorAll('button')) b.disabled = false;

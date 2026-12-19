@@ -6,10 +6,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+const ChampCore = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../web/core.js'), 'utf8')+';ChampCore');
 function loadCloudSave(extra = {}) {
   const window = {
     fetch: () => { throw new Error('실제 네트워크 금지'); },
-    Blob, Response, CompressionStream, DecompressionStream, btoa, atob, ...extra,
+    ChampCore, Blob, Response, CompressionStream, DecompressionStream, btoa, atob, ...extra,
   };
   const ctx = vm.createContext({window, Date, JSON, Promise, Uint8Array, String, Math, Number, Object, Error});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/cloud-save.js'), 'utf8'), ctx);
@@ -118,10 +119,10 @@ function fakeFirebase(clock) {
       const keys = Object.keys(f).sort().join(',');
       const rev = Number(f.rev?.integerValue);
       const ok = owner(uid)
-        && keys === 'bytes,data,fmt,hash,rev,summary'
+        && keys === 'bytes,data,fmt,guard,hash,rev,summary'
         && w.updateTransforms?.[0]?.fieldPath === 'savedAt' && w.updateTransforms[0].setToServerValue === 'REQUEST_TIME'
         && typeof f.data.stringValue === 'string' && f.data.stringValue.length <= 900000
-        && ['gz64', 'json'].includes(f.fmt.stringValue)
+        && ['g1', 'j1'].includes(f.fmt.stringValue)
         && f.hash.stringValue.length <= 40
         && Object.keys(f.summary.mapValue.fields).every((k) => ['digimon', 'eggs', 'bits', 'titles'].includes(k))
         && (prev ? rev === Number(prev.fields.rev.integerValue) + 1 && prev.savedAt < clock.t - 20 * SEC : rev === 1);
@@ -143,7 +144,9 @@ function memoryStorage() {
 }
 /** 기록 백업 스냅샷 data와 같은 모양 */
 function snapshot({bits = 100, digimon = 1, at = 1, sound = '{"vol":1}'} = {}) {
-  const save = {version: 2, bits, lastSavedAt: at, digimon: Array.from({length: digimon}, (_, i) => ({uid: i, speciesId: 'agumon', isEgg: false}))};
+  const save = {version: 2, clock:480, bits, titles:[], champion:false, qualifiedYear:null, lastSavedAt: at,
+    digimon: Array.from({length: digimon}, (_, i) => ({uid: i+1, speciesId: '깜몬', isEgg: false, eggs:0,
+      stats:{hp:200,tp:10,atk:10,def:10,int:10,spd:10}}))};
   return {'champion-web-v2': JSON.stringify({save, view: {logs: [{text: '가브몬이 훈련했습니다'}]}}), 'champion-sound-v1': sound};
 }
 const SM = {digimon: 1, eggs: 0, bits: 100, titles: 0};
@@ -458,4 +461,61 @@ test('내려받은 본문과 지문이 다르면 기기 기록 교체 전에 멈
   await a.c.push(snapshot(),SM);
   const cloud=await a.c.pull();
   await assert.rejects(a.c.cloudData({...cloud,hash:'000000000'}),/BROKEN/);
+});
+
+test('서버 검증 필드로 알과 전 종 능력치를 분리하고 조작한 요약은 사용하지 않는다',async()=>{
+  const clock={t:0}, fb=fakeFirebase(clock), a=device(fb,clock);
+  await signUpVerified(fb,a,'guard@example.test','test-password');
+  const C=ChampCore, save=C.freshSave(42);
+  save.digimon.push(...Object.keys(C.SPECIES).map((id,i)=>C.newDigimon(i+2,id,()=>0.99)));
+  save.titles=['m8','m3'];
+  const data={'champion-web-v2':JSON.stringify({save,view:{}})};
+  await a.c.push(data,{...SM,bits:999999999});
+  const cloud=await a.c.pull(), body=await CloudSave.unpack('gz64',cloud.body);
+  const s=JSON.parse(body['champion-web-v2']).save;
+  assert.equal(s.bits,null);
+  assert.equal(s.titles,null);
+  assert.equal(s.digimon[1].stats.atk,null);
+  assert.equal(cloud.summary.bits,500);
+  assert.equal(cloud.summary.eggs,1);
+  assert.equal(cloud.summary.digimon,Object.keys(C.SPECIES).length);
+  assert.deepEqual({...await a.c.cloudData(cloud)},data);
+  const guard={...cloud.guard,team:{stringValue:'6'+cloud.guard.team.stringValue.slice(1)}};
+  await assert.rejects(a.c.cloudData({...cloud,guard}),/BROKEN/);
+  s.bits=999999999;
+  const tampered=await CloudSave.pack({'champion-web-v2':JSON.stringify({save:s,view:{}})});
+  await assert.rejects(a.c.cloudData({...cloud,body:tampered.body}),/BROKEN/);
+});
+
+test('변경한 능력치·중복 개체·허위 메달은 기존 계정 기록을 덮지 않는다',async()=>{
+  const clock={t:0}, fb=fakeFirebase(clock), a=device(fb,clock);
+  await signUpVerified(fb,a,'guard@example.test','test-password');
+  await assert.rejects(a.c.push(snapshot({bits:5000001}),SM),/IMPORT_LIMIT/);
+  assert.equal(fb.saves.size,0);
+  await a.c.push(snapshot(),SM);
+  clock.t+=60000;
+  for(const change of [s=>s.bits=-1,s=>s.bits=1000000000,s=>s.titles=['m61'],s=>s.titles=['m0','m0'],
+    s=>s.digimon.push(s.digimon[0]),s=>s.digimon[0].stats.atk=400,s=>s.digimon[0].eggs=101,
+    s=>s.digimon[0].potential={atk:2},s=>s.digimon[0].speciesId='unknown']){
+    const data=snapshot(), raw=JSON.parse(data['champion-web-v2']);
+    change(raw.save);
+    data['champion-web-v2']=JSON.stringify(raw);
+    await assert.rejects(a.c.push(data,SM),/INVALID_PROGRESS/);
+  }
+  assert.equal((await a.c.pull()).rev,1);
+});
+
+test('구버전 본문은 읽을 수 있고 압축 없는 브라우저도 새 형식으로 복원한다',async()=>{
+  const fb=fakeFirebase({t:0}), plain=loadCloudSave({CompressionStream:undefined});
+  const c=plain.create({config:CFG,fetch:fb.fetch,storage:memoryStorage()});
+  const data=snapshot(), hash=plain.fingerprint(data);
+  for(const codec of [CloudSave,plain]){
+    const {fmt,body}=await codec.pack(data);
+    assert.deepEqual({...await c.cloudData({fmt,body,hash})},data);
+  }
+  await signUpVerified(fb,{c},'backup@example.test','test-password');
+  await c.push(data,SM);
+  const cloud=await c.pull();
+  assert.equal(cloud.fmt,'j1');
+  assert.deepEqual({...await c.cloudData(cloud)},data);
 });
