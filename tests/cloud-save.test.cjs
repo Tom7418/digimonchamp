@@ -28,9 +28,12 @@ function fakeFirebase(clock) {
   let n = 0, t = 0;
   const reply = (status, body) => ({ok: status < 400, status, json: async () => body});
   const err = (status, s, message = s) => reply(status, {error: {status: s, message}});
+  const mails = []; // 보낸 인증 메일 (이메일 주소)
+  const userOf = (uid) => [...users.entries()].find(([, u]) => u.uid === uid);
   const issue = (uid, provider = 'password') => {
     const id = `id-${uid}-${++n}`;
-    tokens.set(id, {uid, provider});
+    // ID 토큰의 email_verified는 발급할 때의 값으로 굳는다(진짜 Firebase와 같음)
+    tokens.set(id, {uid, provider, verified: provider === 'google.com' || !!userOf(uid)?.[1].verified});
     return id;
   };
   const stamp = () => new Date(clock.t).toISOString().replace('Z', `${String(++t).padStart(6, '0')}Z`);
@@ -41,7 +44,7 @@ function fakeFirebase(clock) {
       if (users.has(body.email)) return err(400, 'INVALID_ARGUMENT', 'EMAIL_EXISTS');
       if (String(body.password).length < 6) return err(400, 'INVALID_ARGUMENT', 'WEAK_PASSWORD : Password should be at least 6 characters');
       const uid = `u${++n}`;
-      users.set(body.email, {uid, password: body.password});
+      users.set(body.email, {uid, password: body.password, verified: false});
       return reply(200, {localId: uid, email: body.email, idToken: issue(uid), refreshToken: `rt-${uid}`, expiresIn: '3600'});
     }
     if (url.includes('accounts:signInWithPassword')) {
@@ -49,7 +52,21 @@ function fakeFirebase(clock) {
       if (!u || u.password !== body.password) return err(400, 'INVALID_ARGUMENT', 'INVALID_LOGIN_CREDENTIALS');
       return reply(200, {localId: u.uid, email: body.email, idToken: issue(u.uid), refreshToken: `rt-${u.uid}`, expiresIn: '3600'});
     }
-    if (url.includes('accounts:sendOobCode')) return reply(200, {email: body.email});
+    if (url.includes('accounts:sendOobCode')) {
+      if (body.requestType === 'VERIFY_EMAIL') {
+        const who = tokens.get(body.idToken);
+        if (!who) return err(400, 'INVALID_ARGUMENT', 'INVALID_ID_TOKEN');
+        mails.push(userOf(who.uid)[0]);
+        return reply(200, {email: userOf(who.uid)[0]});
+      }
+      return reply(200, {email: body.email});
+    }
+    if (url.includes('accounts:lookup')) {
+      const who = tokens.get(body.idToken);
+      if (!who) return err(400, 'INVALID_ARGUMENT', 'INVALID_ID_TOKEN');
+      const [email, u] = userOf(who.uid);
+      return reply(200, {users: [{localId: u.uid, email, emailVerified: u.provider === 'google.com' || !!u.verified}]});
+    }
     if (url.includes('accounts:signInWithIdp')) {
       // 가짜 구글 ID 토큰: google-<sub>-<email>
       const tok = decodeURIComponent(new URLSearchParams(body.postBody).get('id_token') || '');
@@ -64,7 +81,7 @@ function fakeFirebase(clock) {
     if (url.includes('securetoken')) {
       const uid = new URLSearchParams(init.body).get('refresh_token').replace(/^rt-/, '');
       if (![...users.values()].some((u) => u.uid === uid)) return err(400, 'INVALID_ARGUMENT', 'USER_NOT_FOUND');
-      return reply(200, {user_id: uid, id_token: issue(uid), refresh_token: `rt-${uid}`, expires_in: '3600'});
+      return reply(200, {user_id: uid, id_token: issue(uid, userOf(uid)[1].provider || 'password'), refresh_token: `rt-${uid}`, expires_in: '3600'});
     }
     if (url.includes('accounts:delete')) {
       const who = tokens.get(body.idToken);
@@ -73,7 +90,7 @@ function fakeFirebase(clock) {
     }
     const who = tokens.get(String(init.headers?.Authorization || '').replace('Bearer ', ''));
     if (!who) return err(401, 'UNAUTHENTICATED');
-    const owner = (uid) => who.uid === uid && ['password', 'google.com'].includes(who.provider);
+    const owner = (uid) => who.uid === uid && (who.provider === 'google.com' || (who.provider === 'password' && who.verified));
     const m = url.match(/documents\/saves\/([^/?]+)$/);
     if (m && (init.method || 'GET') === 'GET') {
       const uid = decodeURIComponent(m[1]);
@@ -114,7 +131,9 @@ function fakeFirebase(clock) {
     }
     return err(404, 'NOT_FOUND');
   }
-  return {fetch, users, saves, tokens, calls, issue};
+  /** 인증 메일의 링크를 누른 것처럼 */
+  const verify = (email) => { users.get(email).verified = true; };
+  return {fetch, users, saves, tokens, calls, issue, mails, verify};
 }
 
 function memoryStorage() {
@@ -127,6 +146,12 @@ function snapshot({bits = 100, digimon = 1, at = 1, sound = '{"vol":1}'} = {}) {
   return {'champion-web-v2': JSON.stringify({save, view: {logs: [{text: '가브몬이 훈련했습니다'}]}}), 'champion-sound-v1': sound};
 }
 const SM = {digimon: 1, eggs: 0, bits: 100, titles: 0};
+/** 가입하고 인증 메일 링크까지 누른 상태로 만든다 */
+async function signUpVerified(fb, d, email, pw) {
+  await d.c.signUp(email, pw);
+  fb.verify(email.trim());
+  assert.equal(await d.c.checkVerified(), true);
+}
 function device(fb, clock) {
   const storage = memoryStorage();
   return {storage, c: CloudSave.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t})};
@@ -180,7 +205,7 @@ test('가입하면 이 기기 기록을 올리고, 다른 기기에서 로그인
   const pc = device(fb, clock), phone = device(fb, clock);
   const mine = snapshot({bits: 5000, digimon: 3});
 
-  await pc.c.signUp(' hk@example.com ', 'secret1');
+  await signUpVerified(fb, pc, ' hk@example.com ', 'secret1');
   assert.equal(pc.c.user.email, 'hk@example.com');
   let r = await pc.c.check(mine);
   assert.equal(r.action, 'upload');
@@ -205,7 +230,7 @@ test('다른 기기가 그 사이 올렸으면 덮어쓰지 않고 충돌로 알
   const clock = {t: Date.parse('2026-12-19T12:00:00Z')};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock), b = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   await a.c.push(snapshot({bits: 1}), SM);
   await b.c.signIn('hk@example.com', 'secret1');
   b.c.markSynced((await b.c.check(null)).cloud);
@@ -231,7 +256,7 @@ test('20초 안 재저장은 규칙이 막아 나중에 다시 하게 한다', a
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   assert.equal((await a.c.push(snapshot({bits: 1}), SM)).ok, true);
   clock.t += 5 * SEC;
   assert.deepEqual({...await a.c.push(snapshot({bits: 2}), SM)}, {ok: false, retry: true});
@@ -243,7 +268,7 @@ test('규칙: 익명 로그인 번호로는 계정 저장을 읽거나 쓸 수 �
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   const uid = a.c.user.uid;
   const anon = fb.issue(uid, 'anonymous');
   const r = await fb.fetch(`https://firestore.googleapis.com/v1/projects/demo/databases/(default)/documents/saves/${uid}`, {headers: {Authorization: `Bearer ${anon}`}});
@@ -254,10 +279,11 @@ test('토큰이 만료되면 갱신하고, 계정이 사라졌으면 로그인�
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
+  const before = fb.calls.filter((c) => c.includes('securetoken')).length; // 인증 확인 때 한 번 갱신했다
   clock.t += 2 * 3600 * SEC;
   assert.equal(await a.c.pull(), null);
-  assert.equal(fb.calls.filter((c) => c.includes('securetoken')).length, 1);
+  assert.equal(fb.calls.filter((c) => c.includes('securetoken')).length, before + 1);
   fb.users.clear();
   clock.t += 2 * 3600 * SEC;
   await assert.rejects(a.c.pull(), /SIGNED_OUT/);
@@ -268,17 +294,18 @@ test('창을 닫을 때(keepalive)는 토큰 갱신 없이 남은 토큰으로�
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
+  const before = fb.calls.filter((c) => c.includes('securetoken')).length;
   clock.t += 2 * 3600 * SEC;
   await assert.rejects(a.c.push(snapshot(), SM, {keepalive: true}), /TOKEN_STALE/);
-  assert.equal(fb.calls.filter((c) => c.includes('securetoken')).length, 0);
+  assert.equal(fb.calls.filter((c) => c.includes('securetoken')).length, before);
 });
 
 test('오류는 플레이어가 읽는 말로 바꾼다', async () => {
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock), b = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   const msg = async (p) => { try { await p; } catch (e) { return CloudSave.message(e); } return 'ok'; };
   assert.equal(await msg(b.c.signUp('hk@example.com', 'secret1')), '이미 가입된 이메일입니다. 로그인해 주세요.');
   assert.equal(await msg(b.c.signUp('new@example.com', '123')), '비밀번호는 6자 이상이어야 합니다.');
@@ -294,7 +321,7 @@ test('계정 삭제는 비밀번호를 다시 확인하고 계정 기록과 계�
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   await a.c.push(snapshot(), SM);
   const uid = a.c.user.uid;
   await assert.rejects(a.c.deleteAccount('wrong'), /INVALID_LOGIN_CREDENTIALS/);
@@ -309,7 +336,8 @@ test('보안 규칙과 화면 연결: saves 본인·이메일 로그인·크기�
   const root = path.join(__dirname, '..');
   const rules = fs.readFileSync(path.join(root, 'firebase/firestore.rules'), 'utf8');
   assert.match(rules, /match \/saves\/\{uid\}/);
-  assert.match(rules, /sign_in_provider in \['password', 'google\.com'\]/);
+  assert.match(rules, /sign_in_provider == 'google\.com'/);
+  assert.match(rules, /sign_in_provider == 'password' && request\.auth\.token\.email_verified == true/);
   assert.match(rules, /d\.data\.size\(\) <= 900000/);
   assert.match(rules, /request\.resource\.data\.rev == resource\.data\.rev \+ 1/);
   assert.match(rules, /d\.savedAt == request\.time/);
@@ -351,10 +379,52 @@ test('구글 로그인 오류: 빈 토큰, 같은 이메일의 이메일·비밀
   const fb = fakeFirebase(clock);
   const a = device(fb, clock);
   await assert.rejects(a.c.signInWithGoogle(''), /INVALID_IDP_RESPONSE/);
-  await a.c.signUp('hk@example.com', 'secret1');
+  await signUpVerified(fb, a, 'hk@example.com', 'secret1');
   a.c.signOut();
   let e;
   try { await a.c.signInWithGoogle('google-9-hk@example.com', 'https://tom7418.github.io'); } catch (x) { e = x; }
   assert.equal(CloudSave.message(e), '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.');
   assert.equal(a.c.user, null);
+});
+
+test('이메일 가입은 인증 메일을 보내고, 링크를 누르기 전에는 계정 기록을 쓰지 못한다', async () => {
+  const clock = {t: Date.parse('2026-12-19T12:00:00Z')};
+  const fb = fakeFirebase(clock);
+  const a = device(fb, clock), b = device(fb, clock);
+  const u = await a.c.signUp('new@example.com', 'secret1');
+  assert.equal(u.verified, false);
+  assert.deepEqual([...fb.mails], ['new@example.com'], '가입하면 인증 메일이 간다');
+  await assert.rejects(a.c.push(snapshot(), SM), /NOT_VERIFIED/);
+  await assert.rejects(a.c.check(snapshot()), /NOT_VERIFIED/);
+  assert.equal(await a.c.checkVerified(), false);
+  await a.c.sendVerification();
+  assert.equal(fb.mails.length, 2, '다시 보내기');
+  // 규칙도 막는다: 인증 전 토큰으로 직접 쓰기
+  const raw = fb.issue(a.c.user.uid, 'password');
+  const w = await fb.fetch('https://firestore.googleapis.com/v1/projects/demo/databases/(default)/documents:commit', {method: 'POST', headers: {Authorization: `Bearer ${raw}`}, body: JSON.stringify({writes: [{update: {name: `x/saves/${a.c.user.uid}`, fields: {data: {stringValue: 'x'}, fmt: {stringValue: 'json'}, rev: {integerValue: '1'}, hash: {stringValue: 'h'}, bytes: {integerValue: '1'}, summary: {mapValue: {fields: {}}}}}, updateTransforms: [{fieldPath: 'savedAt', setToServerValue: 'REQUEST_TIME'}], currentDocument: {exists: false}}]})});
+  assert.equal(w.status, 403);
+  // 같은 이메일로 다시 가입은 안 된다(인증 전이어도)
+  await assert.rejects(b.c.signUp('new@example.com', 'secret2'), /EMAIL_EXISTS/);
+  // 링크를 누른 뒤
+  fb.verify('new@example.com');
+  assert.equal(await a.c.checkVerified(), true);
+  assert.equal(a.c.user.verified, true);
+  assert.equal((await a.c.push(snapshot(), SM)).ok, true, '새 토큰에는 인증 표시가 들어 있다');
+  // 다른 기기에서 로그인하면 인증된 계정으로 바로 쓴다
+  const r = await b.c.signIn('new@example.com', 'secret1');
+  assert.equal(r.verified, true);
+  assert.equal((await b.c.check(null)).action, 'download');
+});
+
+test('인증 전 계정으로 로그인하면 인증 전으로 알려 주고, 탈퇴는 계정만 지운다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const a = device(fb, clock), b = device(fb, clock);
+  await a.c.signUp('late@example.com', 'secret1');
+  a.c.signOut();
+  const u = await b.c.signIn('late@example.com', 'secret1');
+  assert.equal(u.verified, false);
+  await b.c.deleteAccount('secret1');
+  assert.equal(fb.users.size, 0);
+  assert.equal(CloudSave.message({code: 'NOT_VERIFIED'}), '아직 이메일 인증 전입니다. 메일의 링크를 누른 뒤 다시 해 주세요.');
 });

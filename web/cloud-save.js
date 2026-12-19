@@ -2,6 +2,8 @@
 // 계정 저장 (웹판 기능, 형규 결정 2026-12-19: 기존 Firebase 프로젝트 사용).
 // 이메일 계정으로 로그인하면 육성 기록을 Firestore saves/{uid} 문서 하나에 올려 다른 기기에서도 이어서 한다.
 // online-count.js처럼 SDK 없이 REST만 쓴다: Identity Toolkit(이메일 가입·로그인·비밀번호 재설정·탈퇴, 구글 로그인), Firestore(get·commit·delete).
+// 이메일 가입은 인증 메일의 링크를 눌러 확인한 뒤에만 쓸 수 있다(형규 지정 2026-12-19: 실제 이메일만. 무료 요금제는 숫자 인증번호를 보낼 수 없어 링크 방식).
+//   가입하면 accounts:sendOobCode(VERIFY_EMAIL)로 메일을 보내고, accounts:lookup으로 확인 여부를 본다. 규칙도 email_verified가 아니면 저장을 막는다.
 // 구글 로그인(형규 결정 2026-12-19, 이메일과 함께): 구글 단추(Google Identity Services)가 준 ID 토큰을 accounts:signInWithIdp로 Firebase 계정에 바꾼다.
 // 올리는 내용은 기록 백업 파일(save-backup.js)과 같은 스냅샷 data(champion-web-v2 + 소리 설정)를 gzip+base64로 줄인 문자열이다.
 // 충돌 처리: 마지막으로 맞춘 클라우드 문서의 updateTime·rev와 기록 지문(hash)을 이 브라우저에 기억해 두고 decide()로 판단한다.
@@ -35,6 +37,7 @@
     INVALID_IDP_RESPONSE: '구글 로그인에 실패했습니다. 다시 해 주세요.',
     NEED_CONFIRMATION: '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.',
     FEDERATED_USER_ID_ALREADY_LINKED: '이 구글 계정은 이미 다른 계정에 연결되어 있습니다.',
+    NOT_VERIFIED: '아직 이메일 인증 전입니다. 메일의 링크를 누른 뒤 다시 해 주세요.',
   };
   /** 오류를 플레이어에게 보여 줄 한 줄로 */
   function message(e) {
@@ -163,6 +166,7 @@
         uid,
         email: r.email || email || st.email,
         provider: provider || st.provider || 'password',
+        verified: provider === 'google.com' ? true : (st.uid === uid ? !!st.verified : false),
         idToken: r.idToken || r.id_token,
         refreshToken: r.refreshToken || r.refresh_token,
         exp: now() + Number(r.expiresIn || r.expires_in) * 1000,
@@ -183,13 +187,37 @@
       need(email, password);
       const r = await post(`${idt}:signUp?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
       setAuth(r, email.trim(), 'password');
+      await sendVerification();
       return user();
     }
     async function signIn(email, password) {
       need(email, password);
       const r = await post(`${idt}:signInWithPassword?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
       setAuth(r, email.trim(), 'password');
+      await checkVerified();
       return user();
+    }
+    /** 인증 메일(링크) 보내기. 가입 직후와 '다시 보내기'에서 쓴다 */
+    async function sendVerification() {
+      const t = await token();
+      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'VERIFY_EMAIL', idToken: t});
+    }
+    /** 이메일 인증을 마쳤는지 서버에 묻는다. 방금 마쳤으면 토큰을 새로 받아 규칙이 인증된 것으로 보게 한다 */
+    async function checkVerified() {
+      if (!st.uid) throw fail('SIGNED_OUT');
+      if (st.provider === 'google.com') return true;
+      const t = await token();
+      const r = await post(`${idt}:lookup?key=${key}`, {idToken: t});
+      const ok = !!r?.users?.[0]?.emailVerified;
+      if (ok && !st.verified) {
+        st = {...st, verified: true, exp: 0}; // 예전 토큰에는 인증 전 표시가 들어 있다
+        keep();
+        await token();
+      } else if (!ok && st.verified) {
+        st = {...st, verified: false};
+        keep();
+      }
+      return ok;
     }
     /** 구글 단추가 준 ID 토큰(credential)으로 로그인. 처음이면 계정이 새로 만들어진다 */
     async function signInWithGoogle(googleIdToken, requestUri = root.location?.origin || 'http://localhost') {
@@ -232,6 +260,7 @@
 
     /** 계정 문서 (없으면 null). 기록 본문은 cloudData()로 푼다 */
     async function pull() {
+      if (st.uid && !st.verified && st.provider !== 'google.com') throw fail('NOT_VERIFIED');
       const t = await token();
       let r;
       try {
@@ -272,6 +301,7 @@
      * @returns {Promise<{ok:true}|{ok:false, conflict?:true, retry?:true}>}
      */
     async function push(data, summary, {keepalive = false} = {}) {
+      if (st.uid && !st.verified && st.provider !== 'google.com') throw fail('NOT_VERIFIED');
       const hash = fingerprint(data);
       if (!hash) throw fail('BROKEN');
       const t = await token(keepalive);
@@ -313,19 +343,22 @@
       if (!st.uid) throw fail('SIGNED_OUT');
       if (st.provider !== 'google.com') await signIn(st.email, password);
       const t = await token();
-      try {
-        await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {method: 'DELETE', headers: auth(t)});
-      } catch (e) {
-        if (e.status !== 404) throw e;
+      // 인증 전 이메일 계정은 계정 기록이 없고 규칙상 지울 수도 없다
+      if (st.verified || st.provider === 'google.com') {
+        try {
+          await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {method: 'DELETE', headers: auth(t)});
+        } catch (e) {
+          if (e.status !== 404) throw e;
+        }
       }
       await post(`${idt}:delete?key=${key}`, {idToken: t});
       clear();
     }
 
-    function user() { return st.uid ? {uid: st.uid, email: st.email, provider: st.provider || 'password'} : null; }
+    function user() { return st.uid ? {uid: st.uid, email: st.email, provider: st.provider || 'password', verified: st.provider === 'google.com' || !!st.verified} : null; }
 
     return {
-      signUp, signIn, signInWithGoogle, signOut, resetPassword, deleteAccount,
+      signUp, signIn, signInWithGoogle, signOut, resetPassword, deleteAccount, sendVerification, checkVerified,
       pull, check, cloudData, push, markSynced, dirty, token,
       get user() { return user(); },
       get sync() { return st.sync || null; },

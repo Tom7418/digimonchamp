@@ -15,10 +15,11 @@ service cloud.firestore {
 
     // saves/{uid}: 계정 저장 (web/cloud-save.js, docs/cloud-save.md). 이메일 또는 구글로 로그인한 본인만 읽고 쓰고 지운다.
     // 익명 로그인(접속자 수용 번호)으로는 쓸 수 없다. 기록 본문(data)은 90만 자까지, 저장 시각은 서버 시각,
-    // rev는 1부터 하나씩만 올라가고, 20초 안에는 다시 쓰지 못한다(도배 방지).
+    // rev는 1부터 하나씩만 올라가고, 20초 안에는 다시 쓰지 못한다(도배 방지). 이메일 계정은 메일 인증을 마쳐야 한다.
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid
-        && request.auth.token.firebase.sign_in_provider in ['password', 'google.com'];
+        && (request.auth.token.firebase.sign_in_provider == 'google.com'
+          || (request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email_verified == true));
     }
     function validSave() {
       let d = request.resource.data;

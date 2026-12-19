@@ -5,6 +5,8 @@
 // 타이틀 메뉴에 '계정 저장' 단추와 창을 스스로 만들어 붙인다(index.html 마크업·style.css는 건드리지 않음, 모바일 화면 작업과 겹치지 않게).
 // game.js에는 window.ChampSaveHooks(저장·기록 교체 준비·타이틀 상태)만 열어 두었다.
 // 흐름
+// - 로그인이 먼저다(형규 지정 2026-12-19): 로그인(이메일 계정은 메일 인증까지)을 마치기 전에는 이어하기·처음부터 메뉴를 숨기고 이 창만 보인다.
+//   로그인 서버에 닿지 못하거나 무료 사용량이 다 찼을 때만 '로그인 없이 이 기기에서 하기'를 보여 게임을 막지 않는다.
 // - 로그인하면 이 기기 기록과 계정 기록을 비교한다(CloudSave.decide).
 //   올리기·같음은 조용히, 내려받기는 타이틀에서만 바로 바꾸고 다시 연다, 충돌은 두 기록 요약을 보여 주고 고르게 한다(고르지 않은 쪽은 백업 파일로 받음).
 // - 로그인해 있으면 15분마다, 창을 숨길·닫을 때(1분 간격 이상), '지금 저장'을 누를 때 바뀐 기록만 올린다(무료 쓰기 한도를 접속자 수와 나눠 씀).
@@ -64,6 +66,9 @@
     const text = panel.querySelector('.account-text'), body = panel.querySelector('.account-body');
 
     let mode = 'out', busy = false, conflict = null, checked = false, lastPush = 0, gisReady = false;
+    let skipped = false, serviceDown = false; // 로그인 없이 하기를 골랐는지, 로그인 서버 문제를 겪었는지
+    const ready = () => !!client.user?.verified;
+    const locked = () => !ready() && !skipped;
     const clientId = root.GOOGLE_CLIENT_ID;
 
     // ---------- 구글 단추 ----------
@@ -87,9 +92,14 @@
     function onGoogle(resp) {
       run(async () => {
         await client.signInWithGoogle(resp?.credential);
-        show('in', '구글로 로그인했습니다. 기록을 맞추는 중…');
-        await runCheck();
+        await afterLogin('구글로 로그인했습니다. 기록을 맞추는 중…');
       });
+    }
+    /** 로그인(인증까지)을 마친 뒤: 기록을 맞추고, 고를 일이 없으면 창을 닫아 타이틀 메뉴를 보인다 */
+    async function afterLogin(msg) {
+      show('in', msg);
+      await runCheck();
+      if (mode === 'in' && !conflict && H.titleOpen) close();
     }
 
     // ---------- 기록 ----------
@@ -172,6 +182,7 @@
       show(m);
     }
     function close() {
+      if (locked() || (conflict && !panel.classList.contains('floating'))) return; // 로그인 전·고르기 전에는 닫지 않는다
       panel.hidden = true;
       if (panel.classList.contains('floating')) return;
       menu.hidden = false;
@@ -181,17 +192,24 @@
       mode = m;
       const u = client.user;
       if (!u && m !== 'out') mode = 'out';
+      if (u && !u.verified && mode !== 'verify') mode = 'verify';
       if (mode === 'conflict' && !conflict) mode = 'in';
+      panel.querySelector('[data-close]').hidden = locked() || mode === 'conflict';
       if (mode === 'out') {
-        text.textContent = msg || '로그인하면 육성 기록을 계정에 저장해 다른 기기에서도 이어서 할 수 있어요.';
+        text.textContent = msg || '로그인하고 시작해 주세요. 육성 기록이 계정에 저장되어 다른 기기에서도 이어서 할 수 있어요.';
         body.innerHTML = `${clientId ? '<div class="account-google"></div><p class="account-or">또는 이메일로</p>' : ''}<form class="account-form" novalidate>
 <label>이메일<input type="email" name="email" autocomplete="username" inputmode="email" required></label>
 <label>비밀번호 (6자 이상)<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
 <div class="tbtn-row"><button class="tbtn small blue" type="submit" data-act="signin">로그인</button><button class="tbtn small navy" type="button" data-act="signup">회원가입</button></div>
 <button type="button" class="quiet" data-act="reset">비밀번호를 잊었어요</button>
-<p class="account-note">이메일은 로그인과 비밀번호 찾기에만 씁니다. 육성 기록은 Google Firebase에 저장되고, 계정을 삭제하면 함께 지워집니다.</p>
-</form>`;
+<p class="account-note">이메일로 가입하면 인증 메일이 갑니다. 메일의 링크를 눌러야 가입이 끝나요. 이메일은 로그인과 비밀번호 찾기에만 씁니다. 육성 기록은 Google Firebase에 저장되고, 계정을 삭제하면 함께 지워집니다.</p>
+</form>${serviceDown && !skipped ? '<button type="button" class="quiet" data-act="skip">로그인 없이 이 기기에서 하기</button>' : ''}`;
         if (clientId) mountGoogle();
+      } else if (mode === 'verify') {
+        text.textContent = msg || `${u.email}로 인증 메일을 보냈어요. 메일의 링크를 누른 뒤 '인증했어요'를 눌러 주세요.`;
+        body.innerHTML = `<p class="account-note">메일이 안 보이면 스팸함도 확인해 주세요. 인증을 마치기 전에는 계정에 저장되지 않습니다.</p>
+<div class="tbtn-row"><button class="tbtn small blue" type="button" data-act="verified">인증했어요</button><button class="tbtn small navy" type="button" data-act="resend">메일 다시 보내기</button></div>
+<button type="button" class="quiet" data-act="signout">다른 계정으로 로그인</button>`;
       } else if (mode === 'in') {
         const s = client.sync;
         text.textContent = msg || `${u.email}${u.provider === 'google.com' ? '(구글)' : ''}로 로그인했습니다.`;
@@ -225,6 +243,7 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
         await fn();
       } catch (e) {
         busy = false;
+        if (e?.network || e?.status === 429 || e?.state === 'RESOURCE_EXHAUSTED' || /OPERATION_NOT_ALLOWED|EXHAUSTED/.test(String(e?.code))) serviceDown = true;
         show(client.user ? (mode === 'out' ? 'in' : mode) : 'out', CS.message(e));
         return;
       }
@@ -235,15 +254,25 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
     const form = () => body.querySelector('form');
     const field = (name) => form()?.elements[name]?.value ?? '';
     const actions = {
-      signin: () => run(async () => { await client.signIn(field('email'), field('password')); show('in', '로그인했습니다. 기록을 맞추는 중…'); await runCheck(); }),
-      signup: () => run(async () => { await client.signUp(field('email'), field('password')); show('in', '가입했습니다. 기록을 맞추는 중…'); await runCheck(); }),
+      signin: () => run(async () => {
+        const u = await client.signIn(field('email'), field('password'));
+        if (!u.verified) { show('verify', '아직 이메일 인증 전이에요. 메일의 링크를 누른 뒤 \'인증했어요\'를 눌러 주세요.'); return; }
+        await afterLogin('로그인했습니다. 기록을 맞추는 중…');
+      }),
+      signup: () => run(async () => { await client.signUp(field('email'), field('password')); show('verify'); }),
+      verified: () => run(async () => {
+        if (!(await client.checkVerified())) { show('verify', '아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요.'); return; }
+        await afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…');
+      }),
+      resend: () => run(async () => { await client.sendVerification(); show('verify', '인증 메일을 다시 보냈어요. 메일의 링크를 누른 뒤 \'인증했어요\'를 눌러 주세요.'); }),
+      skip: () => { skipped = true; close(); },
       reset: () => run(async () => { await client.resetPassword(field('email')); show('out', '가입한 이메일이면 비밀번호 재설정 메일이 곧 도착합니다.'); }),
       save: () => run(async () => { if (!localData()) { show('in', '아직 저장할 육성 기록이 없습니다.'); return; } await upload(); }),
       check: () => run(() => runCheck()),
-      signout: () => { client.signOut(); conflict = null; show('out', '로그아웃했습니다. 이 기기 기록은 그대로 있습니다.'); },
+      signout: () => { client.signOut(); conflict = null; open('out'); show('out', '로그아웃했습니다. 이 기기 기록은 그대로 있습니다.'); },
       delete: () => show('delete'),
       back: () => show('in'),
-      'delete-yes': () => run(async () => { await client.deleteAccount(field('password')); conflict = null; show('out', '계정과 계정에 저장된 기록을 지웠습니다. 이 기기 기록은 그대로 있습니다.'); }),
+      'delete-yes': () => run(async () => { await client.deleteAccount(field('password')); conflict = null; open('out'); show('out', '계정과 계정에 저장된 기록을 지웠습니다. 이 기기 기록은 그대로 있습니다.'); }),
       'keep-local': () => run(async () => {
         const {cloud} = conflict;
         B.download(asBackup(await client.cloudData(cloud))); // 계정 기록을 파일로 남긴다
@@ -251,6 +280,7 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
         if (await upload()) {
           conflict = null;
           show('in', '이 기기 기록으로 계정을 바꿨습니다. 계정 기록은 파일로 받아 두었습니다.');
+          if (H.titleOpen) setTimeout(close, 1200);
         }
       }),
       'keep-cloud': () => run(async () => {
@@ -275,7 +305,7 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
     btn.onclick = () => open(conflict ? 'conflict' : client.user ? 'in' : 'out');
 
     // ---------- 자동 저장 ----------
-    const canAuto = () => client.user && checked && !conflict && !busy;
+    const canAuto = () => ready() && checked && !conflict && !busy;
     async function autoSave(keepalive) {
       if (!canAuto()) return;
       const data = localData();
@@ -291,8 +321,14 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
       if (doc.visibilityState === 'hidden' && Date.now() - lastPush >= HIDE_GAP_MIN * MIN) autoSave(true);
     });
 
-    show('out');
-    if (client.user) {
+    if (!client.user) {
+      open('out'); // 로그인 먼저
+    } else if (!client.user.verified) {
+      // 지난번에 가입만 하고 인증 전이었다면, 그 사이 인증했는지 먼저 확인한다
+      open('verify');
+      run(async () => { if (await client.checkVerified()) await afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…'); else show('verify'); });
+    } else {
+      show('in');
       // 열 때 한 번 맞춘다. 실패하면 조용히 두고 다음 확인 때 다시
       busy = true;
       runCheck({auto: true}).catch(() => {}).finally(() => { busy = false; if (!panel.hidden) show(mode); else btn.innerHTML = `<span class="ico">☁</span>${client.user ? '계정 저장 · 로그인됨' : '계정 저장'}`; });
