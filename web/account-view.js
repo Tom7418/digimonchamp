@@ -70,9 +70,28 @@
     const ready = () => !!client.user?.verified;
     const locked = () => !ready() && !skipped;
     const clientId = root.GOOGLE_CLIENT_ID;
+    // 이전 탭에서 로그아웃·계정 전환 뒤 저장하거나 기존 토큰을 되살리지 않게 한다.
+    let leaving = false;
+    function bindSlot() {
+      const uid = client.user?.uid;
+      return B.bindAccount(uid, () => (client.sync?.uid === uid && !!client.sync.updateTime) ||
+        root.confirm('이 기기에 계정 연결 전의 육성 기록이 있습니다. 본인 기록이라면 확인을 눌러 현재 계정에 연결하세요. 취소하면 기존 기록을 보존하고 이 계정은 별도로 시작합니다.'));
+    }
+    function reloadSlot() {
+      leaving = true;
+      checked = false;
+      H.beginReplace();
+      root.location.reload();
+    }
+    root.addEventListener('storage', (e) => {
+      if (e.key !== CS.STORE && e.key !== null) return;
+      let next;
+      try { next = JSON.parse(e.newValue || 'null'); } catch { next = null; }
+      if (next?.uid !== client.user?.uid || !!next?.verified !== ready()) reloadSlot();
+    });
 
     // ---------- 구글 단추 ----------
-    function mountGoogle() {
+    function mountGoogle(state = 'login') {
       const box = body.querySelector('.account-google');
       if (!box) return;
       if (inAppBrowser()) {
@@ -84,12 +103,19 @@
           gid.initialize({client_id: clientId, callback: onGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true});
           gisReady = true;
         }
-        if (box.isConnected) gid.renderButton(box, {type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: 'ko', width: 260});
+        if (box.isConnected) gid.renderButton(box, {state, type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: 'ko', width: 260});
       }).catch(() => {
         if (box.isConnected) box.outerHTML = '<p class="account-note">구글 로그인을 불러오지 못했습니다. 이메일로 로그인하거나 잠시 뒤 다시 열어 주세요.</p>';
       });
     }
     function onGoogle(resp) {
+      if (resp?.state === 'delete') {
+        if (mode === 'delete' && !panel.hidden && client.user?.provider === 'google.com') {
+          run(() => removeAccount('', resp.credential));
+        }
+        return;
+      }
+      if (mode !== 'out' || panel.hidden) return;
       run(async () => {
         await client.signInWithGoogle(resp?.credential);
         await afterLogin('구글로 로그인했습니다. 기록을 맞추는 중…');
@@ -97,6 +123,7 @@
     }
     /** 로그인(인증까지)을 마친 뒤: 기록을 맞추고, 고를 일이 없으면 창을 닫아 타이틀 메뉴를 보인다 */
     async function afterLogin(msg) {
+      if (!bindSlot()) { reloadSlot(); return; }
       show('in', msg);
       await runCheck();
       if (mode === 'in' && !conflict && H.titleOpen) close();
@@ -105,7 +132,7 @@
     // ---------- 기록 ----------
     /** 이 기기 기록 data. 처음 열었고(저장 없음) 아직 시작하지 않았으면 쓸 만한 기록이 없는 것으로 본다 */
     function localData() {
-      if (!H.hadSave && H.titleOpen) return null;
+      if (leaving || !ready() || !B.bindAccount(client.user.uid) || (!H.hadSave && H.titleOpen)) return null;
       H.persist();
       return B.snapshot()?.data || null;
     }
@@ -118,10 +145,10 @@
       const backup = asBackup(data || await client.cloudData(cloud));
       const r = B.parse(JSON.stringify(backup));
       if (!r.ok) throw Object.assign(new Error('BROKEN'), {code: 'BROKEN'});
-      client.markSynced(cloud);
-      H.beginReplace(); // 다시 여는 동안 지금 화면 상태로 덮어쓰지 않는다
+      if (leaving || !B.bindAccount(client.user?.uid)) return;
       B.apply(backup);
-      root.location.reload();
+      client.markSynced(cloud);
+      reloadSlot();
     }
 
     async function upload({keepalive = false, quiet = false} = {}) {
@@ -143,6 +170,7 @@
     async function runCheck({auto = false} = {}) {
       const data = localData();
       const {action, cloud} = await client.check(data);
+      if (leaving) return;
       checked = true;
       if (action === 'none' || action === 'same') {
         if (action === 'same') client.markSynced(cloud);
@@ -225,11 +253,13 @@ ${loc ? `<button class="tbtn small blue" type="button" data-act="keep-local">이
 </div><p class="account-note">고르지 않은 기록은 백업 파일로 내려받아 둡니다.</p>`;
       } else if (mode === 'delete') {
         const google = u.provider === 'google.com';
-        text.textContent = msg || `계정과 계정에 저장된 기록을 지웁니다. 이 기기 기록은 남습니다.${google ? ' 정말 지울까요?' : ' 비밀번호를 한 번 더 넣어 주세요.'}`;
-        body.innerHTML = `<form class="account-form" novalidate>
-${google ? '' : '<label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>'}
-<div class="tbtn-row"><button class="tbtn small red" type="submit" data-act="delete-yes">계정 삭제</button><button class="tbtn small navy" type="button" data-act="back">취소</button></div>
+        text.textContent = msg || `계정과 서버에 저장된 육성 기록을 삭제하면 되돌릴 수 없습니다. ${google ? '삭제하려면 같은 구글 계정으로 다시 인증해 주세요.' : '비밀번호를 한 번 더 넣어 주세요.'}`;
+        body.innerHTML = `<p class="account-note">필요한 육성 기록은 탈퇴 전에 파일로 백업해 주세요.</p>
+<form class="account-form" novalidate>
+${google ? '<div class="account-google"></div>' : '<label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>'}
+<div class="tbtn-row">${google ? '' : '<button class="tbtn small red" type="submit" data-act="delete-yes">계정 삭제</button>'}<button class="tbtn small navy" type="button" data-act="back">취소</button></div>
 </form>`;
+        if (google) mountGoogle('delete');
       }
       btn.innerHTML = `<span class="ico">☁</span>${client.user ? '계정 저장 · 로그인됨' : '계정 저장'}`;
       for (const b of panel.querySelectorAll('button')) b.disabled = busy;
@@ -253,6 +283,12 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
 
     const form = () => body.querySelector('form');
     const field = (name) => form()?.elements[name]?.value ?? '';
+    async function removeAccount(password, credential) {
+      if (mode !== 'delete' || !client.user) return;
+      if (!root.confirm('현재 계정과 서버의 육성 기록을 영구 삭제할까요?')) return;
+      await client.deleteAccount(password, credential);
+      reloadSlot();
+    }
     const actions = {
       signin: () => run(async () => {
         const u = await client.signIn(field('email'), field('password'));
@@ -269,10 +305,10 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
       reset: () => run(async () => { await client.resetPassword(field('email')); show('out', '가입한 이메일이면 비밀번호 재설정 메일이 곧 도착합니다.'); }),
       save: () => run(async () => { if (!localData()) { show('in', '아직 저장할 육성 기록이 없습니다.'); return; } await upload(); }),
       check: () => run(() => runCheck()),
-      signout: () => { client.signOut(); conflict = null; open('out'); show('out', '로그아웃했습니다. 이 기기 기록은 그대로 있습니다.'); },
+      signout: () => { client.signOut(); reloadSlot(); },
       delete: () => show('delete'),
       back: () => show('in'),
-      'delete-yes': () => run(async () => { await client.deleteAccount(field('password')); conflict = null; open('out'); show('out', '계정과 계정에 저장된 기록을 지웠습니다. 이 기기 기록은 그대로 있습니다.'); }),
+      'delete-yes': () => run(() => removeAccount(field('password'))),
       'keep-local': () => run(async () => {
         const {cloud} = conflict;
         B.download(asBackup(await client.cloudData(cloud))); // 계정 기록을 파일로 남긴다
@@ -305,7 +341,7 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
     btn.onclick = () => open(conflict ? 'conflict' : client.user ? 'in' : 'out');
 
     // ---------- 자동 저장 ----------
-    const canAuto = () => ready() && checked && !conflict && !busy;
+    const canAuto = () => !leaving && ready() && checked && !conflict && !busy;
     async function autoSave(keepalive) {
       if (!canAuto()) return;
       const data = localData();
@@ -328,10 +364,18 @@ ${google ? '' : '<label>비밀번호<input type="password" name="password" autoc
       open('verify');
       run(async () => { if (await client.checkVerified()) await afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…'); else show('verify'); });
     } else {
+      if (!bindSlot()) { reloadSlot(); return null; }
       show('in');
       // 열 때 한 번 맞춘다. 실패하면 조용히 두고 다음 확인 때 다시
       busy = true;
-      runCheck({auto: true}).catch(() => {}).finally(() => { busy = false; if (!panel.hidden) show(mode); else btn.innerHTML = `<span class="ico">☁</span>${client.user ? '계정 저장 · 로그인됨' : '계정 저장'}`; });
+      runCheck({auto: true}).catch((e) => {
+        if (e.code === 'SIGNED_OUT') reloadSlot();
+        if (e.code === 'BROKEN') { checked = false; open('in'); show('in', CS.message(e)); }
+      }).finally(() => {
+        busy = false;
+        if (!panel.hidden) for (const b of panel.querySelectorAll('button')) b.disabled = false;
+        else btn.innerHTML = `<span class="ico">☁</span>${client.user ? '계정 저장 · 로그인됨' : '계정 저장'}`;
+      });
     }
     return {client, runCheck, open, close};
   }

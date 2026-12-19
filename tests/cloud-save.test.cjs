@@ -74,6 +74,7 @@ function fakeFirebase(clock) {
       if (!m || new URLSearchParams(body.postBody).get('providerId') !== 'google.com' || !body.requestUri) return err(400, 'INVALID_ARGUMENT', 'INVALID_IDP_RESPONSE');
       const email = m[2];
       if (users.has(email) && users.get(email).provider !== 'google.com') return reply(200, {needConfirmation: true, email});
+      if (!users.has(email) && body.autoCreate === false) return err(400, 'INVALID_ARGUMENT', 'USER_NOT_FOUND');
       if (!users.has(email)) users.set(email, {uid: `g${m[1]}`, provider: 'google.com'});
       const u = users.get(email);
       return reply(200, {localId: u.uid, email, idToken: issue(u.uid, 'google.com'), refreshToken: `rt-${u.uid}`, expiresIn: '3600'});
@@ -351,7 +352,7 @@ test('보안 규칙과 화면 연결: saves 본인·이메일 로그인·크기�
   assert.match(game, /window\.ChampSaveHooks = \{ persist, beginReplace: \(\) => \{ skipPersist = true; \}, hadSave, get titleOpen\(\) \{ return titleOpen; \} \};/);
 });
 
-test('구글 단추가 준 토큰으로 로그인해 같은 계정 기록을 쓰고, 비밀번호 없이 탈퇴한다', async () => {
+test('구글 계정은 같은 계정으로 재인증해야 탈퇴하고 잘못 선택한 계정은 건드리지 않는다', async () => {
   const clock = {t: Date.parse('2026-12-19T12:00:00Z')};
   const fb = fakeFirebase(clock);
   const pc = device(fb, clock), phone = device(fb, clock);
@@ -369,7 +370,16 @@ test('구글 단추가 준 토큰으로 로그인해 같은 계정 기록을 쓰
   clock.t += 2 * 3600 * SEC; // 토큰 갱신 뒤에도 구글 계정으로 남는다
   assert.ok(await phone.c.pull());
   assert.equal(phone.c.user.provider, 'google.com');
-  await phone.c.deleteAccount('');
+  await assert.rejects(phone.c.deleteAccount(''), /INVALID_IDP_RESPONSE/);
+  await assert.rejects(phone.c.deleteAccount('', 'google-321-new@example.com'), /USER_NOT_FOUND/);
+  assert.equal(fb.users.size,1);
+  const other = device(fb,clock);
+  await other.c.signInWithGoogle('google-456-other@example.com');
+  await assert.rejects(phone.c.deleteAccount('', 'google-456-other@example.com'), /WRONG_ACCOUNT/);
+  assert.equal(phone.c.user.uid, pc.c.user.uid);
+  assert.equal(fb.calls.filter(c=>c.startsWith('DELETE')).length,0);
+  assert.ok(fb.saves.has(pc.c.user.uid));
+  await phone.c.deleteAccount('', 'google-123-hk@gmail.com');
   assert.equal(fb.saves.size, 0);
   assert.equal(phone.c.user, null);
 });
@@ -427,4 +437,25 @@ test('인증 전 계정으로 로그인하면 인증 전으로 알려 주고, �
   await b.c.deleteAccount('secret1');
   assert.equal(fb.users.size, 0);
   assert.equal(CloudSave.message({code: 'NOT_VERIFIED'}), '아직 이메일 인증 전입니다. 메일의 링크를 누른 뒤 다시 해 주세요.');
+});
+
+test('다른 탭에서 로그아웃하면 예전 탭의 자동 저장과 토큰 갱신을 막는다', async () => {
+  const clock = {t:0}, fb=fakeFirebase(clock), a=device(fb,clock);
+  await signUpVerified(fb,a,'user@example.org','test-password');
+  const b=CloudSave.create({config:CFG,fetch:fb.fetch,storage:a.storage,now:()=>clock.t});
+  b.signOut();
+  const n=fb.calls.length;
+  await assert.rejects(a.c.push(snapshot(),SM),/SIGNED_OUT/);
+  clock.t+=7200*SEC;
+  await assert.rejects(a.c.pull(),/SIGNED_OUT/);
+  assert.equal(fb.calls.length,n);
+  assert.equal(fb.saves.size,0);
+});
+
+test('내려받은 본문과 지문이 다르면 기기 기록 교체 전에 멈춘다', async () => {
+  const clock={t:0}, fb=fakeFirebase(clock), a=device(fb,clock);
+  await signUpVerified(fb,a,'user@example.org','test-password');
+  await a.c.push(snapshot(),SM);
+  const cloud=await a.c.pull();
+  await assert.rejects(a.c.cloudData({...cloud,hash:'000000000'}),/BROKEN/);
 });

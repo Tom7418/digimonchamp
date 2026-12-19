@@ -34,6 +34,7 @@
     NO_DECOMPRESS: '이 브라우저는 계정 기록을 풀 수 없습니다. 브라우저를 업데이트해 주세요.',
     BROKEN: '계정에 저장된 기록을 읽을 수 없습니다.',
     CREDENTIAL_TOO_OLD_LOGIN_AGAIN: '보안을 위해 로그아웃했다가 다시 로그인한 뒤 해 주세요.',
+    WRONG_ACCOUNT: '현재 로그인한 계정과 같은 계정으로 다시 인증해 주세요.',
     INVALID_IDP_RESPONSE: '구글 로그인에 실패했습니다. 다시 해 주세요.',
     NEED_CONFIRMATION: '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.',
     FEDERATED_USER_ID_ALREADY_LINKED: '이 구글 계정은 이미 다른 계정에 연결되어 있습니다.',
@@ -150,6 +151,10 @@
     function keep() {
       try { storage?.setItem(STORE, JSON.stringify(st)); } catch { /* 저장 공간이 막히면 이번 접속만 */ }
     }
+    // 다른 탭에서 로그아웃하거나 계정을 바꾼 뒤 늦게 도착한 응답으로 이전 세션을 되살리지 않는다.
+    function checkSession(uid) {
+      if (!uid || st.uid !== uid || (storage && load().uid !== uid)) throw fail('SIGNED_OUT');
+    }
     async function json(url, init) {
       let r;
       try { r = await fetchFn(url, init); } catch (e) { throw fail('NETWORK', {network: true, cause: e}); }
@@ -208,6 +213,7 @@
       if (st.provider === 'google.com') return true;
       const t = await token();
       const r = await post(`${idt}:lookup?key=${key}`, {idToken: t});
+      checkSession(r?.users?.[0]?.localId);
       const ok = !!r?.users?.[0]?.emailVerified;
       if (ok && !st.verified) {
         st = {...st, verified: true, exp: 0}; // 예전 토큰에는 인증 전 표시가 들어 있다
@@ -220,14 +226,18 @@
       return ok;
     }
     /** 구글 단추가 준 ID 토큰(credential)으로 로그인. 처음이면 계정이 새로 만들어진다 */
-    async function signInWithGoogle(googleIdToken, requestUri = root.location?.origin || 'http://localhost') {
+    async function googleLogin(googleIdToken, requestUri = root.location?.origin || 'http://localhost', autoCreate = true) {
       if (!googleIdToken) throw fail('INVALID_IDP_RESPONSE');
       const r = await post(`${idt}:signInWithIdp?key=${key}`, {
         postBody: `id_token=${encodeURIComponent(googleIdToken)}&providerId=google.com`,
-        requestUri,
+        requestUri, autoCreate,
         returnSecureToken: true,
       });
       if (r.needConfirmation || !r.idToken) throw fail('NEED_CONFIRMATION');
+      return r;
+    }
+    async function signInWithGoogle(googleIdToken, requestUri) {
+      const r = await googleLogin(googleIdToken, requestUri);
       setAuth(r, r.email, 'google.com');
       return user();
     }
@@ -239,7 +249,8 @@
 
     /** 유효한 ID 토큰. 창을 닫는 중(quick)이면 갱신 요청 없이 남은 토큰만 쓴다 */
     async function token(quick = false) {
-      if (!st.uid) throw fail('SIGNED_OUT');
+      const uid = st.uid;
+      checkSession(uid);
       if (st.idToken && st.exp > now() + MIN) return st.idToken;
       if (quick) throw fail('TOKEN_STALE');
       try {
@@ -248,10 +259,12 @@
           headers: {'Content-Type': 'application/x-www-form-urlencoded'},
           body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(st.refreshToken || '')}`,
         });
+        checkSession(uid);
+        if (r.user_id !== uid) throw fail('SIGNED_OUT');
         setAuth(r);
         return st.idToken;
       } catch (e) {
-        if (e.status === 400) { clear(); throw fail('SIGNED_OUT'); } // 비밀번호 변경·탈퇴 등으로 토큰이 끊김
+        if (e.status === 400) { checkSession(uid); clear(); throw fail('SIGNED_OUT'); } // 비밀번호 변경·탈퇴 등으로 토큰이 끊김
         throw e;
       }
     }
@@ -269,6 +282,7 @@
         if (e.status === 404) return null;
         throw e;
       }
+      checkSession(st.uid);
       const f = r.fields || {};
       const sm = f.summary?.mapValue?.fields || {};
       return {
@@ -281,7 +295,12 @@
         summary: {digimon: num(sm.digimon), eggs: num(sm.eggs), bits: num(sm.bits), titles: num(sm.titles), exportedAt: f.savedAt?.timestampValue || r.updateTime},
       };
     }
-    const cloudData = (cloud) => unpack(cloud.fmt, cloud.body);
+    async function cloudData(cloud) {
+      const data = await unpack(cloud.fmt, cloud.body);
+      // 지문은 전송·저장 오류 확인용이다. 계정 권한은 Firestore 규칙이 검사한다.
+      if (fingerprint(data) !== cloud.hash) throw fail('BROKEN');
+      return data;
+    }
 
     /** 이 기기 기록(data)과 계정 문서를 비교해 할 일을 정한다 */
     async function check(data) {
@@ -290,6 +309,7 @@
     }
     /** 계정 문서를 새 기준으로 삼는다 (불러온 뒤, 같은 내용 확인 뒤, 충돌에서 이 기기를 고른 뒤) */
     function markSynced(cloud) {
+      checkSession(st.uid);
       st = {...st, sync: {uid: st.uid, updateTime: cloud?.updateTime, rev: cloud?.rev || 0, hash: cloud?.hash, at: now()}};
       keep();
     }
@@ -305,7 +325,9 @@
       const hash = fingerprint(data);
       if (!hash) throw fail('BROKEN');
       const t = await token(keepalive);
+      const uid = st.uid;
       const p = await pack(data);
+      checkSession(uid);
       if (p.body.length > MAX_CHARS) throw fail('TOO_BIG');
       const rev = (st.sync?.updateTime ? st.sync.rev || 0 : 0) + 1;
       const fields = {
@@ -331,28 +353,39 @@
         if (e.state === 'PERMISSION_DENIED') return {ok: false, retry: true};
         throw e;
       }
+      checkSession(uid);
       const updateTime = r?.writeResults?.[0]?.updateTime || r?.commitTime;
       st = {...st, sync: {uid: st.uid, updateTime, rev, hash, at: now()}};
       keep();
       return {ok: true};
     }
 
-    /** 탈퇴: (이메일 계정은 비밀번호로 다시 확인한 뒤) 계정 기록과 계정을 지운다. 이 기기 기록은 그대로 둔다.
-     *  구글 계정은 비밀번호가 없어 지금 로그인으로 지운다. 로그인한 지 오래면 Firebase가 거절하고 다시 로그인하라고 알린다 */
-    async function deleteAccount(password) {
-      if (!st.uid) throw fail('SIGNED_OUT');
-      if (st.provider !== 'google.com') await signIn(st.email, password);
-      const t = await token();
+    // 탈퇴용 인증은 기존 세션을 바꾸지 않는다. 잘못 고른 구글 계정을 새로 만들거나 지우지 않는다.
+    async function deleteAccount(password, googleCredential) {
+      const {uid, email, provider} = st;
+      if (!uid) throw fail('SIGNED_OUT');
+      const google = provider === 'google.com';
+      if (!google && !password) throw fail('MISSING_PASSWORD');
+      const fresh = google
+        ? await googleLogin(googleCredential, undefined, false)
+        : await post(`${idt}:signInWithPassword?key=${key}`, {email, password, returnSecureToken: true});
+      if (!fresh.idToken || fresh.localId !== uid || st.uid !== uid) throw fail('WRONG_ACCOUNT');
+      const t = fresh.idToken;
+      const info = await post(`${idt}:lookup?key=${key}`, {idToken: t});
+      const account = info?.users?.[0];
+      if (account?.localId !== uid || st.uid !== uid) throw fail('WRONG_ACCOUNT');
+      checkSession(uid);
       // 인증 전 이메일 계정은 계정 기록이 없고 규칙상 지울 수도 없다
-      if (st.verified || st.provider === 'google.com') {
+      if (account.emailVerified || google) {
         try {
-          await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {method: 'DELETE', headers: auth(t)});
+          await json(`${fsUrl}/saves/${encodeURIComponent(uid)}`, {method: 'DELETE', headers: auth(t)});
         } catch (e) {
+          if (e.status === 403) throw fail('CREDENTIAL_TOO_OLD_LOGIN_AGAIN');
           if (e.status !== 404) throw e;
         }
       }
       await post(`${idt}:delete?key=${key}`, {idToken: t});
-      clear();
+      if (st.uid === uid && (!storage || load().uid === uid)) clear();
     }
 
     function user() { return st.uid ? {uid: st.uid, email: st.email, provider: st.provider || 'password', verified: st.provider === 'google.com' || !!st.verified} : null; }

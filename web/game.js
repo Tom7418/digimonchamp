@@ -8,7 +8,7 @@
   const battleBackdrop = window.createBattleMapRenderer();
   const L = window.CageLayout;
   const $ = (s) => document.querySelector(s);
-  const KEY = 'champion-web-v2';
+  const KEY = window.SaveBackup.slot;
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
@@ -151,7 +151,8 @@
   }
   let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
   function persist() {
-    if (skipPersist) return;
+    // 로그인 전 타이틀의 임시 알을 새 계정의 실제 기록으로 만들지 않는다.
+    if (skipPersist || (!hadSave && titleOpen)) return;
     try {
       save = { ...save, lastSavedAt: Date.now() };
       localStorage.setItem(

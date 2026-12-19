@@ -1,21 +1,16 @@
 rules_version = '2';
-// 디지몬 챔피언십 웹판: Firestore 보안 규칙 (타이틀 접속자 수 + 계정 저장)
-// Firebase 콘솔 → Firestore Database → 규칙 탭에 그대로 붙여 넣고 "게시"한다.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // presence/{uid}: 익명 로그인한 본인 문서에 서버 시각(at) 하나만 남긴다. 1분 안에 다시 쓰지 못한다(도배 방지)
-    // 읽기(접속자 수 집계)도 익명 로그인한 사람만 (로그인 없이 스크립트로 읽어 무료 한도를 쓰지 못하게)
+    function anonymous() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
     match /presence/{uid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow list: if anonymous() && resource.data.at > request.time - duration.value(75, 'm');
+      allow create, update: if anonymous() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['at'])
         && request.resource.data.at == request.time
         && (resource == null || resource.data.at < request.time - duration.value(60, 's'));
     }
-
-    // saves/{uid}: 계정 저장 (web/cloud-save.js, docs/cloud-save.md). 이메일 또는 구글로 로그인한 본인만 읽고 쓰고 지운다.
-    // 익명 로그인(접속자 수용 번호)으로는 쓸 수 없다. 기록 본문(data)은 90만 자까지, 저장 시각은 서버 시각,
-    // rev는 1부터 하나씩만 올라가고, 20초 안에는 다시 쓰지 못한다(도배 방지). 이메일 계정은 메일 인증을 마쳐야 한다.
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid
         && (request.auth.token.firebase.sign_in_provider == 'google.com'
@@ -23,25 +18,28 @@ service cloud.firestore {
     }
     function validSave() {
       let d = request.resource.data;
+      let s = d.summary;
       return d.keys().hasOnly(['data', 'fmt', 'rev', 'hash', 'bytes', 'summary', 'savedAt'])
-        && d.keys().hasAll(['data', 'fmt', 'rev', 'hash', 'bytes', 'summary', 'savedAt'])
-        && d.data is string && d.data.size() <= 900000
+        && d.data is string && d.data.size() > 0 && d.data.size() <= 900000
         && d.fmt in ['gz64', 'json']
-        && d.rev is int
-        && d.hash is string && d.hash.size() <= 40
-        && d.bytes is int
-        && d.summary is map && d.summary.keys().hasOnly(['digimon', 'eggs', 'bits', 'titles'])
+        && d.rev is int && d.rev > 0
+        && d.hash is string && d.hash.matches('^[0-9a-f]{9,40}$')
+        && d.bytes is int && d.bytes > 0 && d.bytes <= 900000
+        && (d.fmt == 'json' || d.bytes == d.data.size())
+        && s is map && s.keys().hasOnly(['digimon', 'eggs', 'bits', 'titles'])
+        && s.digimon is int && s.digimon >= 0 && s.eggs is int && s.eggs >= 0
+        && s.bits is int && s.bits >= 0 && s.titles is int && s.titles >= 0
         && d.savedAt == request.time;
     }
     match /saves/{uid} {
-      allow get, delete: if isOwner(uid);
+      allow get: if isOwner(uid);
+      allow delete: if isOwner(uid) && request.auth.token.auth_time is int
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
       allow create: if isOwner(uid) && validSave() && request.resource.data.rev == 1;
       allow update: if isOwner(uid) && validSave()
         && request.resource.data.rev == resource.data.rev + 1
         && resource.data.savedAt < request.time - duration.value(20, 's');
     }
-
-    // 그 밖의 문서는 모두 막는다
     match /{document=**} {
       allow read, write: if false;
     }

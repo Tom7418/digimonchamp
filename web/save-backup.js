@@ -7,6 +7,34 @@
   const SAVE_KEY = 'champion-web-v2';
   // 함께 옮길 설정: 소리(음량·발소리)
   const KEYS = [SAVE_KEY, 'champion-sound-v1'];
+  // 기존 기록은 처음 확인한 계정에만 연결한다. 다른 계정과 로그아웃 상태는 별도 칸을 쓴다.
+  // 페이지가 열린 동안에는 칸을 바꾸지 않아 이전 탭의 자동 저장도 자기 기록에만 쓴다.
+  const OWNER = 'champion-save-owner-v1';
+  const separate = uid => 'champion-save-separate-v1:' + uid;
+  function slotFor(uid) {
+    const owner = root.localStorage.getItem(OWNER);
+    if (owner === uid || (!owner && (!uid || !root.localStorage.getItem(separate(uid))))) return SAVE_KEY;
+    return uid ? SAVE_KEY + ':user:' + uid : SAVE_KEY + ':guest';
+  }
+  function initialSlot() {
+    try {
+      const session = JSON.parse(root.localStorage.getItem('champion-account-v1') || 'null');
+      const uid = session?.verified || session?.provider === 'google.com' ? session.uid : null;
+      return slotFor(uid);
+    } catch { return SAVE_KEY + ':guest'; }
+  }
+  const slot = initialSlot();
+  function bindAccount(uid, acceptLegacy) {
+    if (!uid) return false;
+    const storage = root.localStorage;
+    if (!storage.getItem(OWNER) && !storage.getItem(separate(uid))) {
+      // 구버전 로그아웃 기록을 다른 계정에 자동 업로드하지 않는다. 거절해도 원본은 남긴다.
+      if (storage.getItem(SAVE_KEY) && !acceptLegacy?.()) storage.setItem(separate(uid), '1');
+      else if (!storage.getItem(OWNER)) storage.setItem(OWNER, uid);
+    }
+    return slot === slotFor(uid);
+  }
+  const localKey = k => k === SAVE_KEY ? slot : k;
 
   function stamp(d = new Date()) {
     const p = (n) => String(n).padStart(2, '0');
@@ -16,7 +44,7 @@
   function snapshot(storage = root.localStorage) {
     const data = {};
     for (const k of KEYS) {
-      const v = storage.getItem(k);
+      const v = storage.getItem(localKey(k));
       if (v != null) data[k] = v;
     }
     if (!data[SAVE_KEY]) return null;
@@ -40,7 +68,7 @@
   /** 검사한 백업을 브라우저에 쓴다. 쓰고 나면 페이지를 다시 열어야 한다 */
   function apply(backup, storage = root.localStorage) {
     for (const k of KEYS) {
-      if (typeof backup.data[k] === 'string') storage.setItem(k, backup.data[k]);
+      if (typeof backup.data[k] === 'string') storage.setItem(localKey(k), backup.data[k]);
       else if (k !== SAVE_KEY) storage.removeItem(k);
     }
   }
@@ -63,5 +91,5 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
   const describe = (sm) => `디지몬 ${sm.digimon}마리${sm.eggs ? `·알 ${sm.eggs}개` : ''}, ${sm.bits.toLocaleString('ko-KR')} ฿, 타이틀 ${sm.titles}개${sm.exportedAt ? ` (${localTime(sm.exportedAt)} 저장)` : ''}`;
-  root.SaveBackup = { FORMAT, KEYS, snapshot, parse, apply, download, describe, stamp };
+  root.SaveBackup = { FORMAT, KEYS, slot, bindAccount, snapshot, parse, apply, download, describe, stamp };
 })(typeof window !== 'undefined' ? window : globalThis);
