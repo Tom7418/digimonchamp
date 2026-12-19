@@ -5,7 +5,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function setup(species,around){
  const noop=()=>{},window={};
  const ctx=vm.createContext({window,Math,document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]})},Image:function(){},performance:{now:()=>0},
-  FARM_SCALE:2.5,CARE_SCALE:2.5,feeding:new Map(),log:noop,render:noop,persist:noop,effect:null,startCareFx:noop,nameOf:()=>'',
+  FARM_SCALE:2.75,CARE_SCALE:2.75,feeding:new Map(),log:noop,render:noop,persist:noop,effect:null,startCareFx:noop,nameOf:()=>'',
   });
  for(const file of ['core.js','cage-layout.js','cage-editor.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),ctx);
  // 한 입 주기를 끝없이 길게 해 자리 배치만 본다 (먹어서 먹이가 사라지지 않게)

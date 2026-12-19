@@ -833,8 +833,8 @@
     const alive = new Set(save.digimon.map((d) => d.uid));
     view.poops = view.poops.filter((x) => alive.has(x.uid));
   }
-  /** 육성 용품(고기·프로틴·큰 고기·케이크·똥) 배율: 디지몬(FARM_SCALE)과 같게 해 원작의 크기 비율을 지킨다 (형규 지정 2026-12-04, 2026-12-19 디지몬과 함께 2.5배) */
-  const CARE_SCALE = 2.5;
+  /** 육성 용품(고기·프로틴·큰 고기·케이크·똥) 배율: 디지몬(FARM_SCALE)과 같게 해 원작의 크기 비율을 지킨다 (형규 지정 2026-12-04, 2026-12-19 디지몬과 함께 2.75배) */
+  const CARE_SCALE = 2.75;
   function drawPoop(x, y) {
     // 원작 똥 2프레임 (18틱씩 반복), 원점 (14,19)
     const im = careImages[`poop_${(Math.floor(performance.now() / 300) % 2) + 1}`];
@@ -947,9 +947,9 @@
     return false;
   }
   // 사육장 디지몬 배율: 케이지 그림은 원래 96px 폭에서 약 2.53배(육각 R=140)로 그려지므로 2.5배가 원작과 같은 케이지 대비 크기.
-  // 형규 지정 2026-12-19: 유년기도 케이지를 너무 차지해 원작 비율 2.5배로(예전 3배·3.5배·2.5배·2배). 모든 종 같은 배율이라
-  // 세대 사이 크기 차이는 원작 비율 그대로. 알은 같은 비율로 2배(예전 3배일 때 2.4배).
-  const FARM_SCALE=2.5,FARM_EGG_SCALE=2;
+  // 형규 지정 2026-12-19: 유년기도 케이지를 너무 차지해 3배 → 2.5배(원작 비율)로 줄였다가 2.75배로 정함(예전 3배·3.5배·2.5배·2배).
+  // 모든 종 같은 배율이라 세대 사이 크기 차이는 원작 비율 그대로. 알은 같은 비율로 2.2배(3배일 때 2.4배).
+  const FARM_SCALE=2.75,FARM_EGG_SCALE=2.2;
   function petSpritePose(p,d){
     const scale=d.isEgg?FARM_EGG_SCALE:FARM_SCALE,drawn=spriteFrames.get(p);
     const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
@@ -2507,7 +2507,7 @@
         if (elapsed < animations.duration(HATCH.id, HATCH.state) || (born && !born.image.complete)) {
           const hatchFrame = animations.sample(HATCH.id, HATCH.state, elapsed);
           spriteFrames.set(p, { frame: hatchFrame, speciesId: d.speciesId, isEgg: true });
-          sprite(ctx, hatchId, p.x, p.y, 1.6, hatchFrame, false);
+          sprite(ctx, hatchId, p.x, p.y, FARM_EGG_SCALE, hatchFrame, false); // 알 크기 그대로 깨어난다 (예전 1.6배 고정이라 부화할 때 알이 작아졌다)
           continue;
         }
         hatching.delete(d.uid);
