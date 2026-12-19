@@ -894,7 +894,8 @@
     $('#tray').querySelectorAll('button').forEach((button,i)=>{
       if(i>=9)return;
       button.setAttribute('aria-keyshortcuts',String(i+1));
-      button.insertAdjacentHTML('afterbegin',`<kbd class="tool-key">${i+1}</kbd>`);
+      // setHtml이 같은 내용이면 다시 그리지 않으므로, 이미 붙은 숫자 표시가 있으면 또 붙이지 않는다 (렌더마다 쌓이던 문제)
+      if(!button.querySelector(':scope>.tool-key'))button.insertAdjacentHTML('afterbegin',`<kbd class="tool-key">${i+1}</kbd>`);
     });
   }
   // 스프라이트 셀 전체에는 공격/점프용 투명 여백이 있다. 실제 그린 프레임의 알파만 한 번 읽어 캐시한다.

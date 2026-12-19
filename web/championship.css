@@ -365,6 +365,9 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 }
 @media (max-width:999px){
  .canvas-wrap>.tray{position:static;border-top-width:2px}
+ /* 좁은 화면: 도구 줄이 사육장 옆으로 밀려 안 보이던 문제 — 사육장 아래 한 줄로 */
+ .canvas-wrap{flex-wrap:wrap}
+ .canvas-wrap>.tray{flex:0 0 100%;width:100%}
 }
 /* 케이지 편집 중 시설 목록은 가로 한 줄로 (사육장이 줄어들지 않게) */
 .cage-toolbar.editing .cage-palette{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;gap:6px;padding:6px 0 2px}
