@@ -76,14 +76,15 @@ def save_sheets(name, cells, portrait_file):
         hd.paste(cell, (w * i, 0))
         base.paste(cell.resize((bw, bh), Image.Resampling.BOX), (bw * i, 0))
     hd.save(ASSETS / "hd" / f"{name}.png", optimize=True)
-    base.save(ASSETS / f"{name}.png", optimize=True)
+    # 추가종은 1배 PNG를 쓰지 않는다(2026-12-19 HD 엔진): 1배는 초상·경계 계산에만 쓰고 저장하지 않는다.
+    # 판정표는 따로 만든다: python tools/build_hd_masks.py
     first = base.crop((0, 0, bw, bh))
     if portrait_file:
         art = first.crop(first.getbbox())
         portrait = Image.new("RGBA", (96, 80))
         portrait.paste(art, ((96 - art.width) // 2, 76 - art.height))
         portrait.save(ASSETS / f"{name}-portrait.png")
-    print(name, "idle bounds", first.getbbox())
+    print(name, "idle bounds", first.getbbox(), "→ 다음: python tools/build_hd_masks.py")
 
 
 if __name__ == "__main__":

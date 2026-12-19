@@ -231,20 +231,15 @@ function build() {
   cells.push(eatBite, eatChew, bound(eatBite), bound(eatChew));
 
   const hdSheet = Buffer.alloc(CW * cells.length * CH * 4);
-  const baseSheet = Buffer.alloc(BW * cells.length * BH * 4);
   cells.forEach((cell, i) => {
     if (!bbox(cell)) throw new Error(`Empty cell ${i}`);
     for (let y = 0; y < CH; y++) {
       cell.copy(hdSheet, (y * CW * cells.length + i * CW) * 4, y * CW * 4, (y + 1) * CW * 4);
     }
-    const low = downsample4x(cell);
-    for (let y = 0; y < BH; y++) {
-      low.copy(baseSheet, (y * BW * cells.length + i * BW) * 4, y * BW * 4, (y + 1) * BW * 4);
-    }
   });
 
+  // 추가종은 1배 PNG를 쓰지 않는다(2026-12-19 HD 엔진). HD만 저장하고 판정표는 python tools/build_hd_masks.py로 만든다.
   writePng(path.join(ASSETS, 'hd', 'x121_shakkoumon.png'), CW * cells.length, CH, hdSheet);
-  writePng(path.join(ASSETS, 'x121_shakkoumon.png'), BW * cells.length, BH, baseSheet);
 
   // Measure 1x idle bounds for portrait metadata
   const first = downsample4x(idle1);
@@ -256,6 +251,7 @@ function build() {
     }
   }
   console.log('x121_shakkoumon built:', cells.length, 'cells. 1x idle bounds:', { x: minx, y: miny, width: maxx - minx + 1, height: maxy - miny + 1 });
+  console.log('다음: python tools/build_hd_masks.py 로 판정표 갱신');
 }
 
 build();

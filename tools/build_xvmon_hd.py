@@ -187,8 +187,10 @@ def main():
         small = image.resize((64, 45), Image.Resampling.BOX)
         base.paste(small, (i * 64, 0))
     hd.save(ASSETS / "hd/x001_xvmon.png", optimize=True)
-    base.save(ASSETS / "x001_xvmon.png", optimize=True)
+    # 추가종은 1배 PNG를 쓰지 않는다(2026-12-19 HD 엔진): 1배는 초상 경계 계산에만 쓰고 저장하지 않는다.
+    # 판정표는 따로 만든다: python tools/build_hd_masks.py
     print("Portrait bounds:", base.crop((0, 0, 64, 45)).getbbox())
+    print("다음: python tools/build_hd_masks.py 로 판정표 갱신")
 
 
 if __name__ == "__main__":
