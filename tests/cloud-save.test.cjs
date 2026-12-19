@@ -50,6 +50,17 @@ function fakeFirebase(clock) {
       return reply(200, {localId: u.uid, email: body.email, idToken: issue(u.uid), refreshToken: `rt-${u.uid}`, expiresIn: '3600'});
     }
     if (url.includes('accounts:sendOobCode')) return reply(200, {email: body.email});
+    if (url.includes('accounts:signInWithIdp')) {
+      // 가짜 구글 ID 토큰: google-<sub>-<email>
+      const tok = decodeURIComponent(new URLSearchParams(body.postBody).get('id_token') || '');
+      const m = tok.match(/^google-(\w+)-(.+)$/);
+      if (!m || new URLSearchParams(body.postBody).get('providerId') !== 'google.com' || !body.requestUri) return err(400, 'INVALID_ARGUMENT', 'INVALID_IDP_RESPONSE');
+      const email = m[2];
+      if (users.has(email) && users.get(email).provider !== 'google.com') return reply(200, {needConfirmation: true, email});
+      if (!users.has(email)) users.set(email, {uid: `g${m[1]}`, provider: 'google.com'});
+      const u = users.get(email);
+      return reply(200, {localId: u.uid, email, idToken: issue(u.uid, 'google.com'), refreshToken: `rt-${u.uid}`, expiresIn: '3600'});
+    }
     if (url.includes('securetoken')) {
       const uid = new URLSearchParams(init.body).get('refresh_token').replace(/^rt-/, '');
       if (![...users.values()].some((u) => u.uid === uid)) return err(400, 'INVALID_ARGUMENT', 'USER_NOT_FOUND');
@@ -62,7 +73,7 @@ function fakeFirebase(clock) {
     }
     const who = tokens.get(String(init.headers?.Authorization || '').replace('Bearer ', ''));
     if (!who) return err(401, 'UNAUTHENTICATED');
-    const owner = (uid) => who.uid === uid && who.provider === 'password';
+    const owner = (uid) => who.uid === uid && ['password', 'google.com'].includes(who.provider);
     const m = url.match(/documents\/saves\/([^/?]+)$/);
     if (m && (init.method || 'GET') === 'GET') {
       const uid = decodeURIComponent(m[1]);
@@ -298,7 +309,7 @@ test('보안 규칙과 화면 연결: saves 본인·이메일 로그인·크기�
   const root = path.join(__dirname, '..');
   const rules = fs.readFileSync(path.join(root, 'firebase/firestore.rules'), 'utf8');
   assert.match(rules, /match \/saves\/\{uid\}/);
-  assert.match(rules, /sign_in_provider == 'password'/);
+  assert.match(rules, /sign_in_provider in \['password', 'google\.com'\]/);
   assert.match(rules, /d\.data\.size\(\) <= 900000/);
   assert.match(rules, /request\.resource\.data\.rev == resource\.data\.rev \+ 1/);
   assert.match(rules, /d\.savedAt == request\.time/);
@@ -310,4 +321,40 @@ test('보안 규칙과 화면 연결: saves 본인·이메일 로그인·크기�
   assert.ok(at('game.js') < at('cloud-save.js') && at('cloud-save.js') < at('account-view.js'), 'game.js가 연결 고리를 연 뒤에 계정 화면을 붙인다');
   const game = fs.readFileSync(path.join(root, 'web/game.js'), 'utf8');
   assert.match(game, /window\.ChampSaveHooks = \{ persist, beginReplace: \(\) => \{ skipPersist = true; \}, hadSave, get titleOpen\(\) \{ return titleOpen; \} \};/);
+});
+
+test('구글 단추가 준 토큰으로 로그인해 같은 계정 기록을 쓰고, 비밀번호 없이 탈퇴한다', async () => {
+  const clock = {t: Date.parse('2026-12-19T12:00:00Z')};
+  const fb = fakeFirebase(clock);
+  const pc = device(fb, clock), phone = device(fb, clock);
+  await pc.c.signInWithGoogle('google-123-hk@gmail.com', 'https://tom7418.github.io');
+  assert.equal(pc.c.user.provider, 'google.com');
+  assert.equal(pc.c.user.email, 'hk@gmail.com');
+  const mine = snapshot({bits: 42});
+  assert.equal((await pc.c.check(mine)).action, 'upload');
+  assert.equal((await pc.c.push(mine, SM)).ok, true);
+  await phone.c.signInWithGoogle('google-123-hk@gmail.com', 'https://tom7418.github.io');
+  assert.equal(phone.c.user.uid, pc.c.user.uid, '같은 구글 계정이면 같은 번호');
+  const r = await phone.c.check(null);
+  assert.equal(r.action, 'download');
+  assert.deepEqual({...await phone.c.cloudData(r.cloud)}, mine);
+  clock.t += 2 * 3600 * SEC; // 토큰 갱신 뒤에도 구글 계정으로 남는다
+  assert.ok(await phone.c.pull());
+  assert.equal(phone.c.user.provider, 'google.com');
+  await phone.c.deleteAccount('');
+  assert.equal(fb.saves.size, 0);
+  assert.equal(phone.c.user, null);
+});
+
+test('구글 로그인 오류: 빈 토큰, 같은 이메일의 이메일·비밀번호 계정', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const a = device(fb, clock);
+  await assert.rejects(a.c.signInWithGoogle(''), /INVALID_IDP_RESPONSE/);
+  await a.c.signUp('hk@example.com', 'secret1');
+  a.c.signOut();
+  let e;
+  try { await a.c.signInWithGoogle('google-9-hk@example.com', 'https://tom7418.github.io'); } catch (x) { e = x; }
+  assert.equal(CloudSave.message(e), '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.');
+  assert.equal(a.c.user, null);
 });

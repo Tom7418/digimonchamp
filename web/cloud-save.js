@@ -1,7 +1,8 @@
 'use strict';
 // 계정 저장 (웹판 기능, 형규 결정 2026-12-19: 기존 Firebase 프로젝트 사용).
 // 이메일 계정으로 로그인하면 육성 기록을 Firestore saves/{uid} 문서 하나에 올려 다른 기기에서도 이어서 한다.
-// online-count.js처럼 SDK 없이 REST만 쓴다: Identity Toolkit(이메일 가입·로그인·비밀번호 재설정·탈퇴), Firestore(get·commit·delete).
+// online-count.js처럼 SDK 없이 REST만 쓴다: Identity Toolkit(이메일 가입·로그인·비밀번호 재설정·탈퇴, 구글 로그인), Firestore(get·commit·delete).
+// 구글 로그인(형규 결정 2026-12-19, 이메일과 함께): 구글 단추(Google Identity Services)가 준 ID 토큰을 accounts:signInWithIdp로 Firebase 계정에 바꾼다.
 // 올리는 내용은 기록 백업 파일(save-backup.js)과 같은 스냅샷 data(champion-web-v2 + 소리 설정)를 gzip+base64로 줄인 문자열이다.
 // 충돌 처리: 마지막으로 맞춘 클라우드 문서의 updateTime·rev와 기록 지문(hash)을 이 브라우저에 기억해 두고 decide()로 판단한다.
 // 올릴 때는 그 updateTime을 전제 조건으로 붙여, 다른 기기가 그 사이 올린 기록을 모르고 덮어쓰지 못하게 한다.
@@ -30,6 +31,10 @@
     TOO_BIG: '육성 기록이 너무 커서 계정에 올릴 수 없습니다. 파일 백업을 써 주세요.',
     NO_DECOMPRESS: '이 브라우저는 계정 기록을 풀 수 없습니다. 브라우저를 업데이트해 주세요.',
     BROKEN: '계정에 저장된 기록을 읽을 수 없습니다.',
+    CREDENTIAL_TOO_OLD_LOGIN_AGAIN: '보안을 위해 로그아웃했다가 다시 로그인한 뒤 해 주세요.',
+    INVALID_IDP_RESPONSE: '구글 로그인에 실패했습니다. 다시 해 주세요.',
+    NEED_CONFIRMATION: '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.',
+    FEDERATED_USER_ID_ALREADY_LINKED: '이 구글 계정은 이미 다른 계정에 연결되어 있습니다.',
   };
   /** 오류를 플레이어에게 보여 줄 한 줄로 */
   function message(e) {
@@ -151,12 +156,13 @@
     }
     const post = (url, body, extra = {}) => json(url, {method: 'POST', headers: {'Content-Type': 'application/json', ...extra.headers}, body: JSON.stringify(body), keepalive: !!extra.keepalive});
 
-    function setAuth(r, email) {
+    function setAuth(r, email, provider) {
       const uid = r.localId || r.user_id;
       st = {
         ...st,
         uid,
         email: r.email || email || st.email,
+        provider: provider || st.provider || 'password',
         idToken: r.idToken || r.id_token,
         refreshToken: r.refreshToken || r.refresh_token,
         exp: now() + Number(r.expiresIn || r.expires_in) * 1000,
@@ -176,13 +182,25 @@
     async function signUp(email, password) {
       need(email, password);
       const r = await post(`${idt}:signUp?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
-      setAuth(r, email.trim());
+      setAuth(r, email.trim(), 'password');
       return user();
     }
     async function signIn(email, password) {
       need(email, password);
       const r = await post(`${idt}:signInWithPassword?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
-      setAuth(r, email.trim());
+      setAuth(r, email.trim(), 'password');
+      return user();
+    }
+    /** 구글 단추가 준 ID 토큰(credential)으로 로그인. 처음이면 계정이 새로 만들어진다 */
+    async function signInWithGoogle(googleIdToken, requestUri = root.location?.origin || 'http://localhost') {
+      if (!googleIdToken) throw fail('INVALID_IDP_RESPONSE');
+      const r = await post(`${idt}:signInWithIdp?key=${key}`, {
+        postBody: `id_token=${encodeURIComponent(googleIdToken)}&providerId=google.com`,
+        requestUri,
+        returnSecureToken: true,
+      });
+      if (r.needConfirmation || !r.idToken) throw fail('NEED_CONFIRMATION');
+      setAuth(r, r.email, 'google.com');
       return user();
     }
     async function resetPassword(email) {
@@ -289,10 +307,11 @@
       return {ok: true};
     }
 
-    /** 탈퇴: 비밀번호로 다시 확인한 뒤 계정 기록과 계정을 지운다. 이 기기 기록은 그대로 둔다 */
+    /** 탈퇴: (이메일 계정은 비밀번호로 다시 확인한 뒤) 계정 기록과 계정을 지운다. 이 기기 기록은 그대로 둔다.
+     *  구글 계정은 비밀번호가 없어 지금 로그인으로 지운다. 로그인한 지 오래면 Firebase가 거절하고 다시 로그인하라고 알린다 */
     async function deleteAccount(password) {
-      if (!st.email) throw fail('SIGNED_OUT');
-      await signIn(st.email, password);
+      if (!st.uid) throw fail('SIGNED_OUT');
+      if (st.provider !== 'google.com') await signIn(st.email, password);
       const t = await token();
       try {
         await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {method: 'DELETE', headers: auth(t)});
@@ -303,10 +322,10 @@
       clear();
     }
 
-    function user() { return st.uid ? {uid: st.uid, email: st.email} : null; }
+    function user() { return st.uid ? {uid: st.uid, email: st.email, provider: st.provider || 'password'} : null; }
 
     return {
-      signUp, signIn, signOut, resetPassword, deleteAccount,
+      signUp, signIn, signInWithGoogle, signOut, resetPassword, deleteAccount,
       pull, check, cloudData, push, markSynced, dirty, token,
       get user() { return user(); },
       get sync() { return st.sync || null; },

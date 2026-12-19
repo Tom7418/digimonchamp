@@ -1,5 +1,7 @@
 'use strict';
 // 계정 저장 화면 (웹판 기능, 형규 결정 2026-12-19). 규칙·통신은 cloud-save.js, 기록 형식은 save-backup.js.
+// 구글 로그인: window.GOOGLE_CLIENT_ID가 있으면 Google Identity Services 단추를 이메일 칸 위에 띄운다(스크립트는 창을 열 때 불러옴).
+//   카카오톡 등 앱 안 브라우저는 구글이 로그인을 막으므로 단추 대신 다른 브라우저로 열라는 안내를 보인다.
 // 타이틀 메뉴에 '계정 저장' 단추와 창을 스스로 만들어 붙인다(index.html 마크업·style.css는 건드리지 않음, 모바일 화면 작업과 겹치지 않게).
 // game.js에는 window.ChampSaveHooks(저장·기록 교체 준비·타이틀 상태)만 열어 두었다.
 // 흐름
@@ -20,7 +22,27 @@
 .title-account .account-pick{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .title-account .account-pick .tbtn{white-space:normal;height:auto;min-height:36px;line-height:1.3}
 .title-account .quiet{margin-top:4px}
+.title-account .account-google{display:flex;justify-content:center;min-height:44px;margin:6px 0 2px}
+.title-account .account-or{font-size:12px;opacity:.8;margin:4px 0 0}
 .title-account.floating{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;max-width:min(92vw,420px);max-height:90vh;overflow:auto;background:#1b2a5c;color:#fff;padding:14px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5)}`;
+
+  const GIS_SRC = 'https://accounts.google.com/gsi/client';
+  let gisPromise = null;
+  /** 구글 로그인 스크립트를 한 번만 불러온다 */
+  function loadGis() {
+    if (root.google?.accounts?.id) return Promise.resolve(root.google.accounts.id);
+    gisPromise ??= new Promise((resolve, reject) => {
+      const s = doc.createElement('script');
+      s.src = GIS_SRC;
+      s.async = true;
+      s.onload = () => (root.google?.accounts?.id ? resolve(root.google.accounts.id) : reject(new Error('gis')));
+      s.onerror = () => { gisPromise = null; reject(new Error('gis')); };
+      doc.head.append(s);
+    });
+    return gisPromise;
+  }
+  // 구글은 앱 안 브라우저(웹뷰)에서 로그인을 막는다(disallowed_useragent)
+  const inAppBrowser = () => /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(root.navigator?.userAgent || '');
 
   function el(html) {
     const t = doc.createElement('template');
@@ -41,7 +63,34 @@
     (doc.getElementById('title-backup-panel') || menu).after(panel);
     const text = panel.querySelector('.account-text'), body = panel.querySelector('.account-body');
 
-    let mode = 'out', busy = false, conflict = null, checked = false, lastPush = 0;
+    let mode = 'out', busy = false, conflict = null, checked = false, lastPush = 0, gisReady = false;
+    const clientId = root.GOOGLE_CLIENT_ID;
+
+    // ---------- 구글 단추 ----------
+    function mountGoogle() {
+      const box = body.querySelector('.account-google');
+      if (!box) return;
+      if (inAppBrowser()) {
+        box.outerHTML = '<p class="account-note">이 앱 안에서는 구글 로그인이 안 돼요. 크롬·삼성 인터넷 같은 브라우저로 열거나 이메일로 로그인해 주세요.</p>';
+        return;
+      }
+      loadGis().then((gid) => {
+        if (!gisReady) {
+          gid.initialize({client_id: clientId, callback: onGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true});
+          gisReady = true;
+        }
+        if (box.isConnected) gid.renderButton(box, {type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: 'ko', width: 260});
+      }).catch(() => {
+        if (box.isConnected) box.outerHTML = '<p class="account-note">구글 로그인을 불러오지 못했습니다. 이메일로 로그인하거나 잠시 뒤 다시 열어 주세요.</p>';
+      });
+    }
+    function onGoogle(resp) {
+      run(async () => {
+        await client.signInWithGoogle(resp?.credential);
+        show('in', '구글로 로그인했습니다. 기록을 맞추는 중…');
+        await runCheck();
+      });
+    }
 
     // ---------- 기록 ----------
     /** 이 기기 기록 data. 처음 열었고(저장 없음) 아직 시작하지 않았으면 쓸 만한 기록이 없는 것으로 본다 */
@@ -135,16 +184,17 @@
       if (mode === 'conflict' && !conflict) mode = 'in';
       if (mode === 'out') {
         text.textContent = msg || '로그인하면 육성 기록을 계정에 저장해 다른 기기에서도 이어서 할 수 있어요.';
-        body.innerHTML = `<form class="account-form" novalidate>
+        body.innerHTML = `${clientId ? '<div class="account-google"></div><p class="account-or">또는 이메일로</p>' : ''}<form class="account-form" novalidate>
 <label>이메일<input type="email" name="email" autocomplete="username" inputmode="email" required></label>
 <label>비밀번호 (6자 이상)<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
 <div class="tbtn-row"><button class="tbtn small blue" type="submit" data-act="signin">로그인</button><button class="tbtn small navy" type="button" data-act="signup">회원가입</button></div>
 <button type="button" class="quiet" data-act="reset">비밀번호를 잊었어요</button>
 <p class="account-note">이메일은 로그인과 비밀번호 찾기에만 씁니다. 육성 기록은 Google Firebase에 저장되고, 계정을 삭제하면 함께 지워집니다.</p>
 </form>`;
+        if (clientId) mountGoogle();
       } else if (mode === 'in') {
         const s = client.sync;
-        text.textContent = msg || `${u.email}로 로그인했습니다.`;
+        text.textContent = msg || `${u.email}${u.provider === 'google.com' ? '(구글)' : ''}로 로그인했습니다.`;
         body.innerHTML = `<p class="account-note">${s?.at ? `마지막으로 맞춘 때: ${esc(when(s.at))}` : '아직 계정에 저장하지 않았습니다.'}<br>로그인해 있으면 15분마다, 창을 닫을 때 자동으로 저장합니다.</p>
 <div class="tbtn-row"><button class="tbtn small blue" type="button" data-act="save">지금 저장</button><button class="tbtn small navy" type="button" data-act="check">계정 기록 확인</button></div>
 <div class="tbtn-row"><button class="tbtn small navy" type="button" data-act="signout">로그아웃</button><button class="tbtn small red" type="button" data-act="delete">계정 삭제</button></div>`;
@@ -156,9 +206,10 @@ ${loc ? `<button class="tbtn small blue" type="button" data-act="keep-local">이
 <button class="tbtn small yellow" type="button" data-act="keep-cloud">계정 기록: ${esc(B.describe(conflict.cloud.summary))}</button>
 </div><p class="account-note">고르지 않은 기록은 백업 파일로 내려받아 둡니다.</p>`;
       } else if (mode === 'delete') {
-        text.textContent = msg || '계정과 계정에 저장된 기록을 지웁니다. 이 기기 기록은 남습니다. 비밀번호를 한 번 더 넣어 주세요.';
+        const google = u.provider === 'google.com';
+        text.textContent = msg || `계정과 계정에 저장된 기록을 지웁니다. 이 기기 기록은 남습니다.${google ? ' 정말 지울까요?' : ' 비밀번호를 한 번 더 넣어 주세요.'}`;
         body.innerHTML = `<form class="account-form" novalidate>
-<label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+${google ? '' : '<label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>'}
 <div class="tbtn-row"><button class="tbtn small red" type="submit" data-act="delete-yes">계정 삭제</button><button class="tbtn small navy" type="button" data-act="back">취소</button></div>
 </form>`;
       }
