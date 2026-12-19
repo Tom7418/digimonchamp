@@ -4354,6 +4354,20 @@
       }
     };
   });
+  // 가로 휴대폰: 오른쪽 정보 칸을 접고 펼 수 있게 (형규 지정 2026-12-20). 보이는 것은 CSS가 가로 휴대폰에서만 보여 준다
+  {
+    const SIDE_KEY = 'champion-side-collapsed';
+    const setSide = (on) => { document.body.classList.toggle('side-collapsed', on); try { localStorage.setItem(SIDE_KEY, on ? '1' : ''); } catch {} };
+    try { if (localStorage.getItem(SIDE_KEY)) document.body.classList.add('side-collapsed'); } catch {}
+    const fold = document.createElement('button');
+    fold.type = 'button'; fold.id = 'side-fold'; fold.className = 'side-fold'; fold.textContent = '▶'; fold.title = '정보 칸 접기'; fold.setAttribute('aria-label', '정보 칸 접기');
+    fold.onclick = () => setSide(true);
+    document.querySelector('.side-tabs')?.append(fold);
+    const open = document.createElement('button');
+    open.type = 'button'; open.id = 'side-open'; open.className = 'side-open quiet'; open.textContent = '◀ 정보'; open.title = '정보 칸 펼치기';
+    open.onclick = () => setSide(false);
+    document.querySelector('.world-top')?.append(open);
+  }
   initFarmInput();
   tipMail('welcome', '디지몬 챔피언십에 참가하게 된 것을 환영합니다!\n디지에그가 곧 부화합니다. 고기를 선택한 뒤 바닥을 터치해 놓고, 똥은 눌러서 치워 주세요.\n23시가 되면 하루가 끝납니다.');
 

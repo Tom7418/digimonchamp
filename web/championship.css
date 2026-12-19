@@ -815,7 +815,9 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .side-tabs button{padding:3px 0!important;font-size:11px!important}
  .side-body{flex:1;min-height:0;overflow:auto;max-height:none!important;font-size:11px}
  .side-body>.partner{padding:6px 8px!important;display:block!important;border-width:2px!important}
- .partner .portrait{height:64px!important}
+ .partner .portrait{height:100px!important;place-content:end center!important;padding-bottom:16px}
+ /* 칸 높이를 줄여도 그림이 칸 밖으로 넘쳐 아래 글자와 겹치지 않게 그림도 칸에 맞춘다 */
+ .partner .portrait #portrait{height:78px!important;width:auto!important;max-width:100%}
  .partner-name h2{font-size:15px!important}
  .vital{margin:4px 0!important}
  .card{padding:8px!important}
@@ -957,4 +959,27 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
  .world-top .band{flex-wrap:nowrap;overflow-x:auto;min-width:0}
  .world-top .band>*{white-space:nowrap;flex:none}
+}
+/* 가로 휴대폰 사육장 넓히기 (형규 지정 2026-12-20): 사육장은 높이에 맞춰 그려지므로 세로 공간을 비운다.
+   - 맨 아래 줄(저장 상태·옵션·일시 정지)과 행동 단추 줄을 사육장 오른쪽 세로 칸으로 옮긴다
+   - 오른쪽 정보 칸을 좁히고, '접기'로 숨길 수 있게 한다(game.js side-fold / side-open) */
+.side-fold,.side-open{display:none}
+@media (orientation:landscape) and (max-height:540px){
+ .layout{grid-template-columns:minmax(0,1fr) clamp(170px,22vw,220px)!important}
+ body.side-collapsed .layout{grid-template-columns:minmax(0,1fr)!important}
+ body.side-collapsed aside{display:none!important}
+ .side-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) auto!important}
+ .side-fold{display:block;border:0;border-radius:4px;background:#173447;color:#cfe6f5;font-size:11px;padding:2px 6px;line-height:1}
+ body.side-collapsed .side-open{display:block;flex:none;font-size:11px!important;padding:2px 8px!important;white-space:nowrap}
+ body:not(.hunting):not(.cage-editing) .world-panel{display:grid!important;grid-template-columns:minmax(0,1fr) 92px;grid-template-rows:auto minmax(0,1fr);column-gap:4px}
+ body:not(.hunting):not(.cage-editing) .world-panel>*{grid-column:1}
+ body:not(.hunting):not(.cage-editing) .world-top{grid-column:1/-1;grid-row:1}
+ body:not(.hunting):not(.cage-editing) .canvas-wrap{grid-row:2;min-height:0}
+ body:not(.hunting):not(.cage-editing) .dock{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:4px;padding:2px 0}
+ body:not(.hunting):not(.cage-editing) .dock .actions{grid-template-columns:1fr!important;padding:0!important;gap:3px!important}
+ body:not(.hunting):not(.cage-editing) .dock .actions button{justify-content:flex-start;min-height:0!important;height:34px;padding:2px 4px!important;font-size:11px}
+ body:not(.hunting):not(.cage-editing) .world-bottom{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0!important;border:0!important;background:none!important}
+ body:not(.hunting):not(.cage-editing) .world-bottom>span{display:none!important}
+ body:not(.hunting):not(.cage-editing) .world-bottom .sound-controls{margin:0}
+ body:not(.hunting):not(.cage-editing) .world-bottom button{width:100%;font-size:10px!important;padding:3px 4px!important;white-space:nowrap}
 }
