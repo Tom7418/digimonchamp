@@ -4708,7 +4708,8 @@ describe('끊긴 공격 (원작 경직)', () => {
   it('지연 명중을 버리면 resolveBattleHit가 피해를 넣지 않는다', async () => {
     const b = await import('../src/core/battle');
     const { newDigimon } = await import('../src/core/care');
-    const e = (uid: number) => ({ ...newDigimon(uid, '아구몬'), mode: '일반' as const, stats: { hp: 900, tp: 50, atk: 200, def: 30, int: 50, spd: 60 } });
+    // 성격·잠재력이 실행마다 바뀌지 않게 난수를 고정하고, 지능 10(판단 거의 없음)·HP를 넉넉히 둬 한 방에 끝나지 않게 한다
+    const e = (uid: number) => ({ ...newDigimon(uid, '아구몬', seeded(uid)), personality: '솔직' as const, mode: '일반' as const, stats: { hp: 9000, tp: 50, atk: 200, def: 30, int: 10, spd: 60 } });
     const s = b.createBattle([e(1)], [e(2)], 0, seeded(3));
     s.units[1].x = s.units[0].x + 10; s.units[1].y = s.units[0].y;
     let hit: any = null;
