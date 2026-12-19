@@ -303,6 +303,21 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 편집 화면에서 배치된 케이지 위에 포인터를 올리면 그 케이지 효과를 보여 준다(형규 지정 2026-12-17). 끄는 동안·도구를 든 동안은 숨긴다
  function hoverCage(e,point){if(!onHoverCage)return;const c=editing&&!drag&&!tool&&e.pointerType!=='touch'?getState().layout.find(c=>inCage(point,c)):null;onHoverCage(c?{kind:c.kind,id:c.id}:null,e.clientX,e.clientY);}
  canvas.addEventListener('pointerleave',()=>onHoverCage?.(null));
+ // 두 손가락으로 확대·축소 (웹판, 2026-12-19 모바일 피드백: 휴대폰에서 디지몬이 너무 작다)
+ // 손가락 두 개가 닿으면 끌기·클릭을 멈추고, 두 손가락 가운데의 월드 위치를 고정한 채 배율만 바꾼다.
+ // 부모 요소의 capture 단계에서 먼저 받아 game.js 도구 입력보다 앞선다. 도구를 든 동안은 쓰지 않는다(api.canPinch).
+ const touches=new Map();let pinch=null,canPinchFn=null;
+ const pinchMid=()=>{const [a,b]=[...touches.values()],box=canvas.getBoundingClientRect();return {d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:((a.x+b.x)/2-box.left)*VIEW.w/box.width,y:((a.y+b.y)/2-box.top)*VIEW.h/box.height};};
+ const touchRoot=canvas.parentElement||canvas;
+ touchRoot.addEventListener('pointerdown',e=>{if(e.target!==canvas||e.pointerType!=='touch')return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pinch){e.stopImmediatePropagation();e.preventDefault();return;}
+   if(touches.size===2&&!isBlocked()&&drag?.pet===undefined&&!drag?.cage&&!tool&&(canPinchFn?.()??true)){const m=pinchMid();pinch={d0:m.d,z0:zoom,wx:m.x/zoom+cam.x,wy:m.y/zoom+cam.y};drag=null;e.stopImmediatePropagation();e.preventDefault();}
+ },true);
+ touchRoot.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pinch)return;e.stopImmediatePropagation();e.preventDefault();if(touches.size<2)return;const m=pinchMid();zoom=Math.max(0.5,Math.min(2.5,pinch.z0*m.d/pinch.d0));cam.x=pinch.wx-m.x/zoom;cam.y=pinch.wy-m.y/zoom;clampCam();},true);
+ const touchEnd=e=>{if(!touches.delete(e.pointerId))return;if(pinch){e.stopImmediatePropagation();if(!touches.size)pinch=null;}};
+ touchRoot.addEventListener('pointerup',touchEnd,true);touchRoot.addEventListener('pointercancel',touchEnd,true);
+ // 휴대폰처럼 사육장이 작게 그려지는 터치 화면에서는 육각 한 칸이 화면에서 약 150px은 되도록 처음 배율을 키운다(웹판 정책)
+ const touchZoom=()=>{if(!window.matchMedia?.('(pointer: coarse)').matches)return 0;const w=canvas.getBoundingClientRect?.().width||0;if(!w)return 0;return Math.min(2.5,150/(Math.sqrt(3)*R*w/VIEW.w));};
  canvas.addEventListener('wheel',e=>{if(isBlocked())return;e.preventDefault();const before=coordinate(e),p=screenPoint(e);zoom=Math.max(0.5,Math.min(2.5,zoom*Math.exp(-e.deltaY*0.001)));cam.x=before.x-p.x/zoom;cam.y=before.y-p.y/zoom;clampCam();},{passive:false});
  canvas.onpointerup=e=>{if(isBlocked()){restoreDrag();drag=null;return;}if(drag?.pan?.moved){drag=null;status();return;}const s=getState(),point=coordinate(e),foot=drag?.pet!==undefined?draggedPoint(point):point,t=tile(editing?point:foot);
    // 원작: 제자리에 놓이면(새 자리든 원래 자리로 돌아가든) MENU_SE_018_1 (0x02110948·0x02110908). 목록에서 가져온 것을 못 놓으면 소리 없음
@@ -326,6 +341,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  canvas.onpointercancel=()=>{restoreDrag();drag=null;hover=null;};
  let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null,onEditSound=null,onHoverCage=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
  return {
+   set canPinch(f){canPinchFn=f;},
    set hitTest(f){hitTest=f;},
    set onPet(f){onPet=f;},
    set onGrab(f){onGrab=f;},
@@ -400,7 +416,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      const left=Math.min(...points.map(p=>p.x))-R, right=Math.max(...points.map(p=>p.x))+R;
      const top=Math.min(...points.map(p=>p.y))-R, bottom=Math.max(...points.map(p=>p.y))+R;
      zoom=Math.max(0.5,Math.min(1,VIEW.w/(right-left+100),VIEW.h/(bottom-top+100)));
-     cam.x=(left+right)/2-VIEW.w/(2*zoom);cam.y=(top+bottom)/2-VIEW.h/(2*zoom);clampCam();
+     let fx=(left+right)/2,fy=(top+bottom)/2;
+     const tz=touchZoom();
+     if(tz>zoom){zoom=tz;const st=getState(),pet=st.team?.[st.selected];if(pet&&Number.isFinite(pet.x)){fx=pet.x;fy=pet.y-30;}}
+     cam.x=fx-VIEW.w/(2*zoom);cam.y=fy-VIEW.h/(2*zoom);clampCam();
    },
    // 자유 활동 디지몬이 돌아다닐 수 있는 범위
    roam:{x0:OX-R*0.6,x1:OX+Math.sqrt(3)*R*7-R*0.4,y0:OY-R*0.5,y1:OY+R*6.5},

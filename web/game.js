@@ -4334,6 +4334,9 @@
   const strayFood = view.foods.filter((f) => !board.cageAt(f)).length;
   if (strayFood) { view.foods = view.foods.filter((f) => board.cageAt(f)); log(`케이지 밖에 놓였던 먹이 ${strayFood}개를 가방으로 돌려놓았습니다.`); }
   syncTeam();
+  board.canPinch = () => !selectedItem; // 도구를 든 동안은 두 손가락 확대를 쓰지 않는다
+  // 휴대폰을 돌리면 사육장 크기가 바뀌므로 터치 화면 처음 배율을 다시 맞춘다
+  window.matchMedia?.('(orientation: portrait)')?.addEventListener?.('change', () => setTimeout(() => board.centerLayout(), 300));
   board.centerLayout();
   // 도구 줄은 원작처럼 사육장 화면 안 아래쪽에 겹쳐 둔다 (휠이 확대·축소라 화면 밖 버튼은 쓰기 불편하다)
   document.querySelector('.canvas-wrap').append($('#tray'));
