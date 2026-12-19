@@ -250,12 +250,15 @@ export function openMail(save: SaveData, id: number): { save: SaveData; event?: 
 
 // ---------- 라이벌 배틀 신청 (원본 overlay9_18 0x2129450) ----------
 /**
- * 13~18시 정각마다(쿨타임 +0x1C, 20분마다 1 감소) 메일함이 차 있지 않으면 굴린다.
+ * 원본은 13~18시 정각마다(쿨타임 +0x1C, 20분마다 1 감소) 메일함이 차 있지 않으면 굴린다(웹판 시간은 아래 RIVAL_HOURS).
  * 라이벌 k = 0~4(철수·영희·오타틱 테이머·배틀왕·부자 누님)를 고르고 100면 주사위가 20의 배수(5%)이며,
  * 지금 랭크의 진화 한도(랭크 표 +24) 세대 이상인 디지몬이 있으면 이벤트 0x7B + 10k + 랭크 번호(0~9) 메일.
+ * 그래서 처음 키운 디지몬이 성장기가 되는 무렵(보통 봄 6일째쯤, 그린 랭크)부터 온다. 사냥으로 그 세대를 잡으면 더 일찍 온다.
  * 메일을 열면 '도전을 받겠습니까?' → 상대는 팀 표 101~150, 상금은 선물 표 값2 (arm9 0x0208B8A8).
  */
-export const RIVAL_HOURS = [13, 14, 15, 16, 17, 18];
+// 원본은 13~18시(0x2129470: 시 > 12 && 시 <= 18). 웹판은 15~18시(형규 지정 2026-12-19): 13·14시 신청이 타이틀 매치 엔트리(~15시)와 겹쳐
+// 배틀하다 엔트리를 놓친다는 제보. 한 번 굴릴 때의 확률·조건은 원본 그대로라 하루 평균은 0.30 → 0.19통
+export const RIVAL_HOURS = [15, 16, 17, 18];
 export function rollRivalChallenge(save: SaveData, hour: number, rng: () => number): SaveData {
   if (!RIVAL_HOURS.includes(hour) || (save.pendingMails ?? []).length >= 4) return save;
   const k = Math.floor(rng() * 5);

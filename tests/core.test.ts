@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount, ORIGINAL_DEX, dexComplete } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL } from '../src/core/events';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, RIVAL_HOURS, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -3156,14 +3156,16 @@ describe('NPC 매입 제안 (원본 0x2129064)', () => {
 
 describe('라이벌 배틀 신청 (원본 0x2129450)', () => {
   const ready = () => ({ ...freshEggSave(0), digimon: [{ ...newDigimon(3, '아구몬'), isEgg: false }] }); // 그린 랭크 한도 = 성장기(3)
-  it('13~18시, 5%, 랭크 진화 한도 세대 이상 디지몬이 있을 때 0x7B + 10×라이벌 + 랭크 번호 메일', () => {
+  it('15~18시(웹판, 원본 13~18시), 5%, 랭크 진화 한도 세대 이상 디지몬이 있을 때 0x7B + 10×라이벌 + 랭크 번호 메일', () => {
     const seq = (...v: number[]) => () => v.shift()!;
-    expect(rollRivalChallenge(ready(), 12, seq(0, 0)).pendingMails).toBeUndefined();
-    expect(rollRivalChallenge(ready(), 13, seq(0, 0.01)).pendingMails).toBeUndefined();
-    expect(rollRivalChallenge(ready(), 13, seq(0.2, 0.2)).pendingMails).toEqual([0x7b + 10]);
+    expect(RIVAL_HOURS).toEqual([15, 16, 17, 18]);
+    expect(rollRivalChallenge(ready(), 14, seq(0, 0)).pendingMails).toBeUndefined(); // 엔트리 시간(~15시)과 겹치지 않게
+    expect(rollRivalChallenge(ready(), 19, seq(0, 0)).pendingMails).toBeUndefined();
+    expect(rollRivalChallenge(ready(), 15, seq(0, 0.01)).pendingMails).toBeUndefined();
+    expect(rollRivalChallenge(ready(), 15, seq(0.2, 0.2)).pendingMails).toEqual([0x7b + 10]);
     const baby = { ...freshEggSave(0), digimon: [{ ...newDigimon(3, '코로몬'), isEgg: false }] };
-    expect(rollRivalChallenge(baby, 13, seq(0, 0)).pendingMails).toBeUndefined();
-    expect(rollRivalChallenge(queueMails(ready(), [1, 2, 3, 4]), 13, seq(0, 0)).pendingMails).toHaveLength(4);
+    expect(rollRivalChallenge(baby, 15, seq(0, 0)).pendingMails).toBeUndefined();
+    expect(rollRivalChallenge(queueMails(ready(), [1, 2, 3, 4]), 15, seq(0, 0)).pendingMails).toHaveLength(4);
   });
   it('메일 내용은 원본 표: 영희 그린 = 팀 111 「트리오 더 케이코 A」 상금 4,500', () => {
     const e = mailEvent(0x85)!;

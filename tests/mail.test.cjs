@@ -130,7 +130,7 @@ test('라이벌 배틀 신청 메일을 닫고 받으면 도전장이 저장되�
   let menu = 0;
   const context = vm.createContext({ view: { tips: {}, team: [], foods: [] }, save: C.queueMails({ ...C.freshSave(0), digimon: [] }, [0x85]), battle: null, hunt: null, titleOpen: false,
     $, persist: () => {}, renderTray: () => {}, log: () => {}, esc: (t) => String(t), nameOf: () => '',
-    showModal: (title, html) => { modal.open = true; body.innerHTML = html; }, setTimeout: (f) => f(), battleMenu: () => { menu++; },
+    showModal: (title, html) => { modal.open = true; body.innerHTML = html; }, setTimeout: (f) => f(), battleMenu: (only) => { menu++; context.only = only; },
     board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i },
     C: { ...C, isNight: () => false, matchEntryNotice: () => null },
   });
@@ -144,4 +144,26 @@ test('라이벌 배틀 신청 메일을 닫고 받으면 도전장이 저장되�
   assert.equal(api.save().challenge.team, 111);
   assert.equal(api.save().challenge.prize, 4500);
   assert.equal(menu, 1);
+  assert.equal(context.only, true); // 원작처럼 그 도전의 배틀 준비로 바로 (도전장이 메뉴에 남지 않음)
+});
+
+test('도전을 받은 직후 배틀 준비는 형식·상대 고르기 없이 출전 디지몬 고르기부터, 이전 단추 없음', () => {
+  const ctx = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/core.js'), 'utf8') + ';this.C=ChampCore', ctx);
+  const C = ctx.C;
+  const el = () => ({ classList: { add() {}, toggle() {} }, focus() {}, setAttribute() {}, querySelector: () => el(), querySelectorAll: () => [], textContent: '', disabled: false });
+  const nodes = { '#modal': el(), '#modal-title': el(), '#modal-ok': el(), '#modal-body': el() };
+  const shown = [];
+  const w = { DEX_ART: null };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/battle-entry.js'), 'utf8'), vm.createContext({ window: w }));
+  const save = { ...C.freshSave(0), digimon: [], challenge: { id: 0x85, team: 111, prize: 4500, name: '트리오 더 케이코 A', from: '영희' } };
+  w.openBattleEntry({ C, getSave: () => save, showModal: (title, html) => shown.push({ title, html }), $: (q) => nodes[q] ?? el(), esc: String, nameOf: () => '',
+    canFight: () => true, prepare: () => ({}), start: () => {}, persist: () => {}, challengeOnly: true });
+  assert.equal(shown.at(-1).title, '출전 디지몬 선택');
+  assert.match(shown.at(-1).html, /영희의 도전/);
+  assert.doesNotMatch(shown.at(-1).html, /data-entry-back/);
+  shown.length = 0;
+  w.openBattleEntry({ C, getSave: () => save, showModal: (title, html) => shown.push({ title, html }), $: (q) => nodes[q] ?? el(), esc: String, nameOf: () => '',
+    canFight: () => true, prepare: () => ({}), start: () => {}, persist: () => {} });
+  assert.notEqual(shown.at(-1).title, '출전 디지몬 선택'); // 평소 배틀 메뉴는 형식 고르기부터
 });

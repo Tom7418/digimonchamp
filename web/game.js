@@ -679,7 +679,7 @@
           save = { ...save, challenge: { id: e.id, ...e.battle, from: e.from } };
           persist();
           $('#modal').close();
-          battleMenu();
+          battleMenu(true);
         }));
       }, 0);
       return;
@@ -1640,8 +1640,15 @@
     const rest = save.digimon.filter((d) => d.uid !== first.uid && canFight(d));
     return [first, ...rest].slice(0, format);
   }
-  function battleMenu() {
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist});
+  function battleMenu(challengeOnly = false) {
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
+    // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
+    if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
+      if (!save.challenge || battle) return;
+      const from = save.challenge.from;
+      save = { ...save }; delete save.challenge; persist();
+      log(`${from}의 도전을 포기했습니다.`);
+    }, 0), { once: true });
   }
   function startBattle(setup, selection, prepared) {
     const team = members(setup.format,selection);

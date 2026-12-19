@@ -1,7 +1,7 @@
 'use strict';
 
 (function (root) {
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist }) {
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -35,6 +35,15 @@
       </button>`;
     }
 
+    // 라이벌 도전장 (원본 arm9 0x0208B8A8: '받는다'를 고르면 바로 그 배틀 준비로 넘어간다)
+    function challengeChoice(save) {
+      const challenge = save.challenge, challenger = challenge && C.npcTeam(challenge.team);
+      if (!challenger) return undefined;
+      const format = challenger.members.length;
+      return { group: '도전장', name: `${challenge.from}의 도전 「${challenge.name}」`,
+        members: challenger.members, key: `rival:${challenge.id}:${challenge.team}`, challengeId: challenge.id,
+        setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } };
+    }
     function formatStep(notice = '') {
       if (titleRoute) resetSelection();
       titleRoute = false;
@@ -74,13 +83,8 @@
           setup: { title: match.name, match, format: match.format, foes: match.foes, stage: match.stage, scale: match.scale, prize: match.prize } };
       });
       const choices = [];
-      const challenge = save.challenge;
-      const challenger = challenge && C.npcTeam(challenge.team);
-      if (challenger?.members.length === format) {
-        choices.push({ group: '도전장', name: `${challenge.from}의 도전 「${challenge.name}」`,
-          members: challenger.members, key: `rival:${challenge.id}:${challenge.team}`, challengeId: challenge.id,
-          setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } });
-      }
+      const rival = challengeChoice(save);
+      if (rival?.setup.format === format) choices.push(rival);
       for (const free of C.dailyFreeBattleLineup(date.year, date.season, date.day, format)) {
         choices.push({ group: '프리 배틀', name: free.label.replace(/^Lv\d+ /, ''), members: free.foes, day,
           key: `free:${day}:${free.label}:${free.foes.map(f => f.no).join(',')}`, closed: !freeOpen(date),
@@ -217,7 +221,7 @@
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
         <p id="entry-roster-status" class="hint" role="status"></p>`,
-      offer.setup.exportCode ? { back: linkStep, next: exportStep, label: '팀 코드 만들기' } : { back: offer.setup.link ? linkStep : opponentStep, next: lobbyStep, label: '로비로 이동' });
+      offer.setup.exportCode ? { back: linkStep, next: exportStep, label: '팀 코드 만들기' } : { back: challengeOnly && offer.setup.rival ? undefined : offer.setup.link ? linkStep : opponentStep, next: lobbyStep, label: '로비로 이동' });
 
       const buttons = [...body().querySelectorAll('[data-entrant]')];
       function updateSelection() {
@@ -362,6 +366,9 @@
       };
     }
 
-    formatStep();
+    // 도전을 받은 직후: 형식·상대 고르기 없이 그 도전의 출전 디지몬 고르기부터 (닫으면 도전은 사라진다 — game.js)
+    const rival = challengeOnly && challengeChoice(getSave());
+    if (rival) { format = rival.setup.format; offer = rival; rosterStep(); }
+    else formatStep();
   };
 })(window);
