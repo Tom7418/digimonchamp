@@ -3156,13 +3156,13 @@ describe('NPC 매입 제안 (원본 0x2129064)', () => {
 
 describe('라이벌 배틀 신청 (원본 0x2129450)', () => {
   const ready = () => ({ ...freshEggSave(0), digimon: [{ ...newDigimon(3, '아구몬'), isEgg: false }] }); // 그린 랭크 한도 = 성장기(3)
-  it('15~18시(웹판, 원본 13~18시), 5%, 랭크 진화 한도 세대 이상 디지몬이 있을 때 0x7B + 10×라이벌 + 랭크 번호 메일', () => {
+  it('13~18시(원본), 5%, 랭크 진화 한도 세대 이상 디지몬이 있을 때 0x7B + 10×라이벌 + 랭크 번호 메일', () => {
     const seq = (...v: number[]) => () => v.shift()!;
-    expect(RIVAL_HOURS).toEqual([15, 16, 17, 18]);
-    expect(rollRivalChallenge(ready(), 14, seq(0, 0)).pendingMails).toBeUndefined(); // 엔트리 시간(~15시)과 겹치지 않게
+    expect(RIVAL_HOURS).toEqual([13, 14, 15, 16, 17, 18]);
+    expect(rollRivalChallenge(ready(), 12, seq(0, 0)).pendingMails).toBeUndefined();
     expect(rollRivalChallenge(ready(), 19, seq(0, 0)).pendingMails).toBeUndefined();
-    expect(rollRivalChallenge(ready(), 15, seq(0, 0.01)).pendingMails).toBeUndefined();
-    expect(rollRivalChallenge(ready(), 15, seq(0.2, 0.2)).pendingMails).toEqual([0x7b + 10]);
+    expect(rollRivalChallenge(ready(), 13, seq(0, 0.01)).pendingMails).toBeUndefined();
+    expect(rollRivalChallenge(ready(), 13, seq(0.2, 0.2)).pendingMails).toEqual([0x7b + 10]);
     const baby = { ...freshEggSave(0), digimon: [{ ...newDigimon(3, '코로몬'), isEgg: false }] };
     expect(rollRivalChallenge(baby, 15, seq(0, 0)).pendingMails).toBeUndefined();
     expect(rollRivalChallenge(queueMails(ready(), [1, 2, 3, 4]), 15, seq(0, 0)).pendingMails).toHaveLength(4);
