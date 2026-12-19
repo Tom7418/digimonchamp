@@ -5,7 +5,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function setup(species,around){
  const noop=()=>{},window={};
  const ctx=vm.createContext({window,Math,document:{createElement:()=>({classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]})},Image:function(){},performance:{now:()=>0},
-  FARM_SCALE:3,CARE_SCALE:3,feeding:new Map(),log:noop,render:noop,persist:noop,effect:null,startCareFx:noop,nameOf:()=>'',
+  FARM_SCALE:2.5,CARE_SCALE:2.5,feeding:new Map(),log:noop,render:noop,persist:noop,effect:null,startCareFx:noop,nameOf:()=>'',
   });
  for(const file of ['core.js','cage-layout.js','cage-editor.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),ctx);
  // 한 입 주기를 끝없이 길게 해 자리 배치만 본다 (먹어서 먹이가 사라지지 않게)
@@ -39,11 +39,12 @@ test('먹이 하나에 네 마리가 왼쪽 2·오른쪽 2 자리로 모이고 �
  const at=seats();
  assert.equal(Object.keys(at).length,4);
  assert.ok(at[-3].x<food.x&&at[-1].x<food.x&&at[1].x>food.x&&at[3].x>food.x);
- // 예전 양옆 자리(같은 높이)에서 위·아래로 27(9×3)만 옮긴다. 옆으로는 몸 크기만큼의 예전 간격 그대로
+ // 예전 양옆 자리(같은 높이)에서 위·아래로 9×배율(2.5배면 22.5)만 옮긴다. 옆으로는 몸 크기만큼의 예전 간격 그대로
  // (도착 판정은 자리에서 1px 안쪽이다)
  const near=(a,b,what)=>assert.ok(Math.abs(a-b)<1,`${what}: ${a} ≠ ${b}`);
- for(const [side,dy] of [[-3,-27],[-1,27],[1,-27],[3,27]])near(at[side].y-food.y,dy,`자리 ${side} 높이`);
- for(const [side,p] of Object.entries(at)){const gap=Math.max(26,ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(p.uid))).body*3/2+18);near(Math.abs(p.x-food.x),gap,`자리 ${side} 옆 간격`);}
+ const k=ctx.FARM_SCALE;
+ for(const [side,dy] of [[-3,-9*k],[-1,9*k],[1,-9*k],[3,9*k]])near(at[side].y-food.y,dy,`자리 ${side} 높이`);
+ for(const [side,p] of Object.entries(at)){const gap=Math.max(26,ctx.window.SPRITES.find(s=>s.id===ctx.animationId(ctx.digi(p.uid))).body*k/2+6*ctx.CARE_SCALE);near(Math.abs(p.x-food.x),gap,`자리 ${side} 옆 간격`);}
  // 모두 고기 쪽을 본다 (원본 도트는 왼쪽을 보므로 오른쪽을 볼 때 direction 1)
  assert.deepEqual([at[-3].direction,at[-1].direction,at[1].direction,at[3].direction],[1,1,-1,-1]);
  assert.equal(ctx.feeding.has(5),false);

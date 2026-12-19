@@ -9,7 +9,7 @@ function setup() {
   const tray=target(), window=target(), document=Object.assign(target(),{hidden:false});
   const canvas=Object.assign(target(),{setPointerCapture(){},getBoundingClientRect:()=>({left:0,right:960,top:0,bottom:560,width:960,height:560})});
   const modal={open:false},board={attachFloorItem:x=>x,canMove:()=>true,movePet(p,to){Object.assign(p,to);return true;},editing:false,cam:{x:0,y:0},roam:{x0:60,x1:1900,y0:120,y1:1150},toWorld(e){return {x:e.clientX+this.cam.x,y:e.clientY+this.cam.y};}},mail={};
-  const ctx=vm.createContext({window,document,canvas,board,FARM_SCALE:3,CARE_SCALE:3,titleOpen:false,battle:null,hunt:null,mailOpen:false,dayEnding:false,
+  const ctx=vm.createContext({window,document,canvas,board,FARM_SCALE:2.5,CARE_SCALE:2.5,titleOpen:false,battle:null,hunt:null,mailOpen:false,dayEnding:false,
     $:id=>({'#tray':tray,'#modal':modal,'#mail':mail})[id],renderTray(){},persist(){},nextMail(){},toast(){},render(){},log(){},syncTeam(){},nameOf:()=> '깜몬',logEvent(){},digi(uid){return ctx.save.digimon.find(d=>d.uid===uid);},performance:{now:()=>0},effect:null});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/core.js'),'utf8'),ctx);
   for (const file of ['assets/sprites.js', 'assets/animations.js', 'animation.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../web',file),'utf8'),ctx);
@@ -127,7 +127,7 @@ test('빗자루 클릭·빠른 드래그로 경로의 똥을 한 번씩 모두 �
 for(const right of [false,true]) test((right?'오른쪽':'왼쪽')+' 옆에서 먹이를 바라보며 먹고 중앙에는 서지 않는다',()=>{
  const s=setup();s.choose('meat');s.tap();const p=s.ctx.view.team[0];p.x=right?300:100;
  s.seekFood(p,s.ctx.save.digimon[0],10);
- assert.equal(Math.abs(p.y-300),27);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
+ assert.equal(Math.abs(p.y-300),9*s.ctx.FARM_SCALE);assert.ok(right?p.x>200:p.x<200);assert.equal(p.direction,right?-1:1);
  s.seekFood(p,s.ctx.save.digimon[0],10);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
 });
 test('한쪽이 울타리에 막히면 다른 옆자리를 고르고 두 쪽 모두 막히면 먹지 않는다',()=>{
