@@ -1,0 +1,317 @@
+'use strict';
+// 계정 저장 (웹판 기능, 형규 결정 2026-12-19: 기존 Firebase 프로젝트 사용).
+// 이메일 계정으로 로그인하면 육성 기록을 Firestore saves/{uid} 문서 하나에 올려 다른 기기에서도 이어서 한다.
+// online-count.js처럼 SDK 없이 REST만 쓴다: Identity Toolkit(이메일 가입·로그인·비밀번호 재설정·탈퇴), Firestore(get·commit·delete).
+// 올리는 내용은 기록 백업 파일(save-backup.js)과 같은 스냅샷 data(champion-web-v2 + 소리 설정)를 gzip+base64로 줄인 문자열이다.
+// 충돌 처리: 마지막으로 맞춘 클라우드 문서의 updateTime·rev와 기록 지문(hash)을 이 브라우저에 기억해 두고 decide()로 판단한다.
+// 올릴 때는 그 updateTime을 전제 조건으로 붙여, 다른 기기가 그 사이 올린 기록을 모르고 덮어쓰지 못하게 한다.
+// 화면은 account-view.js, 보안 규칙은 firebase/firestore.rules, 설정 순서는 docs/cloud-save.md.
+(function (root) {
+  const STORE = 'champion-account-v1'; // 로그인 정보와 동기화 기준. 세이브·기록 백업과 따로 둔다
+  const SAVE_KEY = 'champion-web-v2';
+  const MAX_CHARS = 900000; // Firestore 문서 한도 1MiB 안쪽 (규칙도 같은 값으로 막는다)
+  const KEEPALIVE_MAX = 60000; // 창을 닫을 때 보내는 요청(keepalive)은 64KB까지만 된다
+  const MIN = 60 * 1000;
+
+  const MESSAGES = {
+    EMAIL_EXISTS: '이미 가입된 이메일입니다. 로그인해 주세요.',
+    INVALID_EMAIL: '이메일 주소 형식이 맞지 않습니다.',
+    MISSING_EMAIL: '이메일을 넣어 주세요.',
+    MISSING_PASSWORD: '비밀번호를 넣어 주세요.',
+    WEAK_PASSWORD: '비밀번호는 6자 이상이어야 합니다.',
+    INVALID_LOGIN_CREDENTIALS: '이메일 또는 비밀번호가 맞지 않습니다.',
+    EMAIL_NOT_FOUND: '이메일 또는 비밀번호가 맞지 않습니다.',
+    INVALID_PASSWORD: '이메일 또는 비밀번호가 맞지 않습니다.',
+    USER_DISABLED: '사용이 중지된 계정입니다.',
+    TOO_MANY_ATTEMPTS_TRY_LATER: '시도가 너무 많습니다. 잠시 뒤 다시 해 주세요.',
+    OPERATION_NOT_ALLOWED: '계정 기능이 아직 준비되지 않았습니다.',
+    RESOURCE_EXHAUSTED: '오늘 무료 사용량이 다 찼습니다. 내일 다시 해 주세요.',
+    SIGNED_OUT: '로그인이 풀렸습니다. 다시 로그인해 주세요.',
+    TOO_BIG: '육성 기록이 너무 커서 계정에 올릴 수 없습니다. 파일 백업을 써 주세요.',
+    NO_DECOMPRESS: '이 브라우저는 계정 기록을 풀 수 없습니다. 브라우저를 업데이트해 주세요.',
+    BROKEN: '계정에 저장된 기록을 읽을 수 없습니다.',
+  };
+  /** 오류를 플레이어에게 보여 줄 한 줄로 */
+  function message(e) {
+    const code = String(e?.code || '').split(/[ :]/)[0];
+    if (MESSAGES[code]) return MESSAGES[code];
+    if (e?.status === 429 || e?.state === 'RESOURCE_EXHAUSTED') return MESSAGES.RESOURCE_EXHAUSTED;
+    if (e?.network) return '인터넷 연결을 확인해 주세요.';
+    return '잠시 뒤 다시 해 주세요.';
+  }
+  function fail(code, extra = {}) {
+    return Object.assign(new Error(code), {code, ...extra});
+  }
+
+  function fnv(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  /** 스냅샷 data의 지문. 저장 시각(lastSavedAt)은 창을 열기만 해도 바뀌므로 뺀다. 기록이 없으면 null */
+  function fingerprint(data) {
+    if (!data || typeof data[SAVE_KEY] !== 'string') return null;
+    let main = data[SAVE_KEY];
+    try {
+      const raw = JSON.parse(main);
+      if (raw && raw.save) {
+        const {lastSavedAt, ...save} = raw.save;
+        main = JSON.stringify({...raw, save});
+      }
+    } catch { /* 깨진 기록이면 글자 그대로 */ }
+    const rest = Object.keys(data).filter((k) => k !== SAVE_KEY).sort().map((k) => `${k}=${data[k]}`).join('\n');
+    return fnv(`${main}\n${rest}`) + main.length.toString(16);
+  }
+
+  function toB64(u8) {
+    let s = '';
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return root.btoa(s);
+  }
+  function fromB64(b) {
+    const s = root.atob(b), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+  /** data → {fmt, body}. 압축을 못 쓰는 브라우저는 JSON 그대로 */
+  async function pack(data) {
+    const text = JSON.stringify(data);
+    if (typeof root.CompressionStream !== 'function') return {fmt: 'json', body: text};
+    const stream = new root.Blob([text]).stream().pipeThrough(new root.CompressionStream('gzip'));
+    return {fmt: 'gz64', body: toB64(new Uint8Array(await new root.Response(stream).arrayBuffer()))};
+  }
+  async function unpack(fmt, body) {
+    let text = body;
+    if (fmt === 'gz64') {
+      if (typeof root.DecompressionStream !== 'function') throw fail('NO_DECOMPRESS');
+      try {
+        const stream = new root.Blob([fromB64(body)]).stream().pipeThrough(new root.DecompressionStream('gzip'));
+        text = await new root.Response(stream).text();
+      } catch { throw fail('BROKEN'); }
+    } else if (fmt !== 'json') throw fail('BROKEN');
+    let data;
+    try { data = JSON.parse(text); } catch { throw fail('BROKEN'); }
+    if (!data || typeof data[SAVE_KEY] !== 'string') throw fail('BROKEN');
+    return data;
+  }
+
+  /**
+   * 이 기기 기록과 계정 기록을 어떻게 맞출지.
+   * @param {{local:string|null, sync:{updateTime?:string, hash?:string}|null, cloud:{updateTime:string, hash:string}|null}} o
+   *   local: 이 기기 기록의 지문(쓸 만한 기록이 없으면 null), sync: 마지막으로 맞춘 기준, cloud: 계정 문서
+   * @returns {'none'|'same'|'upload'|'download'|'conflict'}
+   *   same: 내용이 같으니 기준만 맞춘다. conflict: 양쪽 다 마지막 기준 뒤에 바뀌었으니 플레이어가 고른다.
+   */
+  function decide({local, sync, cloud}) {
+    if (!cloud) return local ? 'upload' : 'none';
+    if (!local) return 'download';
+    if (cloud.hash === local) return sync?.updateTime === cloud.updateTime ? 'none' : 'same';
+    const cloudSame = !!sync?.updateTime && sync.updateTime === cloud.updateTime;
+    const localSame = !!sync?.hash && sync.hash === local;
+    if (cloudSame) return localSame ? 'none' : 'upload';
+    if (localSame) return 'download';
+    return 'conflict';
+  }
+
+  const int = (v) => ({integerValue: String(Math.max(0, Math.floor(Number(v) || 0)))});
+  const num = (v) => Number(v?.integerValue ?? v?.doubleValue ?? 0);
+
+  /**
+   * @param {object} o
+   * @param {{apiKey:string, projectId:string}|null} o.config
+   * @param {Function} [o.fetch] @param {Storage} [o.storage] @param {Function} [o.now]
+   */
+  function create(o) {
+    const cfg = o.config;
+    if (!cfg || !cfg.apiKey || !cfg.projectId) return null;
+    const fetchFn = o.fetch || root.fetch.bind(root);
+    const storage = o.storage || (() => { try { return root.localStorage; } catch { return null; } })();
+    const now = o.now || Date.now;
+    const key = encodeURIComponent(cfg.apiKey);
+    const idt = 'https://identitytoolkit.googleapis.com/v1/accounts';
+    const docs = `projects/${cfg.projectId}/databases/(default)/documents`;
+    const fsUrl = `https://firestore.googleapis.com/v1/${docs}`;
+    let st = load();
+
+    function load() {
+      try { return JSON.parse(storage?.getItem(STORE) || 'null') || {}; } catch { return {}; }
+    }
+    function keep() {
+      try { storage?.setItem(STORE, JSON.stringify(st)); } catch { /* 저장 공간이 막히면 이번 접속만 */ }
+    }
+    async function json(url, init) {
+      let r;
+      try { r = await fetchFn(url, init); } catch (e) { throw fail('NETWORK', {network: true, cause: e}); }
+      const body = await r.json().catch(() => null);
+      if (!r.ok) throw fail(body?.error?.message || body?.error?.status || `HTTP_${r.status}`, {status: r.status, state: body?.error?.status || ''});
+      return body;
+    }
+    const post = (url, body, extra = {}) => json(url, {method: 'POST', headers: {'Content-Type': 'application/json', ...extra.headers}, body: JSON.stringify(body), keepalive: !!extra.keepalive});
+
+    function setAuth(r, email) {
+      const uid = r.localId || r.user_id;
+      st = {
+        ...st,
+        uid,
+        email: r.email || email || st.email,
+        idToken: r.idToken || r.id_token,
+        refreshToken: r.refreshToken || r.refresh_token,
+        exp: now() + Number(r.expiresIn || r.expires_in) * 1000,
+        sync: st.sync?.uid === uid ? st.sync : {uid},
+      };
+      keep();
+    }
+    function clear() {
+      st = {};
+      keep();
+    }
+    function need(email, password) {
+      if (!String(email || '').trim()) throw fail('MISSING_EMAIL');
+      if (password !== undefined && !password) throw fail('MISSING_PASSWORD');
+    }
+
+    async function signUp(email, password) {
+      need(email, password);
+      const r = await post(`${idt}:signUp?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
+      setAuth(r, email.trim());
+      return user();
+    }
+    async function signIn(email, password) {
+      need(email, password);
+      const r = await post(`${idt}:signInWithPassword?key=${key}`, {email: email.trim(), password, returnSecureToken: true});
+      setAuth(r, email.trim());
+      return user();
+    }
+    async function resetPassword(email) {
+      need(email);
+      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'PASSWORD_RESET', email: email.trim()});
+    }
+    function signOut() { clear(); }
+
+    /** 유효한 ID 토큰. 창을 닫는 중(quick)이면 갱신 요청 없이 남은 토큰만 쓴다 */
+    async function token(quick = false) {
+      if (!st.uid) throw fail('SIGNED_OUT');
+      if (st.idToken && st.exp > now() + MIN) return st.idToken;
+      if (quick) throw fail('TOKEN_STALE');
+      try {
+        const r = await json(`https://securetoken.googleapis.com/v1/token?key=${key}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(st.refreshToken || '')}`,
+        });
+        setAuth(r);
+        return st.idToken;
+      } catch (e) {
+        if (e.status === 400) { clear(); throw fail('SIGNED_OUT'); } // 비밀번호 변경·탈퇴 등으로 토큰이 끊김
+        throw e;
+      }
+    }
+    const docName = () => `${docs}/saves/${st.uid}`;
+    const auth = (t) => ({Authorization: `Bearer ${t}`});
+
+    /** 계정 문서 (없으면 null). 기록 본문은 cloudData()로 푼다 */
+    async function pull() {
+      const t = await token();
+      let r;
+      try {
+        r = await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {headers: auth(t)});
+      } catch (e) {
+        if (e.status === 404) return null;
+        throw e;
+      }
+      const f = r.fields || {};
+      const sm = f.summary?.mapValue?.fields || {};
+      return {
+        updateTime: r.updateTime,
+        rev: num(f.rev),
+        hash: f.hash?.stringValue || '',
+        fmt: f.fmt?.stringValue || '',
+        body: f.data?.stringValue || '',
+        savedAt: f.savedAt?.timestampValue || r.updateTime,
+        summary: {digimon: num(sm.digimon), eggs: num(sm.eggs), bits: num(sm.bits), titles: num(sm.titles), exportedAt: f.savedAt?.timestampValue || r.updateTime},
+      };
+    }
+    const cloudData = (cloud) => unpack(cloud.fmt, cloud.body);
+
+    /** 이 기기 기록(data)과 계정 문서를 비교해 할 일을 정한다 */
+    async function check(data) {
+      const cloud = await pull();
+      return {action: decide({local: fingerprint(data), sync: st.sync, cloud}), cloud};
+    }
+    /** 계정 문서를 새 기준으로 삼는다 (불러온 뒤, 같은 내용 확인 뒤, 충돌에서 이 기기를 고른 뒤) */
+    function markSynced(cloud) {
+      st = {...st, sync: {uid: st.uid, updateTime: cloud?.updateTime, rev: cloud?.rev || 0, hash: cloud?.hash, at: now()}};
+      keep();
+    }
+    /** 마지막 기준 뒤에 이 기기 기록이 바뀌었는가 */
+    const dirty = (data) => { const h = fingerprint(data); return !!h && h !== st.sync?.hash; };
+
+    /**
+     * 올리기. 마지막 기준(updateTime)을 전제 조건으로 붙인다.
+     * @returns {Promise<{ok:true}|{ok:false, conflict?:true, retry?:true}>}
+     */
+    async function push(data, summary, {keepalive = false} = {}) {
+      const hash = fingerprint(data);
+      if (!hash) throw fail('BROKEN');
+      const t = await token(keepalive);
+      const p = await pack(data);
+      if (p.body.length > MAX_CHARS) throw fail('TOO_BIG');
+      const rev = (st.sync?.updateTime ? st.sync.rev || 0 : 0) + 1;
+      const fields = {
+        data: {stringValue: p.body},
+        fmt: {stringValue: p.fmt},
+        rev: int(rev),
+        hash: {stringValue: hash},
+        bytes: int(p.body.length),
+        summary: {mapValue: {fields: {digimon: int(summary?.digimon), eggs: int(summary?.eggs), bits: int(summary?.bits), titles: int(summary?.titles)}}},
+      };
+      const currentDocument = st.sync?.updateTime ? {updateTime: st.sync.updateTime} : {exists: false};
+      let r;
+      try {
+        r = await post(`${fsUrl}:commit`, {writes: [{
+          update: {name: docName(), fields},
+          updateTransforms: [{fieldPath: 'savedAt', setToServerValue: 'REQUEST_TIME'}],
+          currentDocument,
+        }]}, {headers: auth(t), keepalive: keepalive && p.body.length < KEEPALIVE_MAX});
+      } catch (e) {
+        // 전제 조건 실패 = 그 사이 다른 기기가 올렸다(또는 처음인데 이미 문서가 있다)
+        if (e.state === 'FAILED_PRECONDITION' || e.state === 'ALREADY_EXISTS' || e.state === 'NOT_FOUND' || e.status === 409) return {ok: false, conflict: true};
+        // 권한 거절은 20초 안 재저장 막기(규칙)일 수 있다
+        if (e.state === 'PERMISSION_DENIED') return {ok: false, retry: true};
+        throw e;
+      }
+      const updateTime = r?.writeResults?.[0]?.updateTime || r?.commitTime;
+      st = {...st, sync: {uid: st.uid, updateTime, rev, hash, at: now()}};
+      keep();
+      return {ok: true};
+    }
+
+    /** 탈퇴: 비밀번호로 다시 확인한 뒤 계정 기록과 계정을 지운다. 이 기기 기록은 그대로 둔다 */
+    async function deleteAccount(password) {
+      if (!st.email) throw fail('SIGNED_OUT');
+      await signIn(st.email, password);
+      const t = await token();
+      try {
+        await json(`${fsUrl}/saves/${encodeURIComponent(st.uid)}`, {method: 'DELETE', headers: auth(t)});
+      } catch (e) {
+        if (e.status !== 404) throw e;
+      }
+      await post(`${idt}:delete?key=${key}`, {idToken: t});
+      clear();
+    }
+
+    function user() { return st.uid ? {uid: st.uid, email: st.email} : null; }
+
+    return {
+      signUp, signIn, signOut, resetPassword, deleteAccount,
+      pull, check, cloudData, push, markSynced, dirty, token,
+      get user() { return user(); },
+      get sync() { return st.sync || null; },
+    };
+  }
+
+  root.CloudSave = {create, decide, fingerprint, pack, unpack, message, STORE, MAX_CHARS};
+})(typeof window !== 'undefined' ? window : globalThis);

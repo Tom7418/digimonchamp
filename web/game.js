@@ -4790,6 +4790,8 @@
     persist();
   });
   window.addEventListener('pagehide', persist);
+  // 계정 저장(account-view.js)용: 지금 저장, 계정 기록으로 바꾸기 전 덮어쓰기 막기, 페이지를 열 때 기록이 있었는지, 타이틀이 열려 있는지
+  window.ChampSaveHooks = { persist, beginReplace: () => { skipPersist = true; }, hadSave, get titleOpen() { return titleOpen; } };
   // 브라우저 콘솔·자동 테스트에서 상태를 확인할 수 있게 열어 둔다 (읽기용)
   window.ChampGame = {
     get board() {

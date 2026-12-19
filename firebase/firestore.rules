@@ -1,5 +1,5 @@
 rules_version = '2';
-// 디지몬 챔피언십 웹판: Firestore 보안 규칙 (타이틀 접속자 수만 쓴다)
+// 디지몬 챔피언십 웹판: Firestore 보안 규칙 (타이틀 접속자 수 + 계정 저장)
 // Firebase 콘솔 → Firestore Database → 규칙 탭에 그대로 붙여 넣고 "게시"한다.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,6 +12,34 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && (resource == null || resource.data.at < request.time - duration.value(60, 's'));
     }
+
+    // saves/{uid}: 계정 저장 (web/cloud-save.js, docs/cloud-save.md). 이메일로 로그인한 본인만 읽고 쓰고 지운다.
+    // 익명 로그인(접속자 수용 번호)으로는 쓸 수 없다. 기록 본문(data)은 90만 자까지, 저장 시각은 서버 시각,
+    // rev는 1부터 하나씩만 올라가고, 20초 안에는 다시 쓰지 못한다(도배 방지).
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function validSave() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['data', 'fmt', 'rev', 'hash', 'bytes', 'summary', 'savedAt'])
+        && d.keys().hasAll(['data', 'fmt', 'rev', 'hash', 'bytes', 'summary', 'savedAt'])
+        && d.data is string && d.data.size() <= 900000
+        && d.fmt in ['gz64', 'json']
+        && d.rev is int
+        && d.hash is string && d.hash.size() <= 40
+        && d.bytes is int
+        && d.summary is map && d.summary.keys().hasOnly(['digimon', 'eggs', 'bits', 'titles'])
+        && d.savedAt == request.time;
+    }
+    match /saves/{uid} {
+      allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validSave() && request.resource.data.rev == 1;
+      allow update: if isOwner(uid) && validSave()
+        && request.resource.data.rev == resource.data.rev + 1
+        && resource.data.savedAt < request.time - duration.value(20, 's');
+    }
+
     // 그 밖의 문서는 모두 막는다
     match /{document=**} {
       allow read, write: if false;
