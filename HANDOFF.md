@@ -262,3 +262,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - events.ts: SCENE_MAIL·sceneMail·sceneMailOf, rollTutorialMail 끝에서 0x5A(프리 티켓)·0x5B(컴플리트). tutorialMails에 0x57~0x5D도 같이 기록.
 - game.js: logEvent가 lost/egg/blocked(capacity)를 sceneMails에 담고 육성 프레임(rollTutorialMail 자리)에서 보냄. 진화 0x57은 진화 연출 onDrain. 웹판 글 tipMail evolve·sick·dying 삭제(원작 0x54·0x56과 겹침).
 - titles.ts hasFreeTicket, hunt.ts huntFields 입장료 0. dex.ts ORIGINAL_DEX·dexComplete.
+
+## 2026-12-19 Claude (2회차 등록 설계안·문서 정리)
+- 2회차 등록 설계안을 docs/second-round-registry.md에 정리(형규 지정: 설계안까지만 올려 두고 나중에 작업). 미구현, 숫자는 제안 값. 다음 작업 때 맨 아래 '형규에게 물어볼 것'부터.
+- 확대 연출이 있는 직선 탄 기술은 필중 유지로 정정(형규 원작 확인) — roadmap 60번, design.md '기술 발사 방식'.
+- 평소 사육장 호버 말풍선은 플레이어 피드백 올 때까지 보류(형규) — roadmap 79번.
