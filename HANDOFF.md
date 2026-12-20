@@ -282,3 +282,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-21 Claude (0.26.1 포만감 반올림)
 - care.ts bellyAdd(포만감 ↔ 배 칸 정수 계산): hungerTick·훈련 포만감·feed·food.ts biteFloorFood에서 사용. 용량 14가 14칸에 정확히 100.
 
+## 2026-12-21 Claude (0.27.0 타이틀 칸 체크·난이도 별)
+- titles.ts upcomingMatches(구조화된 다가오는 경기), battle.ts titleDifficulty·teamDifficulty(프리 배틀 레벨 눈금). game.js 오른쪽 '타이틀' 칸(#schedule)에 별·참가 체크(위임 클릭). battle-entry.js는 체크를 빼고 별 표시, 별 그리기는 window.difficultyStarsHtml로 공용.
+

@@ -571,15 +571,18 @@
     }
 
     $('#inventory').textContent = `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`;
-    const next = C.upcoming(save);
-    $('#milestone').textContent = next[0] || '모든 타이틀 획득!';
-    setHtml(
-      '#schedule',
-      next
-        .slice(1, 4)
-        .map((t) => `<li>${esc(t)}</li>`)
-        .join(''),
-    );
+    // 다가오는 타이틀 매치: 난이도 별(프리 배틀과 같은 눈금)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
+    const next = C.upcomingMatches(save);
+    const first = next.find((m) => !m.won) ?? next[0];
+    $('#milestone').textContent = first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!';
+    setHtml('#schedule', next.map((m) => {
+      const when = `${m.year ? `${m.year}년차 ` : ''}${['봄', '여름', '가을', '겨울'][m.season]} ${m.day}일${m.today ? ' (오늘)' : ''}`;
+      const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits].filter(Boolean).join(' · ');
+      const level = C.titleDifficulty(m.id, m.format);
+      const check = m.won ? '<span class="title-owned">획득</span>'
+        : m.checkable ? `<button type="button" class="title-check" data-title-check="${esc(m.id)}" aria-pressed="${C.isTitleChecked(save, m.id)}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다"><img src="assets/day-result/${C.isTitleChecked(save, m.id) ? 'checked' : 'unchecked'}.png" alt="">참가</button>` : '';
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.checkable ? window.difficultyStarsHtml?.(level) ?? '' : ''}</div>${check}</li>`;
+    }).join(''));
 
     $('#journal').replaceChildren(
       ...view.logs.slice(0, 8).map((l) => {
@@ -1651,7 +1654,7 @@
     return [first, ...rest].slice(0, format);
   }
   function battleMenu(challengeOnly = false) {
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);persist();return C.isTitleChecked(save,id);}});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if (!save.challenge || battle) return;
@@ -4427,6 +4430,15 @@
 
   $('#training-info').onclick=()=>{if(!battle&&!hunt)trainingMenu();};
   document.querySelectorAll('[data-action]').forEach((b) => (b.onclick = () => act(b.dataset.action)));
+  // 육성 화면 오른쪽 '타이틀' 칸의 참가 체크 (형규 지정 2026-12-21: 배틀 메뉴가 아니라 여기서 체크)
+  $('#schedule').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-title-check]');
+    if (!b) return;
+    save = C.toggleTitleCheck(save, b.dataset.titleCheck);
+    globalThis.ChampSound?.play('menu');
+    persist();
+    render();
+  });
   $('#partner-tabs').onclick = (e) => {
     const b = e.target.closest('[data-partner]');
     if (b) {

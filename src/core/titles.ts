@@ -257,6 +257,28 @@ export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {})
   return out;
 }
 
+/** 육성 화면 오른쪽 '타이틀' 칸에 늘어놓을 다가오는 경기 (오늘부터 가까운 순, 타이틀 n개 + 챔피언십 한 줄).
+ *  날짜가 오늘이면 today, 이미 딴 타이틀은 won. 챔피언십은 checkable이 참가권이 있을 때만 참. */
+export interface UpcomingMatch { id: string; name: string; season: number; day: number; year?: number; format: number; foes?: number; limits: string; won: boolean; today: boolean; checkable: boolean; note?: string }
+export function upcomingMatches(save: SaveData, count = 6): UpcomingMatch[] {
+  const rank = tamerRank(save);
+  const today = dateOf(save.clock);
+  const ahead = (t: Match) => ((t.season - today.season + 4) % 4) * 8 + (t.day - today.day) + (t.season === today.season && t.day < today.day ? 32 : 0);
+  const out: UpcomingMatch[] = TITLES.filter((t) => rank >= t.minRank)
+    .sort((a, b) => ahead(a) - ahead(b))
+    .slice(0, count)
+    .map((t) => ({ id: t.id, name: t.name, season: t.season, day: t.day, format: t.format, foes: t.foes, limits: entryLimits(t), won: save.titles.includes(t.id),
+      today: t.season === today.season && t.day === today.day, checkable: true }));
+  const year = today.year + (today.season > CHAMP_SEASON || (today.season === CHAMP_SEASON && today.day > CHAMP_DAY) ? 1 : 0);
+  const final = isFinalYear(year);
+  const ticket = hasFinalTicket(save);
+  const base = { season: CHAMP_SEASON, day: CHAMP_DAY, year, format: 3, limits: '', won: false, today: today.season === CHAMP_SEASON && today.day === CHAMP_DAY && today.year === year };
+  if (final) out.push({ ...base, id: 'final', name: '챔피언십 본선', checkable: ticket, note: ticket ? `3 VS 3 ×${FINAL_ROUNDS.length} 연속` : '예선 우승이 있어야 출전' });
+  else if (rank < PRELIM_MIN_RANK && !ticket) out.push({ ...base, id: 'prelim', name: '챔피언십 예선', checkable: false, note: `${rankName(PRELIM_MIN_RANK)}부터 참가` });
+  else out.push({ ...base, id: 'prelim', name: '챔피언십 예선', checkable: true, note: `3 VS 3 ×${PRELIM_ROUNDS.length} 연속${ticket ? ', 본선 참가권 있음' : ''}` });
+  return out;
+}
+
 export function upcoming(save: SaveData): string[] {
   const rank = tamerRank(save);
   // 61개를 다 늘어놓지 않고, 오늘부터 가까운 순서로 6개만

@@ -18,8 +18,8 @@ import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } fro
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
-import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks } from '../src/core/titles';
+import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -1701,6 +1701,21 @@ describe('day flow', () => {
     expect((calendarMarks(bronze, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
     expect(calendarMarks({ ...bronze, titleChecks: ['prelim'] }, 2, 1)[5]).toContainEqual({ name: '챔피언십 예선', checked: true });
     expect((calendarMarks({ ...freshSave(0), titleChecks: ['prelim'] }, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
+  });
+  it('육성 화면 타이틀 칸: 가까운 타이틀 6개 + 챔피언십, 오늘·획득 표시, 난이도는 프리 배틀 별 눈금', () => {
+    const s = { ...freshSave(0), clock: 2 * 1440 + 8 * 60, titles: ['m8'] };
+    const list = upcomingMatches(s);
+    expect(list).toHaveLength(7);
+    expect(list[0]).toMatchObject({ id: 'm8', name: '봄의 시작', today: true, won: true, checkable: true });
+    expect(list.at(-1)).toMatchObject({ id: 'prelim', checkable: false });
+    expect(upcomingMatches({ ...s, titles: rankUp(5) }).at(-1)).toMatchObject({ id: 'prelim', checkable: true });
+    const lv = TITLES.map((t) => titleDifficulty(t.id, t.format));
+    expect(Math.min(...lv)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...lv)).toBeLessThanOrEqual(11);
+    const avg = (r: number) => { const a = TITLES.filter((t) => t.minRank === r).map((t) => titleDifficulty(t.id, t.format)); return a.reduce((x, y) => x + y, 0) / a.length; };
+    expect(avg(1)).toBeLessThan(avg(4));
+    expect(avg(4)).toBeLessThan(avg(8));
+    expect(titleDifficulty('final')).toBeGreaterThanOrEqual(titleDifficulty('prelim'));
   });
   it('old saves start with no title checks', () => {
     const old = { ...freshSave(0) } as SaveData;

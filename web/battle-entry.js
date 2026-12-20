@@ -1,7 +1,17 @@
 'use strict';
 
 (function (root) {
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false, toggleTitleCheck }) {
+  // 난이도 별: 레벨 수만큼 별을 그리고, 별이 많으면 두 줄로 나눈다(색은 1~5번째 별마다, 6번째부터 빨강). 육성 화면 타이틀 칸도 같이 쓴다
+  root.difficultyStarsHtml = function (level) {
+    const firstRow = level < 3 ? level : Math.ceil(level / 2);
+    const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
+      `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
+    return `<span class="entry-free-rank" role="img" aria-label="난이도 ${level}, 별 ${level}개">
+        <span aria-hidden="true">RANK</span>
+        <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
+      </span>`;
+  };
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -93,22 +103,10 @@
       return choices;
     }
 
-    // 타이틀 참가 체크 (원작 타이틀 매치 화면의 체크 칸, overlay9_10 0x2112250 · arm9 0x020889F0).
-    // 체크한 타이틀은 딸 때까지 그 경기 날 7~15시에 엔트리 안내 메일이 오고, 하루 결과 달력에 체크로 센다. 이기면 체크가 지워진다
-    function titleCheckHtml(save, match) {
-      if (!toggleTitleCheck) return '';
-      if (match.id !== 'prelim' && match.id !== 'final' && save.titles.includes(match.id))
-        return '<span class="entry-title-check owned">획득</span>';
-      const on = C.isTitleChecked(save, match.id);
-      return `<button type="button" class="entry-title-check" data-title-check="${esc(match.id)}" aria-pressed="${on}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 달력에 체크로 표시됩니다"><img src="assets/day-result/${on ? 'checked' : 'unchecked'}.png" alt=""><span>참가 체크</span></button>`;
-    }
-    function bindTitleChecks() {
-      for (const button of body().querySelectorAll('[data-title-check]')) button.onclick = (e) => {
-        e.stopPropagation();
-        const on = toggleTitleCheck(button.dataset.titleCheck);
-        button.setAttribute('aria-pressed', String(on));
-        button.querySelector('img').src = `assets/day-result/${on ? 'checked' : 'unchecked'}.png`;
-      };
+    // 타이틀 매치 난이도: 프리 배틀과 같은 별 개수·색 (core titleDifficulty, 웹판 표시). 참가 체크는 육성 화면 오른쪽 '타이틀' 칸에서 한다
+    function titleStarsHtml(match) {
+      const level = C.titleDifficulty?.(match.id, match.format) ?? 0;
+      return level ? `<span class="entry-title-stars">${difficultyStars(level)}</span>` : '';
     }
 
     function offerProblem(choice) {
@@ -123,16 +121,7 @@
     const speciesList = members => members?.map(d => C.getSpecies(d.speciesId).name).join(' · ');
     const reward = choice => choice.reward || `상금 ${bits(choice.setup.prize)}`;
     const noticeHtml = message => message ? `<p class="entry-issue" role="status">${esc(message)}</p>` : '';
-    function difficultyStars(level) {
-      // 대진의 레벨 수만큼 별을 그리고, 별이 많으면 두 줄로 나눈다.
-      const firstRow = level < 3 ? level : Math.ceil(level / 2);
-      const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
-        `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
-      return `<span class="entry-free-rank" role="img" aria-label="난이도 ${level}, 별 ${level}개">
-        <span aria-hidden="true">RANK</span>
-        <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
-      </span>`;
-    }
+    function difficultyStars(level) { return root.difficultyStarsHtml(level); }
 
     function freeOpponentGroup(choices, date) {
       const cards = choices.flatMap((choice, index) => {
@@ -173,7 +162,7 @@
           const card = `<button type="button" data-opponent="${i}"${choice.closed ? ' disabled' : ''}><b>${esc(choice.name)}</b>
             <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
               setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`;
-          return [setup.match ? `<div class="entry-title-row">${card}${titleCheckHtml(save, setup.match)}</div>` : card];
+          return [setup.match ? `<div class="entry-title-row">${card}${titleStarsHtml(setup.match)}</div>` : card];
         });
         if (!matches.length && group === '도전장') return '';
         const note = titleRoute && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' : '';
@@ -199,7 +188,6 @@
           button.setAttribute('aria-pressed', String(choices[Number(button.dataset.opponent)] === selectedFree));
       }
       if (canPreview) showSelection();
-      bindTitleChecks();
       for (const button of body().querySelectorAll('[data-opponent]')) {
         button.onclick = () => {
           const choice = choices[Number(button.dataset.opponent)];

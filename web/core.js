@@ -4482,6 +4482,57 @@ var ChampCore = (function(exports) {
 		if (champ) out.push(champ);
 		return out;
 	}
+	function upcomingMatches(save, count = 6) {
+		const rank = tamerRank(save);
+		const today = dateOf(save.clock);
+		const ahead = (t) => (t.season - today.season + 4) % 4 * 8 + (t.day - today.day) + (t.season === today.season && t.day < today.day ? 32 : 0);
+		const out = TITLES.filter((t) => rank >= t.minRank).sort((a, b) => ahead(a) - ahead(b)).slice(0, count).map((t) => ({
+			id: t.id,
+			name: t.name,
+			season: t.season,
+			day: t.day,
+			format: t.format,
+			foes: t.foes,
+			limits: entryLimits(t),
+			won: save.titles.includes(t.id),
+			today: t.season === today.season && t.day === today.day,
+			checkable: true
+		}));
+		const year = today.year + (today.season > 2 || today.season === 2 && today.day > 5 ? 1 : 0);
+		const final = isFinalYear(year);
+		const ticket = hasFinalTicket(save);
+		const base = {
+			season: 2,
+			day: 5,
+			year,
+			format: 3,
+			limits: "",
+			won: false,
+			today: today.season === 2 && today.day === 5 && today.year === year
+		};
+		if (final) out.push({
+			...base,
+			id: "final",
+			name: "챔피언십 본선",
+			checkable: ticket,
+			note: ticket ? `3 VS 3 ×${FINAL_ROUNDS.length} 연속` : "예선 우승이 있어야 출전"
+		});
+		else if (rank < 5 && !ticket) out.push({
+			...base,
+			id: "prelim",
+			name: "챔피언십 예선",
+			checkable: false,
+			note: `${rankName(5)}부터 참가`
+		});
+		else out.push({
+			...base,
+			id: "prelim",
+			name: "챔피언십 예선",
+			checkable: true,
+			note: `3 VS 3 ×${PRELIM_ROUNDS.length} 연속${ticket ? ", 본선 참가권 있음" : ""}`
+		});
+		return out;
+	}
 	function upcoming(save) {
 		const rank = tamerRank(save);
 		const today = dateOf(save.clock);
@@ -17038,6 +17089,56 @@ var ChampCore = (function(exports) {
 		const no = /^m(\d+)$/.exec(matchId)?.[1];
 		return no === void 0 ? null : npcTeam(+no);
 	}
+	/**
+	* 원본 팀 표의 NPC '레벨' 칸이 타이틀 홀더는 모두 0이라 쓸 수 없다. 그래서 NPC 능력치(곡선 값)로 세기를 재고,
+	* 프리 배틀 상대(원본 레벨 1~10)의 레벨별 세기 가운데값 중 가장 가까운 레벨로 맞춘다.
+	* 세기 = 공격+방어+지능+민첩 + TP/2 + HP/10 (원본 공식 아님, 비교용). 팀은 가장 센 한 마리로 본다(프리 3대3이 대표 개체 레벨을 쓰는 것과 같게).
+	* 표시 레벨은 프리 배틀과 같은 규칙: 1대1은 원본 레벨 + 1, 3대3은 원본 레벨(battle-entry 별 개수와 같은 눈금).
+	*/
+	var foeStrength = (f) => {
+		const s = freeFoeStats(f);
+		return s.atk + s.def + s.int + s.spd + s.tp / 2 + s.hp / 10;
+	};
+	var levelMedians;
+	function strengthLevel(strength) {
+		if (!levelMedians) {
+			const by = [];
+			for (const f of FREE_FOES.values()) (by[f.level] ??= []).push(foeStrength(f));
+			levelMedians = by.map((list) => {
+				const a = [...list].sort((x, y) => x - y);
+				return a[a.length >> 1];
+			});
+		}
+		let best = 1, gap = Infinity;
+		levelMedians.forEach((m, lv) => {
+			if (m === void 0) return;
+			const g = Math.abs(Math.log(strength / m));
+			if (g < gap) {
+				gap = g;
+				best = lv;
+			}
+		});
+		return best;
+	}
+	/** NPC 팀의 난이도 레벨 (프리 배틀 별 개수와 같은 눈금) */
+	function teamDifficulty(members, format) {
+		if (!members.length) return 0;
+		const lv = strengthLevel(Math.max(...members.map(foeStrength)));
+		return format === 1 ? lv + 1 : lv;
+	}
+	/** 타이틀 매치(m번호)·챔피언십(prelim·final, 가장 어려운 라운드 후보 기준)의 난이도 레벨. 모르면 0 */
+	function titleDifficulty(matchId, format = 3) {
+		if (matchId === "prelim" || matchId === "final") {
+			const rounds = CHAMP_TEAMS[matchId];
+			const last = rounds[rounds.length - 1] ?? [];
+			return Math.max(0, ...last.map((no) => {
+				const t = npcTeam(no);
+				return t ? teamDifficulty(t.members, 3) : 0;
+			}));
+		}
+		const holder = titleHolder(matchId);
+		return holder ? teamDifficulty(holder.members, format) : 0;
+	}
 	/** 홀더 팀을 배틀 참가자로: 능력치·내성은 NPC 표 곡선, 성격은 NPC 표 +0x3C, 작전은 NPC 표 +0x42 그대로(원본 0x2113BDC·0x2113FE0) */
 	function titleHolderFoes(matchId, rng) {
 		const no = /^m(\d+)$/.exec(matchId)?.[1];
@@ -21138,12 +21239,14 @@ var ChampCore = (function(exports) {
 	exports.takeToHunt = takeToHunt;
 	exports.takeToHuntReason = takeToHuntReason;
 	exports.tamerRank = tamerRank;
+	exports.teamDifficulty = teamDifficulty;
 	exports.terrainOf = terrainOf;
 	exports.terrainTakenPermille = terrainTakenPermille;
 	exports.thinkIndex = thinkIndex;
 	exports.thinkSeconds = thinkSeconds;
 	exports.tickFarm = tickFarm;
 	exports.tickRevival = tickRevival;
+	exports.titleDifficulty = titleDifficulty;
 	exports.titleHolder = titleHolder;
 	exports.titleHolderFoes = titleHolderFoes;
 	exports.todaysMatches = todaysMatches;
@@ -21164,6 +21267,7 @@ var ChampCore = (function(exports) {
 	exports.unlockLines = unlockLines;
 	exports.unlockText = unlockText;
 	exports.upcoming = upcoming;
+	exports.upcomingMatches = upcomingMatches;
 	exports.upgradeSave = upgradeSave;
 	exports.upgradeStats = upgradeStats;
 	exports.useGear = useGear;

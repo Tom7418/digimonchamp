@@ -247,6 +247,41 @@ export function titleHolder(matchId: string): { name: string; members: HolderFoe
   // 타이틀 id의 번호가 곧 원본 타이틀 표 +8(홀더 팀 번호)이다 (tools/extract_titles.py)
   return no === undefined ? null : npcTeam(+no);
 }
+// ---------- 타이틀 매치 난이도 (웹판 표시, 형규 지정 2026-12-21) ----------
+/**
+ * 원본 팀 표의 NPC '레벨' 칸이 타이틀 홀더는 모두 0이라 쓸 수 없다. 그래서 NPC 능력치(곡선 값)로 세기를 재고,
+ * 프리 배틀 상대(원본 레벨 1~10)의 레벨별 세기 가운데값 중 가장 가까운 레벨로 맞춘다.
+ * 세기 = 공격+방어+지능+민첩 + TP/2 + HP/10 (원본 공식 아님, 비교용). 팀은 가장 센 한 마리로 본다(프리 3대3이 대표 개체 레벨을 쓰는 것과 같게).
+ * 표시 레벨은 프리 배틀과 같은 규칙: 1대1은 원본 레벨 + 1, 3대3은 원본 레벨(battle-entry 별 개수와 같은 눈금).
+ */
+const foeStrength = (f: FreeFoe) => { const s = freeFoeStats(f); return s.atk + s.def + s.int + s.spd + s.tp / 2 + s.hp / 10; };
+let levelMedians: number[] | undefined;
+function strengthLevel(strength: number): number {
+  if (!levelMedians) {
+    const by: number[][] = [];
+    for (const f of FREE_FOES.values()) (by[f.level] ??= []).push(foeStrength(f));
+    levelMedians = by.map((list) => { const a = [...list].sort((x, y) => x - y); return a[a.length >> 1]; });
+  }
+  let best = 1, gap = Infinity;
+  levelMedians.forEach((m, lv) => { if (m === undefined) return; const g = Math.abs(Math.log(strength / m)); if (g < gap) { gap = g; best = lv; } });
+  return best;
+}
+/** NPC 팀의 난이도 레벨 (프리 배틀 별 개수와 같은 눈금) */
+export function teamDifficulty(members: readonly FreeFoe[], format: number): number {
+  if (!members.length) return 0;
+  const lv = strengthLevel(Math.max(...members.map(foeStrength)));
+  return format === 1 ? lv + 1 : lv;
+}
+/** 타이틀 매치(m번호)·챔피언십(prelim·final, 가장 어려운 라운드 후보 기준)의 난이도 레벨. 모르면 0 */
+export function titleDifficulty(matchId: string, format = 3): number {
+  if (matchId === 'prelim' || matchId === 'final') {
+    const rounds = CHAMP_TEAMS[matchId];
+    const last = rounds[rounds.length - 1] ?? [];
+    return Math.max(0, ...last.map((no) => { const t = npcTeam(no); return t ? teamDifficulty(t.members, 3) : 0; }));
+  }
+  const holder = titleHolder(matchId);
+  return holder ? teamDifficulty(holder.members, format) : 0;
+}
 /** 홀더 팀을 배틀 참가자로: 능력치·내성은 NPC 표 곡선, 성격은 NPC 표 +0x3C, 작전은 NPC 표 +0x42 그대로(원본 0x2113BDC·0x2113FE0) */
 export function titleHolderFoes(matchId: string, rng: Rng): Entrant[] | null {
   const no = /^m(\d+)$/.exec(matchId)?.[1];
