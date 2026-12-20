@@ -325,6 +325,7 @@ export interface Unit {
    */
   act?: number;
   retreat: number;
+  turn?: { period: number; side: number }; // 벽에서 바꾼 방향을 다음 선회까지 유지
   rangedRecovery?: boolean; // 원거리 공격의 행동 시간이 남아 있는 동안만 거리 보정
   wasHit: boolean;
   alive: boolean;
@@ -839,11 +840,36 @@ function move(u: Unit, tx: number, ty: number, speed: number, away = false) {
   u.y = y;
 }
 
-/** 웹판 이동: 측면 경로를 길게 유지하고 팀원별로 회전 시점을 엇갈리게 한다. */
+// 웹판 경로 보정. 접근·이탈 때의 옆걸음 비율과 선회 방향 유지 시간(초)만 바꾼다.
+// 이동량은 move가 정규화한다. 공격 판단과 같은 난수열을 쓰지 않도록 시간으로만 방향을 정한다.
+const ROUTES: Record<Personality, readonly [approach: number, withdraw: number, seconds: number]> = {
+  솔직: [1, 1, 5.2],
+  쿨: [1.18, 1.18, 6.5],
+  열혈: [0.35, 0.85, 4.2],
+  대담: [0.65, 1.25, 5.8],
+  겁쟁이: [1.35, 0.35, 4.8],
+  게으름: [1.05, 0.55, 7],
+  성급한: [0.85, 0.7, 2.1],
+  제멋대로: [1.4, 1.35, 3.1],
+};
 function flank(u: Unit, target: Unit, speed: number, t: number, forward: -1 | 0 | 1, duel: boolean) {
   const x = target.x - u.x, y = target.y - u.y;
-  const side = Math.floor(t / 5.2 + (duel ? u.team * 0.35 : u.id % 3 * 0.38)) % 2 ? -1 : 1;
-  const lateral = side * (forward === 0 ? 1 : duel ? 0.64 : 0.45);
+  const [approach, withdraw, seconds] = ROUTES[u.personality] ?? ROUTES.솔직;
+  const period = Math.floor(t / seconds + (duel ? u.team * 0.35 : u.id % 3 * 0.38));
+  if (u.turn?.period !== period) u.turn = { period, side: period % 2 ? -1 : 1 };
+  const side = u.turn.side;
+  let lateral = side * (forward === 0 ? 1 : (duel ? 0.64 : 0.45) * (forward > 0 ? approach : withdraw));
+  // 활동 공간이 부족하면 반대쪽으로 돌되, 정면 접근·후퇴의 방향은 보존한다.
+  const blocked = (k: number) => {
+    const dx = x * forward - y * k, dy = y * forward + x * k;
+    const scale = speed * DT / (Math.hypot(dx, dy) || 1);
+    return Math.max(0, 20 - u.x - dx * scale, u.x + dx * scale - ARENA.w + 20)
+      + Math.max(0, 20 - u.y - dy * scale, u.y + dy * scale - ARENA.h + 20);
+  };
+  if (blocked(lateral) > blocked(-lateral)) {
+    lateral = -lateral;
+    u.turn.side = -side;
+  }
   move(u, u.x + x * forward - y * lateral, u.y + y * forward + x * lateral, forward === 0 ? speed * (duel ? 0.72 : 0.55) : speed);
 }
 

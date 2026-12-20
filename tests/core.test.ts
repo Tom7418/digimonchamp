@@ -2558,6 +2558,37 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
   const mon=(uid=1,personality:Digimon['personality']='쿨',species='아구몬'):Digimon=>({...newDigimon(uid,species,()=>.5),personality,hunger:80,restCycle:{species,awakeLeft:10000,sleepLeft:0}});
   const saveOf=(...digimon:Digimon[]):SaveData=>({...freshEggSave(0),clock:480,digimon});
   const duel=(p:Digimon['personality']='쿨',mode:'일반'|'지원'|'특수'='일반')=>createBattle([entrantOf(mon(1,p),mode)],[entrantOf(mon(2,'쿨'),'일반')]);
+  it('성격별 접근 각도만 달라지고 기존 이동 속도와 공격 의도는 유지한다',()=>{
+    const angles=new Map();
+    for(const p of PERSONALITIES){
+      const s=duel(p),u=s.units[0];
+      Object.assign(u,{intent:{kind:'basic'},moveK:1});
+      const {x,y}=u;
+      stepBattle(s,()=>.5);
+      const dx=u.x-x,dy=Math.abs(u.y-y);
+      expect(dx).toBeGreaterThan(0);
+      expect(u.intent?.kind).toBe('basic');
+      const ratio=p==='대담'?1.1:p==='게으름'?0.85:1;
+      const length=Math.hypot(dx,dy)/ratio;
+      if(p==='솔직') angles.set('speed',length);
+      expect(length).toBeCloseTo(angles.get('speed'));
+      angles.set(p,dy/dx);
+      angles.set(p+'전진',dx);
+    }
+    expect(angles.get('게으름전진')).toBeLessThan(angles.get('쿨전진'));
+    expect(angles.get('열혈')).toBeLessThan(angles.get('솔직'));
+    expect(angles.get('겁쟁이')).toBeGreaterThan(angles.get('솔직'));
+  });
+  it('벽에 부딪친 뒤 다음 걸음에 다시 벽 쪽으로 꺾지 않는다',()=>{
+    const s=duel('솔직'),[u,v]=s.units;
+    Object.assign(u,{y:230,intent:{kind:'basic'}});
+    Object.assign(v,{y:230,cd:3});
+    stepBattle(s,()=>.5);
+    expect(u.y).toBeLessThan(230);
+    const first=u.y;
+    stepBattle(s,()=>.5);
+    expect(u.y).toBeLessThan(first);
+  });
   it('1대1 개체는 측면으로 접근하고 거리 유지 중에도 선회하며 공격한다',()=>{
     const s=duel('솔직'),rng=seeded(32),u=s.units[0];
     let minY=u.y,maxY=u.y,attacks=0;
@@ -2622,7 +2653,10 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     }
   });
   it('게으름0.85배는 첫 피격 전후 동일하고 대담은1.1배 이동한다',()=>{
-    const movement=(p:Digimon['personality'],wasHit=false)=>{const s=duel(p);s.units[0].wasHit=wasHit;stepBattle(s,()=>.99);return s.units[0].x-70;};
+    const movement=(p:Digimon['personality'],wasHit=false)=>{const s=duel(p);s.units[0].wasHit=wasHit;
+      // 각도가 다르므로 전진량과 실제 이동 거리를 따로 검사한다.
+      const {x,y}=s.units[0];stepBattle(s,()=>.99);
+      return Math.hypot(s.units[0].x-x,s.units[0].y-y);};
     expect(movement('게으름')/movement('쿨')).toBeCloseTo(.85);
     expect(movement('게으름',true)).toBeCloseTo(movement('게으름'));
     expect(movement('대담')/movement('쿨')).toBeCloseTo(1.1);
