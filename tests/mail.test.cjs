@@ -167,3 +167,22 @@ test('도전을 받은 직후 배틀 준비는 형식·상대 고르기 없이 �
     canFight: () => true, prepare: () => ({}), start: () => {}, persist: () => {} });
   assert.notEqual(shown.at(-1).title, '출전 디지몬 선택'); // 평소 배틀 메뉴는 형식 고르기부터
 });
+
+test("'다음 날로'로 넘기는 동안은 배틀 신청·매입 제안을 굴리지 않고, 평소에는 정각마다 굴린다", () => {
+  const source = fs.readFileSync(path.join(__dirname, '../web/game.js'), 'utf8');
+  const start = source.indexOf('  let mailOpen = false;');
+  const end = source.indexOf('  function matchDays(', start);
+  const rolls = [];
+  const box = { hidden: true, querySelector: () => ({ textContent: '' }) };
+  const context = vm.createContext({ view: { tips: {}, entryNoticeRead: null }, save: { clock: 13 * 60, digimon: [], pendingMails: [] },
+    battle: null, hunt: null, titleOpen: false, $: () => ({ ...box, open: false }), persist: () => {},
+    C: { isNight: () => false, matchEntryNotice: () => null, rollTutorialMail: (s) => s, sceneMail: (s) => s, rollBossMail: (s) => s,
+      rollNpcOffer: (s, h) => (rolls.push(['offer', h]), { save: s }), rollRivalChallenge: (s, h) => (rolls.push(['rival', h]), s) },
+  });
+  vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { checkSchedule, setClock: (c) => { save = { ...save, clock: c }; } };', context);
+  context.api.checkSchedule({ skipping: true });
+  assert.deepEqual(rolls, []);
+  context.api.setClock(14 * 60);
+  context.api.checkSchedule();
+  assert.deepEqual(rolls, [['offer', 14], ['rival', 14]]);
+});

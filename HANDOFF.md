@@ -270,3 +270,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-20 Claude (0.25.0 디지에그화 안내 메일)
 - events.ts: WEB_MAIL(0x200부터, 원본 이벤트 표 밖 웹판 메일), webEvent, rollTutorialMail에서 0x59를 보낸 뒤 eggBonus 한 번(tutorialMails에 기록).
+
+## 2026-12-21 Claude (0.25.6 다음 날로 넘길 때 신청 메일)
+- game.js checkSchedule({skipping}): '다음 날로' 루프에서는 rollNpcOffer·rollRivalChallenge를 건너뜀. 테스트 tests/mail.test.cjs.
+- 원본 확인(미적용): 타이틀 참가 체크(+0xBC)·엔트리 안내 메일 조건·하루 결과 달력 집계 — design.md 맨 끝 '타이틀 참가 체크', roadmap 127. 형규 결정 대기.
+

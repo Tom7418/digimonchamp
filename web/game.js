@@ -720,7 +720,9 @@
   // 하루 마감(C.DAY_END_MINUTE, 23:00)이 되면 하루가 끝나고 달력 화면을 거쳐 다음 날 아침 7시로 넘어간다 (밤에는 잔다).
   // 엔트리 시간 내 재접속에도 안내한다. 이미 읽었거나 대기 중인 같은 날 안내는 중복하지 않는다.
   let dayEnding = false;
-  function checkSchedule() {
+  // skipping: '다음 날로'로 남은 시간을 한꺼번에 넘기는 중. 그동안은 답해야 하는 신청(배틀 신청·매입 제안)을 굴리지 않는다
+  // (넘긴 시간에는 답할 수 없어 다음 날 아침에 뒤늦게 뜨므로 — 형규 지정 2026-12-21)
+  function checkSchedule({ skipping = false } = {}) {
     if (titleOpen) return; // 타이틀 화면(이어하기·새로하기)을 먼저 보여 준다
     const notice = C.matchEntryNotice(save, view.entryNoticeRead);
     if (notice && activeMail?.entryKey !== notice.key && !mailQueue.some((m) => m.entryKey === notice.key)) {
@@ -731,9 +733,11 @@
       const minute = ((save.clock % 1440) + 1440) % 1440;
       if (minute % 60 === 0 && lastEventHour !== save.clock) {
         lastEventHour = save.clock;
-        const r = C.rollNpcOffer(save, minute / 60, Math.random);
-        if (r) save = r.save;
-        save = C.rollRivalChallenge(save, minute / 60, Math.random);
+        if (!skipping) {
+          const r = C.rollNpcOffer(save, minute / 60, Math.random);
+          if (r) save = r.save;
+          save = C.rollRivalChallenge(save, minute / 60, Math.random);
+        }
         // 사장 배틀: 챔피언이 되면 첫 신청(0xAD), 이기기 전까지 계절 첫날 12시 재도전(0xAE)
         save = C.rollBossMail(save);
         persist();
@@ -4459,7 +4463,7 @@
     paused = !paused;
     $('#pause').textContent = paused ? '▶ 다시 진행' : 'Ⅱ 일시 정지';
   };
-  // 다음 날로: 남은 낮 시간을 1분씩 한꺼번에 처리하고(배고픔·진화·편지 등은 그대로 일어난다) 하루 마감을 연다
+  // 다음 날로: 남은 낮 시간을 1분씩 한꺼번에 처리하고(배고픔·진화·안내 편지 등은 그대로 일어나고, 배틀 신청·매입 제안은 굴리지 않는다) 하루 마감을 연다
   $('#next-day').onclick = () => {
     if (battle || titleOpen || dayEnding || board.editing) return;
     if (hunt) endHunt('다음 날로 넘김');
@@ -4473,7 +4477,7 @@
       save = r.save;
       r.events.forEach(logEvent);
       spoilFoods();
-      checkSchedule();
+      checkSchedule({ skipping: true });
     }
     } finally { skippingDay = false; }
     clock = 0;
