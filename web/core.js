@@ -17838,6 +17838,7 @@ var ChampCore = (function(exports) {
 				u.act = Math.max(0, u.act - DT);
 				if (u.act === 0 && u.cd > 0) u.cd = 0;
 			}
+			if (!u.act) u.rangedRecovery = false;
 			u.retreat -= DT;
 			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
@@ -17938,6 +17939,13 @@ var ChampCore = (function(exports) {
 			const canFlank = !hasStatus(u, s.t, 2, 5);
 			if (!u.intent) {
 				const keep = u.keep ?? keepDistance(u.mode, 108);
+				if (u.rangedRecovery && canFlank && !hasStatus(u, s.t, 1) && !((u.taunt?.until ?? 0) > s.t)) {
+					const threat = foes.reduce((a, b) => originalDist(u, a) <= originalDist(u, b) ? a : b);
+					if (originalDist(u, threat) < 50) {
+						move(u, threat.x, threat.y, speed, true);
+						continue;
+					}
+				}
 				const radial = d < keep.dist - keep.tol ? -1 : d > keep.dist + keep.tol ? 1 : 0;
 				if (canFlank) flank(u, near, speed, s.t, radial, duel);
 				else if (radial !== 0) move(u, near.x, near.y, speed, radial < 0);
@@ -17952,6 +17960,7 @@ var ChampCore = (function(exports) {
 					continue;
 				}
 			}
+			u.rangedRecovery = skill?.rangeType === "ranged";
 			const special = !!skill;
 			u.intent = void 0;
 			u.aggro = (u.aggro ?? 1) + (special ? 120 : 60);

@@ -325,6 +325,7 @@ export interface Unit {
    */
   act?: number;
   retreat: number;
+  rangedRecovery?: boolean; // 원거리 공격의 행동 시간이 남아 있는 동안만 거리 보정
   wasHit: boolean;
   alive: boolean;
   buffs?: Partial<Record<BattleBuff,number>>;
@@ -963,6 +964,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     // 원작은 대기가 끝났을 때 행동 중이면 이동하고 대기를 다시 해, 공격 간격이 '행동 시간을 대기 단위로 올림'이 되어
     // 지능을 올렸는데 느려지는 구간이 있었다(민첩 30·지능 100 → 3.43초). 지능 대기는 이동·판단 주기에만 남는다
     if (u.act) { u.act = Math.max(0, u.act - DT); if (u.act === 0 && u.cd > 0) u.cd = 0; }
+    if (!u.act) u.rangedRecovery = false;
     u.retreat -= DT;
     if (u.react) continue;
     // 얼음·수면·마비·석화는 움직이지도 행동하지도 못한다 (0x2116B08 상태 동작)
@@ -1063,6 +1065,15 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     if (!u.intent) {
       // 기다리는 동안은 이동 행동에서 고른 거리를 유지한다 (원본 상태 동작 3)
       const keep = u.keep ?? keepDistance(u.mode, 108);
+      // 웹판 보정: 공격 대상은 유지하고 가장 가까운 적이 붙었을 때만 사격 공간을 만든다.
+      // 원본 이동 표의 최단 중심 거리 50을 사용한다. 다음 공격의 선택이나 발사를 지연시키지 않는다.
+      if (u.rangedRecovery && canFlank && !hasStatus(u, s.t, 1) && !((u.taunt?.until ?? 0) > s.t)) {
+        const threat = foes.reduce((a, b) => originalDist(u, a) <= originalDist(u, b) ? a : b);
+        if (originalDist(u, threat) < 50) {
+          move(u, threat.x, threat.y, speed, true);
+          continue;
+        }
+      }
       const radial = d < keep.dist - keep.tol ? -1 : d > keep.dist + keep.tol ? 1 : 0;
       if (canFlank) flank(u, near, speed, s.t, radial, duel);
       else if (radial !== 0) move(u, near.x, near.y, speed, radial < 0);
@@ -1079,6 +1090,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
         continue;
       }
     }
+    u.rangedRecovery = skill?.rangeType === 'ranged';
     const special = !!skill;
     u.intent = undefined;
     u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)

@@ -2644,6 +2644,22 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       expect(stepBattle(s,firstThen(mode==='지원'?.25:.6))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,to:1})]));
     }
   });
+  it('원거리는 바로 발사하고 행동 대기 중에는 근접한 상대와 간격을 벌린다',()=>{
+    const s=duel(), [u,v]=s.units, skill=battleSkills('아구몬')[0];
+    Object.assign(u,{x:180,y:120,tp:100,cd:0,intent:{kind:'special',skill}});
+    Object.assign(v,{x:220,y:120,cd:5});
+    stepBattle(s,()=>.99);
+    expect(u.tp).toBe(100-skill.tpCost);
+    expect(u.x).toBe(180);
+    Object.assign(v,{x:220,y:120});
+    u.keep={dist:40,tol:20};
+    stepBattle(s,()=>.99);
+    expect(u.x).toBeLessThan(180);
+    expect(u.y).toBe(120);
+    u.act=0; u.cd=1;
+    stepBattle(s,()=>.99);
+    expect(u.rangedRecovery).toBe(false);
+  });
   it('벽에 막힌 후퇴는 경기장 안에서 옆으로 빠진다',()=>{
     const s=duel('성급한'), [u,v]=s.units;
     Object.assign(u,{x:20,y:120,cd:2,retreat:2});
