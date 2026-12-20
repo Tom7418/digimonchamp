@@ -279,3 +279,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - titles.ts: toggleTitleCheck·isTitleChecked·calendarMarks, matchEntryNotice는 체크+못 딴 타이틀만, applyMatch가 이기면 체크 해제. 저장 titleChecks(upgradeSave에서 빈 목록).
 - battle-entry.js: 타이틀 매치 목록에 '참가 체크' 칸(game.js가 toggleTitleCheck 전달). day-result-view.js: 달력 체크 = 체크한 경기, 빈 체크 = 안 한 경기, 딴 타이틀 제외.
 
+## 2026-12-21 Claude (0.26.1 포만감 반올림)
+- care.ts bellyAdd(포만감 ↔ 배 칸 정수 계산): hungerTick·훈련 포만감·feed·food.ts biteFloorFood에서 사용. 용량 14가 14칸에 정확히 100.
+

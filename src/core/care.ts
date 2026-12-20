@@ -200,6 +200,17 @@ export function poopNow(save: SaveData, uid: number): { save: SaveData; events: 
  * 상태 5 = 먹기(0x0211B9C4~, 한 입 0x0211BC18)이고 이 함수는 상태 5만 건너뛴다. 밤(21시~7시)은 원본도 시계가 멈춰(경과 분 0, 0x021217DC) 세지 않는다.
  */
 export const HUNGER_TIMER = { graceMinutes: 4 * 60, stepMinutes: 2 * 60, autumnHotBlood: 10 } as const;
+/**
+ * 포만감(0~100)에 배 칸(원본 +0x08, 종 용량까지의 정수)을 더하고 뺀다. 칸 단위로 계산해 다시 포만감으로 바꾸므로
+ * 100/용량이 나누어떨어지지 않는 종(성숙기 용량 14)도 용량 칸이면 정확히 100이 된다.
+ * (2026-12-21 수정: 예전에는 포만감에 100/14를 더해 반올림하다 14칸을 먹어도 99.999998이 되어, 한 칸(고기 1/4)을 더 먹었다)
+ */
+export function bellyAdd(hunger: number, size: number, units: number): number {
+  const cap = Math.max(1, size);
+  const now = Math.round((hunger * cap) / 100 * 1e6) / 1e6;
+  const next = Math.max(0, Math.min(cap, Math.round((now + units) * 1e6) / 1e6));
+  return next >= cap ? 100 : Math.round((next * 100) / cap * 1e6) / 1e6;
+}
 export function ateMeal(d: Digimon): Digimon {
   return { ...d, hungerGrace: 0, hungerStep: 0 };
 }
@@ -218,8 +229,7 @@ export function hungerTick(d: Digimon, clock: number, minutes = 1): void {
     return;
   }
   d.hungerStep = 0;
-  const unit = 100 / Math.max(1, getSpecies(d.speciesId).size);
-  d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
+  d.hunger = bellyAdd(d.hunger, getSpecies(d.speciesId).size, -1);
 }
 
 
@@ -653,7 +663,7 @@ function applyTrainingSideEffects(d: Digimon, cageNo: number, season: number, rn
     if (c.command > 5) continue;
     const v = trainingSideDelta(c.command, trainingSideBase(c.command, c.args[0], level), season, rng);
     if (c.command === 0) {
-      d.hunger = Math.max(0, Math.min(100, d.hunger + (v * 100) / Math.max(1, getSpecies(d.speciesId).size)));
+      d.hunger = bellyAdd(d.hunger, getSpecies(d.speciesId).size, v);
       out.push(`포만감 ${v > 0 ? '+' : ''}${v}칸`);
     } else if (c.command === 1) {
       d.hpNow = Math.min(d.stats.hp, Math.max(1, hpOf(d) + v));
@@ -1316,7 +1326,7 @@ export function feed(save: SaveData, uid: number): ActionResult {
   if (d.hunger >= 100) return fail(save, '포만감이 가득해서 안 먹어요.');
   // 끌어서 바로 주기(웹판 기능)도 바닥 고기 하나를 다 먹은 것과 같게: 원본 고기 16 = 배 4칸(포만감 400/종 용량)·HP 4%
   const gain = 400 / Math.max(1, getSpecies(d.speciesId).size);
-  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => ateMeal(eatHp({ ...x, hunger: Math.min(100, x.hunger + gain) }, gain))), meat: save.meat - 1 } };
+  return { ok: true, message: '고기를 먹었다.', save: { ...update(save, uid, (x) => ateMeal(eatHp({ ...x, hunger: bellyAdd(x.hunger, getSpecies(x.speciesId).size, 4) }, gain))), meat: save.meat - 1 } };
 }
 
 /** 썩은 고기 두 개를 먹으면 병에 걸린다 (페널티 진화용) */

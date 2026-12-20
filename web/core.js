@@ -7395,6 +7395,17 @@ var ChampCore = (function(exports) {
 		stepMinutes: 120,
 		autumnHotBlood: 10
 	};
+	/**
+	* 포만감(0~100)에 배 칸(원본 +0x08, 종 용량까지의 정수)을 더하고 뺀다. 칸 단위로 계산해 다시 포만감으로 바꾸므로
+	* 100/용량이 나누어떨어지지 않는 종(성숙기 용량 14)도 용량 칸이면 정확히 100이 된다.
+	* (2026-12-21 수정: 예전에는 포만감에 100/14를 더해 반올림하다 14칸을 먹어도 99.999998이 되어, 한 칸(고기 1/4)을 더 먹었다)
+	*/
+	function bellyAdd(hunger, size, units) {
+		const cap = Math.max(1, size);
+		const now = Math.round(hunger * cap / 100 * 1e6) / 1e6;
+		const next = Math.max(0, Math.min(cap, Math.round((now + units) * 1e6) / 1e6));
+		return next >= cap ? 100 : Math.round(next * 100 / cap * 1e6) / 1e6;
+	}
 	function ateMeal(d) {
 		return {
 			...d,
@@ -7417,8 +7428,7 @@ var ChampCore = (function(exports) {
 			return;
 		}
 		d.hungerStep = 0;
-		const unit = 100 / Math.max(1, getSpecies(d.speciesId).size);
-		d.hunger = Math.max(0, Math.round((d.hunger - unit) * 1e6) / 1e6);
+		d.hunger = bellyAdd(d.hunger, getSpecies(d.speciesId).size, -1);
 	}
 	/** 원본 표의 각성/수면 범위. 분 단위 진행과 야간 일괄 수면의 병합은 웹판 정책이다. */
 	var cycleMinutes = (range, rng) => range[0] + Math.floor(rng() * Math.max(1, range[1] - range[0]));
@@ -7962,7 +7972,7 @@ var ChampCore = (function(exports) {
 			if (c.command > 5) continue;
 			const v = trainingSideDelta(c.command, trainingSideBase(c.command, c.args[0], level), season, rng);
 			if (c.command === 0) {
-				d.hunger = Math.max(0, Math.min(100, d.hunger + v * 100 / Math.max(1, getSpecies(d.speciesId).size)));
+				d.hunger = bellyAdd(d.hunger, getSpecies(d.speciesId).size, v);
 				out.push(`포만감 ${v > 0 ? "+" : ""}${v}칸`);
 			} else if (c.command === 1) {
 				d.hpNow = Math.min(d.stats.hp, Math.max(1, hpOf(d) + v));
@@ -8814,7 +8824,7 @@ var ChampCore = (function(exports) {
 			save: {
 				...update(save, uid, (x) => ateMeal(eatHp({
 					...x,
-					hunger: Math.min(100, x.hunger + gain)
+					hunger: bellyAdd(x.hunger, getSpecies(x.speciesId).size, 4)
 				}, gain))),
 				meat: save.meat - 1
 			}
@@ -20059,8 +20069,8 @@ var ChampCore = (function(exports) {
 		const left = Math.max(1, Math.round(remaining / MEAT_UNIT));
 		const eaten = Math.min(FARM_BITE[sp.stage] ?? 1, left);
 		const rest = left - eaten <= 0 ? 0 : remaining - eaten * MEAT_UNIT;
-		const carry = (d.mealCarry ?? 0) + eaten;
-		const gain = Math.floor(carry / 4) * (100 / Math.max(1, sp.size));
+		const carry = (d.mealCarry ?? 0) + eaten, steps = Math.floor(carry / 4);
+		const gain = steps * (100 / Math.max(1, sp.size));
 		return {
 			ok: true,
 			save: {
@@ -20068,7 +20078,7 @@ var ChampCore = (function(exports) {
 				meat: save.meat - (rest <= 0 ? foodUnits(food) : 0),
 				digimon: save.digimon.map((p) => p.uid === uid ? ateMeal(eatHp({
 					...p,
-					hunger: Math.min(100, Math.round((p.hunger + gain) * 1e6) / 1e6),
+					hunger: bellyAdd(p.hunger, sp.size, steps),
 					mealCarry: carry % 4,
 					starvingMinutes: 0
 				}, gain)) : p)
@@ -20840,6 +20850,7 @@ var ChampCore = (function(exports) {
 	exports.battleElement = battleElement;
 	exports.battleMapFor = battleMapFor;
 	exports.battleSkills = battleSkills;
+	exports.bellyAdd = bellyAdd;
 	exports.bestRope = bestRope;
 	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
