@@ -24,7 +24,8 @@
   ctx.fillRect=function(...args){
    fillRect(...args);
    // HUD 덮개가 그려질 때 그 아래에 기록된 월드 글자도 지운다.
-   if(layer.active&&ctx.globalAlpha>0)layer.commands.push({method:'clearRect',args,matrix:ctx.getTransform()});
+   // 앞에 글자가 없으면 지울 내용도 없으므로 변환 행렬을 복사하지 않는다.
+   if(layer.active&&layer.commands.length&&ctx.globalAlpha>0)layer.commands.push({method:'clearRect',args,matrix:ctx.getTransform()});
   };
   const measure=ctx.measureText.bind(ctx);
   ctx.measureText=function(text){
@@ -41,7 +42,7 @@
   const layer=layers.get(ctx);if(!layer||!layer.active)return;
   layer.active=false;
   // 글자가 사라진 첫 프레임에만 잔상을 지운다. 빈 레이어의 크기 계산은 다음 글자까지 미룬다.
-  if(layer.canvas.id==='arena'&&!layer.commands.some(command=>command.styles)){
+  if((layer.canvas.id==='arena'||layer.canvas.id==='world')&&!layer.commands.length){
    if(!layer.overlay.hidden)layer.overlay.hidden=true;
    if(layer.hasText){
     layer.ctx.setTransform(1,0,0,1,0,0);

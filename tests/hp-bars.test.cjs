@@ -98,3 +98,14 @@ test('육성 발밑 HP바는 개체별로 피해부터 완전 회복 후 5초까
  assert.equal(bars.sample('patient',100,100),100);
  assert.equal(visible('patient',99),true);
 });
+test('같은 HP 표시만 건너뛰며 보간값 또는 최대 HP가 바뀌면 갱신한다',()=>{
+ const {c}=setup(),style={};
+ let writes=0;
+ const node={setAttribute(){writes++;},querySelector:()=>({style})};
+ const update=c.window.updateHpBar;
+ update(node,40,100,70);update(node,40,100,70);
+ assert.equal(writes,2);assert.equal(style.transform,'scaleX(0.7)');
+ update(node,40,100,50);assert.equal(style.transform,'scaleX(0.5)');
+ update(node,40,200,50);assert.equal(style.transform,'scaleX(0.25)');
+ update(node,30,200,50);assert.equal(writes,8);
+});

@@ -193,7 +193,16 @@
   const nameOf = (d) => (d.isEgg ? '디지에그' : C.getSpecies(d.speciesId).name);
   // 디지에그 그림: 원본처럼 디지에그화 횟수에 따라 e000(처음 흰 알)~e007
   const eggName = (d) => { const i = C.eggSpriteIndex(d.eggs); return i ? '디지에그' + i : '디지에그'; };
-  const digi = (uid) => save.digimon.find((d) => d.uid === uid);
+  // 위치만 기억하고 개체는 매번 최신 저장에서 읽는다. 진화·부화·팀 재정렬 후에도 UID를 확인한다.
+  const teamIndices = new Map();
+  function digi(uid) {
+    const list = save.digimon;
+    const found = list[teamIndices.get(uid)];
+    if (found && found.uid === uid) return found;
+    teamIndices.clear();
+    for (let i = 0; i < list.length; i++) teamIndices.set(list[i].uid, i);
+    return list[teamIndices.get(uid)];
+  }
   const current = () => digi(view.team[view.selected]?.uid) || save.digimon[0];
   function stamp() {
     if (!save) return '';

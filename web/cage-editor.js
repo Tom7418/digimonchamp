@@ -36,9 +36,37 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const tile=p=>{for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)if(L.available(q,r)&&inHex(p,center(q,r)))return {q,r};return null;};
  // 잠긴 칸까지 포함한 칸 찾기(해금할 칸 고르기용)
  const boardTile=p=>{for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)if(inHex(p,center(q,r)))return {q,r};return null;};
- const inCage=(p,c)=>L.cells(c).some(([q,r])=>inHex(p,center(q,r)));
- // 벽의 바깥 변만 검사한다. 여러 칸짜리 케이지의 내부 이음선은 벽이 아니다.
- const edges=c=>{const map=new Map();for(const [q,r] of L.cells(c)){const o=center(q,r),v=Array.from({length:6},(_,i)=>({x:o.x+R*Math.cos((i*60-30)*Math.PI/180),y:o.y+R*Math.sin((i*60-30)*Math.PI/180)}));for(let i=0;i<6;i++){const a=v[i],b=v[(i+1)%6],k=[a,b].map(p=>`${Math.round(p.x)},${Math.round(p.y)}`).sort().join('/');if(map.has(k))map.delete(k);else map.set(k,[a,b]);}}return [...map.values()];};
+ // 같은 케이지의 개체가 공유하는 기하 정보. 편집기는 배치 객체를 직접 바꾸므로
+ // 객체와 함께 종류·좌표·회전도 검사한다. 철거한 케이지는 WeakMap이 붙잡지 않는다.
+ const shapes=new WeakMap();
+ function shape(c){
+   const cached=shapes.get(c);
+   if(cached&&cached.kind===c.kind&&cached.q===c.q&&cached.r===c.r&&cached.rotation===c.rotation)return cached;
+   const angle=(c.rotation||0)*Math.PI/3;
+   const result={kind:c.kind,q:c.q,r:c.r,rotation:c.rotation,origin:center(c.q,c.r),
+     sin:Math.sin(angle),cos:Math.cos(angle),centers:L.cells(c).map(([q,r])=>center(q,r))};
+   shapes.set(c,result);
+   return result;
+ }
+ function inCage(p,c){
+   for(const o of shape(c).centers)if(inHex(p,o))return true;
+   return false;
+ }
+ // 공유 변은 제거하고 바깥쪽 선분만 보관한다. 합쳐진 칸 사이를 걸을 수 있다.
+ function edges(c){
+   const g=shape(c);
+   if(g.edges)return g.edges;
+   const map=new Map();
+   for(const o of g.centers){
+     const v=Array.from({length:6},(_,i)=>({x:o.x+R*Math.cos((i*60-30)*Math.PI/180),y:o.y+R*Math.sin((i*60-30)*Math.PI/180)}));
+     for(let i=0;i<6;i++){
+       const a=v[i],b=v[(i+1)%6],k=[a,b].map(p=>`${Math.round(p.x)},${Math.round(p.y)}`).sort().join('/');
+       if(map.has(k))map.delete(k);else map.set(k,[a,b]);
+     }
+   }
+   g.edges=[...map.values()];
+   return g.edges;
+ }
  const onSegment=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return {x:a.x+t*dx,y:a.y+t*dy};};
  const safeInCage=(p,c)=>inCage(p,c)&&edges(c).every(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y)>=12;});
  // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 원본 자료가 없는 웹판 시설은 바깥 벽까지 거리로 셈.
@@ -242,16 +270,28 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const DEPTH_TILE=Math.sqrt(3)*R/12;
  // 케이지 안 위치 → 원본 8px 칸 (그림 칸 비율로 대응). 케이지·자료가 없으면 null, 그림 상자 밖이면 inside false
  function terrainCell(p){const s=getState(),c=s.layout.find(c=>c.id===p.cageId);if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
-   const local=localPoint(p,c),cells=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
-   const left=Math.min(...cells.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...cells.map(p=>p.y))-R;
-   const width=Math.max(...cells.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...cells.map(p=>p.y))-top+R;
+   const local=localPoint(p,c),g=shape(c);
+   // 이동 경로를 1px 단위로 검사할 때 같은 시설의 지형 범위를 반복 계산하지 않는다.
+   if(!g.bounds){
+     const cells=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
+     const left=Math.min(...cells.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...cells.map(p=>p.y))-R;
+     const width=Math.max(...cells.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...cells.map(p=>p.y))-top+R;
+     g.bounds={left,top,width,height};
+   }
+   const {left,top,width,height}=g.bounds;
    const u=Math.floor((local.x-left)/width*T.w),v=Math.floor((local.y-top)/height*T.h);
    return {T,inside:u>=0&&v>=0&&u<T.w&&v<T.h,index:v*T.w+u};}
  // [값, 개수, …]로 줄인 칸 값을 한 번만 펼쳐 둔다
  function layer(T,key,cache){if(!T[cache]){T[cache]=new Uint8Array(T.w*T.h);let at=0;const runs=T[key];for(let i=0;i<runs.length;i+=2){T[cache].fill(runs[i],at,at+runs[i+1]);at+=runs[i+1];}}return T[cache];}
  // 케이지를 옮기거나 회전해도 같은 바닥 위치를 따라가도록 내부 좌표를 저장한다.
- const localPoint=(p,c)=>{const a=-(c.rotation||0)*Math.PI/3,o=center(c.q,c.r),x=p.x-o.x,y=p.y-o.y;return {id:c.id,x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)};};
- const worldPoint=(p,c)=>{const a=(c.rotation||0)*Math.PI/3,o=center(c.q,c.r);return {x:o.x+p.x*Math.cos(a)-p.y*Math.sin(a),y:o.y+p.x*Math.sin(a)+p.y*Math.cos(a)};};
+ const localPoint=(p,c)=>{
+   const {origin:o,sin,cos}=shape(c),x=p.x-o.x,y=p.y-o.y;
+   return {id:c.id,x:x*cos+y*sin,y:-x*sin+y*cos};
+ };
+ const worldPoint=(p,c)=>{
+   const {origin:o,sin,cos}=shape(c);
+   return {x:o.x+p.x*cos-p.y*sin,y:o.y+p.x*sin+p.y*cos};
+ };
  const placePet=(pet,point,cage)=>{roaming.delete(pet);pet.x=point.x;pet.y=point.y;pet.target=point.x;pet.cagePosition=cage?localPoint(point,cage):null;};
  const draggedPoint=point=>({x:point.x+(drag.offset?.x||0),y:point.y+(drag.offset?.y||0)});
  const beyondPetDragThreshold=point=>Math.hypot(point.x-drag.start.x,point.y-drag.start.y)>=8;

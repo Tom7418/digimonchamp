@@ -8,7 +8,7 @@ function editor(blocked=false){
  for(const f of ['cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
  const view={layoutVersion:6,layout:[{id:'b',kind:'free',q:1,r:1,rotation:0}],team:[],foods:[],poops:[]};
  const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:560})};
- return {board:window.createCageEditor(canvas,()=>view,noop,noop,()=>blocked),nodes,bodyClasses};
+ return {view,layout:window.CageLayout,board:window.createCageEditor(canvas,()=>view,noop,noop,()=>blocked),nodes,bodyClasses};
 }
 test('케이지 편집기 close(): 켜져 있으면 끄고 단추 글자를 되돌린다, 꺼져 있으면 그대로',()=>{
  const {board,nodes}=editor();
@@ -100,4 +100,32 @@ test('편집 중 케이지·시설 목록에 포인터를 올리면 효과 말�
  const game=fs.readFileSync('web/game.js','utf8');
  assert.match(game,/board\.onHoverCage = \(info, x, y\) => showCageTip\(info, x, y\);/);
  assert.match(game,/if \(!info \|\| !cageEditing\) \{ if \(tip\) tip\.hidden = true;/);
+});
+test('같은 케이지의 경계를 공유하고 이동·회전·종류 변경 즉시 다시 계산한다',()=>{
+ const {board,layout,view}=editor(),c=view.layout[0],pet={cageId:c.id};
+ const cells=layout.cells.bind(layout);
+ let calls=0;
+ layout.cells=item=>{calls++;return cells(item);};
+ const at=(q,r)=>board.standable(pet,board.center(q,r));
+ for(let i=0;i<30;i++)assert.ok(at(1,1)&&at(2,1));
+ assert.equal(calls,1);
+ c.q=3;
+ assert.equal(at(1,1),false);assert.ok(at(4,1));
+ c.rotation=3;
+ assert.equal(at(4,1),false);assert.ok(at(2,1));
+ c.r=2;
+ assert.equal(at(2,0),false);assert.ok(at(2,2));
+ c.kind='clinic';
+ assert.equal(at(2,2),false);assert.ok(at(3,2));
+ assert.equal(calls,5);
+});
+test('육성 개체 조회는 순서 변경·진화·삭제·저장 교체 뒤에도 최신 개체를 반환한다',()=>{
+ const source=fs.readFileSync('web/game.js','utf8');
+ const a={uid:1},b={uid:2},grown={uid:2},save={digimon:[a,b]};
+ const digi=vm.runInNewContext(source.slice(source.indexOf('  const teamIndices ='),source.indexOf('  const current ='))+'\ndigi',{save});
+ assert.equal(digi(2),b);
+ save.digimon.reverse();assert.equal(digi(2),b);
+ save.digimon[0]=grown;assert.equal(digi(2),grown);
+ save.digimon.shift();assert.equal(digi(2),undefined);
+ save.digimon=[b];assert.equal(digi(2),b);assert.equal(digi(1),undefined);
 });

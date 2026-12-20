@@ -38,8 +38,13 @@
   const ratio=max>0?clamp(shown,max)/max:0;
   return `<span class="original-hp${red?' enemy-hp':''}" role="progressbar" aria-label="HP" aria-valuemin="0" aria-valuemax="${Math.max(1,max)}" aria-valuenow="${clamp(value,Math.max(0,max))}"><i class="hp-fill" style="transform:scaleX(${ratio})"></i></span>`;
  };
+ // 육성 정보창은 매 프레임 호출된다. HP가 움직일 때만 접근성 속성과 막대 너비를 갱신한다.
+ const displayedBars=new WeakMap();
  root.updateHpBar=function(node,value,max,shown=value){
   if(!node)return;
+  const last=displayedBars.get(node);
+  if(last&&last.value===value&&last.max===max&&last.shown===shown)return;
+  displayedBars.set(node,{value,max,shown});
   node.setAttribute('aria-valuemax',Math.max(1,max));node.setAttribute('aria-valuenow',clamp(value,Math.max(0,max)));
   node.querySelector('.hp-fill').style.transform=`scaleX(${max>0?clamp(shown,max)/max:0})`;
  };
