@@ -94,5 +94,7 @@
     ctx.restore();
   }
 
-  root.BattleHud = { draw, LAYOUT, fill, slotX, barY, LOW_HP, SRC_W, SRC_H };
+  // 배경·숫자·막대가 아직 불러오는 중이면 이번 화면을 재사용하지 않는다.
+  const ready = () => !!(image('bg') && image('digits') && image('bar'));
+  root.BattleHud = { ready, draw, LAYOUT, fill, slotX, barY, LOW_HP, SRC_W, SRC_H };
 })(typeof window !== 'undefined' ? window : globalThis);

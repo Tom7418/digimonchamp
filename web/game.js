@@ -1701,6 +1701,8 @@
     if (logToggle) logToggle.onclick = () => {
       const panel = $('#battle-record'), open = panel.hidden;
       panel.hidden = !open;
+      // 일시 정지 상태에서도 마지막으로 표시한 HP와 기상 시간을 바로 보여 준다.
+      if (open) battle?.updateRecord?.();
       logToggle.setAttribute?.('aria-expanded', String(open));
       logToggle.classList?.toggle?.('on', open);
     };
@@ -2250,6 +2252,12 @@
     if (pauseButton && pauseButton.disabled !== s.over) pauseButton.disabled = s.over;
     label('#battle-time', `TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`);
     drawBattleHud(units, shownHp, now);
+    // 기록을 닫아 두었을 때는 HP 목록의 HTML 생성·파싱을 생략한다.
+    battle.updateRecord = () => drawBattleRecord(units, shownHp, downLabel);
+    if (!$('#battle-record')?.hidden) battle.updateRecord();
+    window.HDText?.end(ctx);
+  }
+  function drawBattleRecord(units, shownHp, downLabel) {
     const team = (t) => units.filter((u) => u.team === t);
     const hpHtml = [0, 1]
       .map(
@@ -2263,7 +2271,6 @@
       )
       .join('');
     if(battle.hpHtml!==hpHtml){$('#battle-hp').innerHTML=hpHtml;battle.hpHtml=hpHtml;}
-    window.HDText?.end(ctx);
   }
 
   // 배틀 윗화면: 원작 발판 위에 팀 디지몬(쓰러지면 누운 동작 15)과 HP/TP 막대 (battle-hud.js)
@@ -2273,19 +2280,33 @@
     const el = $('#battle-hud');
     if (!el?.getContext || !window.BattleHud || !battle) return;
     const hud = el.getContext('2d');
-    const view = (u) => ({ hp: shownHp.get(u.id) ?? u.hp, maxHp: u.maxHp, tp: u.tp, maxTp: u.maxTp, alive: u.alive, speciesId: u.speciesId, id: u.id });
     // 가로 폰(높이 540px 이하)은 띠를 반으로 나눠 배틀 화면 양옆에 둔다 — 배틀 화면을 화면 높이만큼 크게 (형규 지정 2026-12-04)
     const split = !!window.matchMedia?.(LANDSCAPE_PHONE).matches;
+    // 경기장은 매 프레임 갱신한다. 상태창은 막대 길이·색·초상 동작·초가 같으면 그대로 쓴다.
+    const H = window.BattleHud, seconds = C.TIME_LIMIT - battle.state.t;
+    const teams = [[], []];
+    let key = split ? 'split' : String(Math.ceil(seconds));
+    let ready = H.ready();
+    for (const u of units) {
+      const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
+      const frame = animations.sample(spriteId, u.alive ? 'idle' : 'sleep2', now / 1000);
+      const a = asset(spriteId), hp = shownHp.get(u.id) ?? u.hp;
+      // 로딩 중 임시 그림이 남지 않도록 일반·HD 시트가 준비될 때까지 다시 그린다.
+      if (a && (!a.image.complete || (a.hdImage && !a.hdImage.complete))) ready = false;
+      const tall = a ? (a.baseline ?? a.height) : 0;
+      teams[u.team].push({ hp, maxHp:u.maxHp, tp:u.tp, maxTp:u.maxTp, alive:u.alive, speciesId:u.speciesId, frame, tall });
+      key += `|${u.team},${u.speciesId},${frame},${u.alive},${H.fill(hp,u.maxHp)},${hp<=u.maxHp*H.LOW_HP},${H.fill(u.tp,u.maxTp)}`;
+    }
+    if (ready && battle.hudCanvas === el && battle.hudKey === key) return;
+    battle.hudCanvas = el;
+    battle.hudKey = ready ? key : null;
     window.BattleHud.draw(hud, {
-      seconds: C.TIME_LIMIT - battle.state.t,
+      seconds,
       noTimer: split,
-      teams: [0, 1].map((t) => units.filter((u) => u.team === t).map(view)),
+      teams,
       drawUnit(c, u, x, y, scale, flip, maxHeight) {
-        const spriteId = SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
-        const frame = animations.sample(spriteId, u.alive ? 'idle' : 'sleep2', now / 1000);
-        // 큰 디지몬은 발판 띠 안에 들어가게 줄인다 (발끝에서 위로 maxHeight까지)
-        const a = asset(spriteId), tall = a ? (a.baseline ?? a.height) : 0;
-        body(c, u.speciesId, false, x, y, tall ? Math.min(scale, maxHeight / tall) : scale, frame, flip);
+        // 큰 디지몬은 발판 띠 안에 들어가게 줄인다.
+        body(c, u.speciesId, false, x, y, u.tall ? Math.min(scale, maxHeight / u.tall) : scale, u.frame, flip);
       },
     });
     if (split) for (const [id, sx] of [['#battle-hud-l', 0], ['#battle-hud-r', el.width / 2]]) {
@@ -4861,8 +4882,15 @@
         // 사육장·사냥 캔버스: 논리 크기 960×560으로 그리고, 실제 픽셀은 화면 크기 × DPR (web/pixel-scale.js)
         globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
         drawHunt(now / 1000, active ? dt : 0);
-      } else { farmSounds(dt); globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560)); drawFarm(now / 1000, dt); }
-      drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0);
+      } else {
+        farmSounds(dt);
+        // 배틀 창 뒤의 육성 화면은 이미 일시 정지 상태다. 닫힌 첫 프레임에 배율과 초상을 다시 맞춘다.
+        if (!battle) {
+          globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
+          drawFarm(now / 1000, dt);
+        }
+      }
+      if (!battle) drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);
   }

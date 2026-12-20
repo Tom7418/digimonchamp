@@ -50,3 +50,30 @@ test('3마리면 양옆 막대도 디지몬이 올라간 만큼 위로', () => {
   assert.equal(H.barY(0, 2), H.LAYOUT.bar);
   assert.equal(H.barY(0, 1), H.LAYOUT.bar);
 });
+
+test('상태창 재사용은 막대·색·초상·기상·화면 방향·이미지 로드 변화를 반영한다',()=>{
+ const src=fs.readFileSync('web/game.js','utf8');
+ const hud=fakeCtx(),el={width:832,height:208,getContext:()=>hud},images=[];
+ let split=false,draws=0,frame=0;
+ const half={getContext:()=>({clearRect(){},drawImage(){draws++;}})};
+ const sheet={image:{complete:true},hdImage:{complete:false},height:32};
+ const unit={team:0,id:1,speciesId:'test',maxHp:100,maxTp:100,tp:80,alive:true};
+ const state={t:0},hp=new Map([[1,26]]);
+ const env=vm.createContext({window:{matchMedia:()=>({matches:split})},Image:function(){images.push(this);},
+  $:id=>id==='#battle-hud'?el:half,battle:{state},C:{TIME_LIMIT:90,getSpecies:id=>({id})},
+  SPRITE_BY_NAME:{test:'test'},animations:{sample:()=>frame},asset:()=>sheet,body(){draws++;}});
+ vm.runInContext(fs.readFileSync('web/battle-hud.js','utf8'),env);
+ vm.runInContext(src.slice(src.indexOf('  const LANDSCAPE_PHONE ='),src.indexOf('  // ---------- 그리기 (캔버스) ----------')),env);
+ const draw=()=>env.drawBattleHud([unit],hp,0);
+ draw();draw();assert.equal(draws,2);
+ for(const im of images)Object.assign(im,{complete:true,naturalWidth:32});
+ draw();draw();assert.equal(draws,4);
+ sheet.hdImage.complete=true;
+ draw();draw();assert.equal(draws,5);
+ for(const change of [()=>hp.set(1,25),()=>hp.set(1,13),()=>unit.tp=50,()=>frame++,()=>unit.alive=false,()=>unit.alive=true,()=>state.t++]){
+  const before=draws;change();draw();draw();assert.equal(draws,before+1);
+ }
+ split=true;const before=draws;
+ draw();state.t++;draw();assert.equal(draws,before+3);
+ split=false;draw();assert.equal(draws,before+4);
+});

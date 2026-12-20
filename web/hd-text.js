@@ -40,6 +40,17 @@
  function end(ctx){
   const layer=layers.get(ctx);if(!layer||!layer.active)return;
   layer.active=false;
+  // 글자가 사라진 첫 프레임에만 잔상을 지운다. 빈 레이어의 크기 계산은 다음 글자까지 미룬다.
+  if(layer.canvas.id==='arena'&&!layer.commands.some(command=>command.styles)){
+   if(!layer.overlay.hidden)layer.overlay.hidden=true;
+   if(layer.hasText){
+    layer.ctx.setTransform(1,0,0,1,0,0);
+    layer.ctx.clearRect(0,0,layer.overlay.width,layer.overlay.height);
+    layer.hasText=false;
+   }
+   return;
+  }
+  layer.hasText=true;
   const {canvas,parent,overlay}=layer,r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect(),css=getComputedStyle(canvas);
   const left=parseFloat(css.borderLeftWidth)||0,right=parseFloat(css.borderRightWidth)||0,top=parseFloat(css.borderTopWidth)||0,bottom=parseFloat(css.borderBottomWidth)||0;
   const width=r.width-left-right,height=r.height-top-bottom,dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));

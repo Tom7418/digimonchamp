@@ -24,3 +24,11 @@ test('글자 폭도 같은 HD 글꼴로 측정하며 보이지 않는 캔버스�
  const s=setup(1);s.api.begin(s.ctx);const before=s.ctx.font,result=s.ctx.measureText('디지몬');assert.match(result.font,/Championship HD/);assert.equal(s.ctx.font,before);
  s.ctx.canvas.getBoundingClientRect=()=>({left:0,top:0,width:0,height:0});s.api.end(s.ctx);assert.equal(s.overlay.hidden,true);
 });
+
+test('배틀 글자가 사라지면 한 번만 지우고 다음 표시 때 HD 레이어를 복구한다',()=>{
+ const s=setup();s.ctx.canvas.id='arena';
+ const draw=text=>{s.api.begin(s.ctx);if(text)s.ctx.fillText(text,10,10);s.api.end(s.ctx);};
+ draw('12');draw();assert.equal(s.overlay.hidden,true);
+ const n=s.rendered.length;draw();assert.equal(s.rendered.length,n);
+ draw('34');assert.equal(s.overlay.hidden,false);assert.equal(s.rendered.at(-1)[1],'34');
+});
