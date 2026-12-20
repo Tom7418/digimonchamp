@@ -71,3 +71,18 @@ test('소유자가 불분명한 기존 기록을 거절한 계정은 빈 칸으�
  assert.equal(a.snapshot().data['champion-web-v2'],raw(1));
  assert.equal(login('b').snapshot().data['champion-web-v2'],raw(2));
 });
+
+test('자동 백업 간격과 최근 세 건, 손상 기록과 용량 초과 보호',()=>{
+ const {B,storage}=setup();
+ storage.setItem(B.slot,raw());
+ assert.equal(B.checkpoint(false,1000),true);
+ assert.equal(B.checkpoint(false,600999),undefined);
+ for(const n of [601000,1201000,1801000]) assert.equal(B.checkpoint(false,n),true);
+ assert.deepEqual(Array.from(B.recent(),r=>Date.parse(r.summary.exportedAt)),[1801000,1201000,601000]);
+ storage.setItem(B.slot,'bad');
+ assert.equal(B.checkpoint(true),false);
+ storage.setItem(B.slot,raw());
+ storage.setItem=()=>{throw Error('quota')};
+ assert.equal(B.checkpoint(true),false);
+ assert.equal(B.recent().length,3);
+});

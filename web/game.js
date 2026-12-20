@@ -149,10 +149,12 @@
     view = freshView();
     view.logs.push({ time: stamp(), text: '디지몬 챔피언십 참가 메일이 도착했습니다. 디지에그를 잘 돌봐 주세요.' });
   }
+  let hunt = null;
   let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
-  function persist() {
+  function persist() { return writeLocal(false); }
+  function writeLocal(manual) {
     // 로그인 전 타이틀의 임시 알을 새 계정의 실제 기록으로 만들지 않는다.
-    if (skipPersist || (!hadSave && titleOpen)) return;
+    if (skipPersist || (!hadSave && titleOpen)) return false;
     try {
       save = { ...save, lastSavedAt: Date.now() };
       localStorage.setItem(
@@ -180,8 +182,10 @@
         }),
       );
       $('#save-status').textContent = '브라우저에 자동 저장됨';
+      if (!manual && !titleOpen && !hunt && !battle) window.SaveBackup.checkpoint?.();
+      return true;
     } catch {
-      $('#save-status').textContent = '저장 불가 · 브라우저 저장 설정 확인';
+      $('#save-status').textContent = '저장 불가 · 브라우저 저장 설정 확인'; return false;
     }
   }
 
@@ -1454,7 +1458,7 @@
       field(118, 132, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-') +
       `</div><p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
     showModal('테이머 정보', body, 'TAMER INFO');
-    $('#modal-body').querySelector('[data-backup-save]').onclick = () => { persist(); const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
+    $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
   // 도감: 원작 도감 순서(arm9 0x020EDE78). 손에 넣거나 진화한 종만 내용이 보인다. 원작 설명 글은 옮기지 않는다
   function dexMenu(selectedNo = null) {
@@ -2765,7 +2769,7 @@
     }
     return huntMaps[key];
   }
-  let hunt = null;
+
   /** 로프 끝에서 디지몬 몸 가운데까지 잴 때 발밑에서 올리는 높이 */
   const ROPE_BODY_Y = 15;
   /** 로프에 묶인 디지몬이 끌고 도망치는 속도(지도 px/초). 임시 */
@@ -4432,6 +4436,7 @@
     if (optionsDialog.open) return;
     const panel = optionsDialog.querySelector('.options');
     if (!panel.childElementCount) panel.innerHTML = `
+      <section data-local-records hidden></section>
       <h3>소리</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-sound-toggle aria-label="게임 소리">소리 켜짐</button><button type="button" class="opt-btn" data-sound-reset>소리 기본값</button></div>
       ${OPTION_SOUNDS.map(row).join('')}
@@ -4446,6 +4451,39 @@
     }
     globalThis.ChampSound?.refresh?.();
     window.HuntLiquid?.sync?.();
+    const records = panel.querySelector('[data-local-records]');
+    if (records) {
+      records.hidden = !!(hunt || battle);
+      const B = window.SaveBackup;
+      const renderRecords = (message = '') => {
+        records.innerHTML = '<h3>이 기기 저장</h3><div role="status"></div>';
+        records.querySelector('[role=status]').textContent = message;
+        function button(label, click) {
+          const line = document.createElement('div'), btn = document.createElement('button');
+          line.className = 'opt-line';
+          btn.type = 'button';
+          btn.className = 'opt-btn';
+          btn.textContent = label;
+          btn.onclick = click;
+          line.append(btn);
+          records.append(line);
+          return line;
+        }
+        if (!titleOpen) button('지금 저장', () => {
+          if (!writeLocal(true)) return renderRecords('저장 실패 · 브라우저 저장 공간을 확인하세요.');
+          renderRecords(B.checkpoint(true) ? '이 기기에 저장하고 백업했습니다.' : '저장 완료 · 추가 백업 공간이 부족합니다.');
+        });
+        for (const r of B.recent()) {
+          const line = button('내려받기', () => B.download(r.backup));
+          line.append(B.describe(r.summary));
+        }
+        const note = document.createElement('p');
+        note.className = 'opt-note';
+        note.textContent = '육성 중 10분마다 최근 3개 보관 · 복구는 시작 화면에서 백업 파일을 불러오세요.';
+        records.append(note);
+      };
+      if (!records.hidden) renderRecords();
+    }
     optionsDialog.showModal();
     optionsDialog.scrollTop = 0;
   }

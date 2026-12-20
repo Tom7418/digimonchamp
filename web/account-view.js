@@ -135,7 +135,7 @@
     /** 이 기기 기록 data. 처음 열었고(저장 없음) 아직 시작하지 않았으면 쓸 만한 기록이 없는 것으로 본다 */
     function localData() {
       if (leaving || !ready() || !B.bindAccount(client.user.uid) || (!H.hadSave && H.titleOpen)) return null;
-      H.persist();
+      if (H.persist() === false) return null;
       return B.snapshot()?.data || null;
     }
     const asBackup = (data) => ({format: B.FORMAT, version: 1, exportedAt: new Date().toISOString(), data});
@@ -361,6 +361,10 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       busy = false;
       for (const b of panel.querySelectorAll('button')) b.disabled = false; // 저장 중에 다시 그린 단추를 풀어 준다
     }
+    // 재접속 때도 계정 확인과 충돌 방지 절차를 그대로 거친다.
+    root.addEventListener?.('online', () => {
+      if (canAuto()) void autoSave(false);
+    });
     setInterval(() => { if (Date.now() - lastPush >= AUTO_MIN * MIN) autoSave(false); }, MIN);
     // game.js가 먼저 persist()한 뒤 불린다(리스너 등록 순서)
     doc.addEventListener('visibilitychange', () => {

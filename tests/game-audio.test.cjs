@@ -102,7 +102,7 @@ test('옵션 창은 네 종류 음량과 소리 켜기·기본값·발소리 켜
 test('옵션은 기존 메뉴와 배경곡을 유지하고 열 때마다 같은 창에 저장된 설정을 채운다',()=>{
  const game=fs.readFileSync('web/game.js','utf8');
  const src=game.slice(game.indexOf('  const optionsDialog ='),game.indexOf("  document.addEventListener('click'",game.indexOf('  function openOptions(){')));
- const panel={childElementCount:0}, dialog={
+ const panel={childElementCount:0,querySelector:()=>null}, dialog={
   open:false,addEventListener(){},querySelector:()=>panel,showModal(){this.open=true;}
  };
  let refresh=0, sync=0;

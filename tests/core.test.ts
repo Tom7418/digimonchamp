@@ -2644,6 +2644,13 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
       expect(stepBattle(s,firstThen(mode==='지원'?.25:.6))).toEqual(expect.arrayContaining([expect.objectContaining({type:'hit',from:0,to:1})]));
     }
   });
+  it('벽에 막힌 후퇴는 경기장 안에서 옆으로 빠진다',()=>{
+    const s=duel('성급한'), [u,v]=s.units;
+    Object.assign(u,{x:20,y:120,cd:2,retreat:2});
+    Object.assign(v,{x:80,y:120,cd:2});
+    stepBattle(s,()=>.99);
+    expect(u.x).toBe(20);expect(u.y).not.toBe(120);
+  });
   it('성급한은 공격 직후 대기 중 실제로 뒤로 빠진다',()=>{
     const s=duel('성급한');s.units[0].x=380;s.units[0].cd=0;
     stepBattle(s,firstThen(.6));const x=s.units[0].x;stepBattle(s,()=>.99);expect(s.units[0].x).toBeLessThan(x);

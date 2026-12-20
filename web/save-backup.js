@@ -91,5 +91,32 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
   const describe = (sm) => `디지몬 ${sm.digimon}마리${sm.eggs ? `·알 ${sm.eggs}개` : ''}, ${sm.bits.toLocaleString('ko-KR')} ฿, 타이틀 ${sm.titles}개${sm.exportedAt ? ` (${localTime(sm.exportedAt)} 저장)` : ''}`;
-  root.SaveBackup = { FORMAT, KEYS, slot, bindAccount, snapshot, parse, apply, download, describe, stamp };
+  // 계정별로 육성 기록만 보관한다. 복구는 기존 타이틀의 파일 검사 절차를 거친다.
+  const historyKey = slot + ':history';
+  let nextBackup = 0;
+  function recent() {
+    try {
+      const rows = JSON.parse(root.localStorage.getItem(historyKey) || '[]');
+      return rows.slice(0, 3).map(row => parse(JSON.stringify(row))).filter(r => r.ok);
+    } catch { return []; }
+  }
+  function checkpoint(force = false, now = Date.now()) {
+    if (!force && now < nextBackup) return;
+    nextBackup = now + 60000;
+    try {
+      const rows = recent().map(r => r.backup);
+      const last = Date.parse(rows[0]?.exportedAt);
+      if (!force && last <= now && now - last < 600000) {
+        nextBackup = last + 600000;
+        return;
+      }
+      const data = { [SAVE_KEY]: root.localStorage.getItem(slot) };
+      const entry = { format: FORMAT, version: 1, exportedAt: new Date(now).toISOString(), data };
+      if (!parse(JSON.stringify(entry)).ok) return false;
+      root.localStorage.setItem(historyKey, JSON.stringify([entry, ...rows.slice(0, 2)]));
+      nextBackup = now + 600000;
+      return true;
+    } catch { return false; }
+  }
+  root.SaveBackup = { recent, checkpoint, FORMAT, KEYS, slot, bindAccount, snapshot, parse, apply, download, describe, stamp };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -819,8 +819,23 @@ function move(u: Unit, tx: number, ty: number, speed: number, away = false) {
   const dy = ty - u.y;
   const len = Math.hypot(dx, dy) || 1;
   const k = (speed * DT * (away ? -1 : 1)) / len;
-  u.x = Math.min(ARENA.w - 20, Math.max(20, u.x + dx * k));
-  u.y = Math.min(ARENA.h - 20, Math.max(20, u.y + dy * k));
+  const clampX = (v: number) => Math.min(ARENA.w - 20, Math.max(20, v));
+  const clampY = (v: number) => Math.min(ARENA.h - 20, Math.max(20, v));
+  let x = clampX(u.x + dx * k), y = clampY(u.y + dy * k);
+  // 후퇴 경로가 벽에 막히면 벽을 따라 빠진다. 모서리에서는 적과 덜 가까워지는 축을 택한다.
+  const step = speed * DT;
+  if (away && Math.hypot(x - u.x, y - u.y) < step * 0.5) {
+    let best = -Infinity;
+    for (const sign of [-1, 1]) {
+      for (const [cx, cy] of [[clampX(u.x + sign * step), u.y], [u.x, clampY(u.y + sign * step)]]) {
+        if (Math.hypot(cx - u.x, cy - u.y) < step * 0.99) continue;
+        const score = Math.hypot(cx - tx, cy - ty);
+        if (score > best) { best = score; x = cx; y = cy; }
+      }
+    }
+  }
+  u.x = x;
+  u.y = y;
 }
 
 /** 웹판 이동: 측면 경로를 길게 유지하고 팀원별로 회전 시점을 엇갈리게 한다. */
