@@ -17,6 +17,8 @@ test('실제 출전은 맵을 한 번 고르고 결과 화면까지 같은 맵�
  const source=fs.readFileSync('web/game.js','utf8'),draws=[],moves=[],images=[],elements={};
  const ctx={imageSmoothingEnabled:true,fillRect(){},drawImage:(...a)=>draws.push(a),save(){},restore(){},translate:(...a)=>moves.push(a),scale(){},beginPath(){},ellipse(){},fill(){},fillText(){},strokeText(){}};
  elements['#arena']={width:416,height:272,getContext:()=>ctx};
+ let timeWrites=0;
+ elements['#battle-time']={set textContent(t){timeWrites++;this.value=t;},get textContent(){return this.value;}};
  let hpWrites=0;elements['#battle-hp']={set innerHTML(value){hpWrites++;}};
  const c=vm.createContext({window:{},performance:{now:()=>0},Image:function(){this.complete=true;this.naturalWidth=416;images.push(this);}});
  for(const file of ['core.js','battle-map.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),c);
@@ -40,7 +42,7 @@ test('실제 출전은 맵을 한 번 고르고 결과 화면까지 같은 맵�
  c.drawArena(0);battle.done=true;c.drawArena(0);
  assert.equal(c.selections(),1);assert.equal(images.length,1);assert.equal(draws.length,2);
  assert.deepEqual(battle.state.units.map(u=>[u.x,u.y]),positions);
- assert.deepEqual(moves,[[28,70],[28,70]]);assert.equal(hpWrites,1);
+ assert.deepEqual(moves,[[28,70],[28,70]]);assert.equal(hpWrites,1);assert.equal(timeWrites,1);
  assert.equal(elements['#battle-map-name'].textContent,'섬');
 });
 

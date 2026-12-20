@@ -2239,11 +2239,16 @@
       ctx.fillStyle='#e1f5ff';ctx.font='12px sans-serif';ctx.textAlign='center';
       ctx.fillText(battleBackdrop.status(battle.map)==='failed'?'배경을 불러오지 못했습니다.':'경기장을 불러오는 중…',el.width/2,18);
     }
-    $('#battle-map-name').textContent=battle.map.name;
-    const titleLabel=$('#battle-title-label');if(titleLabel)titleLabel.textContent=battle.setup?.title??'';
+    // 같은 문자열을 다시 쓰면 브라우저가 매 프레임 글자를 다시 배치한다.
+    const label = (selector, value) => {
+      const el = $(selector);
+      if (el && el.textContent !== value) el.textContent = value;
+    };
+    label('#battle-map-name', battle.map.name);
+    label('#battle-title-label', battle.setup?.title ?? '');
     const pauseButton = $('#battle-pause');
-    if (pauseButton) pauseButton.disabled = s.over;
-    $('#battle-time').textContent=`TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`;
+    if (pauseButton && pauseButton.disabled !== s.over) pauseButton.disabled = s.over;
+    label('#battle-time', `TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`);
     drawBattleHud(units, shownHp, now);
     const team = (t) => units.filter((u) => u.team === t);
     const hpHtml = [0, 1]
@@ -2744,6 +2749,11 @@
   function drawHuntObject(layer, o, t) {
     const { data, img } = layer;
     if (!img.complete || !img.naturalWidth) return;
+    // 반전된 물체의 왼쪽 끝은 기준점을 중심으로 뒤집은 뒤의 좌표다.
+    const x = o[0] + data.ox, y = o[1] + data.oy;
+    const left = o[3] ? 2 * o[0] - x - data.w : x;
+    const cx = hunt.cam?.x ?? 0, cy = hunt.cam?.y ?? 0, zoom = hunt.zoom || 1;
+    if (left + data.w < cx || y + data.h < cy || left > cx + 960 / zoom || y > cy + 560 / zoom) return;
     const frames = data.seqs[o[2]] || [[0, 1]];
     let cell = frames[0][0];
     if (frames.length > 1) {
@@ -2752,7 +2762,6 @@
       let at = Math.floor(t * 60) % total;
       for (const f of frames) { if (at < Math.max(1, f[1])) { cell = f[0]; break; } at -= Math.max(1, f[1]); }
     }
-    const x = o[0] + data.ox, y = o[1] + data.oy;
     if (o[3]) {
       ctx.save(); ctx.translate(o[0] * 2, 0); ctx.scale(-1, 1);
       ctx.drawImage(img, cell * data.w, 0, data.w, data.h, x, y, data.w, data.h);
@@ -4788,7 +4797,8 @@
     const dt = Math.min(0.05, elapsed);
     lastTime = now;
     // 옵션을 보는 시간은 쌓지 않는다. 닫으면 배틀을 포함해 열기 전의 일시 정지 상태로 이어진다.
-    if (!document.hidden && !$('#options-dialog').open) {
+    // 타이틀이 화면을 모두 덮고 있다. 닫기 시작하는 첫 프레임부터 사육장을 그린다.
+    if (!titleOpen && !document.hidden && !$('#options-dialog').open) {
       if (battle) {
         battleTick(dt);
         // 배틀 중에도 게임 시간은 육성과 같은 1:75로 흐른다(형규 지정 2026-12-04, 예전에는 배틀 동안 멈춤).

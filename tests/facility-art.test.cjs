@@ -44,3 +44,30 @@ test('내성 시설(신전·사막·얼음·발전소·동굴)은 원본 맞춤 
   assert.equal(draws.length,1,kind);assert.equal(draws[0].clipped,true);assert.equal(draws[0].src,`assets/facilities/${kind}-hex.png`);
  }
 });
+
+test('배치된 시설만 읽고 정지 배경은 재사용하며 좌표·회전·해금·해상도 변경을 반영한다',()=>{
+  const noop=()=>{}, images=[],window={};
+  const toolbar={classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[],scrollIntoView:noop};
+  const fake=extra=>new Proxy(extra,{get:(t,k)=>k in t?t[k]:noop});
+  let builds=0,copies=0,x=0;
+  const bg=fake({clearRect(){builds++}});
+  const layer={getContext:()=>bg};
+  const ctx=fake({getTransform:()=>({a:1,d:1,e:x}),drawImage(im){if(im===layer)copies++}});
+  const canvas={width:960,height:560,style:{},closest:()=>({after:noop}),addEventListener:noop};
+  const env=vm.createContext({window,Image:function(){images.push(this);this.complete=true;this.naturalWidth=this.naturalHeight=128;},
+    document:{createElement:tag=>tag==='canvas'?layer:toolbar}});
+  for(const file of ['cage-layout','cage-editor'])vm.runInContext(fs.readFileSync('web/'+file+'.js','utf8'),env);
+  const s={layoutVersion:6,team:[],layout:[{id:'a',kind:'free',q:1,r:1,rotation:0}]};
+  const board=window.createCageEditor(canvas,()=>s,noop,noop,()=>false);
+  assert.equal(images.length,1);
+  const draw=()=>board.draw(ctx);
+  draw();draw();draw();
+  assert.deepEqual([builds,copies],[1,2]);
+  for(const change of [()=>x++,()=>s.layout[0].rotation++,()=>s.layout[0].q++,()=>canvas.width++,()=>window.CageLayout.available=()=>false,()=>images[0].onload()]){
+    const before=builds;change();draw();draw();draw();assert.equal(builds,before+1);
+  }
+  const before=copies;
+  board.open();draw();draw();assert.equal(copies,before);
+  board.close();draw();draw();assert.equal(copies,before+1);
+  canvas.width=9000;draw();draw();assert.equal(copies,before+1);
+});

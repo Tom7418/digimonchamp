@@ -13,8 +13,15 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 원본 시설 그림 중 위쪽이 투명하게 비어 있는 것(미니 운동장 등)은 그대로 늘리면 육각 윗부분이 빈 채로 잘려 보인다.
  // 불러올 때 투명 여백을 제외한 그림 범위를 구한다. 새 육각 전용 그림은 점유 경계에 맞춘다.
  const contentBox=im=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let top=c.height,bottom=0,left=c.width,right=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>8){if(y<top)top=y;if(y>bottom)bottom=y;if(i<left)left=i;if(i>right)right=i;}return bottom>=top?{x:left,y:top,w:right-left+1,h:bottom-top+1}:null;}catch{return null;}};
- for(const [kind,t] of Object.entries(L.types)){const im=new Image();im.onload=()=>{im.content=contentBox(im);};// 무손실 WebP를 우선 읽고 지원/로딩 실패 시 원본 PNG로 한 번 대체한다.
- const asset=`assets/facilities/${t.img||kind}`;im.onerror=()=>{if(t.webp&&!im.triedPng){im.triedPng=true;im.src=asset+'.png';}};im.src=asset+(t.webp?'.webp':'.png');facilities[kind]=im;}
+ // 배치한 시설만 읽고, 이미지가 준비되면 이전 배경을 버린다.
+ let artVersion=0;
+ function facility(kind){
+   if(facilities[kind])return facilities[kind];
+   const t=L.types[kind],im=new Image();
+   im.onload=()=>{im.content=contentBox(im);artVersion++;};;// 무손실 WebP를 우선 읽고 지원/로딩 실패 시 원본 PNG로 한 번 대체한다.
+ const asset=`assets/facilities/${t.img||kind}`;im.onerror=()=>{if(t.webp&&!im.triedPng){im.triedPng=true;im.src=asset+'.png';}};im.src=asset+(t.webp?'.webp':'.png');facilities[kind]=im;
+   return im;
+ }
  let editing=false,tool=null,rotation=0,selected=null,drag=null,hover=null;
  // 케이지 편집은 사육장과 따로 된 화면(형규 지정 2026-12-05): 켜면 body에 cage-editing을 달아 화면을 바꾸고, 바뀔 때 게임 쪽에 알린다
  let onEditChange=null,wasEditing=false;
@@ -254,7 +261,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 맞닿은 변은 제거하여 여러 칸 시설을 하나의 방처럼 표시한다.
  function outerBorder(ctx,c){const edges=new Map();for(const [q,r] of L.cells(c)){const p=center(q,r),v=Array.from({length:6},(_,i)=>{const a=(i*60-30)*Math.PI/180;return [p.x+R*Math.cos(a),p.y+R*Math.sin(a)];});for(let i=0;i<6;i++){const a=v[i],b=v[(i+1)%6],key=[a.map(Math.round).join(','),b.map(Math.round).join(',')].sort().join('/');if(edges.has(key))edges.delete(key);else edges.set(key,[a,b]);}}ctx.beginPath();for(const [a,b] of edges.values()){ctx.moveTo(...a);ctx.lineTo(...b);}ctx.stroke();return [...edges.values()];}
  const toolbar=document.createElement('section');toolbar.className='cage-toolbar';
- toolbar.innerHTML='<div class="cage-toolbar-head"><button id="edit-cages">케이지 편집</button><button id="rotate-cage">↻ 회전</button><button id="remove-cage">선택 케이지 철거</button><button id="unlock-cell" hidden>🔓 해금</button></div><div class="cage-palette">'+Object.entries(L.types).map(([k,t])=>`<button data-build="${k}" draggable="false"><img src="assets/facilities/${t.img||k}.png" alt="${t.name} 시설">${footprint(k)}${t.name}<small>${t.cells.length}칸 · 정원 ${k==='free'?'원본 미확인':t.capacity}</small></button>`).join('')+'</div><p id="cage-instruction"></p>';
+ toolbar.innerHTML='<div class="cage-toolbar-head"><button id="edit-cages">케이지 편집</button><button id="rotate-cage">↻ 회전</button><button id="remove-cage">선택 케이지 철거</button><button id="unlock-cell" hidden>🔓 해금</button></div><div class="cage-palette">'+Object.entries(L.types).map(([k,t])=>`<button data-build="${k}" draggable="false"><img loading="lazy" src="assets/facilities/${t.img||k}.png" alt="${t.name} 시설">${footprint(k)}${t.name}<small>${t.cells.length}칸 · 정원 ${k==='free'?'원본 미확인':t.capacity}</small></button>`).join('')+'</div><p id="cage-instruction"></p>';
  canvas.closest('.canvas-wrap').after(toolbar);
  const instruction=toolbar.querySelector('#cage-instruction');
  function status(){toolbar.classList.toggle('editing',editing);document.body?.classList?.toggle('cage-editing',editing);if(editing!==wasEditing){wasEditing=editing;onEditChange?.(editing);}const credits=L.unlockCredits?.()??0;if(!credits||!editing)pendingUnlock=null;toolbar.querySelector('#edit-cages').textContent=editing?'✓ 편집 완료':credits?`케이지 편집 · 해금 ${credits}칸`:'케이지 편집';const unlock=toolbar.querySelector('#unlock-cell');unlock.hidden=!editing||!credits;unlock.disabled=!pendingUnlock;unlock.textContent=pendingUnlock?`🔓 이 칸 해금 (남은 ${credits}칸)`:`🔓 해금할 잠긴 칸을 고르세요 (${credits}칸)`;instruction.textContent=editing?'종류 선택 → 빈 칸에 배치 · 설치된 케이지는 끌어서 이동 · 회전 후 배치 · 빈 곳을 눌러 선택 해제':'디지몬을 케이지로 끌어 넣으세요. 디지몬을 누르면 선택하고, 끌어 놓으면 이동합니다. 빈 바닥을 누르면 선택이 풀립니다. 빈 곳에 놓으면 가까운 케이지로 튕겨 이동합니다. 휠: 확대/축소 · 빈 바닥 드래그: 화면 이동.';if(editing&&credits)instruction.textContent=`잠긴 칸을 눌러 해금할 칸을 고르세요(남은 ${credits}칸) · `+instruction.textContent;if(getState().storedCages?.length)instruction.textContent+=` · 보관 시설 ${getState().storedCages.length}개: 해당 종류를 선택해 다시 설치하세요.`;toolbar.querySelector('#rotate-cage').disabled=!editing;toolbar.querySelector('#remove-cage').disabled=!editing||!selected;toolbar.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('active',b.dataset.build===tool));}
@@ -279,6 +286,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  }
  function init(){const s=getState();migrateRankArea(s);if(s.layoutVersion!==6){s.layoutBackup=JSON.parse(JSON.stringify(s.layout||[]));const renamed=c=>c&&({...c,kind:L.rename(c.kind)});const old=(s.layout||[]).map(renamed);if(!old.some(c=>c.kind==='free')&&!(s.storedCages||[]).some(c=>L.rename(c.kind)==='free'))old.push({id:'start-basic',kind:'free',q:1,r:2,rotation:0});const migrated=L.migrate(old);s.layout=migrated.placed;s.storedCages=[...(s.storedCages||[]).map(renamed).filter(c=>c&&L.types[c.kind]),...migrated.stored];for(const p of s.team||[])if(p.cage)p.cage=L.rename(p.cage);s.layoutVersion=6;}s.layout=L.restore(s.layout);s.storedCages=(s.storedCages||[]).filter(c=>c&&L.types[L.rename(c.kind)]); /* 원작에 없어 뺀 시설(미니 숲·미니 공장)은 배치·보관에서 지운다 */if(!s.layout.length&&L.types.free)s.layout.push({id:'start-basic',kind:'free',q:1,r:2,rotation:0});for(const p of s.team){if(!s.layout.some(c=>c.id===p.cageId)){p.cageId=null;p.cage='free';p.cageSeconds=0;}}}
  init();status();
+ // 시작 화면이 열려 있는 동안 현재 배치만 미리 준비한다.
+ for(const c of getState().layout)facility(c.kind);
  toolbar.querySelector('#edit-cages').onclick=()=>{if(isBlocked())return;editing=!editing;tool=null;selected=null;drag=null;pendingUnlock=null;status();};
  toolbar.querySelector('#unlock-cell').onclick=()=>{if(isBlocked()||!editing||!pendingUnlock||!(L.unlockCredits?.()>0))return;const {q,r}=pendingUnlock;if(!L.isBoardCell(q,r)||L.available(q,r)){pendingUnlock=null;status();return;}
    L.open().push(`${q},${r}`);pendingUnlock=null;onEditSound?.('set');const left=L.unlockCredits();changed(`케이지 칸을 해금했습니다.${left?` 남은 해금 ${left}칸`:''}`);status();};
@@ -340,6 +349,107 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  };
  canvas.onpointercancel=()=>{restoreDrag();drag=null;hover=null;};
  let onPet=null,onGrab=null,hitTest=null,onLand=null,onThrow=null,onEditSound=null,onHoverCage=null; // 잡기/단순 터치의 게임 쪽 처리를 연결한다.
+ // 디지몬·바닥 물건·편집 미리보기는 캐시에 넣지 않는다. 한 화면만, RGBA 기준 최대 16 MiB.
+ const tiles=[];
+ for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)tiles.push({q,r});
+ let terrainLayer=null, previousKey=null, cachedKey=null;
+ function drawBackdrop(ctx,s){
+   let mask=0;
+   for(const cell of tiles){
+     cell.open=L.available(cell.q,cell.r);
+     mask=mask*2+Number(cell.open);
+   }
+   const {width:w,height:h}=canvas;
+   const m=!editing&&w>0&&h>0&&w*h<=4194304&&ctx.getTransform?.();
+   // 끌기·확대 중에는 직접 그린다. 같은 위치가 두 프레임 이어질 때만 배경을 만든다.
+   const key=m?JSON.stringify([w,h,m.a,m.b,m.c,m.d,m.e,m.f,mask,artVersion,selected,
+     s.layout.map(c=>[c.id,c.kind,c.q,c.r,c.rotation])]):null;
+   if(key&&key===previousKey){
+     if(!terrainLayer){
+       terrainLayer=document.createElement('canvas');
+       terrainLayer.addEventListener?.('contextrestored',()=>{cachedKey=null;});
+     }
+     if(terrainLayer.width!==w)terrainLayer.width=w;
+     if(terrainLayer.height!==h)terrainLayer.height=h;
+     const bg=terrainLayer.getContext('2d');
+     if(bg&&!bg.isContextLost?.()){
+       if(cachedKey!==key){
+         bg.setTransform(1,0,0,1,0,0);
+         bg.clearRect(0,0,w,h);
+         bg.setTransform(m);
+         drawTerrain(bg,s);
+         cachedKey=key;
+       }
+       ctx.save();
+       ctx.setTransform(1,0,0,1,0,0);
+       ctx.drawImage(terrainLayer,0,0);
+       ctx.restore();
+     }else{cachedKey=null;drawTerrain(ctx,s);}
+   }else{
+     if(!key){terrainLayer=null;cachedKey=null;}
+     drawTerrain(ctx,s);
+   }
+   previousKey=key;
+   // 글자는 HDText가 실제 표시 배율로 별도 캔버스에 그린다.
+   for(const {q,r,open} of tiles)if(!open){
+     const c=center(q,r),choosable=editing&&(L.unlockCredits?.()??0)>0;
+     // 바깥쪽 글자는 HD 글자 레이어에도 명령을 보내지 않는다.
+     if(c.x+R<cam.x||c.y+R<cam.y||c.x-R>cam.x+VIEW.w/zoom||c.y-R>cam.y+VIEW.h/zoom)continue;
+     const picked=pendingUnlock&&pendingUnlock.q===q&&pendingUnlock.r===r;
+     ctx.fillStyle=picked?'#ffe374':choosable?'#d8c98a':'#63818a';
+     ctx.font=picked||choosable?'bold 18px sans-serif':'18px sans-serif';
+     ctx.textAlign='center';
+     ctx.fillText(picked?'해금할 칸':choosable?'해금 가능':'잠김',c.x,c.y+6);
+   }
+ }
+ function drawTerrain(ctx,s){
+     ctx.fillStyle='#214b50';ctx.fillRect(0,0,WORLD.w,WORLD.h);
+     for(const {q,r,open} of tiles){
+       polygon(ctx,q,r);
+       const choosable=!open&&editing&&(L.unlockCredits?.()??0)>0;
+       const picked=pendingUnlock&&pendingUnlock.q===q&&pendingUnlock.r===r;
+       ctx.fillStyle=open?'#407675':picked?'#5b5a2c':choosable?'#24453f':'#193a40';
+       ctx.fill();
+       ctx.strokeStyle=open?'#8eaaa1':picked?'#ffe374':choosable?'#c9b45f':'#35505a';
+       ctx.lineWidth=picked?4:choosable?2:1;
+       ctx.stroke();
+     }
+     for(const c of s.layout){
+       const type=L.types[c.kind],cells=L.cells(c),anchor=center(c.q,c.r),im=facility(c.kind);
+       // 전체 점유 영역을 합집합으로 잘라 원본 시설 배경을 딱 한 번 그린다.
+       ctx.save();ctx.beginPath();for(const [q,r] of cells)polygon(ctx,q,r,true);ctx.clip();ctx.fillStyle=type.color||'#a5a883';ctx.fill();
+       // 시설 그림도 회전된 실제 점유 칸 합집합 안에서만 표시한다.
+       // clinic/field는 내부 가구·트랙까지 이 모양에 맞춰 다시 구성한 전용 이미지다.
+       const local=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
+       const left=Math.min(...local.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...local.map(p=>p.y))-R;
+       const width=Math.max(...local.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...local.map(p=>p.y))-top+R;
+       ctx.translate(anchor.x,anchor.y);ctx.rotate((c.rotation||0)*Math.PI/3);
+       if(im.complete&&im.naturalWidth){
+         const b=im.content||{x:0,y:0,w:im.naturalWidth,h:im.naturalHeight};
+         const k=Math.min(width/b.w,height/b.h);
+         const fitted=!!type.fit;
+         const dw=fitted?width:b.w*k,dh=fitted?height:b.h*k;
+         ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+         ctx.drawImage(im,b.x,b.y,b.w,b.h,left+(width-dw)/2,top+(height-dh)/2,dw,dh);
+       }
+       // 파일에 구워진 펜스 대신 모든 케이지를 같은 월드 좌표 펜스로 마무리한다.
+       window.CageFence?.draw(ctx,type.cells,R);ctx.restore();
+       // 기본 케이지 울타리는 이미지 실루엣 대신 실제 네 칸의 외곽 변에 맞춘다.
+       if(c.kind==='free'&&!type.polished){
+         ctx.save();ctx.lineJoin='round';ctx.strokeStyle='#173b66';ctx.lineWidth=9;
+         const edges=outerBorder(ctx,c);ctx.strokeStyle='#39b9df';ctx.lineWidth=5;outerBorder(ctx,c);
+         for(const [a,b] of edges)for(let i=0,n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/65);i<=n;i++){
+           const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;
+           ctx.fillStyle='#173b66';ctx.fillRect(x-5,y-7,10,13);
+           ctx.fillStyle='#65d5ee';ctx.fillRect(x-3,y-5,6,8);
+           ctx.fillStyle='#ddfaff';ctx.fillRect(x-3,y-5,6,3);
+         }ctx.restore();
+       }
+       // 개선본에는 난간이 이미 들어 있으므로 평상시 중복 테두리를 덧그리지 않는다.
+       if(editing||!type.polished){ctx.strokeStyle=selected===c.id?'#ffe374':'#8ed3e6';ctx.lineWidth=selected===c.id?4:2;outerBorder(ctx,c);}
+       // 시설 이름·칸 수는 케이지 편집 중에만 보인다 (플레이 화면에는 숨김)
+     }
+ }
  return {
    set canPinch(f){canPinchFn=f;},
    set hitTest(f){hitTest=f;},
@@ -430,43 +540,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    refresh(){status();},
    get pendingUnlock(){return pendingUnlock&&{...pendingUnlock};},
    get editing(){return editing;},
-   draw(ctx){const s=getState();ctx.fillStyle='#214b50';ctx.fillRect(0,0,WORLD.w,WORLD.h);
-     for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++){polygon(ctx,q,r);const open=L.available(q,r),choosable=!open&&editing&&(L.unlockCredits?.()??0)>0,picked=pendingUnlock&&pendingUnlock.q===q&&pendingUnlock.r===r;ctx.fillStyle=open?'#407675':picked?'#5b5a2c':choosable?'#24453f':'#193a40';ctx.fill();ctx.strokeStyle=open?'#8eaaa1':picked?'#ffe374':choosable?'#c9b45f':'#35505a';ctx.lineWidth=picked?4:choosable?2:1;ctx.stroke();if(!open){const c=center(q,r);ctx.fillStyle=picked?'#ffe374':choosable?'#d8c98a':'#63818a';ctx.font=picked||choosable?'bold 18px sans-serif':'18px sans-serif';ctx.textAlign='center';ctx.fillText(picked?'해금할 칸':choosable?'해금 가능':'잠김',c.x,c.y+6);}}
-     for(const c of s.layout){
-       const type=L.types[c.kind],cells=L.cells(c),anchor=center(c.q,c.r),im=facilities[c.kind];
-       // 전체 점유 영역을 합집합으로 잘라 원본 시설 배경을 딱 한 번 그린다.
-       ctx.save();ctx.beginPath();for(const [q,r] of cells)polygon(ctx,q,r,true);ctx.clip();ctx.fillStyle=type.color||'#a5a883';ctx.fill();
-       // 시설 그림도 회전된 실제 점유 칸 합집합 안에서만 표시한다.
-       // clinic/field는 내부 가구·트랙까지 이 모양에 맞춰 다시 구성한 전용 이미지다.
-       const local=type.cells.map(([q,r])=>({x:Math.sqrt(3)*R*(q+r/2),y:R*1.5*r}));
-       const left=Math.min(...local.map(p=>p.x))-Math.sqrt(3)*R/2,top=Math.min(...local.map(p=>p.y))-R;
-       const width=Math.max(...local.map(p=>p.x))-left+Math.sqrt(3)*R/2,height=Math.max(...local.map(p=>p.y))-top+R;
-       ctx.translate(anchor.x,anchor.y);ctx.rotate((c.rotation||0)*Math.PI/3);
-       if(im.complete&&im.naturalWidth){
-         const b=im.content||{x:0,y:0,w:im.naturalWidth,h:im.naturalHeight};
-         const k=Math.min(width/b.w,height/b.h);
-         const fitted=!!type.fit;
-         const dw=fitted?width:b.w*k,dh=fitted?height:b.h*k;
-         ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-         ctx.drawImage(im,b.x,b.y,b.w,b.h,left+(width-dw)/2,top+(height-dh)/2,dw,dh);
-       }
-       // 파일에 구워진 펜스 대신 모든 케이지를 같은 월드 좌표 펜스로 마무리한다.
-       window.CageFence?.draw(ctx,type.cells,R);ctx.restore();
-       // 기본 케이지 울타리는 이미지 실루엣 대신 실제 네 칸의 외곽 변에 맞춘다.
-       if(c.kind==='free'&&!type.polished){
-         ctx.save();ctx.lineJoin='round';ctx.strokeStyle='#173b66';ctx.lineWidth=9;
-         const edges=outerBorder(ctx,c);ctx.strokeStyle='#39b9df';ctx.lineWidth=5;outerBorder(ctx,c);
-         for(const [a,b] of edges)for(let i=0,n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/65);i<=n;i++){
-           const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;
-           ctx.fillStyle='#173b66';ctx.fillRect(x-5,y-7,10,13);
-           ctx.fillStyle='#65d5ee';ctx.fillRect(x-3,y-5,6,8);
-           ctx.fillStyle='#ddfaff';ctx.fillRect(x-3,y-5,6,3);
-         }ctx.restore();
-       }
-       // 개선본에는 난간이 이미 들어 있으므로 평상시 중복 테두리를 덧그리지 않는다.
-       if(editing||!type.polished){ctx.strokeStyle=selected===c.id?'#ffe374':'#8ed3e6';ctx.lineWidth=selected===c.id?4:2;outerBorder(ctx,c);}
-       // 시설 이름·칸 수는 케이지 편집 중에만 보인다 (플레이 화면에는 숨김)
-     }
+   draw(ctx){const s=getState();
+     drawBackdrop(ctx,s);
      const next=editing&&candidate(hover);if(next){const valid=L.valid(s.layout,next);for(const [q,r] of L.cells(next)){polygon(ctx,q,r);ctx.fillStyle=valid?'#79efa588':'#ff5a6e99';ctx.fill();}}
      // 중앙 정렬은 최초의 잘못된 옛 좌표에만 사용한다. 이후에는 놓은 위치를 매 프레임 보존한다.
      for(const p of s.team){
