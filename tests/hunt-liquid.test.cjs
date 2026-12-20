@@ -71,3 +71,34 @@ test('화면 연결: 지도 바로 뒤에 그리고, 스크립트 순서·설정
   assert.match(game, /data-liquid-toggle/); // 물결 효과 단추는 옵션 창 안 (형규 지정 2026-12-05)
   assert.match(html, /data-open-options/);
 });
+
+test('물·늪·용암의 묶음 복사는 한 줄씩 그릴 때와 좌표·혼합 비율이 같다',()=>{
+ const calls=[];
+ const off={setTransform(){},clearRect(){},drawImage(...args){calls.push([this.globalAlpha,...args]);}};
+ const env=vm.createContext({window:{HUNT_LIQUID:META},Image:function(){this.complete=true;this.naturalWidth=800;},
+   document:{createElement:()=>({width:0,height:0,getContext:()=>off})}});
+ vm.runInContext(fs.readFileSync(path.join(WEB,'hunt-liquid.js'),'utf8'),env);
+ const api=env.window.HuntLiquid;
+ for(const key of ['01_01','05_01','15_01']){
+  const m=api.load(key);m.points=[];
+  for(const tick of [0,15,32,44,79]){
+   const t=tick/60;
+   calls.length=0;
+   api.draw({drawImage(){}},{key,t,cam:{x:15.5,y:26},view:{x:5,y:6},size:{w:700,h:263},zoom:1.5});
+   const {i,j,f}=api.frameAt(m.meta,t,true);
+   const tiles=calls.filter(c=>m.frames.includes(c[1])&&c[3]>=30);
+   const rows=Array.from({length:239},()=>[]);
+   // 마스크는 물결 복사가 끝난 뒤 한 번 적용한다.
+   tiles.pop();
+   assert.ok(tiles.length<rows.length);
+   for(const [alpha,im,sx,sy,sw,sh,dx,dy,dw,dh] of tiles){
+    assert.deepEqual([sx,sy,sw,sh],[18,30+dy,dw,dh]);
+    for(let y=dy;y<dy+dh;y++)rows[y].push([m.frames.indexOf(im),alpha,dx || 0]);
+   }
+   rows.forEach((row,y)=>{
+    const dx=api.waveOffset(30+y,t,m.look) || 0; // 캔버스에서 -0과 0은 같은 칸이다.
+    assert.deepEqual(row,f>0?[[i,1,dx],[j,f,dx]]:[[i,1,dx]]);
+   });
+  }
+ }
+});

@@ -4144,6 +4144,8 @@
     for (const b of hunt.baits) {
       huntEquipmentArt.draw(ctx,b,dt);
     }
+    const left = hunt.cam?.x ?? 0, top = hunt.cam?.y ?? 0;
+    const right = left + 960 / (hunt.zoom || 1), bottom = top + 560 / (hunt.zoom || 1);
     const order = [...hunt.wilds].sort((a, b) => a.y - b.y);
     const objectLayer = huntObjectsFor(hunt.mapKey);
     const objects = objectLayer?.data.objs ?? [];
@@ -4151,6 +4153,20 @@
     for (const w of order) {
       // 발이 이 디지몬보다 위(뒤)에 있는 물체를 먼저 그린다
       while (nextObject < objects.length && objects[nextObject][1] <= w.y) drawHuntObject(objectLayer, objects[nextObject++], t);
+      const sp = C.getSpecies(w.id), spriteId = SPRITE_BY_NAME[sp.id];
+      const pose = wildPose(w);
+      const motion = animations.movement(w, spriteId, w.movedX || 0, w.movedY || 0,
+        dt, !w.movedX&&!w.movedY, pose);
+      spriteFrames.set(w,{frame:motion.frame,speciesId:w.id,flip:motion.flip});
+      // 화면 밖에서도 자세·히트박스와 HP 보간은 계속 갱신한다. 덫 앞면과 로프는 따로 튀어나올 수 있다.
+      const sheet = meta.get(spriteId);
+      const margin = Math.max(128, (sheet?.width ?? 0) * HUNT_SPRITE_SCALE * 1.15,
+        (sheet?.height ?? 0) * HUNT_SPRITE_SCALE * 1.15);
+      if (!w.trapped && !(w.bound > 0) &&
+          (w.x < left - margin || w.x > right + margin || w.y < top - margin || w.y > bottom + margin)) {
+        hunt.health?.sample(w,w.hp,w.max);
+        continue;
+      }
       const rx = footprint(w.id, false, HUNT_SPRITE_SCALE);
       ctx.fillStyle = '#00000033';
       ctx.beginPath();
@@ -4165,18 +4181,18 @@
         ctx.stroke();
       }
       if (w.flash > 0 && Math.floor(w.flash * 20) % 2) ctx.globalAlpha = 0.4;
-      const spriteId = SPRITE_BY_NAME[C.getSpecies(w.id).id];
-      const pose = wildPose(w);
-      const motion = animations.movement(w, spriteId, w.movedX || 0, w.movedY || 0,
-        dt, !w.movedX&&!w.movedY, pose);
-      spriteFrames.set(w,{frame:motion.frame,speciesId:w.id,flip:motion.flip});
       body(ctx, w.id, false, w.x, w.y, HUNT_SPRITE_SCALE, motion.frame, motion.flip);
       ctx.globalAlpha = 1;
       // 앞쪽 고리는 해당 디지몬 위, 이름·HP 안내 아래에 그려 갇힌 모습을 유지한다.
       if(w.trapped&&hunt.traps.includes(w.trapped))huntEquipmentArt.drawTrap(ctx,w.trapped,0,'front');
-      const sp = C.getSpecies(w.id);
-      // 화면(카메라)에 들어온 야생은 만난 종 — 다음 저장 때 함께 기록된다
-      if (hunt.cam && w.x >= hunt.cam.x && w.x <= hunt.cam.x + 960 / hunt.zoom && w.y >= hunt.cam.y && w.y <= hunt.cam.y + 560 / hunt.zoom) save = C.markMet(save, [w.id]);
+      // 실제 화면에 들어온 종만 도감에 등록하고 같은 사냥에서 중복 조회하지 않는다.
+      if (hunt.cam && w.x >= left && w.x <= right && w.y >= top && w.y <= bottom) {
+        const observed = hunt.observed ??= new Set();
+        if (!observed.has(sp.id)) {
+          save = C.markMet(save, [w.id]);
+          observed.add(sp.id);
+        }
+      }
       const weak = !C.ropeDamage(save, w.id);
       ctx.font = 'bold 8px "Noto Sans KR",sans-serif';
       ctx.textAlign = 'center';
@@ -4236,7 +4252,7 @@
     if (hunt.weather) window.HuntWeather?.draw(ctx, { kind: hunt.weather, t, cam: hunt.cam, zoom: hunt.zoom, night: hunt.night });
     drawHuntMinimap();
     const analyzer=$('#hunt-analyzer');
-    analyzer.hidden=!hunt.plug?.species;
+    if (analyzer.hidden !== !hunt.plug?.species) analyzer.hidden = !hunt.plug?.species;
     if(!analyzer.hidden)hunt.pluginHud?.analysis(analyzer,huntAnalysisTarget(),hunt.plug.analyze,C,esc);
     // 카메라 이동/줌과 관계없이 플래시는 사냥 캔버스 안에서만 밝힌다. 정보 글자는 뒤에 그린다.
     const flash=Math.max(0,...hunt.fx.map(f=>huntEquipmentArt.flashAlpha(f)));

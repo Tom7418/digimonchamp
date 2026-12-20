@@ -117,12 +117,20 @@
       return;
     }
     const c = surface(vw, vh);
-    // 줄마다 정수 px 물결. 두 프레임을 같은 물결로 겹친다
-    for (let y = 0; y < vh; y += 1) {
-      const dx = waveOffset(sy + y, o.t, look);
+    // 물결의 정수 이동량이 같은 연속 행은 한 번에 복사한다. 혼합 비율과 원본 좌표는 그대로 둔다.
+    let start = 0, dx = waveOffset(sy, o.t, look);
+    for (let end = 1; end <= vh; end++) {
+      const next = end < vh ? waveOffset(sy + end, o.t, look) : null;
+      if (next === dx) continue;
+      const rows = end - start;
       c.globalAlpha = 1;
-      c.drawImage(m.frames[i], sx, sy + y, vw, 1, dx, y, vw, 1);
-      if (f > 0) { c.globalAlpha = f; c.drawImage(m.frames[j], sx, sy + y, vw, 1, dx, y, vw, 1); }
+      c.drawImage(m.frames[i], sx, sy + start, vw, rows, dx, start, vw, rows);
+      if (f > 0) {
+        c.globalAlpha = f;
+        c.drawImage(m.frames[j], sx, sy + start, vw, rows, dx, start, vw, rows);
+      }
+      start = end;
+      dx = next;
     }
     c.globalAlpha = 1;
     // 원본 물 자리 밖으로 넘친 픽셀은 자른다 (바닥은 원본 그대로)
