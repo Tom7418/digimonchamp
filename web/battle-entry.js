@@ -1,7 +1,7 @@
 'use strict';
 
 (function (root) {
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false, toggleTitleCheck }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -93,6 +93,24 @@
       return choices;
     }
 
+    // 타이틀 참가 체크 (원작 타이틀 매치 화면의 체크 칸, overlay9_10 0x2112250 · arm9 0x020889F0).
+    // 체크한 타이틀은 딸 때까지 그 경기 날 7~15시에 엔트리 안내 메일이 오고, 하루 결과 달력에 체크로 센다. 이기면 체크가 지워진다
+    function titleCheckHtml(save, match) {
+      if (!toggleTitleCheck) return '';
+      if (match.id !== 'prelim' && match.id !== 'final' && save.titles.includes(match.id))
+        return '<span class="entry-title-check owned">획득</span>';
+      const on = C.isTitleChecked(save, match.id);
+      return `<button type="button" class="entry-title-check" data-title-check="${esc(match.id)}" aria-pressed="${on}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 달력에 체크로 표시됩니다"><img src="assets/day-result/${on ? 'checked' : 'unchecked'}.png" alt=""><span>참가 체크</span></button>`;
+    }
+    function bindTitleChecks() {
+      for (const button of body().querySelectorAll('[data-title-check]')) button.onclick = (e) => {
+        e.stopPropagation();
+        const on = toggleTitleCheck(button.dataset.titleCheck);
+        button.setAttribute('aria-pressed', String(on));
+        button.querySelector('img').src = `assets/day-result/${on ? 'checked' : 'unchecked'}.png`;
+      };
+    }
+
     function offerProblem(choice) {
       const save = getSave(), date = C.dateOf(save.clock), setup = choice.setup;
       if ((choice.day && choice.day !== dateKey(date)) ||
@@ -152,9 +170,10 @@
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
           const { setup } = choice;
-          return [`<button type="button" data-opponent="${i}"${choice.closed ? ' disabled' : ''}><b>${esc(choice.name)}</b>
+          const card = `<button type="button" data-opponent="${i}"${choice.closed ? ' disabled' : ''}><b>${esc(choice.name)}</b>
             <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
-              setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`];
+              setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`;
+          return [setup.match ? `<div class="entry-title-row">${card}${titleCheckHtml(save, setup.match)}</div>` : card];
         });
         if (!matches.length && group === '도전장') return '';
         const note = titleRoute && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' : '';
@@ -180,6 +199,7 @@
           button.setAttribute('aria-pressed', String(choices[Number(button.dataset.opponent)] === selectedFree));
       }
       if (canPreview) showSelection();
+      bindTitleChecks();
       for (const button of body().querySelectorAll('[data-opponent]')) {
         button.onclick = () => {
           const choice = choices[Number(button.dataset.opponent)];

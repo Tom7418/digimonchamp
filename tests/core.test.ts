@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -1655,15 +1655,15 @@ describe('championship (원본: 가을 5일, 예선 ×3·4년마다 본선 ×5)'
 
 describe('day flow', () => {
   it('entry notices catch up after 07:00 but never invite after closing', () => {
-    const at = (minutes: number) => ({ ...freshSave(0), clock: 2 * 1440 + minutes });
+    const at = (minutes: number) => ({ ...freshSave(0), clock: 2 * 1440 + minutes, titleChecks: ['m8'] });
     expect(matchEntryNotice(at(6 * 60 + 59))).toBeNull();
     for (const minutes of [7 * 60, 10 * 60 + 23, 14 * 60 + 59]) {
       expect(matchEntryNotice(at(minutes))).toEqual({ key: '1:0:3', names: ['봄의 시작'] });
     }
     expect(matchEntryNotice(at(15 * 60))).toBeNull();
     expect(matchEntryNotice(at(21 * 60))).toBeNull();
-    // 이미 딴 타이틀도, 같은 날에도 다시 도전할 수 있다
-    expect(matchEntryNotice({ ...at(10 * 60), titles: won(1) })?.names).toEqual(['봄의 시작']);
+    // 이미 딴 타이틀은 안내하지 않는다(원본 +0xC0 검사). 다시 도전은 같은 날에도 할 수 있다
+    expect(matchEntryNotice({ ...at(10 * 60), titles: won(1) })).toBeNull();
     const m = todaysMatches(at(10 * 60))[0];
     const after = applyMatch(at(10 * 60), m, true);
     expect(after.bits).toBe(at(0).bits + m.prize);
@@ -1672,19 +1672,57 @@ describe('day flow', () => {
     expect(again.bits).toBe(at(0).bits + m.prize * 2);
     expect(again.titles.filter((x) => x === m.id)).toHaveLength(1);
   });
-  it('read notices are suppressed that day, but can recur next year', () => {
+  it('entry notice needs the title check and stops once that title is won (원본 overlay9_18 0x2121138)', () => {
     const s = { ...freshSave(0), clock: 2 * 1440 + 9 * 60 };
+    expect(s.titleChecks).toEqual([]);
+    expect(matchEntryNotice(s)).toBeNull();
+    const checked = toggleTitleCheck(s, 'm8');
+    expect(isTitleChecked(checked, 'm8')).toBe(true);
+    expect(matchEntryNotice(checked)?.names).toEqual(['봄의 시작']);
+    expect(isTitleChecked(toggleTitleCheck(checked, 'm8'), 'm8')).toBe(false);
+    const lost = applyMatch(checked, todaysMatches(checked)[0], false);
+    expect(isTitleChecked(lost, 'm8')).toBe(true);
+    const win = applyMatch(checked, todaysMatches(checked)[0], true);
+    expect(isTitleChecked(win, 'm8')).toBe(false);
+    expect(matchEntryNotice({ ...win, clock: win.clock + 32 * 1440 })).toBeNull();
+  });
+  it('calendar counts checked and unchecked unwon titles and drops won ones (원본 overlay9_1 0x210F1C4)', () => {
+    const spring = TITLES.filter((t) => t.season === 0 && t.minRank <= 1);
+    const [a, b] = spring;
+    let s: SaveData = { ...freshSave(0), titleChecks: [a.id] };
+    let marks = calendarMarks(s, 0, 1);
+    expect(marks[a.day]).toContainEqual({ name: a.name, checked: true });
+    expect(marks[b.day]).toContainEqual({ name: b.name, checked: false });
+    s = { ...s, titles: [b.id] };
+    marks = calendarMarks(s, 0, 1);
+    expect((marks[b.day] ?? []).some((x) => x.name === b.name)).toBe(false);
+    // 챔피언십: 참가권과 체크가 있어야 가을 5일 체크 쪽에 하나
+    const bronze = { ...freshSave(0), titles: rankUp(5) };
+    expect((calendarMarks(bronze, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
+    expect(calendarMarks({ ...bronze, titleChecks: ['prelim'] }, 2, 1)[5]).toContainEqual({ name: '챔피언십 예선', checked: true });
+    expect((calendarMarks({ ...freshSave(0), titleChecks: ['prelim'] }, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
+  });
+  it('old saves start with no title checks', () => {
+    const old = { ...freshSave(0) } as SaveData;
+    delete old.titleChecks;
+    expect(upgradeSave(old).titleChecks).toEqual([]);
+  });
+  it('read notices are suppressed that day, but can recur next year', () => {
+    const s = { ...freshSave(0), clock: 2 * 1440 + 9 * 60, titleChecks: ['m8'] };
     const notice = matchEntryNotice(s)!;
     expect(matchEntryNotice(s, notice.key)).toBeNull();
     expect(matchEntryNotice({ ...s, clock: s.clock + 32 * 1440 }, notice.key)?.key).toBe('2:0:3');
     expect(matchEntryNotice(freshSave(0))).toBeNull();
   });
-  it('championship notices respect rank and the series round', () => {
-    const s = { ...freshSave(0), clock: 20 * 1440 + 10 * 60, titles: rankUp(5) };
+  it('championship notices respect rank, the check and the series round', () => {
+    const s = { ...freshSave(0), clock: 20 * 1440 + 10 * 60, titles: rankUp(5), titleChecks: ['prelim', 'final'] };
+    expect(matchEntryNotice({ ...s, titleChecks: [] })?.names ?? []).not.toContain('챔피언십 예선 1회전');
     expect(matchEntryNotice({ ...s, titles: [] })?.names ?? []).not.toContain('챔피언십 예선 1회전');
     expect(matchEntryNotice(s)?.names).toContain('챔피언십 예선 1회전');
-    const finals = { ...s, clock: (3 * 32 + 20) * 1440 + 10 * 60, qualifiedYear: 1, finalRound: 1, champYear: 4 };
-    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 2회전');
+    // 이미 시작한 연속전(2회전부터)에는 아침 안내를 다시 보내지 않는다
+    const finals = { ...s, clock: (3 * 32 + 20) * 1440 + 10 * 60, qualifiedYear: 1 };
+    expect(matchEntryNotice(finals)?.names).toContain('챔피언십 본선 1회전');
+    expect(matchEntryNotice({ ...finals, finalRound: 1, champYear: 4 })?.names ?? []).not.toContain('챔피언십 본선 2회전');
   });
   it('offline progress stops at the calendar instead of silently skipping the night', () => {
     const s = { ...freshSave(0), clock: 22 * 60 + 58 };

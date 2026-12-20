@@ -275,3 +275,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - game.js checkSchedule({skipping}): '다음 날로' 루프에서는 rollNpcOffer·rollRivalChallenge를 건너뜀. 테스트 tests/mail.test.cjs.
 - 원본 확인(미적용): 타이틀 참가 체크(+0xBC)·엔트리 안내 메일 조건·하루 결과 달력 집계 — design.md 맨 끝 '타이틀 참가 체크', roadmap 127. 형규 결정 대기.
 
+## 2026-12-21 Claude (0.26.0 타이틀 참가 체크)
+- titles.ts: toggleTitleCheck·isTitleChecked·calendarMarks, matchEntryNotice는 체크+못 딴 타이틀만, applyMatch가 이기면 체크 해제. 저장 titleChecks(upgradeSave에서 빈 목록).
+- battle-entry.js: 타이틀 매치 목록에 '참가 체크' 칸(game.js가 toggleTitleCheck 전달). day-result-view.js: 달력 체크 = 체크한 경기, 빈 체크 = 안 한 경기, 딴 타이틀 제외.
+

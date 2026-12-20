@@ -363,6 +363,8 @@ export function upgradeSave(save: SaveData): SaveData {
   delete s.ropeLevel;
   // 보유 타이틀만 이전한다. 랭크·용량·진화 제한은 새 타이틀/랭크 규칙으로 재계산한다.
   s.titles = migrateTitleIds(s.titles);
+  // 타이틀 참가 체크(2026-12-21 추가): 옛 저장은 체크 없음으로 시작. 옛 타이틀 ID도 같은 표로 옮긴다
+  s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
   // 예전 임시 케이지 이름을 원작 이름으로 옮긴다
   const renamed = (id: string) => CAGE_RENAMES[id] ?? id;
   if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
@@ -426,6 +428,7 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
       eggTraining: { kind: 0, stats: initialStats(0, rng), resistance: initialResistance(0, rng) },
     }],
     titles: [],
+    titleChecks: [],
     qualifiedYear: null,
     champion: false,
     nextUid: 2,

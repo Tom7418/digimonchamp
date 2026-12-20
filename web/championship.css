@@ -41,6 +41,11 @@
 .menu-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;border:1px solid #33515f;border-radius:6px;background:#132c3b;color:#eef6f8}
 .menu-list button:hover:not(:disabled){border-color:#ffd36a}
 .menu-list small{color:#9fb5bf}
+.entry-title-row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}
+.menu-list .entry-title-check{flex-direction:row;align-items:center;justify-content:center;gap:4px;padding:6px 8px;white-space:nowrap;font-size:.85em}
+.menu-list .entry-title-check img{width:22px;height:22px;object-fit:cover;object-position:left center;image-rendering:pixelated}
+.menu-list .entry-title-check[aria-pressed="true"]{border-color:#ffd36a;color:#ffe9a8}
+.entry-title-check.owned{display:flex;align-items:center;padding:6px 8px;color:#9fb5bf;font-size:.85em}
 dialog h3{font-size:13px;margin:10px 0 2px;color:#ffd36a}
 .mode-pick{display:flex;gap:6px;align-items:center;font-size:12px;margin:6px 0}
 .mode-pick button{padding:3px 10px;border:1px solid #33515f;border-radius:4px;background:#132c3b;color:#eef6f8}

@@ -751,17 +751,8 @@
     if (C.isNight(save) && !battle) openDayEnd();
   }
   function matchDays(season, year) {
-    // 이번 계절 달력에 표시할 경기 날짜
-    const rank = C.tamerRank(save);
-    const marks = {};
-    for (const t of C.TITLES) if (t.season === season && rank >= t.minRank) (marks[t.day] ??= []).push({name:t.name,won:save.titles.includes(t.id)});
-    // 원본: 챔피언십은 가을 5일. 4년마다 본선(본선 참가권 필요), 그 밖의 해는 예선(브론즈 테이머부터)
-    if (season === C.CHAMP_SEASON) {
-      const ticket = C.hasFinalTicket(save);
-      if (C.isFinalYear(year)) { if (ticket) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 본선',won:false}); }
-      else if (ticket || rank >= C.PRELIM_MIN_RANK) (marks[C.CHAMP_DAY] ??= []).push({name:'챔피언십 예선',won:false});
-    }
-    return marks;
+    // 이번 계절 달력에 표시할 경기 날짜: 체크했고 못 딴 경기 = 체크, 체크하지 않은 경기 = 빈 체크, 딴 타이틀은 빠진다 (원본 overlay9_1 0x210F1C4)
+    return C.calendarMarks(save, season, year);
   }
   function openDayEnd() {
     if (dayEnding) return;
@@ -1660,7 +1651,7 @@
     return [first, ...rest].slice(0, format);
   }
   function battleMenu(challengeOnly = false) {
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);persist();return C.isTitleChecked(save,id);}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if (!save.challenge || battle) return;

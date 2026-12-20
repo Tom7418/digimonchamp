@@ -275,15 +275,54 @@ export function upcoming(save: SaveData): string[] {
   return lines;
 }
 
-/** 웹판 안내 정책: 접속 시점에도 참가 가능한 경기만 날짜별 한 번 안내한다.
- * 읽음 표시는 화면에서 편지를 닫았을 때 저장하므로 읽기 전 새로고침으로 유실되지 않는다.
+// ---------- 타이틀 참가 체크 (원본 테이머 +0xBC + 타이틀×8) ----------
+/**
+ * 원작 타이틀 매치 화면(overlay9_10 0x2112250)은 오늘 열리는 타이틀마다 체크 칸을 두고, 누르면 켜고 끈다(arm9 0x020889F0~0x02088A6C).
+ * 새 게임은 모두 꺼짐(arm9 0x02066DE4). 그 타이틀을 따면 체크를 지운다(overlay9_8 0x21107F0).
+ * 챔피언십은 +0x4D0(예선)·+0x4D4(본선)를 체크로 본다 — 원작에서 이 칸을 켜는 코드는 찾지 못했고, 웹판은 타이틀과 같은 체크 칸으로 켠다.
+ */
+export const isTitleChecked = (save: Pick<SaveData, 'titleChecks'>, id: string) => (save.titleChecks ?? []).includes(id);
+export function toggleTitleCheck(save: SaveData, id: string): SaveData {
+  const list = save.titleChecks ?? [];
+  return { ...save, titleChecks: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+}
+const uncheck = (save: SaveData, id: string): SaveData =>
+  isTitleChecked(save, id) ? { ...save, titleChecks: (save.titleChecks ?? []).filter((x) => x !== id) } : save;
+/** 체크가 살아 있는가: 타이틀은 아직 못 땄을 때만(딴 타이틀은 체크가 있어도 안내·달력에서 빠진다), 챔피언십은 그 해 종류(예선·본선)의 체크 */
+const pendingCheck = (save: SaveData, m: Match) => isTitleChecked(save, m.id) && (m.id === 'prelim' || m.id === 'final' || !save.titles.includes(m.id));
+
+/**
+ * 경기 날 엔트리 안내 (원본 overlay9_18 0x2121060~0x212118C, 글 94 '배틀의 엔트리 시간이 왔습니다.').
+ * 육성 화면에서 하루 한 번(+0xA0, 날이 바뀌면 0 — arm9 0x0205F7AC), 7시 이상 15시 미만에 오늘 열리는 타이틀 중
+ * 체크했고 아직 못 딴 것이 있으면 한 통. 가을 5일은 본선 해면 본선 체크, 아니면 예선 체크를 본다. 원작 메일은 15시까지 남는다.
+ * 웹판: 오늘 날짜를 키로 한 번만 안내하고, 본문에 해당 경기 이름을 덧붙인다. 읽음 표시는 편지를 닫았을 때 저장한다.
  */
 export function matchEntryNotice(save: SaveData, readKey: string | null = null) {
   const d = dateOf(save.clock);
   const key = `${d.year}:${d.season}:${d.day}`;
-  const matches = todaysMatches(save);
+  const matches = todaysMatches(save).filter((m) => pendingCheck(save, m) && !(champRound(save) > 0 && (m.id === 'prelim' || m.id === 'final')));
   if (readKey === key || !matches.length) return null;
   return { key, names: matches.map((m) => m.name) };
+}
+
+/**
+ * 하루 결과 달력의 날짜별 경기 (원본 overlay9_1 0x210F1C4~0x210F27C).
+ * 그 계절 타이틀 중 지금 랭크로 나갈 수 있는 것(arm9 0x0208871C)을 날짜별로: 체크했고 못 딴 것 = 체크 표시 수,
+ * 체크하지 않았고 못 딴 것 = 빈 체크 수. 딴 타이틀은 세지 않는다.
+ * 챔피언십은 참가권(+0x4CC) 1 이상이고 가을이며 예선·본선 체크가 있을 때만 가을 5일 체크 쪽에 하나.
+ */
+export function calendarMarks(save: SaveData, season: number, year: number): Record<number, { name: string; checked: boolean }[]> {
+  const rank = tamerRank(save);
+  const marks: Record<number, { name: string; checked: boolean }[]> = {};
+  for (const t of TITLES) {
+    if (t.season !== season || rank < t.minRank || save.titles.includes(t.id)) continue;
+    (marks[t.day] ??= []).push({ name: t.name, checked: isTitleChecked(save, t.id) });
+  }
+  const ticket = rank >= PRELIM_MIN_RANK || hasFinalTicket(save);
+  if (season === CHAMP_SEASON && ticket && (isTitleChecked(save, 'prelim') || isTitleChecked(save, 'final'))) {
+    (marks[CHAMP_DAY] ??= []).push({ name: isFinalYear(year) ? '챔피언십 본선' : '챔피언십 예선', checked: true });
+  }
+  return marks;
 }
 
 /** 매치 결과 반영. 타이틀은 이겼을 때만 의미가 있고, 예선·본선은 진 것도 기록한다 */
@@ -296,11 +335,14 @@ export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
     const rounds = m.id === 'prelim' ? PRELIM_ROUNDS : FINAL_ROUNDS;
     const next = champRound(save) + 1;
     if (next < rounds.length) return { ...save, finalRound: next, champYear: year };
-    const done = { ...save, finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
+    // 웹판: 예선·본선을 다 이기면 그 체크를 지운다(타이틀을 따면 체크를 지우는 원본 overlay9_8 0x21107F0과 같게)
+    const done = { ...uncheck(save, m.id), finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
     return m.id === 'prelim' ? { ...done, qualifiedYear: year } : { ...done, champion: true };
   }
   if (!won) return save;
-  return { ...save, titles: save.titles.includes(m.id) ? save.titles : [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
+  // 이기면 딴 표시(+0xC0)를 켜고 체크(+0xBC)를 지운다 (overlay9_8 0x21107D8·0x21107F0)
+  const s2 = uncheck(save, m.id);
+  return { ...s2, titles: save.titles.includes(m.id) ? save.titles : [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
 }
 
 export function applyWin(save: SaveData, m: Match): SaveData {

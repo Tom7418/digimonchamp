@@ -221,6 +221,9 @@ export interface SaveData {
   cageLevels?: Record<string, number>;
   digimon: Digimon[];
   titles: string[];
+  /** 타이틀 참가 체크(원본 테이머 +0xBC + 타이틀×8, 챔피언십 +0x4D0 예선·+0x4D4 본선 → 'prelim'·'final').
+   *  체크했고 아직 못 딴 타이틀이 열리는 날 7~15시에 엔트리 안내 메일이 오고, 하루 결과 달력의 체크 수가 된다. 옛 저장은 없음 = 체크 없음 */
+  titleChecks?: string[];
   /** 챔피언십 예선에서 마지막으로 우승한 해. null이 아니면 본선 참가권(원본 +0x4CC 2)이 있다 */
   qualifiedYear: number | null;
   /** 예전 웹판 예선(5일 중 3승) 기록. 지금은 쓰지 않는다 */
