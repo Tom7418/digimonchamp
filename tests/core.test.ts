@@ -37,7 +37,7 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount, ORIGINAL_DEX, dexComplete } from '../src/core/dex';
-import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, RIVAL_HOURS, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL } from '../src/core/events';
+import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, RIVAL_HOURS, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL, WEB_MAIL } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
@@ -3356,6 +3356,21 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     for (const [id, text] of [[0x57, 100], [0x58, 101], [0x59, 102], [0x5a, 103], [0x5b, 104], [0x5c, 105], [0x5d, 106]]) {
       expect(mailEvent(id)!.from).toBe('안내'); expect(mailEvent(id)!.text).toBe(mailText(text));
     }
+  });
+  it('웹판 디지에그화 보너스 안내: 원작 0x59를 보낸 뒤 한 번, 메일함이 차 있으면 자리가 날 때', () => {
+    const s = freshEggSave(0);
+    expect(rollTutorialMail(s).pendingMails).toBeUndefined(); // 디지에그화 전에는 오지 않는다
+    const egg = sceneMail(s, SCENE_MAIL.egg);
+    expect(egg.pendingMails).toEqual([0x59]);
+    const next = rollTutorialMail(egg);
+    expect(next.pendingMails).toEqual([0x59, WEB_MAIL.eggBonus]);
+    expect(rollTutorialMail(next)).toEqual(next); // 한 번만
+    const full = { ...egg, pendingMails: [1, 2, 3, 4] };
+    expect(rollTutorialMail(full)).toBe(full);
+    const e = mailEvent(WEB_MAIL.eggBonus)!;
+    expect(e.from).toBe('안내');
+    expect(e.text).toMatch(/0\.25%/); expect(e.text).toMatch(/배틀을 10번 이상/);
+    expect(mailEvent(0x59)!.text).toBe(mailText(102)); // 원작 글은 그대로
   });
   it('프리 티켓(전 타이틀 제패): 사냥 입장료 0, 안내 0x5A. 디지몬 컴플리트(원본 216종 등록 + 골드 이상): 안내 0x5B', () => {
     const s = freshEggSave(0);

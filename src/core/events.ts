@@ -102,7 +102,26 @@ export const RANK_UP_MAIL: Record<number, MailEvent> = {
 };
 /** save를 주면 [5] 자리에 메일을 예약할 때 고른 디지몬 이름(save.mailNames)을 넣는다 */
 export const mailEvent = (id: number, save?: SaveData): MailEvent | undefined =>
-  Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id);
+  Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id) ?? webEvent(id);
+
+// ---------- 웹판 안내 메일 (원작에 없는 웹판 규칙을 알려 주는 글, 번호는 원본 이벤트 표 밖 0x200부터) ----------
+export const WEB_MAIL = {
+  /** 처음 디지에그화 안내(원작 0x59) 다음에 한 번: 디지에그화로 좋아지는 점 (형규 지정 2026-12-20) */ eggBonus: 0x200,
+} as const;
+const WEB_MAIL_TEXT: Record<number, string> = {
+  [WEB_MAIL.eggBonus]: [
+    '디지에그가 되면 이런 점이 좋아집니다.',
+    '・디지에그가 될 때마다 능력치가 0.25%씩 늘 더 붙습니다. (100번이면 25%)',
+    '・디지에그가 된 횟수가 많을수록 새로 태어나거나 진화할 때 처음 능력치가 높아집니다.',
+    '・이전에 훈련한 몫의 일부가 다음 모습으로 이어집니다.',
+    '・전에 거쳤던 모습을 기억해서, 같은 루트로 진화시키기 쉽습니다.',
+    '단, 배틀 횟수는 0부터 다시 셉니다. 다음에도 디지에그가 되려면 배틀을 10번 이상 해야 합니다.',
+  ].join('\n'),
+};
+function webEvent(id: number): MailEvent | undefined {
+  const text = WEB_MAIL_TEXT[id];
+  return text ? { id, from: '안내', text, foods: [] } : undefined;
+}
 
 // ---------- 아침 메일: 어머니 소식·디지몬이 찾아낸 것 (원본 overlay9_18 0x21120E4 → 0x2129944) ----------
 /**
@@ -196,6 +215,9 @@ export function rollTutorialMail(save: SaveData): SaveData {
     }
   }
   // 같은 함수 끝(0x21297AC~): 프리 티켓을 얻었으면 0x5A, 디지몬 컴플리트(원본 216종 등록 + 골드 랭크 이상, ARM9 0x206A27C)면 0x5B
+  // 웹판: 처음 디지에그화 안내(0x59)를 보낸 뒤 한 번, 디지에그화 보너스 안내. 메일함이 차 있으면 자리가 날 때 보낸다
+  if (sent.includes(SCENE_MAIL.egg) && !sent.includes(WEB_MAIL.eggBonus))
+    return queueMails({ ...save, tutorialMails: [...sent, WEB_MAIL.eggBonus] }, [WEB_MAIL.eggBonus]);
   if (hasFreeTicket(save)) { const t = sceneMail(save, SCENE_MAIL.freeTicket); if (t !== save) return t; }
   if (tamerRank(save) >= 7 && dexComplete(save)) return sceneMail(save, SCENE_MAIL.complete);
   return save;

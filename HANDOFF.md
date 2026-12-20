@@ -267,3 +267,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 2회차 등록 설계안을 docs/second-round-registry.md에 정리(형규 지정: 설계안까지만 올려 두고 나중에 작업). 미구현, 숫자는 제안 값. 다음 작업 때 맨 아래 '형규에게 물어볼 것'부터.
 - 확대 연출이 있는 직선 탄 기술은 필중 유지로 정정(형규 원작 확인) — roadmap 60번, design.md '기술 발사 방식'.
 - 평소 사육장 호버 말풍선은 플레이어 피드백 올 때까지 보류(형규) — roadmap 79번.
+
+## 2026-12-20 Claude (0.25.0 디지에그화 안내 메일)
+- events.ts: WEB_MAIL(0x200부터, 원본 이벤트 표 밖 웹판 메일), webEvent, rollTutorialMail에서 0x59를 보낸 뒤 eggBonus 한 번(tutorialMails에 기록).
