@@ -198,3 +198,37 @@ test('목표 걷기와 뛰기·점프 높이도 몸 전체가 케이지 안인 �
  assert.equal(c.cageLift({x:0,y:30},45),0);
  assert.equal(c.cageLift({x:0,y:200},45),45);
 });
+
+test('같은 프레임의 두 입과 훈련 보상은 모두 반영하고 한 번만 갱신·저장한다',()=>{
+ const {ctx,p}=setup(),src=fs.readFileSync('web/game.js','utf8');
+ ctx.CARE_SCALE=3;ctx.window.SPRITES=[];ctx.sceneMails=new Set();ctx.nameOf=d=>d.speciesId;
+ vm.runInContext(src.slice(src.indexOf('  // 먹이 하나에 왼쪽 2·오른쪽 2'),src.indexOf('  // 머리 위 상태 말풍선')),ctx);
+ const center=ctx.board.center(1,1),food={...center,cageId:'c',kind:'meat',remaining:100};
+ ctx.view.foods=[food];ctx.save.meat=1;
+ ctx.view.layout[0].kind='cm05';
+ ctx.save.digimon=[1,2,3].map(uid=>({...ctx.C.newDigimon(uid,'아구몬',()=>.5),
+   cage:'체육관',cageInstance:'c',hunger:uid===3?100:20,trainDone:uid!==3}));
+ ctx.digi=uid=>ctx.save.digimon[uid-1];
+ ctx.view.team=ctx.save.digimon.map(d=>{
+   const pet={...p,uid:d.uid,cage:'cm05'};
+   if(d.uid===3)pet.training={cageId:'c',speciesId:d.speciesId,elapsed:100};
+   else{
+     const side=d.uid===1?-1:3;
+     Object.assign(pet,ctx.eatSpot(d,food,side));
+     ctx.feeding.set(d.uid,{food,elapsed:100,side,cageId:'c',species:d.speciesId});
+   }
+   return pet;
+ });
+ const calls=[];
+ ctx.render=opts=>calls.push(['render',opts.evolutionChecked]);
+ ctx.persist=()=>calls.push(['save',ctx.view.foods[0].remaining,ctx.digi(3).trainDone]);
+ ctx.drawFarm(0,.02);
+ assert.deepEqual(calls,[['render',true],['save',87.5,true]]);
+ assert.equal(ctx.trainingFloats.size,1);
+ assert.equal(ctx.digi(1).mealCarry,1);assert.equal(ctx.digi(2).mealCarry,1);
+ ctx.drawFarm(0,.02);
+ assert.equal(calls.length,2);
+ for(const entry of ctx.feeding.values())entry.elapsed=100;
+ ctx.drawFarm(0,.02);
+ assert.deepEqual(calls.slice(2),[['render',false],['save',75,true]]);
+});

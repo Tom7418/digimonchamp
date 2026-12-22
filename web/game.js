@@ -430,10 +430,10 @@
       persist();
     }));
   }
-  function render() {
+  function render({evolutionChecked = false} = {}) {
     syncTeam();
     // 돌보기/놓아주기/상점/타이틀로 조건이나 제한이 바뀐 직후, 시간 진행 없이 전체를 재평가한다.
-    checkReadyEvolutions();
+    if (!evolutionChecked) checkReadyEvolutions();
     globalThis.setTimeout?.(checkJogress, 0); // 렌더가 끝난 뒤 조그레스 확인 (웹판)
     syncPoops();
     renderTray();
@@ -1313,22 +1313,34 @@
   const EAT_ROW_DY=9*CARE_SCALE; // 예전 양옆 자리에서 위·아래로 옮기는 거리(용품 도트 9px)
   // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
   const eatGap=d=>Math.max(26,(window.SPRITES.find(x=>x.id===animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
-  function eatSpot(d,f,side){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*eatGap(d),y:f.y+row*EAT_ROW_DY,side};}
+  function eatSpot(d,f,side,gap=eatGap(d)){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*gap,y:f.y+row*EAT_ROW_DY,side};}
   // 먹이 중앙을 밟지 않고 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   // 새로 자리를 잡을 때는 원작처럼 디지몬이 서 있는 쪽(먹이 기준 왼/오른쪽 두 자리 + 위/아래 두 자리)에서만 고르고
   // 대각선 반대편 자리는 고르지 않는다(원작 0x0210F2FC: x·y가 먹이보다 작으면 왼쪽·위쪽, 같거나 크면 오른쪽·아래쪽). 형규 지정 2026-12-05.
   // 이미 자리를 잡은 디지몬(preferred)은 원작처럼 다시 고르지 않고 그 자리를 지킨다.
   function foodSide(p,d,f,preferred){
+    if(f.cageId && p.cageId && f.cageId!==p.cageId)return null;
     if(!board.canMove(p,f))return null;
-    const occupied=new Set([...feeding].filter(([uid,e])=>uid!==d.uid&&e.food===f).map(([,e])=>e.side));
+    const occupied=new Set();
+    for(const [uid,e] of feeding)if(uid!==d.uid&&e.food===f)occupied.add(e.side);
     const myDir=p.x<f.x?-1:1,myRow=p.y<f.y?-1:1;
-    return EAT_SLOTS.filter(s=>!occupied.has(s.side)&&(preferred!==undefined||s.dir===myDir||s.row===myRow)).map(s=>eatSpot(d,f,s.side))
-      .filter(spot=>board.canMove(p,spot))
-      // 몸이 케이지 위로 튀어나오는 자리(위쪽 벽 밑)나 원작 걷기 규칙으로 못 가는 자리(벽·장애물을 지나야 함)는
-      // 다른 자리가 없을 때만 — 먹이를 벽 위에 놓아도 굶지 않게 마지막에는 간다 (형규 지정 2026-12-06)
-      .map(spot=>({spot,out:(board.standable?.(p,spot)===false?1:0)+(board.walkable?.(p,spot)===false?1:0)}))
-      .sort((a,b)=>a.out-b.out||(a.spot.side===preferred?-100000:0)+Math.hypot(a.spot.x-p.x,a.spot.y-p.y)-(b.spot.side===preferred?-100000:0)-Math.hypot(b.spot.x-p.x,b.spot.y-p.y))[0]?.spot||null;
+    // 기존 자리 → 거리 순으로 검사한다. 안전한 자리가 나오면 다른 경로를 1px씩 검사할 필요가 없다.
+    const gap=eatGap(d);
+    const candidates=EAT_SLOTS
+      .filter(s=>!occupied.has(s.side)&&(preferred!==undefined||s.dir===myDir||s.row===myRow))
+      .map(s=>eatSpot(d,f,s.side,gap))
+      .sort((a,b)=>Number(b.side===preferred)-Number(a.side===preferred)||
+        Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+    // 안전한 자리가 없으면 예전처럼 몸·바닥 조건을 가장 적게 어기는 자리를 고른다.
+    let fallback=null, penalty=Infinity;
+    for(const spot of candidates){
+      if(!board.canMove(p,spot))continue;
+      const out=Number(board.standable?.(p,spot)===false)+Number(board.walkable?.(p,spot)===false);
+      if(!out)return spot;
+      if(out<penalty){fallback=spot;penalty=out;}
+    }
+    return fallback;
   }
   function approachFood(p,f,spot,dt){
     // 먹이로 가는 속도: 원작 걷기와 같고, 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
@@ -1339,7 +1351,7 @@
     return Math.hypot(spot.x-p.x,spot.y-p.y)<1;
   }
   // 배고픈 디지몬은 접근 → 정지 → 씹기 → 소비 순서로 행동한다.
-  function seekFood(p, d, dt) {
+  function seekFood(p, d, dt, changes) {
     // 잠들면 씹기 예약만 풀고, 바닥의 먹이와 재고는 그대로 둔다.
     if (C.isSleeping(d)) { feeding.delete(d.uid); return true; }
     const eating = feeding.get(d.uid);
@@ -1375,8 +1387,8 @@
         effect = eating.food.kind === 'meat' ? null : { text: r.boosted ? '힘이 솟는다!' : eating.food.kind === 'pill' ? '오독오독' : '우웩…', color: r.boosted ? '#9dff8a' : '#ffe4a0', until: performance.now() + 1500, uid: d.uid };
         if (r.boosted && typeof startCareFx === 'function') startCareFx('aura', p, true);
       }
-      render();
-      persist();
+      // 잔량·포만감·섭취음은 한 입씩 반영하고, 화면 갱신과 저장만 프레임 끝에 모은다.
+      if (r.ok && changes) changes.dirty = true;
       return true;
     }
     if (!view.foods.length || d.isEgg) return false;
@@ -1392,6 +1404,7 @@
       const spot=foodSide(p,d,f);if(!spot)continue;
       const dist=Math.hypot(spot.x-p.x,spot.y-p.y);
       if(!best||dist<best.dist)best={f,spot,dist};
+      if(dist===0)break;
     }
     if(!best)return false;
     const {f,spot}=best;
@@ -2425,6 +2438,7 @@
     // 메뉴 창(상점·도감·사냥터 고르기·배틀 엔트리·테이머 정보·옵션 등)이 열린 동안은 사육장 움직임도 멈춘다 — 원작은 이 화면들이 따로 된 장면이라 사육장이 돌지 않는다
     const animDt = !titleOpen && !battle && !hunt && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0;
     const trainingDt = animDt;
+    const changes = { dirty: false, evolutionChecked: false };
     const finishedTraining = new Set();
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
@@ -2474,7 +2488,7 @@
       // 빈사: 돌아다니지 못한다 (help #124). 굶주려 빈사가 된 개체만 놓아 준 먹이까지 기어가 먹을 수 있다 (웹판 정책)
       if (d.dying && d.hunger > 0) feeding.delete(d.uid);
       if (!dragging && !bouncing && !d.isEgg && !hatching.has(d.uid)) {
-        const eating = animDt > 0 ? (!d.dying || d.hunger <= 0) && seekFood(p, d, animDt) : feeding.has(d.uid);
+        const eating = animDt > 0 ? (!d.dying || d.hunger <= 0) && seekFood(p, d, animDt, changes) : feeding.has(d.uid);
         if (eating) reactionState = null;
         if (trainingActive && !eating && !reactionState) {
           if (trainingDt > 0) p.training ??= { cageId: p.cageId, speciesId: d.speciesId, elapsed: 0 };
@@ -2634,14 +2648,24 @@
           // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
           // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
           const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=petVisualBounds(p,d).top;
-          ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=`900 ${size}px sans-serif`;
-          ctx.lineJoin='round';ctx.miterLimit=2;
-          ctx.globalAlpha=Math.min(1,(3-training.elapsed)*2);
-          training.lines.forEach((line,i)=>{
-            const y=top-10*z-(training.lines.length-1-i)*gap-training.elapsed*12*z;
-            ctx.lineWidth=5*z;ctx.strokeStyle='#071512';ctx.strokeText(line,p.x,y);
-            ctx.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';ctx.fillText(line,p.x,y);
-          });ctx.restore();
+          const font = `900 ${size}px sans-serif`, x = p.x, {elapsed, lines} = training;
+          const bottom = top - (10 + elapsed * 12) * z;
+          // 한 개체의 여러 줄이 같은 좌표 변환과 투명도를 공유한다. 표시 순서는 기존 HUD와 같다.
+          const paint = dst => {
+            dst.textAlign='center';dst.textBaseline='alphabetic';
+            dst.lineJoin='round';dst.miterLimit=2;
+            dst.globalAlpha=Math.min(1,(3-elapsed)*2);
+            dst.lineWidth=5*z;dst.strokeStyle='#071512';
+            for(let i=0;i<lines.length;i++){
+              const line=lines[i], y=bottom-(lines.length-1-i)*gap;
+              dst.strokeText(line,x,y);
+              dst.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';
+              dst.fillText(line,x,y);
+            }
+          };
+          if(!window.HDText?.group?.(ctx,font,paint)){
+            ctx.save();ctx.font=font;paint(ctx);ctx.restore();
+          }
         }
       }
       if (effect && effect.uid === p.uid && performance.now() < effect.until) {
@@ -2679,9 +2703,15 @@
       for (const p of view.team) if (finishedTraining.has(p.uid)) delete p.training;
       result.events.forEach(logEvent);
       if (result.events.length) {
-        render();
-        persist();
+        changes.dirty = true;
+        // completeTraining은 식사까지 반영된 팀 전체의 진화 조건을 이미 검사했다.
+        // 진화로 종이 바뀐 경우에만 새 종의 조건을 다시 확인한다.
+        changes.evolutionChecked = !result.events.some(e => e.type === 'evolved');
       }
+    }
+    if (changes.dirty) {
+      render(changes);
+      persist();
     }
   }
   // 오른쪽 아래 작은 지도: 사육장 전체와 지금 보는 범위

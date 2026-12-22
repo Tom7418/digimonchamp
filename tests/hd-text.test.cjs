@@ -32,3 +32,21 @@ for(const id of ['arena','world'])test(id+' 글자가 사라지면 한 번만 �
  const n=s.rendered.length;draw();assert.equal(s.rendered.length,n);
  draw('34');assert.equal(s.overlay.hidden,false);assert.equal(s.rendered.at(-1)[1],'34');
 });
+
+test('훈련 묶음은 한 번만 변환하고 외곽선·본문·HUD 순서와 이전 스타일을 지킨다',()=>{
+ const s=setup(),{ctx,api,dst,rendered}=s;
+ let transforms=0;
+ const old=ctx.getTransform;
+ ctx.getTransform=()=>{transforms++;return old();};
+ dst.save=()=>rendered.push(['save']);dst.restore=()=>rendered.push(['restore']);
+ const paint=d=>{
+   assert.match(d.font,/Championship HD/);
+   for(const line of ['공격 +1','방어 -1']){d.strokeText(line,7,8);d.fillText(line,7,8);}
+ };
+ assert.equal(api.group(ctx,'900 18px sans-serif',paint),false);
+ api.begin(ctx);
+ assert.equal(api.group(ctx,'900 18px sans-serif',paint),true);
+ assert.equal(transforms,1);
+ ctx.fillRect(0,0,20,20);api.end(ctx);
+ assert.deepEqual(rendered.filter(x=>x[0]!=='matrix').map(x=>x[0]),['clear','save','stroke','fill','stroke','fill','restore','clear']);
+});

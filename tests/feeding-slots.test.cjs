@@ -98,3 +98,20 @@ test('이미 자리를 잡은 디지몬은 쪽이 바뀌어도 자기 자리를 
  const p=ctx.view.team[0];p.x=food.x+60;p.y=food.y+30; // 대각선 반대편으로 옮겨져도
  step(0.016);assert.equal(ctx.feeding.get(1).side,-3);
 });
+
+test('먹이 자리의 몸 경계와 이동 경로를 함께 확인하고 안전한 예약 자리를 찾으면 검사를 끝낸다',()=>{
+ const {ctx,food}=setup(['아구몬']);
+ const p=ctx.view.team[0], d=ctx.digi(1), checks=[];
+ ctx.board.canMove=()=>true;
+ ctx.board.standable=(_,spot)=>spot.side!==-3;
+ ctx.board.walkable=(_,spot)=>{checks.push(spot.side);return spot.side!==-1;};
+ // 왼쪽 위는 몸이 벽을 넘고 왼쪽 아래는 경로가 막혀 있다.
+ const chosen=ctx.foodSide(p,d,food,-3);
+ assert.ok(chosen.side>0);
+ checks.length=0;
+ assert.equal(ctx.foodSide(p,d,food,chosen.side).side,chosen.side);
+ assert.deepEqual(checks,[chosen.side]);
+ // 안전한 자리가 없으면 두 조건 모두 막힌 기존 자리보다 하나만 막힌 자리를 택한다.
+ ctx.board.walkable=()=>false;
+ assert.notEqual(ctx.foodSide(p,d,food,-3).side,-3);
+});

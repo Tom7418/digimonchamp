@@ -33,7 +33,7 @@ test('사육장 화면이 종마다 몸 높이·반폭을 알려 준다(대기 �
  assert.match(src,/board\.bodyHeight = \(p\) => bodySize\(p\)\.height;/);
  assert.match(src,/board\.bodyHalfWidth = \(p\) => bodySize\(p\)\.half;/);
  assert.match(src,/if \(!spriteFrameGeometry\(a, 0\)\) return \{ height: \(a\?\.baseline \?\? a\?\.height \?\? 24\) \* scale, half: 0 \};/);
- assert.match(src,/out:\(board\.standable\?\.\(p,spot\)===false\?1:0\)\+\(board\.walkable\?\.\(p,spot\)===false\?1:0\)/);
+ // 식사 자리에서 두 조건을 함께 검사하는지는 feeding-slots.test.cjs에서 실제 위치로 검증한다.
 });
 
 function cageEditor(kind){

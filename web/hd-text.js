@@ -38,6 +38,13 @@
   let layer=layers.get(ctx);if(!layer){layer=create(ctx);if(layer)layers.set(ctx,layer);}
   if(layer){layer.commands.length=0;layer.active=true;}
  }
+ // 같은 개체의 여러 줄을 한 묶음으로 기록한다. 외곽선·본문마다 스타일과 변환을 복사하지 않는다.
+ function group(ctx,cssFont,paint){
+  const layer=layers.get(ctx);
+  if(!layer?.active)return false;
+  layer.commands.push({matrix:ctx.getTransform(),font:font(cssFont),paint});
+  return true;
+ }
  function end(ctx){
   const layer=layers.get(ctx);if(!layer||!layer.active)return;
   layer.active=false;
@@ -65,9 +72,16 @@
   for(const command of layer.commands){
    const m=command.matrix;
    dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
+   if(command.paint){
+    dst.save();
+    dst.font=command.font;
+    command.paint(dst);
+    dst.restore();
+    continue;
+   }
    if(command.styles){for(const p of properties)dst[p]=command.styles[p];dst.font=command.font;}
    dst[command.method](...command.args);
   }
  }
- root.HDText={begin,end};
+ root.HDText={begin,group,end};
 })(window);
