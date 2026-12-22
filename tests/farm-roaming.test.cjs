@@ -232,3 +232,37 @@ test('같은 프레임의 두 입과 훈련 보상은 모두 반영하고 한 �
  ctx.drawFarm(0,.02);
  assert.deepEqual(calls.slice(2),[['render',false],['save',75,true]]);
 });
+
+test('훈련 문구는 3초 동안 같은 그림을 쓰고, 마지막 표시 종료 또는 개체 이탈 시 해제한다',()=>{
+ const {ctx,p}=setup();
+ let builds=0,clears=0,draws=0;
+ ctx.window.HDText={begin(){},end(){},trainingLines(){
+  builds++;return [{image:{width:104,height:56},center:50,baseline:39,glyphSize:36}];
+ },clearTraining(){clears++;}};
+ ctx.ctx.drawImage=()=>draws++;
+ ctx.trainingFloats.set(p.uid,{lines:['공격 +1'],elapsed:2.95});
+ ctx.drawFarm(0,.01);ctx.drawFarm(0,.01);
+ assert.equal(builds,1);assert.ok(draws>=2);assert.equal(clears,0);
+ ctx.drawFarm(0,.04);assert.equal(clears,1);assert.equal(ctx.trainingFloats.size,0);
+ ctx.digi=()=>null;ctx.view.team=[];
+ ctx.trainingFloats.set(p.uid,{lines:['공격 +1'],elapsed:0});
+ ctx.drawFarm(0,.01);assert.equal(clears,2);assert.equal(ctx.trainingFloats.size,0);
+});
+
+test('30마리 동시 훈련 문구는 여섯 마리씩 시작하고 대기·일시정지 시간은 표시 시간에 포함하지 않는다',()=>{
+ const {ctx,p,texts}=setup();
+ ctx.save.digimon=Array.from({length:30},(_,i)=>ctx.C.newDigimon(i+1,'아구몬',()=>.5));
+ ctx.digi=(uid=1)=>ctx.save.digimon[uid-1];
+ ctx.view.team=ctx.save.digimon.map(({uid})=>({...p,uid}));
+ for(const {uid} of ctx.view.team)ctx.trainingFloats.set(uid,{lines:['공격 +'+uid],elapsed:0});
+ const shown=()=>[...ctx.trainingFloats.values()].filter(t=>t.elapsed>0);
+ for(let frame=1;frame<=5;frame++){
+  texts.length=0;ctx.drawFarm(0,.02);
+  assert.equal(shown().length,6*frame);
+  assert.equal(new Set(texts.filter(t=>t.startsWith('공격 +'))).size,6*frame);
+  const times=shown().map(t=>t.elapsed);
+  ctx.paused=true;ctx.drawFarm(0,.02);ctx.paused=false;
+  assert.deepEqual(shown().map(t=>t.elapsed),times);
+ }
+ assert.equal(shown().filter(t=>t.elapsed===.02).length,6);
+});

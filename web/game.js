@@ -2440,8 +2440,15 @@
     const trainingDt = animDt;
     const changes = { dirty: false, evolutionChecked: false };
     const finishedTraining = new Set();
+    // 보상은 즉시 지급한다. 첫 화면의 글자 조합·전송만 분산한다(30마리면 최대 4프레임 대기).
+    let newTrainingLabels = 0;
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
+    // 표시 중 사라진 개체의 글자 이미지를 계속 보관하지 않는다.
+    for (const uid of trainingFloats.keys()) if (!digi(uid)) {
+      trainingFloats.delete(uid);
+      if (!trainingFloats.size) window.HDText?.clearTraining?.();
+    }
     ctx.fillStyle = '#163a40';
     ctx.fillRect(0, 0, 960, 560);
     ctx.save();
@@ -2641,16 +2648,20 @@
         ctx.fill();
       }
       const training = trainingFloats.get(p.uid);
-      if(training){
+      if(training && (training.elapsed > 0 || (animDt > 0 && newTrainingLabels++ < 6))){
         training.elapsed += animDt;
-        if(training.elapsed>=3)trainingFloats.delete(p.uid);
-        else{
+        if(training.elapsed>=3){
+          trainingFloats.delete(p.uid);
+          if (!trainingFloats.size) window.HDText?.clearTraining?.();
+        } else {
           // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
           // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
           const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=petVisualBounds(p,d).top;
           const font = `900 ${size}px sans-serif`, x = p.x, {elapsed, lines} = training;
           const bottom = top - (10 + elapsed * 12) * z;
           // 한 개체의 여러 줄이 같은 좌표 변환과 투명도를 공유한다. 표시 순서는 기존 HUD와 같다.
+          // 글꼴이 아직 준비되지 않았거나 새 문자가 있으면 기존 벡터 글자를 사용한다.
+          training.labels ??= window.HDText?.trainingLines?.(lines);
           const paint = dst => {
             dst.textAlign='center';dst.textBaseline='alphabetic';
             dst.lineJoin='round';dst.miterLimit=2;
@@ -2658,12 +2669,18 @@
             dst.lineWidth=5*z;dst.strokeStyle='#071512';
             for(let i=0;i<lines.length;i++){
               const line=lines[i], y=bottom-(lines.length-1-i)*gap;
+              const label=training.labels?.[i];
+              if(label){
+                const {image,center,baseline}=label, scale=size/label.glyphSize;
+                dst.drawImage(image,x-center*scale,y-baseline*scale,image.width*scale,image.height*scale);
+                continue;
+              }
               dst.strokeText(line,x,y);
               dst.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';
               dst.fillText(line,x,y);
             }
           };
-          if(!window.HDText?.group?.(ctx,font,paint)){
+          if(!window.HDText?.group?.(ctx,training.labels?null:font,paint)){
             ctx.save();ctx.font=font;paint(ctx);ctx.restore();
           }
         }

@@ -42,7 +42,7 @@
  function group(ctx,cssFont,paint){
   const layer=layers.get(ctx);
   if(!layer?.active)return false;
-  layer.commands.push({matrix:ctx.getTransform(),font:font(cssFont),paint});
+  layer.commands.push({matrix:ctx.getTransform(),font:cssFont&&font(cssFont),paint});
   return true;
  }
  function end(ctx){
@@ -74,7 +74,7 @@
    dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
    if(command.paint){
     dst.save();
-    dst.font=command.font;
+    if(command.font)dst.font=command.font;
     command.paint(dst);
     dst.restore();
     continue;
@@ -83,5 +83,62 @@
    dst[command.method](...command.args);
   }
  }
- root.HDText={begin,group,end};
+ // 훈련 때 쓰는 자형을 두 배 해상도로 준비한다. 본문이 이웃 글자의 테두리에
+ // 덮이지 않도록 외곽선, 증가, 감소를 따로 그리고 조합할 때도 이 순서를 지킨다.
+ // 18px 글꼴의 2배 크기. 자형 바깥선이 잘리지 않게 칸마다 좌우 여백을 둔다.
+ const glyphSize=36, tile=56, columns=12, inset=9, baseline=39;
+ let glyphs=null;
+ function buildGlyphs(){
+  const chars=[...new Set('0123456789 +-.()HP TP 공격 방어 지능 민첩 포만감 칸 현재 스트레스 상한 하한 수치 배틀 '+
+    '바이러스 백신 데이터 용 짐승 물 새 기계 성 벌레풀 암흑 열 추위 천둥 어둠 빛 내성')];
+  const band=Math.ceil(chars.length/columns)*tile;
+  const sheet=new OffscreenCanvas(columns*tile,band*3),cells=new Map();
+  const c=sheet.getContext('2d',{willReadFrequently:true});
+  if(!c)return;
+  c.font=font(`900 ${glyphSize}px sans-serif`);
+  c.lineJoin='round';c.lineWidth=10;c.strokeStyle='#071512';
+  chars.forEach((ch,i)=>{
+   const x=(i%columns)*tile,y=Math.floor(i/columns)*tile;
+   cells.set(ch,{x,y,width:c.measureText(ch).width});
+   c.strokeText(ch,x+inset,y+baseline);
+   c.fillStyle='#7dff6e';c.fillText(ch,x+inset,y+baseline+band);
+   c.fillStyle='#ff9d6b';c.fillText(ch,x+inset,y+baseline+band*2);
+  });
+  glyphs={sheet,cells,band};
+ }
+ if(typeof OffscreenCanvas==='function'&&typeof document!=='undefined'&&document.fonts?.load){
+  document.fonts.load('900 36px "Championship HD"').then(faces=>{
+   if(faces.length)buildGlyphs();
+  }).catch(()=>{}); // 글꼴이 준비되지 않은 경우 기존 벡터 표시를 그대로 쓴다.
+ }
+ // 같은 문구는 한 번만 조합한다. 계속 훈련시켜도 보관량을 제한하고 표시가 끝나면 비운다.
+ const labels=new Map();
+ function trainingLabel(text){
+  if(!glyphs)return null;
+  if(labels.has(text))return labels.get(text);
+  const {sheet,cells,band}=glyphs;
+  const parts=Array.from(text,ch=>cells.get(ch));
+  if(!parts.length||parts.some(g=>!g))return null;
+  const width=parts.reduce((n,g)=>n+g.width,0);
+  const image=new OffscreenCanvas(Math.ceil(width)+tile,tile);
+  const c=image.getContext('2d');
+  if(!c)return null;
+  for(const offset of [0,text.includes('-')?2*band:band]){
+   let x=0;
+   for(const g of parts){
+    c.drawImage(sheet,g.x,g.y+offset,tile,tile,Math.round(x),0,tile,tile);
+    x+=g.width;
+   }
+  }
+  const result={image,center:inset+width/2,baseline,glyphSize};
+  if(labels.size>=96)labels.delete(labels.keys().next().value);
+  labels.set(text,result);
+  return result;
+ }
+ function trainingLines(lines){
+  if(!glyphs)return null;
+  const result=lines.map(trainingLabel);
+  return result.every(Boolean)?result:null;
+ }
+ root.HDText={begin,group,end,trainingLines,clearTraining:()=>labels.clear()};
 })(window);

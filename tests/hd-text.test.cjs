@@ -50,3 +50,29 @@ test('훈련 묶음은 한 번만 변환하고 외곽선·본문·HUD 순서와 
  ctx.fillRect(0,0,20,20);api.end(ctx);
  assert.deepEqual(rendered.filter(x=>x[0]!=='matrix').map(x=>x[0]),['clear','save','stroke','fill','stroke','fill','restore','clear']);
 });
+
+test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미등록 문자는 기존 글자로 표시한다',async()=>{
+ const copies=[];
+ class OffscreenCanvas {
+  getContext(){
+   return {measureText:()=>({width:30}),strokeText(){},fillText(){},drawImage(...args){copies.push(args);}};
+  }
+ }
+ const window={},document={fonts:{load:async()=>[{}]}};
+ vm.runInNewContext(fs.readFileSync('web/hd-text.js','utf8'),{window,document,OffscreenCanvas});
+ const api=window.HDText;
+ assert.equal(api.trainingLines(['HP +3']),null);
+ await new Promise(resolve=>setImmediate(resolve));
+ const [gain,loss]=api.trainingLines(['HP +3','HP -3']);
+ const n=copies.length;
+ assert.ok(n>0);
+ assert.equal(api.trainingLines(['HP +3'])[0],gain);
+ assert.equal(copies.length,n);
+ assert.notEqual(loss,gain);
+ assert.ok(copies.at(-1)[2]>copies[n/2-1][2]); // 감소는 주황색 자형을 쓴다
+ assert.equal(api.trainingLines(['HP +3','신규 +1']),null);
+ assert.ok(api.trainingLines(['포만감 -1칸','바이러스 수치 +1','공격 +0 (상한)','추위 내성 -1','현재 HP -144']));
+ api.clearTraining();
+ assert.notEqual(api.trainingLines(['HP +3'])[0],gain);
+ assert.equal(setup().api.trainingLines(['HP +3']),null);
+});
