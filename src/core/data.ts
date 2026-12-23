@@ -434,7 +434,9 @@ export const CAGE_RENAMES: Record<string, string> = {
   '데이터 연구실': '연구소',
   '바이러스 연구실': '가스실',
 };
-export const getCage = (id: string) => CAGES.find((c) => c.id === id) ?? CAGES[0];
+// 훈련 여부와 동작을 매 프레임 확인하므로 시설 표는 한 번만 색인한다.
+const cageById = new Map(CAGES.map(c => [c.id, c]));
+export const getCage = (id: string) => cageById.get(id) ?? CAGES[0];
 // 원작 시작 소지: 공터·운동장·미니 양호실(아이템 표 '처음 가진 수'). 기본 케이지·미니 운동장은 웹판 시작 배치(형규 지정)
 export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '미니 운동장', '운동장'];
 

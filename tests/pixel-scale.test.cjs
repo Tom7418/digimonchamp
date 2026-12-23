@@ -38,3 +38,28 @@ test('디지몬 배율 맞춤: 실제 배율이 정수에서 12% 안이면 정�
   assert.equal(P.snapScale(at(1), 1.5), 1.5); // 1.5는 그대로
   assert.equal(P.snapScale(at(2), 2.5), 2.5); // 실제 5배 이상은 손대지 않음
 });
+
+test('사육장 30마리의 행렬은 한 번만 읽고 다음 프레임의 줌과 HD 보간을 반영한다',()=>{
+ let reads=0,k=.945;
+ const draws=[],img={width:20,height:20};
+ const ctx={getTransform(){reads++;return {a:-k,b:0,c:0,d:k};},
+   drawImage(...args){draws.push([this.imageSmoothingEnabled,...args]);},imageSmoothingEnabled:false};
+ assert.equal(P.spriteBatch(ctx),null);
+ P.install(ctx);
+ const frame=P.spriteBatch(ctx);
+ for(let i=0;i<30;i++){
+   const size=frame.snapScale(2)*20;
+   frame.drawImage(img,0,0,20,20,i,0,size,size);
+ }
+ assert.equal(draws.length,30);
+ assert.ok(Math.abs(draws[0].at(-1)*k-40)<1e-8);
+ assert.equal(reads,1);
+ k=1.5;
+ const next=P.spriteBatch(ctx);
+ assert.equal(next.snapScale(2),2);
+ assert.equal(reads,2);
+ next.drawImage(P.markHD(img),0,0,20,20,0,0,10,10);
+ assert.equal(draws.at(-1)[0],true);
+ assert.equal(ctx.imageSmoothingEnabled,false);
+ assert.equal(reads,2);
+});

@@ -468,3 +468,20 @@ test('배틀 1.5배속 옵션은 배틀 진행 시간 전체를 1.5배로 흐르
  assert.deepEqual(ticks,[1,1.5]);
  assert.match(source,/id="battle-speed"[^>]*>1\.5배속</);
 });
+
+test('훈련 길이를 재사용해도 종마다 다른 동작·시설별 고정 시간·휴식과 반복 시작점이 섞이지 않는다',()=>{
+ const loop=(n)=>({frames:[[3,2],[4,n]],loop:true,start:1});
+ const p=ctx.window.createAnimationPlayer({
+   tickRate:10,states:{seq_3:0,idle:1,run:0},sprites:{a:0,b:1,c:0},banks:[[loop(2),loop(1)],[loop(8),loop(1)]],
+   trainingActions:{cm01:[[3]],cm02:[[3,12]]}
+ });
+ assert.equal(p.trainingClip('a',1,.41,false).recovery,true);
+ assert.equal(p.trainingClip('b',1,.41,false).moving,true);
+ assert.equal(p.trainingClip('a',2,.41,false).moving,true);
+ assert.equal(p.trainingClip('c',1,.71,true).recovery,true);
+ assert.equal(p.trainingClip('a',1,.71,false).frame,3);
+ assert.equal(p.trainingClip('a',1,1.76,false).done,true);
+ assert.equal(p.trainingClip('a',1,1.76,true).done,undefined);
+ assert.equal(p.sample('c','seq_3',.41),4);
+ assert.equal(p.duration('b','seq_3'),1);
+});

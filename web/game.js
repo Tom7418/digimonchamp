@@ -2352,18 +2352,18 @@
   }
 
   // ---------- 그리기 (캔버스) ----------
-  function sprite(context, id, x, y, scale, frame, flip) {
+  function sprite(context, id, x, y, scale, frame, flip, batch) {
     const a = asset(id);
     if (!a || !a.image.complete || !a.image.naturalWidth) return false;
     context.save();
     context.translate(Math.round(x), Math.round(y));
     if (flip) context.scale(-1, 1);
     // 실제 배율이 정수에 가까우면(12% 안) 정수로 맞춰 점이 고르게 찍히게 한다. 원점이 발끝이라 위치는 그대로
-    if (window.PixelScale && !a.hdOnly && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = window.PixelScale.snapScale(context, scale);
+    if (window.PixelScale && !a.hdOnly && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = batch ? batch.snapScale(scale) : window.PixelScale.snapScale(context, scale);
     // HD 그림이 다 불러와졌으면 그것을, 아니면 원래 그림을 쓴다 (같은 칸 배치, 크기만 hdScale배)
     const hd = a.hdImage?.complete && a.hdImage.naturalWidth ? a.hdScale : 0;
     const k = a.sheetScale ?? (hd || 1);
-    context.drawImage(
+    (batch || context).drawImage(
       hd ? a.hdImage : a.image,
       (frame % a.frames) * a.width * k,
       0,
@@ -2381,10 +2381,10 @@
   }
   // 원본 그림이 아예 없는 종만 종족 색 원과 이름 첫 글자로 표시한다.
   // 그림은 있는데 아직 불러오는 중이면 아무것도 그리지 않는다 (부화·진화 직후 임시 원이 번쩍이지 않게).
-  function body(context, speciesId, isEgg, x, y, scale, frame, flip) {
+  function body(context, speciesId, isEgg, x, y, scale, frame, flip, batch) {
     const key = isEgg ? (typeof isEgg === 'string' ? isEgg : '디지에그') : C.getSpecies(speciesId).id; // 그림은 종 ID로 찾는다
     const name = isEgg ? '디지에그' : C.getSpecies(speciesId).name;
-    if (sprite(context, SPRITE_BY_NAME[key], x, y, scale, frame, flip)) return;
+    if (sprite(context, SPRITE_BY_NAME[key], x, y, scale, frame, flip, batch)) return;
     const waiting = SPRITE_BY_NAME[key] && asset(SPRITE_BY_NAME[key]);
     if (waiting && !waiting.failed) return;
     const sp = C.getSpecies(speciesId);
@@ -2478,10 +2478,12 @@
     updateSweeps(performance.now());
     drawSweeps(performance.now());
     const carryingUid = board.carryingUid();
-    const order = view.team.map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y);
+    const order = view.team.slice().sort((a, b) => a.y - b.y);
     const poopsNow = [];
+    // 사육장 전체에 적용된 카메라 배율을 공유한다.
+    const sprites = window.PixelScale?.spriteBatch?.(ctx);
     if (animDt > 0) { farmLiveAt = performance.now(); autoCareStep(animDt); }
-    for (const { p, i } of order) {
+    for (const p of order) {
       const d = digi(p.uid);
       if (!d) continue;
       // 케이지 편집 화면에서는 디지몬(알 포함)과 HP 막대·말풍선·효과를 그리지 않는다(형규 지정 2026-12-05). 편집 중에는 시간도 멈춰 있다
@@ -2607,10 +2609,12 @@
       // 뛰어오른 높이도 몸이 케이지 위로 튀어나오지 않는 만큼만 (형규 제보 2026-12-18)
       if (trainingLift > 0) trainingLift = cageLift(p, trainingLift);
       spriteFrames.set(p,{frame,speciesId:d.speciesId,isEgg:!!d.isEgg,lift:trainingLift});
-      body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
+      body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0, sprites); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
       if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9);
       // 머리 위 상태 말풍선 (배고픔·병·부상·똥·피로)
       const bub = bubbleOf(d);
+      // 같은 자세에서 말풍선, 선택 표식, 훈련 결과의 머리 위치를 공유한다.
+      let visual;
       // 웹판 빈사 표시. 현재 몸 경계를 기준으로 배치하고 육성 애니메이션 시계를 공유한다.
       if (d.dying && !d.isEgg) {
         const period = 1.2;
@@ -2618,7 +2622,7 @@
         p.dyingCueTime = ((p.dyingCueTime ?? 0) + animDt * (C.dyingCueSpeed?.(d) ?? 1)) % period;
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         const angle = reducedMotion ? 0 : p.dyingCueTime / period * Math.PI * 2;
-        const bounds = petVisualBounds(p,d);
+        const bounds = (visual ??= petVisualBounds(p,d));
         const radius = Math.max(9,Math.min(22,bounds.width*.28));
         const centerY = bounds.top - (bub ? 39 : 26);
         ctx.save();
@@ -2641,10 +2645,10 @@
       // 병·부상·스트레스·배고픔은 원작 말풍선 그림(common/e001_ikusei 30·31·34·36)
       const bubImage = bub && fxImage({ '🤢': 'bubble_sick', '🩹': 'bubble_injured', stress: 'bubble_stress', '🍖': 'bubble_hungry' }[bub] || 'bubble_stress');
       if (bub && (bub === 'stress' || '🤢🩹🍖'.includes(bub)) && bubImage.complete && bubImage.naturalWidth) {
-        const top = petVisualBounds(p,d).top - 6;
-        ctx.drawImage(bubImage, p.x + 2, top - 26, 40, 40);
+        const top = (visual ??= petVisualBounds(p,d)).top - 6;
+        (sprites || ctx).drawImage(bubImage, p.x + 2, top - 26, 40, 40);
       } else if (bub && bub !== 'stress') {
-        const top = petVisualBounds(p,d).top - 6;
+        const top = (visual ??= petVisualBounds(p,d)).top - 6;
         ctx.fillStyle = '#ffffffe8';
         ctx.strokeStyle = '#203040';
         ctx.lineWidth = 1.5;
@@ -2661,7 +2665,7 @@
       if (selected) {
         ctx.fillStyle = '#fff3c2';
         ctx.beginPath();
-        const top=petVisualBounds(p,d).top;
+        const top=(visual ??= petVisualBounds(p,d)).top;
         ctx.moveTo(p.x, top - 8);
         ctx.lineTo(p.x - 5, top - 16);
         ctx.lineTo(p.x + 5, top - 16);
@@ -2676,7 +2680,7 @@
         } else {
           // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
           // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
-          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=petVisualBounds(p,d).top;
+          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=(visual ??= petVisualBounds(p,d)).top;
           const font = `900 ${size}px sans-serif`, x = p.x, {elapsed, lines} = training;
           const bottom = top - (10 + elapsed * 12) * z;
           // 한 개체의 여러 줄이 같은 좌표 변환과 투명도를 공유한다. 표시 순서는 기존 HUD와 같다.
@@ -2711,7 +2715,7 @@
       if (effect && effect.uid === p.uid && performance.now() < effect.until) {
         ctx.font = 'bold 17px sans-serif';
         ctx.fillStyle = effect.color;
-        ctx.fillText(effect.text, p.x, petVisualBounds(p,d).top - 18 - (1500 - (effect.until - performance.now())) / 80);
+        ctx.fillText(effect.text, p.x, (visual ??= petVisualBounds(p,d)).top - 18 - (1500 - (effect.until - performance.now())) / 80);
       }
     }
     if (!board.editing) drawCareFx(performance.now());

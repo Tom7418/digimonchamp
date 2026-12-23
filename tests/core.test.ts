@@ -579,6 +579,8 @@ describe('evolution', () => {
     expect(relief('온천')).toBe(10);
     expect(relief('목장')).toBe(30);
     expect(relief('절')).toBe(50);
+    for (const cage of CAGES) expect(getCage(cage.id)).toBe(cage);
+    expect(getCage('없는 시설')).toBe(CAGES[0]);
     expect(getCage('경기장').capacity).toBe(10);
   });
   it('계절: 여름은 훈련 효과가 높고, 겨울은 부상 위험도가 더 쌓인다', () => {

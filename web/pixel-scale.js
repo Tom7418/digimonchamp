@@ -48,11 +48,27 @@
   if(Math.abs(scale-Math.round(scale))<EPS||scale>=MAX_PRESCALE)return 'native';
   return Math.floor(scale);
  }
+ // 한 프레임에서 평행 이동·좌우 반전만 다른 그림은 두 축의 배율이 같다.
+ // 확대, 창 크기, DPR은 다음 프레임에서 새로 읽는다.
+ const drawWithAxes=new WeakMap();
+ function axesOf(ctx){
+  const m=ctx.getTransform();
+  return {x:Math.hypot(m.a,m.b),y:Math.hypot(m.c,m.d)};
+ }
+ function spriteBatch(ctx){
+  const draw=drawWithAxes.get(ctx);
+  if(!draw||!ctx.getTransform)return null;
+  const axes=axesOf(ctx);
+  return {
+   snapScale:scale=>snapAt(axes.x,scale,0.12),
+   drawImage:(img,...args)=>draw(axes,img,args)
+  };
+ }
  function install(ctx){
   if(!ctx||ctx.__pixelScale)return ctx;
   const native=ctx.drawImage.bind(ctx);
   ctx.__pixelScale=true;
-  ctx.drawImage=function(img,...a){
+  function draw(axes,img,a){
    const {w:iw,h:ih}=sizeOf(img||{});
    if(!img||!iw||!ih||!ctx.getTransform)return native(img,...a);
    let sx=0,sy=0,sw=iw,sh=ih,dx,dy,dw,dh;
@@ -60,8 +76,13 @@
    else if(a.length>=4)[dx,dy,dw,dh]=a;
    else{[dx,dy]=a;dw=iw;dh=ih;}
    if(!(sw>0&&sh>0&&dw!==0&&dh!==0))return native(img,...a);
-   const m=ctx.getTransform(),scale=Math.max(Math.hypot(m.a,m.b)*Math.abs(dw/sw),Math.hypot(m.c,m.d)*Math.abs(dh/sh));
-   const how=plan(scale,{smoothing:ctx.imageSmoothingEnabled,isHD:hd.has(img)});
+   let how='smooth';
+   if(!hd.has(img)){
+    if(ctx.imageSmoothingEnabled)return native(img,...a);
+    const {x,y}=axes||axesOf(ctx);
+    const scale=Math.max(x*Math.abs(dw/sw),y*Math.abs(dh/sh));
+    how=plan(scale,{smoothing:false,isHD:false});
+   }
    if(how==='native')return native(img,...a);
    const before=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -72,16 +93,21 @@
      if(c)native(c,0,0,c.width,c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;native(img,...a);}
     }
    }finally{ctx.imageSmoothingEnabled=before;ctx.imageSmoothingQuality=quality;}
-  };
+  }
+  drawWithAxes.set(ctx,draw);
+  ctx.drawImage=(img,...a)=>draw(null,img,a);
   return ctx;
  }
  /** 디지몬처럼 기준점(발끝)을 원점으로 그리는 그림의 배율을 정수 실제 배율에 맞춘다. 차이가 tolerance(비율) 안일 때만 */
  function snapScale(ctx,scale,tolerance=0.12){
   if(!ctx?.getTransform||!(scale>0))return scale;
-  const m=ctx.getTransform(),k=Math.hypot(m.a,m.b),s=k*scale;
+  return snapAt(axesOf(ctx).x,scale,tolerance);
+ }
+ function snapAt(k,scale,tolerance){
+  const s=k*scale;
   if(!(k>0)||s>=MAX_PRESCALE)return scale;
   const n=Math.max(1,Math.round(s));
   return Math.abs(s-n)/s<=tolerance?n/k:scale;
  }
- root.PixelScale={fit,begin,install,snapScale,markHD:img=>{if(img)hd.add(img);return img;},plan,MIN_SHARP,MAX_PRESCALE};
+ root.PixelScale={fit,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},plan,MIN_SHARP,MAX_PRESCALE};
 })(typeof window!=='undefined'?window:globalThis);

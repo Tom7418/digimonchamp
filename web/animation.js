@@ -4,8 +4,25 @@
   function create(data) {
     const actors = new WeakMap();
     const movementActors = new WeakMap();
+    // 같은 동작 표를 공유하는 개체는 길이와 반복 시작점을 한 번만 계산한다.
+    const fallback = { frames: [[0, 1]], loop: true, start: 0 };
+    const timings = new WeakMap();
     function sequence(id, state) {
-      return data.banks[data.sprites[id]]?.[data.states[state]] || { frames: [[0, 1]], loop: true, start: 0 };
+      return data.banks[data.sprites[id]]?.[data.states[state]] || fallback;
+    }
+    function timing(seq) {
+      let t = timings.get(seq);
+      if (!t) {
+        let ticks=0, intro=0;
+        for(let i=0;i<seq.frames.length;i++){
+          ticks+=seq.frames[i][1];
+          if(i<seq.start)intro=ticks;
+        }
+        const seconds=ticks/data.tickRate;
+        t = { seconds, total: seconds * data.tickRate, intro };
+        timings.set(seq,t);
+      }
+      return t;
     }
     // 준비 자세가 여러 셀로 반복되면 실제 그림이 바뀌는 순간까지 기다린다.
     function attackTiming(id,state) {
@@ -28,7 +45,7 @@
       return sample(id,state,played);
     }
     function duration(id, state) {
-      return sequence(id, state).frames.reduce((n, f) => n + f[1], 0) / data.tickRate;
+      return timing(sequence(id,state)).seconds;
     }
     function mountainTrainingClip(id, elapsed, running) {
       // overlay18 상태13: 30을 넘으면 도약하고 속도는 첫 갱신부터 0.5씩 감소한다.
@@ -45,30 +62,41 @@
       if(time<action)return {frame:sample(id,'seq_0',0),moving:false,hop};
       return {frame:sample(id,running?'run':'idle',time-action),moving:running,recovery:true,hop};
     }
+    // 공통 동작 순서와 고정 시간을 시설별로 한 번만 준비한다. 개체마다 첫 훈련 때
+    // 동작표를 만들지 않고, 길이가 종마다 다른 구간만 해당 종의 재생 시간을 쓴다.
+    function phasesOf(actions) {
+      return actions.map(([seq,ticks])=>({
+        state:`seq_${seq}`, moving:seq===3||seq===11,
+        seconds:ticks===undefined ? null : ticks/data.tickRate,
+      }));
+    }
+    const defaultPhases=phasesOf([[32]]);
+    const facilities=new Map();
+    for(const [key,actions] of Object.entries(data.trainingActions??{})){
+      facilities.set(Number(key.slice(2)),phasesOf(actions));
+    }
     function trainingClip(id, cageNo, elapsed, running) {
       if(cageNo===10||cageNo===37)return mountainTrainingClip(id,elapsed,running);
-      const key = `cm${String(cageNo).padStart(2,'0')}`;
-      const phases = data.trainingActions[key] ?? [[32]];
-      const seconds = ([seq, ticks]) => ticks === undefined ? duration(id, `seq_${seq}`) : ticks / data.tickRate;
-      const action = phases.reduce((sum, phase) => sum + seconds(phase), 0);
+      const phases=facilities.get(Number(cageNo))??defaultPhases;
+      let action=0;
+      for (const phase of phases) action+=phase.seconds??duration(id,phase.state);
       // 대기 자세를 사이에 넣어 정지 셀로 된 동작도 세 번 구분되어 보이게 한다.
       const rest = running ? 0.55 : 0.28;
       const cycle = action + rest;
       if (elapsed + 1e-8 >= 2 * cycle + action) return { done: true };
       let time = elapsed % cycle;
-      for (const phase of phases) {
-        const length = seconds(phase), [seq] = phase;
-        if (time < length) return { frame: sample(id, `seq_${seq}`, time), moving: seq === 3 || seq === 11 };
+      for (const {state,seconds,moving} of phases) {
+        const length=phases.length===1 ? action : seconds??duration(id,state);
+        if (time < length) return { frame: sample(id,state,time), moving };
         time -= length;
       }
       return { recovery: true, moving: running, frame: sample(id, running ? 'run' : 'idle', time) };
     }
     function sample(id, state, elapsed) {
-      const seq = sequence(id, state), total = duration(id, state) * data.tickRate;
+      const seq = sequence(id, state), {total,intro} = timing(seq);
       let tick = Math.max(0, elapsed) * data.tickRate;
       if (tick >= total) {
         if (!seq.loop) return seq.frames[seq.frames.length - 1][0];
-        const intro = seq.frames.slice(0, seq.start).reduce((n, f) => n + f[1], 0);
         tick = intro + (tick - total) % (total - intro);
       }
       for (const [cell, hold] of seq.frames) { if (tick < hold) return cell; tick -= hold; }
