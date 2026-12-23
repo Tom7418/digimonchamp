@@ -285,3 +285,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-21 Claude (0.27.0 타이틀 칸 체크·난이도 별)
 - titles.ts upcomingMatches(구조화된 다가오는 경기), battle.ts titleDifficulty·teamDifficulty(프리 배틀 레벨 눈금). game.js 오른쪽 '타이틀' 칸(#schedule)에 별·참가 체크(위임 클릭). battle-entry.js는 체크를 빼고 별 표시, 별 그리기는 window.difficultyStarsHtml로 공용.
 
+## 2026-12-24 Claude (0.28.0 익명 로그인 폐지·메일 링크 처리)
+- online-count.js: 익명 가입 제거, account(로그인 클라이언트)의 token으로 presence/{계정 uid}. 옛 익명 토큰은 지움. game.js가 account 함수 전달.
+- firestore.rules: member()(구글·인증 이메일)로 presence·saves. 'anonymous' 없음.
+- cloud-save.js: applyEmailCode·checkResetCode·confirmReset, 메일에 continueUrl. account-view.js: ?mode=verifyEmail|resetPassword&oobCode 처리(단추를 눌러야 처리), 인증 대기 안내·복귀 시 자동 확인·다시 보내기 1분 간격.
+- 형규 콘솔 작업 대기: docs/cloud-save.md 13(작업 URL)·14(규칙 게시, 익명 사용 중지).
+

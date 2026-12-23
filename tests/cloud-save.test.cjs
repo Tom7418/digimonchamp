@@ -30,6 +30,8 @@ function fakeFirebase(clock) {
   const reply = (status, body) => ({ok: status < 400, status, json: async () => body});
   const err = (status, s, message = s) => reply(status, {error: {status: s, message}});
   const mails = []; // 보낸 인증 메일 (이메일 주소)
+  const codes = new Map(); // 메일 링크 코드 -> {email, type} (한 번 쓰면 지운다)
+  const links = []; // 보낸 메일 링크 {email, type, code, continueUrl}
   const userOf = (uid) => [...users.entries()].find(([, u]) => u.uid === uid);
   const issue = (uid, provider = 'password') => {
     const id = `id-${uid}-${++n}`;
@@ -58,9 +60,34 @@ function fakeFirebase(clock) {
         const who = tokens.get(body.idToken);
         if (!who) return err(400, 'INVALID_ARGUMENT', 'INVALID_ID_TOKEN');
         mails.push(userOf(who.uid)[0]);
+        const code = `oob-${++n}`;
+        codes.set(code, {email: userOf(who.uid)[0], type: 'VERIFY_EMAIL'});
+        links.push({email: userOf(who.uid)[0], type: 'VERIFY_EMAIL', code, continueUrl: body.continueUrl});
         return reply(200, {email: userOf(who.uid)[0]});
       }
+      if (users.has(body.email)) {
+        const code = `oob-${++n}`;
+        codes.set(code, {email: body.email, type: 'PASSWORD_RESET'});
+        links.push({email: body.email, type: 'PASSWORD_RESET', code, continueUrl: body.continueUrl});
+      }
       return reply(200, {email: body.email});
+    }
+    if (url.includes('accounts:update') && body?.oobCode) {
+      const c = codes.get(body.oobCode);
+      if (!c || c.type !== 'VERIFY_EMAIL') return err(400, 'INVALID_ARGUMENT', 'INVALID_OOB_CODE');
+      codes.delete(body.oobCode);
+      users.get(c.email).verified = true;
+      return reply(200, {email: c.email, emailVerified: true});
+    }
+    if (url.includes('accounts:resetPassword')) {
+      const c = codes.get(body.oobCode);
+      if (!c || c.type !== 'PASSWORD_RESET') return err(400, 'INVALID_ARGUMENT', 'INVALID_OOB_CODE');
+      if (body.newPassword) {
+        if (String(body.newPassword).length < 6) return err(400, 'INVALID_ARGUMENT', 'WEAK_PASSWORD : Password should be at least 6 characters');
+        codes.delete(body.oobCode);
+        users.get(c.email).password = body.newPassword;
+      }
+      return reply(200, {email: c.email, requestType: 'PASSWORD_RESET'});
     }
     if (url.includes('accounts:lookup')) {
       const who = tokens.get(body.idToken);
@@ -135,7 +162,7 @@ function fakeFirebase(clock) {
   }
   /** 인증 메일의 링크를 누른 것처럼 */
   const verify = (email) => { users.get(email).verified = true; };
-  return {fetch, users, saves, tokens, calls, issue, mails, verify};
+  return {fetch, users, saves, tokens, calls, issue, mails, verify, links, codes};
 }
 
 function memoryStorage() {
@@ -427,6 +454,40 @@ test('이메일 가입은 인증 메일을 보내고, 링크를 누르기 전에
   const r = await b.c.signIn('new@example.com', 'secret1');
   assert.equal(r.verified, true);
   assert.equal((await b.c.check(null)).action, 'download');
+});
+
+test('메일 링크를 게임에서 처리: 인증 코드는 한 번만, 이미 쓴 코드는 만료로 알리고 인증 여부로 다시 확인', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const a = device(fb, clock), other = device(fb, clock);
+  await a.c.signUp('link@example.com', 'secret1');
+  const first = fb.links.at(-1);
+  assert.equal(first.type, 'VERIFY_EMAIL');
+  // 다른 기기(메일을 연 휴대폰)에서 링크로 들어와 처리해도 된다 — 로그인 없이 코드만으로
+  assert.equal(JSON.stringify(await other.c.applyEmailCode(first.code)), JSON.stringify({email: 'link@example.com', verified: true}));
+  // 같은 코드를 다시 쓰면(메일 검사기·두 번 누름) 쓸 수 없다고 나오지만, 가입한 기기에서는 이미 인증된 것으로 확인된다
+  await assert.rejects(other.c.applyEmailCode(first.code), (e) => e.code === 'INVALID_OOB_CODE');
+  assert.equal(await a.c.checkVerified(), true);
+  assert.match(CloudSave.message({code: 'INVALID_OOB_CODE'}), /이미 인증했을 수 있으니/);
+  assert.match(CloudSave.message({code: 'EXPIRED_OOB_CODE'}), /만료/);
+  await assert.rejects(a.c.applyEmailCode(''), (e) => e.code === 'INVALID_OOB_CODE');
+});
+
+test('비밀번호 재설정 링크를 게임에서 처리: 코드로 이메일을 확인하고 새 비밀번호로 바꾼다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const a = device(fb, clock);
+  await a.c.signUp('pw@example.com', 'secret1');
+  a.c.signOut();
+  await a.c.resetPassword('pw@example.com');
+  const link = fb.links.at(-1);
+  assert.equal(link.type, 'PASSWORD_RESET');
+  assert.equal((await a.c.checkResetCode(link.code)).email, 'pw@example.com');
+  await assert.rejects(a.c.confirmReset(link.code, ''), /MISSING_PASSWORD/);
+  await a.c.confirmReset(link.code, 'newpass9');
+  await assert.rejects(a.c.confirmReset(link.code, 'again99'), (e) => e.code === 'INVALID_OOB_CODE');
+  await assert.rejects(a.c.signIn('pw@example.com', 'secret1'), /INVALID_LOGIN_CREDENTIALS/);
+  assert.equal((await a.c.signIn('pw@example.com', 'newpass9')).email, 'pw@example.com');
 });
 
 test('인증 전 계정으로 로그인하면 인증 전으로 알려 주고, 탈퇴는 계정만 지운다', async () => {

@@ -54,7 +54,7 @@ function fakeFirebase(clock) {
     }
     return reply(404, {});
   }
-  return {fetch, presence, calls, exhaust: () => { limitHit = true; }, closeSignUp: () => { signUpAllowed = false; }};
+  return {fetch, presence, calls, tokens, exhaust: () => { limitHit = true; }, closeSignUp: () => { signUpAllowed = false; }};
 }
 
 function memoryStorage() {
@@ -68,25 +68,46 @@ test('설정이 없으면 아무 요청도 하지 않는다', () => {
   assert.equal(OnlineCount.start({config: null, el: {}, titleVisible: () => true}), null);
 });
 
-test('익명 가입 후 presence에 서버 시각을 남기고, 최근 61분 안의 사람만 센다', async () => {
+/** 게임 로그인 계정(CloudSave 클라이언트 흉내): user·token(). verified가 아니면 접속자 수에 쓰지 않는다 */
+function fakeAccount(fb, uid, {verified = true} = {}) {
+  const id = `id-${uid}`;
+  fb.tokens.set(id, uid);
+  return {user: {uid, email: `${uid}@x.test`, verified}, tokenCalls: 0, async token() { this.tokenCalls++; return id; }};
+}
+
+test('로그인 계정으로 presence에 서버 시각을 남기고, 최근 61분 안의 사람만 센다 (익명 가입 없음)', async () => {
   const clock = {t: Date.parse('2026-12-01T12:00:00Z')};
   const fb = fakeFirebase(clock);
-  const a = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
-  const b = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  const a = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: fakeAccount(fb, 'ua')});
+  const b = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: () => fakeAccount(fb, 'ub')});
   assert.equal(await a.touch(), true);
   assert.equal(await b.touch(), true);
+  assert.deepEqual([...fb.presence.keys()].sort(), ['ua', 'ub']);
   assert.equal(await a.count(), 2);
   clock.t += 45 * MIN;
   assert.equal(await a.touch(), true, '30분이 지나면 다시 기록');
   clock.t += 20 * MIN; // b는 65분 전 기록
   assert.equal(await a.count(), 1);
   assert.equal(OnlineCount.label(1234), '최근 1시간 접속 1,234명');
+  assert.equal(fb.calls.filter((u) => u.includes('accounts:signUp')).length, 0, '익명 계정을 만들지 않는다');
+});
+
+test('로그인 전·메일 인증 전에는 아무 요청도 하지 않는다', async () => {
+  const clock = {t: 0};
+  const fb = fakeFirebase(clock);
+  const none = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: () => undefined});
+  assert.equal(await none.touch(), false);
+  assert.equal(await none.count(), null);
+  const unverified = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: fakeAccount(fb, 'uv', {verified: false})});
+  assert.equal(await unverified.touch(), false);
+  assert.equal(fb.calls.length, 0);
+  assert.equal(none.stopped, false, '로그인하면 다시 시도한다');
 });
 
 test('30분 안에는 다시 기록하지 않아 무료 쓰기 한도를 아낀다', async () => {
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
-  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: fakeAccount(fb, 'u1')});
   assert.equal(await c.touch(), true);
   for (const m of [1, 10, 29]) { clock.t = m * MIN; assert.equal(await c.touch(), false); }
   assert.equal(fb.calls.filter((u) => u.endsWith(':commit')).length, 1);
@@ -94,55 +115,52 @@ test('30분 안에는 다시 기록하지 않아 무료 쓰기 한도를 아낀�
   assert.equal(await c.touch(), true);
 });
 
-test('브라우저를 다시 열면 같은 번호로 이어서 세고, 만료된 토큰은 갱신한다', async () => {
+test('예전 익명 계정 토큰은 지우고, 세이브 키는 건드리지 않는다', async () => {
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
   const storage = memoryStorage();
-  const first = OnlineCount.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t});
-  await first.touch();
-  const uid = first.uid;
-  clock.t += 2 * 60 * MIN; // 토큰 만료(1시간) 뒤 다시 접속
-  const again = OnlineCount.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t});
-  assert.equal(await again.touch(), true);
-  assert.equal(again.uid, uid);
-  assert.equal(fb.calls.filter((u) => u.includes('accounts:signUp')).length, 1);
-  assert.equal(fb.calls.filter((u) => u.includes('securetoken')).length, 1);
-  assert.equal(fb.presence.size, 1);
-  assert.ok(storage.map.has(OnlineCount.STORE));
+  storage.setItem(OnlineCount.STORE, JSON.stringify({uid: 'anon', idToken: 'old', refreshToken: 'rt-anon', exp: 1, touchedAt: 0}));
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage, now: () => clock.t, account: fakeAccount(fb, 'u2')});
+  const kept = JSON.parse(storage.map.get(OnlineCount.STORE));
+  assert.equal(kept.refreshToken, undefined);
+  assert.equal(kept.idToken, undefined);
+  assert.equal(await c.touch(), true);
+  assert.equal(c.uid, 'u2');
+  assert.equal(fb.calls.filter((u) => u.includes('securetoken') || u.includes('accounts:signUp')).length, 0);
   assert.ok(!storage.map.has('champion-web-v2'), '세이브 키는 건드리지 않는다');
 });
 
-test('무료 한도 초과나 익명 로그인 꺼짐이면 멈추고 숫자를 숨긴다', async () => {
+test('무료 한도 초과면 멈추고 숫자를 숨긴다', async () => {
   const clock = {t: 0};
   const fb = fakeFirebase(clock);
-  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t});
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: fakeAccount(fb, 'u3')});
   fb.exhaust();
   assert.equal(await c.count(), null);
   assert.equal(c.stopped, true);
   const before = fb.calls.length;
   assert.equal(await c.touch(true), false);
   assert.equal(fb.calls.length, before, '멈춘 뒤에는 요청하지 않는다');
-
-  const fb2 = fakeFirebase(clock);
-  fb2.closeSignUp();
-  const d = OnlineCount.create({config: CFG, fetch: fb2.fetch, storage: memoryStorage(), now: () => clock.t});
-  assert.equal(await d.touch(), false);
-  assert.equal(d.stopped, true);
 });
 
-test('start: 타이틀에 숫자를 보이고, 실패하면 숨긴 채로 둔다', async () => {
+test('start: 로그인하면 타이틀에 숫자를 보이고, 로그인 전·실패하면 숨긴 채로 둔다', async () => {
   const clock = {t: Date.now()};
   const fb = fakeFirebase(clock);
   const el = {hidden: true, textContent: ''};
-  const s = OnlineCount.start({config: CFG, fetch: fb.fetch, storage: memoryStorage(), el, titleVisible: () => true});
+  const s = OnlineCount.start({config: CFG, fetch: fb.fetch, storage: memoryStorage(), el, titleVisible: () => true, account: fakeAccount(fb, 'u4')});
   await new Promise((r) => setTimeout(r, 20));
   s.stop();
   assert.equal(el.hidden, false);
   assert.equal(el.textContent, '최근 1시간 접속 1명');
 
+  const elOut = {hidden: true, textContent: ''};
+  const out = OnlineCount.start({config: CFG, fetch: fb.fetch, storage: memoryStorage(), el: elOut, titleVisible: () => true, account: () => null});
+  await new Promise((r) => setTimeout(r, 20));
+  out.stop();
+  assert.equal(elOut.hidden, true);
+
   const fb2 = fakeFirebase(clock); fb2.exhaust();
   const el2 = {hidden: true, textContent: ''};
-  const s2 = OnlineCount.start({config: CFG, fetch: fb2.fetch, storage: memoryStorage(), el: el2, titleVisible: () => true});
+  const s2 = OnlineCount.start({config: CFG, fetch: fb2.fetch, storage: memoryStorage(), el: el2, titleVisible: () => true, account: fakeAccount(fb2, 'u5')});
   await new Promise((r) => setTimeout(r, 20));
   s2.stop();
   assert.equal(el2.hidden, true);
@@ -157,9 +175,12 @@ test('보안 규칙과 화면 연결: presence 본인·서버 시각·1분 간�
   assert.match(rules, /request\.resource\.data\.at == request\.time/);
   assert.match(rules, /duration\.value\(60, 's'\)/);
   assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/);
+  assert.doesNotMatch(rules, /'anonymous'/, '익명 로그인을 허용하지 않는다');
+  assert.match(rules, /allow create, update: if member\(\) && request\.auth\.uid == uid/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'web/online-count.js'), 'utf8'), /accounts:signUp/, '익명 가입 요청이 없다');
   const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
   assert.match(html, /id="title-online"[^>]*hidden/);
   assert.ok(html.indexOf('online-config.js') < html.indexOf('online-count.js') && html.indexOf('online-count.js') < html.indexOf('game.js'));
   const game = fs.readFileSync(path.join(root, 'web/game.js'), 'utf8');
-  assert.match(game, /OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen\}\)/);
+  assert.match(game, /OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen, account: \(\) => window\.AccountView\?\.instance\?\.client\}\)/);
 });

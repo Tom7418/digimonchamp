@@ -1,20 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function anonymous() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    // 게임 로그인 계정: 구글, 또는 메일 인증을 마친 이메일 계정 (익명 로그인은 쓰지 않는다 — 2026-12-24)
+    function member() {
+      return request.auth != null
+        && (request.auth.token.firebase.sign_in_provider == 'google.com'
+          || (request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email_verified == true));
     }
+    // 접속자 수: presence/{계정 uid}에 서버 시각만. 최근 75분 문서만 셀 수 있다
     match /presence/{uid} {
-      allow list: if anonymous() && resource.data.at > request.time - duration.value(75, 'm');
-      allow create, update: if anonymous() && request.auth.uid == uid
+      allow list: if member() && resource.data.at > request.time - duration.value(75, 'm');
+      allow create, update: if member() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['at'])
         && request.resource.data.at == request.time
         && (resource == null || resource.data.at < request.time - duration.value(60, 's'));
     }
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid
-        && (request.auth.token.firebase.sign_in_provider == 'google.com'
-          || (request.auth.token.firebase.sign_in_provider == 'password' && request.auth.token.email_verified == true));
+      return member() && request.auth.uid == uid;
     }
     function validTeam(t, s) {
       let baby = '1:([0-9]{1,2}|[1-4][0-9]{2}|5[0-5][0-9]|560)(,([0-9]|1[0-9]|2[0-3])){5}';

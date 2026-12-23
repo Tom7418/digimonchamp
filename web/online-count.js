@@ -1,8 +1,9 @@
 // 타이틀 화면 접속자 수 (웹판 기능, 형규 결정 2026-12-01)
 // 포켓몬 미궁탐험대(pmd-fan-web)와 같은 방식: 접속한 사람이 30분마다 Firestore presence/{uid}에 서버 시각을 남기고,
 // 최근 61분 안에 남긴 사람 수를 집계(count) 요청 한 번으로 센다. 실시간 연결을 쓰지 않아 동시 접속 100명 같은 한도가 없다.
-// 로그인 화면은 없다. Firebase 익명 로그인으로 브라우저마다 보이지 않는 번호(uid)만 받는다. 개인정보·세이브는 보내지 않는다.
-// SDK 없이 REST만 쓴다(Identity Toolkit 익명 가입·토큰 갱신, Firestore commit·runAggregationQuery).
+// 2026-12-24(형규 지정: 익명 로그인 폐지): 예전에는 Firebase 익명 계정을 따로 받았지만, 이제 게임 로그인 계정(구글·인증한 이메일, cloud-save.js)의
+// 토큰으로 presence/{계정 uid}에 시각만 남긴다. 로그인 전에는 기록·집계하지 않고 숫자를 숨긴다. 이메일·세이브는 보내지 않는다.
+// SDK 없이 REST만 쓴다(Firestore commit·runAggregationQuery).
 // 무료(Spark) 요금제는 결제 수단이 없어 한도를 넘으면 요청만 거절된다. 그때는 숫자를 숨기고 게임은 그대로 둔다.
 // 설정은 web/online-config.js(ONLINE_CONFIG), 보안 규칙은 firebase/firestore.rules, 순서는 docs/online-count.md.
 (function (root) {
@@ -19,6 +20,7 @@
   /**
    * @param {object} o
    * @param {{apiKey:string, projectId:string}|null} o.config
+   * @param {object|Function} o.account 로그인 계정(CloudSave 클라이언트: user·token()) 또는 그것을 돌려주는 함수
    * @param {Function} [o.fetch] @param {Storage} [o.storage] @param {Function} [o.now]
    */
   function create(o) {
@@ -30,6 +32,8 @@
     const docs = `projects/${cfg.projectId}/databases/(default)/documents`;
     const fsUrl = `https://firestore.googleapis.com/v1/${docs}`;
     let auth = load();
+    if (auth.refreshToken || auth.idToken) { auth = {touchedAt: null}; keep(); } // 예전 익명 계정 토큰은 버린다(기록 시각도 계정별로 새로)
+    const account = typeof o.account === 'function' ? o.account : () => o.account;
     let stopped = false; // 한도 초과·설정 오류면 이번 접속 동안은 더 요청하지 않는다
     let lastCount = 0;
 
@@ -51,34 +55,18 @@
       return body;
     }
     function fatal(e) {
-      // 429·RESOURCE_EXHAUSTED: 무료 한도 초과, 400·403 설정/규칙 문제(익명 로그인 꺼짐, 규칙 미게시)
-      return e && (e.status === 429 || e.status === 403 || e.status === 400 || /EXHAUSTED|PERMISSION|OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(e.code));
+      // 429·RESOURCE_EXHAUSTED: 무료 한도 초과, 400·403 설정/규칙 문제(규칙 미게시). 로그인이 풀린 것(SIGNED_OUT)은 멈추지 않고 다음 로그인 때 다시 한다
+      return e && e.code !== 'SIGNED_OUT' && (e.status === 429 || e.status === 403 || e.status === 400 || /EXHAUSTED|PERMISSION|OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(e.code));
     }
 
+    /** 로그인(구글·인증한 이메일)한 계정의 uid와 토큰. 로그인 전이면 null — 요청하지 않는다 */
     async function token() {
-      if (auth.idToken && auth.exp > now() + MIN) return auth.idToken;
-      if (auth.refreshToken) {
-        try {
-          const r = await json(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(cfg.apiKey)}`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(auth.refreshToken)}`,
-          });
-          auth = {...auth, uid: r.user_id, idToken: r.id_token, refreshToken: r.refresh_token, exp: now() + Number(r.expires_in) * 1000};
-          keep();
-          return auth.idToken;
-        } catch (e) {
-          if (e.status !== 400) throw e; // 토큰이 지워진 계정이면 새로 받는다
-        }
-      }
-      const r = await json(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(cfg.apiKey)}`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({returnSecureToken: true}),
-      });
-      auth = {uid: r.localId, idToken: r.idToken, refreshToken: r.refreshToken, exp: now() + Number(r.expiresIn) * 1000};
-      keep();
-      return auth.idToken;
+      const c = account();
+      const u = c?.user;
+      if (!u?.uid || !u.verified || typeof c.token !== 'function') return null;
+      const t = await c.token();
+      if (auth.uid !== u.uid) { auth = {uid: u.uid, touchedAt: null}; keep(); } // 계정을 바꾸면 기록 간격도 새로
+      return t;
     }
 
     /** 30분이 지났으면 presence/{uid}.at = 서버 시각. 규칙이 다른 값·1분 안 재기록을 막는다 */
@@ -87,6 +75,7 @@
       if (!force && auth.touchedAt != null && now() - auth.touchedAt < TOUCH_MIN * MIN) return false;
       try {
         const t = await token();
+        if (!t) return false;
         await json(`${fsUrl}:commit`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json', Authorization: `Bearer ${t}`},
@@ -109,6 +98,7 @@
       if (stopped) return null;
       try {
         const t = await token();
+        if (!t) return null;
         const since = new Date(now() - WINDOW_MIN * MIN).toISOString();
         const res = await json(`${fsUrl}:runAggregationQuery`, {
           method: 'POST',
@@ -145,6 +135,7 @@
     async function refresh() {
       if (!o.titleVisible()) return;
       const n = await client.count();
+      if (n == null && !client.stopped) { el.hidden = true; return; } // 로그인 전: 로그인하면 다음 확인(1분 안)에 센다
       countedAt = Date.now();
       if (n == null || n < 1) { el.hidden = true; return; }
       el.textContent = label(n);
@@ -153,7 +144,7 @@
     async function tick() {
       if (client.stopped) { el.hidden = true; return; }
       if (visible()) await client.touch();
-      if (visible() && o.titleVisible() && Date.now() - countedAt >= REFRESH_MIN * MIN) await refresh();
+      if (visible() && o.titleVisible() && (Date.now() - countedAt >= REFRESH_MIN * MIN || client.lastCount === 0)) await refresh();
     }
     (async () => { await client.touch(); await refresh(); })();
     const timer = setInterval(tick, TICK_MS);

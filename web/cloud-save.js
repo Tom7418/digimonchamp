@@ -38,6 +38,9 @@
     IMPORT_LIMIT: '처음 연결하는 계정의 소지금 한도(500만 비트 + 메달당 200만)를 넘었습니다. 기기 기록은 그대로입니다. 기록 백업에서 파일로 보관해 주세요.',
     CREDENTIAL_TOO_OLD_LOGIN_AGAIN: '보안을 위해 로그아웃했다가 다시 로그인한 뒤 해 주세요.',
     WRONG_ACCOUNT: '현재 로그인한 계정과 같은 계정으로 다시 인증해 주세요.',
+    EXPIRED_OOB_CODE: '이 메일 링크는 만료됐습니다. 새 메일을 받아 가장 최근 메일의 링크를 눌러 주세요.',
+    INVALID_OOB_CODE: '이 메일 링크는 이미 쓰였거나 더 이상 쓸 수 없습니다. 이미 인증했을 수 있으니 로그인해 확인해 주세요.',
+    RESET_PASSWORD_EXCEED_LIMIT: '비밀번호 재설정 요청이 너무 많습니다. 잠시 뒤 다시 해 주세요.',
     INVALID_IDP_RESPONSE: '구글 로그인에 실패했습니다. 다시 해 주세요.',
     NEED_CONFIRMATION: '이 이메일은 이메일·비밀번호로 가입되어 있어요. 이메일로 로그인해 주세요.',
     FEDERATED_USER_ID_ALREADY_LINKED: '이 구글 계정은 이미 다른 계정에 연결되어 있습니다.',
@@ -269,10 +272,31 @@
       await checkVerified();
       return user();
     }
+    // 메일 링크를 마친 뒤 돌아올 게임 주소(승인된 도메인일 때만 Firebase가 받아 준다). 테스트·로컬 파일에서는 붙이지 않는다
+    const continueUrl = () => (/^https:/.test(root.location?.protocol || '') ? `${root.location.origin}${root.location.pathname}` : undefined);
     /** 인증 메일(링크) 보내기. 가입 직후와 '다시 보내기'에서 쓴다 */
     async function sendVerification() {
       const t = await token();
-      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'VERIFY_EMAIL', idToken: t});
+      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'VERIFY_EMAIL', idToken: t, continueUrl: continueUrl()});
+    }
+    // ---------- 메일 링크 처리 (2026-12-21, '이메일 인증 만료' 제보) ----------
+    // Firebase 메일 템플릿의 작업 URL을 게임 주소로 바꾸면 링크가 ?mode=…&oobCode=…로 게임에 돌아온다.
+    // 링크를 여는 것만으로 처리하지 않고 사용자가 단추를 눌러야 처리한다: 메일 보안 검사기가 링크를 먼저 열어 한 번뿐인 코드를 써 버리는 일을 막는다.
+    /** 이메일 인증 코드 적용 (accounts:update + oobCode). 돌려받은 이메일을 준다 */
+    async function applyEmailCode(oobCode) {
+      if (!oobCode) throw fail('INVALID_OOB_CODE');
+      const r = await post(`${idt}:update?key=${key}`, {oobCode});
+      return {email: r.email || '', verified: r.emailVerified !== false};
+    }
+    /** 비밀번호 재설정 코드 확인 (새 비밀번호 없이 보내면 이메일만 돌려준다) */
+    async function checkResetCode(oobCode) {
+      if (!oobCode) throw fail('INVALID_OOB_CODE');
+      const r = await post(`${idt}:resetPassword?key=${key}`, {oobCode});
+      return {email: r.email || ''};
+    }
+    async function confirmReset(oobCode, newPassword) {
+      if (!newPassword) throw fail('MISSING_PASSWORD');
+      await post(`${idt}:resetPassword?key=${key}`, {oobCode, newPassword});
     }
     /** 이메일 인증을 마쳤는지 서버에 묻는다. 방금 마쳤으면 토큰을 새로 받아 규칙이 인증된 것으로 보게 한다 */
     async function checkVerified() {
@@ -310,7 +334,7 @@
     }
     async function resetPassword(email) {
       need(email);
-      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'PASSWORD_RESET', email: email.trim()});
+      await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'PASSWORD_RESET', email: email.trim(), continueUrl: continueUrl()});
     }
     function signOut() { clear(); }
 
@@ -469,7 +493,7 @@
     function user() { return st.uid ? {uid: st.uid, email: st.email, provider: st.provider || 'password', verified: st.provider === 'google.com' || !!st.verified} : null; }
 
     return {
-      signUp, signIn, signInWithGoogle, signOut, resetPassword, deleteAccount, sendVerification, checkVerified,
+      signUp, signIn, signInWithGoogle, signOut, resetPassword, deleteAccount, sendVerification, checkVerified, applyEmailCode, checkResetCode, confirmReset,
       pull, check, cloudData, push, markSynced, dirty, token,
       get user() { return user(); },
       get sync() { return st.sync || null; },
