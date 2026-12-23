@@ -1,12 +1,12 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(dpr=2){
+function setup(dpr=2,env={}){
  const rendered=[],baseCalls=[],overlay={style:{},setAttribute(){},getContext:()=>dst};
  const dst={setTransform:(...x)=>rendered.push(['matrix',...x]),clearRect:(...x)=>rendered.push(['clear',...x]),fillText:(...x)=>rendered.push(['fill',...x]),strokeText:(...x)=>rendered.push(['stroke',...x])};
  const parent={style:{},clientLeft:0,clientTop:0,scrollLeft:0,scrollTop:0,appendChild(c){this.child=c;},getBoundingClientRect:()=>({left:10,top:20})};
  const canvas={width:416,height:272,parentElement:parent,getBoundingClientRect:()=>({left:10,top:60,width:832,height:544})};
  const ctx={canvas,font:'bold 10px sans-serif',globalAlpha:1,textAlign:'center',textBaseline:'alphabetic',fillStyle:'#fff',strokeStyle:'#123',lineWidth:2,
   getTransform:()=>({a:2,b:0,c:0,d:2,e:-40,f:10}),fillText:(...x)=>baseCalls.push(x),strokeText:(...x)=>baseCalls.push(x),fillRect(){},measureText(text){return {width:text.length*10,font:this.font};}};
- const c=vm.createContext({window:{devicePixelRatio:dpr},document:{createElement:()=>overlay},getComputedStyle:el=>el===parent?{position:'static'}:{borderLeftWidth:'0',borderRightWidth:'0',borderTopWidth:'0',borderBottomWidth:'0'}});
+ const c=vm.createContext({window:{devicePixelRatio:dpr,requestIdleCallback:env.idle},OffscreenCanvas:env.Canvas,document:{createElement:()=>overlay,fonts:env.fonts},getComputedStyle:el=>el===parent?{position:'static'}:{borderLeftWidth:'0',borderRightWidth:'0',borderTopWidth:'0',borderBottomWidth:'0'}});
  vm.runInContext(fs.readFileSync('web/hd-text.js','utf8'),c);return {api:c.window.HDText,ctx,overlay,rendered,baseCalls,dst};
 }
 test('HD 글자는 화면 크기와 DPR에 맞추고 원래 게임 좌표·캔버스 크기를 바꾸지 않는다',()=>{
@@ -75,4 +75,31 @@ test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미
  api.clearTraining();
  assert.notEqual(api.trainingLines(['HP +3'])[0],gain);
  assert.equal(setup().api.trainingLines(['HP +3']),null);
+});
+
+test('훈련 글자 레이어는 한 번만 미리 준비하며 늦은 준비 작업이 표시 중인 수치를 지우지 않는다',async()=>{
+ class Canvas {
+  getContext(){return {measureText:()=>({width:30}),strokeText(){},fillText(){}};}
+  transferToImageBitmap(){return 'sheet';}
+ }
+ for(const late of [false,true]){
+  const queue=[],calls=[];
+  const {ctx,api,dst,overlay,rendered}=setup(2,{idle:cb=>queue.push(cb),Canvas,fonts:{load:async()=>[{}]}});
+  ctx.canvas.id='world';ctx.canvas.isConnected=true;dst.drawImage=img=>calls.push(img);
+  await new Promise(resolve=>setImmediate(resolve));
+  api.begin(ctx);api.prepareTraining(ctx);api.prepareTraining(ctx);api.end(ctx);
+  assert.equal(overlay.hidden,true);
+  assert.equal(queue.length,1);
+  if(late){api.begin(ctx);ctx.fillText('공격 +1',1,1);api.end(ctx);}
+  const before=rendered.length;
+  queue.shift()();
+  assert.equal(overlay.hidden,!late);
+  assert.deepEqual(calls,late?[]:['sheet']);
+  assert.equal(rendered.length-before,late?0:1);
+  assert.equal(overlay.width,1664);
+  ctx.canvas.getBoundingClientRect=()=>({left:40,top:50,width:310,height:210});
+  api.begin(ctx);ctx.fillText('방어 +2',1,1);api.end(ctx);
+  assert.equal(overlay.style.left,'30px');assert.equal(overlay.width,620);
+  assert.equal(overlay.hidden,false);
+ }
 });

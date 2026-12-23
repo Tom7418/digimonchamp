@@ -45,6 +45,28 @@
   layer.commands.push({matrix:ctx.getTransform(),font:cssFont&&font(cssFont),paint});
   return true;
  }
+ function textBounds(canvas){
+  const r=canvas.getBoundingClientRect(),css=getComputedStyle(canvas);
+  const left=parseFloat(css.borderLeftWidth)||0,right=parseFloat(css.borderRightWidth)||0,top=parseFloat(css.borderTopWidth)||0,bottom=parseFloat(css.borderBottomWidth)||0;
+  const width=r.width-left-right,height=r.height-top-bottom,dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));
+  return {r,left,top,width,height,dpr};
+ }
+ // 훈련 중 여유 시간에 투명 레이어의 첫 그리기 비용을 처리한다. 실제 문구가
+ // 이미 표시됐거나 탭을 닫은 경우에는 아무것도 바꾸지 않는다.
+ function prepareTraining(ctx){
+  const layer=layers.get(ctx);
+  if(!layer||layer.prepared||!root.requestIdleCallback)return;
+  layer.prepared=true;
+  root.requestIdleCallback(()=>{
+   if(layer.hasText||layer.active||!layer.overlay.hidden||!glyphs||!layer.canvas.isConnected)return;
+   const {width,height,dpr}=textBounds(layer.canvas);
+   if(width<=0||height<=0)return;
+   layer.overlay.width=Math.max(1,Math.round(width*dpr));
+   layer.overlay.height=Math.max(1,Math.round(height*dpr));
+   layer.ctx.drawImage(glyphs.sheet,0,0,tile,tile,0,0,tile,tile);
+   layer.ctx.clearRect(0,0,tile,tile);
+  });
+ }
  function end(ctx){
   const layer=layers.get(ctx);if(!layer||!layer.active)return;
   layer.active=false;
@@ -59,12 +81,17 @@
    return;
   }
   layer.hasText=true;
-  const {canvas,parent,overlay}=layer,r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect(),css=getComputedStyle(canvas);
-  const left=parseFloat(css.borderLeftWidth)||0,right=parseFloat(css.borderRightWidth)||0,top=parseFloat(css.borderTopWidth)||0,bottom=parseFloat(css.borderBottomWidth)||0;
-  const width=r.width-left-right,height=r.height-top-bottom,dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));
+  const {canvas,parent,overlay}=layer,{r,left,top,width,height,dpr}=textBounds(canvas);
+  const pr=parent.getBoundingClientRect();
   if(width<=0||height<=0){overlay.hidden=true;return;}
-  overlay.hidden=false;
-  Object.assign(overlay.style,{left:`${r.left-pr.left-parent.clientLeft+parent.scrollLeft+left}px`,top:`${r.top-pr.top-parent.clientTop+parent.scrollTop+top}px`,width:`${width}px`,height:`${height}px`});
+  // 숨긴 레이어를 다시 보이기 전에 좌표를 모두 읽어 첫 프레임의 추가 레이아웃 계산을 피한다.
+  const x=r.left-pr.left-parent.clientLeft+parent.scrollLeft+left;
+  const y=r.top-pr.top-parent.clientTop+parent.scrollTop+top;
+  if(overlay.hidden)overlay.hidden=false;
+  if(layer.x!==x||layer.y!==y||layer.width!==width||layer.height!==height){
+   Object.assign(overlay.style,{left:`${x}px`,top:`${y}px`,width:`${width}px`,height:`${height}px`});
+   layer.x=x;layer.y=y;layer.width=width;layer.height=height;
+  }
   const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));
   if(overlay.width!==w)overlay.width=w;if(overlay.height!==h)overlay.height=h;
   const dst=layer.ctx,sx=w/canvas.width,sy=h/canvas.height;
@@ -104,7 +131,8 @@
    c.fillStyle='#7dff6e';c.fillText(ch,x+inset,y+baseline+band);
    c.fillStyle='#ff9d6b';c.fillText(ch,x+inset,y+baseline+band*2);
   });
-  glyphs={sheet,cells,band};
+  // 완성된 자형은 수정하지 않는다. 여러 결과 줄이 같은 비트맵을 바로 읽는다.
+  glyphs={sheet:sheet.transferToImageBitmap?.() ?? sheet,cells,band};
  }
  if(typeof OffscreenCanvas==='function'&&typeof document!=='undefined'&&document.fonts?.load){
   document.fonts.load('900 36px "Championship HD"').then(faces=>{
@@ -140,5 +168,5 @@
   const result=lines.map(trainingLabel);
   return result.every(Boolean)?result:null;
  }
- root.HDText={begin,group,end,trainingLines,clearTraining:()=>labels.clear()};
+ root.HDText={begin,group,end,prepareTraining,trainingLines,clearTraining:()=>labels.clear()};
 })(window);

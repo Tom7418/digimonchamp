@@ -249,7 +249,7 @@ test('훈련 문구는 3초 동안 같은 그림을 쓰고, 마지막 표시 종
  ctx.drawFarm(0,.01);assert.equal(clears,2);assert.equal(ctx.trainingFloats.size,0);
 });
 
-test('30마리 동시 훈련 문구는 여섯 마리씩 시작하고 대기·일시정지 시간은 표시 시간에 포함하지 않는다',()=>{
+test('30마리 동시 훈련 문구는 처음 2마리, 이후 7마리씩 시작하고 대기·일시정지 시간은 표시 시간에 포함하지 않는다',()=>{
  const {ctx,p,texts}=setup();
  ctx.save.digimon=Array.from({length:30},(_,i)=>ctx.C.newDigimon(i+1,'아구몬',()=>.5));
  ctx.digi=(uid=1)=>ctx.save.digimon[uid-1];
@@ -258,11 +258,37 @@ test('30마리 동시 훈련 문구는 여섯 마리씩 시작하고 대기·일
  const shown=()=>[...ctx.trainingFloats.values()].filter(t=>t.elapsed>0);
  for(let frame=1;frame<=5;frame++){
   texts.length=0;ctx.drawFarm(0,.02);
-  assert.equal(shown().length,6*frame);
-  assert.equal(new Set(texts.filter(t=>t.startsWith('공격 +'))).size,6*frame);
+  const expected=[2,9,16,23,30][frame-1];
+  assert.equal(shown().length,expected);
+  assert.equal(new Set(texts.filter(t=>t.startsWith('공격 +'))).size,expected);
   const times=shown().map(t=>t.elapsed);
   ctx.paused=true;ctx.drawFarm(0,.02);ctx.paused=false;
   assert.deepEqual(shown().map(t=>t.elapsed),times);
  }
- assert.equal(shown().filter(t=>t.elapsed===.02).length,6);
+ assert.equal(shown().filter(t=>t.elapsed===.02).length,7);
+});
+
+test('사육장 정보와 최근 일지는 달라진 텍스트만 교체하며 새 게임에는 기록을 비운다',()=>{
+ const source=fs.readFileSync('web/game.js','utf8');
+ let writes=0;
+ class Node {
+  children=[];
+  get textContent(){return this.text;}
+  set textContent(text){this.text=text;writes++;}
+  get lastElementChild(){return this.children.at(-1);}
+  append(...nodes){for(const n of nodes){this.children.push(n);n.remove=()=>this.children.splice(this.children.indexOf(n),1);}}
+ }
+ const journal=new Node(),name=new Node();
+ const c=vm.createContext({$:id=>id==='#journal'?journal:name,document:{createElement:()=>new Node()}});
+ vm.runInContext(source.slice(source.indexOf('  function setText('),source.indexOf('  function checkReadyEvolutions(')),c);
+ const logs=Array.from({length:9},(_,i)=>({time:'08:00',text:'기록 '+i}));
+ c.setText('#name','테스트');c.renderJournal(logs);
+ assert.equal(journal.children.length,8);
+ const first=journal.children[0],n=writes;
+ c.setText('#name','테스트');c.renderJournal(logs);
+ assert.equal(writes,n);
+ logs[0].text='<b>변화</b>';c.renderJournal(logs);
+ assert.equal(writes,n+1);assert.equal(journal.children[0],first);
+ assert.equal(first.children[1].textContent,logs[0].text);
+ c.renderJournal([]);assert.equal(journal.children.length,0);
 });

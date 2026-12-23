@@ -385,6 +385,28 @@
     if (htmlCache.get(sel) === html) return;
     htmlCache.set(sel, html);
     $(sel).innerHTML = html;
+    return true;
+  }
+  // 훈련 완료와 시계 갱신 때 값이 같은 텍스트 노드까지 교체하면 레이아웃이 다시 계산된다.
+  function setText(sel, text) {
+    const node = $(sel);
+    if (node.textContent !== text) node.textContent = text;
+  }
+  // 최근 기록 여덟 줄은 재사용한다. 사용자 이름 등이 포함되므로 텍스트로만 채운다.
+  function renderJournal(logs) {
+    const list = $('#journal'), count = Math.min(8, logs.length);
+    while (list.children.length > count) list.lastElementChild.remove();
+    for (let i = 0; i < count; i++) {
+      let row = list.children[i];
+      if (!row) {
+        row = document.createElement('li');
+        row.append(document.createElement('time'), document.createElement('span'));
+        list.append(row);
+      }
+      const [time, message] = row.children;
+      if (time.textContent !== logs[i].time) time.textContent = logs[i].time;
+      if (message.textContent !== logs[i].text) message.textContent = logs[i].text;
+    }
   }
   function checkReadyEvolutions() {
     const result=C.evaluateEvolutions(save);
@@ -442,7 +464,7 @@
     huntPrep?.refresh(date);
     const rank = C.tamerRank(save);
     const capacity = C.capacityOf(save);
-    $('#coins').textContent = save.bits.toLocaleString('ko-KR');
+    setText('#coins', save.bits.toLocaleString('ko-KR'));
     setHtml(
       '#band',
       [
@@ -458,7 +480,7 @@
         .map((x) => `<span>${x}</span>`)
         .join(''),
     );
-    $('#scene-title').textContent = battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장';
+    setText('#scene-title', battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장');
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
     if (lastUnlockCredits !== null && unlockCredits > lastUnlockCredits) {
@@ -482,28 +504,28 @@
     );
 
     const sp = C.getSpecies(d.speciesId);
-    $('#name').textContent = nameOf(d);
-    $('#level').textContent = d.isEgg ? '부화 대기' : C.STAGE_LABEL[sp.stage];
-    $('#stage').textContent = d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.size}G`;
+    setText('#name', nameOf(d));
+    setText('#level', d.isEgg ? '부화 대기' : C.STAGE_LABEL[sp.stage]);
+    setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.size}G`);
     const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
-    $('#xp-heading').textContent = d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)';
+    setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
     if (d.isEgg) {
       const taps = clamp(d.eggTaps ?? 0, 0, C.EGG_TAPS);
       const remaining = Math.max(0, life - d.stageAge);
-      $('#mood').textContent = !remaining || taps === C.EGG_TAPS
+      setText('#mood', !remaining || taps === C.EGG_TAPS
         ? '부화 준비 완료'
-        : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`;
-      $('#xp-label').textContent = `${Math.min(d.stageAge, life)}분 / ${life}분`;
+        : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
+      setText('#xp-label', `${Math.min(d.stageAge, life)}분 / ${life}분`);
     } else {
-      $('#mood').textContent = `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`;
-      $('#xp-label').textContent = `${Math.floor(d.stageAge / 60)}시간 / ${Math.floor(life / 60)}시간`;
+      setText('#mood', `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`);
+      setText('#xp-label', `${Math.floor(d.stageAge / 60)}시간 / ${Math.floor(life / 60)}시간`);
     }
     $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
     $('#training-info').disabled=!!battle||!!hunt;
     const where = view.team[view.selected];
     const cageStatus = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';
     const eggTrainingNote = d.isEgg && where?.cageId ? C.trainingBlocker(d) : null;
-    $('#cage-status').textContent = eggTrainingNote ? `${cageStatus} · ${eggTrainingNote}` : cageStatus;
+    setText('#cage-status', eggTrainingNote ? `${cageStatus} · ${eggTrainingNote}` : cageStatus);
     setHtml(
       '#vitals',
       [
@@ -570,11 +592,11 @@
       );
     }
 
-    $('#inventory').textContent = `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`;
+    setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
     // 다가오는 타이틀 매치: 난이도 별(프리 배틀과 같은 눈금)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
     const next = C.upcomingMatches(save);
     const first = next.find((m) => !m.won) ?? next[0];
-    $('#milestone').textContent = first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!';
+    setText('#milestone', first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!');
     setHtml('#schedule', next.map((m) => {
       const when = `${m.year ? `${m.year}년차 ` : ''}${['봄', '여름', '가을', '겨울'][m.season]} ${m.day}일${m.today ? ' (오늘)' : ''}`;
       const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits].filter(Boolean).join(' · ');
@@ -584,17 +606,7 @@
       return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.checkable ? window.difficultyStarsHtml?.(level) ?? '' : ''}</div>${check}</li>`;
     }).join(''));
 
-    $('#journal').replaceChildren(
-      ...view.logs.slice(0, 8).map((l) => {
-        const li = document.createElement('li');
-        const t = document.createElement('time');
-        const span = document.createElement('span');
-        t.textContent = l.time;
-        span.textContent = l.text;
-        li.append(t, span);
-        return li;
-      }),
-    );
+    renderJournal(view.logs);
     document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = !!battle || !!hunt));
     // 상점에서 사지 않은 시설은 설치 목록에서 잠근다
     document.querySelectorAll('[data-build]').forEach((b) => {
@@ -894,7 +906,7 @@
   function renderTray() {
     // 빗자루를 든 동안은 마우스 커서도 원작 빗자루 그림
     canvas.style.cursor = selectedItem === 'broom' ? 'url(assets/ui/broom_1.png) 6 26, pointer' : '';
-    setHtml(
+    const rebuilt = setHtml(
       '#tray',
       // 도구 줄 그림은 원작의 실제 도트: 손 커서, 고기, 알약, 말풍선 속 주사기·반창고, 빗자루, 공터 (tools/extract_ui.py·extract_items.py)
       '<button class="tray-item tool" data-item="select" aria-pressed="' + (selectedItem === null) + '" title="선택 / 이동 / 쓰다듬기"><img src="assets/ui/tool_hand.png" alt=""><b>선택</b></button>' +
@@ -903,6 +915,7 @@
         '<button class="tray-item tool" data-tool="cage" title="케이지 편집"><img src="assets/facilities/cm01.png" alt=""><b>케이지</b></button>' +
         '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀을 분노 상태(공격↑)로 시작합니다 · 1개 10초·2개 20초·3개 30초 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
     );
+    if (!rebuilt) return;
     $('#tray').querySelectorAll('button').forEach((button,i)=>{
       if(i>=9)return;
       button.setAttribute('aria-keyshortcuts',String(i+1));
@@ -2444,10 +2457,14 @@
     let newTrainingLabels = 0;
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
-    // 표시 중 사라진 개체의 글자 이미지를 계속 보관하지 않는다.
-    for (const uid of trainingFloats.keys()) if (!digi(uid)) {
-      trainingFloats.delete(uid);
-      if (!trainingFloats.size) window.HDText?.clearTraining?.();
+    // 첫 프레임에는 HP 막대와 글자 레이어도 함께 나타난다. 처음 두 마리만 시작하고,
+    // 레이어가 준비된 다음부터는 일곱 마리씩 추가한다 (2 + 7 × 4 = 30).
+    let labelLimit = 2;
+    for (const [uid, entry] of trainingFloats) {
+      if (!digi(uid)) {
+        trainingFloats.delete(uid);
+        if (!trainingFloats.size) window.HDText?.clearTraining?.();
+      } else if (entry.elapsed > 0) labelLimit = 7;
     }
     ctx.fillStyle = '#163a40';
     ctx.fillRect(0, 0, 960, 560);
@@ -2498,7 +2515,10 @@
         const eating = animDt > 0 ? (!d.dying || d.hunger <= 0) && seekFood(p, d, animDt, changes) : feeding.has(d.uid);
         if (eating) reactionState = null;
         if (trainingActive && !eating && !reactionState) {
-          if (trainingDt > 0) p.training ??= { cageId: p.cageId, speciesId: d.speciesId, elapsed: 0 };
+          if (trainingDt > 0 && !p.training) {
+            p.training = { cageId: p.cageId, speciesId: d.speciesId, elapsed: 0 };
+            window.HDText?.prepareTraining?.(ctx);
+          }
           if (p.training) {
             // 시설 그림 파일명과 무관하게 엔진의 원본 시설 번호로 시퀀스를 고른다.
             const pose = animations.trainingClip(animationId(d), C.getCage(d.cage).no, p.training.elapsed, trainingRun);
@@ -2648,7 +2668,7 @@
         ctx.fill();
       }
       const training = trainingFloats.get(p.uid);
-      if(training && (training.elapsed > 0 || (animDt > 0 && newTrainingLabels++ < 6))){
+      if(training && (training.elapsed > 0 || (animDt > 0 && newTrainingLabels++ < labelLimit))){
         training.elapsed += animDt;
         if(training.elapsed>=3){
           trainingFloats.delete(p.uid);
@@ -2663,10 +2683,13 @@
           // 글꼴이 아직 준비되지 않았거나 새 문자가 있으면 기존 벡터 글자를 사용한다.
           training.labels ??= window.HDText?.trainingLines?.(lines);
           const paint = dst => {
-            dst.textAlign='center';dst.textBaseline='alphabetic';
-            dst.lineJoin='round';dst.miterLimit=2;
             dst.globalAlpha=Math.min(1,(3-elapsed)*2);
-            dst.lineWidth=5*z;dst.strokeStyle='#071512';
+            // 준비된 그림에는 글꼴, 획, 정렬을 다시 설정할 필요가 없다.
+            if(!training.labels){
+              dst.textAlign='center';dst.textBaseline='alphabetic';
+              dst.lineJoin='round';dst.miterLimit=2;
+              dst.lineWidth=5*z;dst.strokeStyle='#071512';
+            }
             for(let i=0;i<lines.length;i++){
               const line=lines[i], y=bottom-(lines.length-1-i)*gap;
               const label=training.labels?.[i];
@@ -2681,7 +2704,7 @@
             }
           };
           if(!window.HDText?.group?.(ctx,training.labels?null:font,paint)){
-            ctx.save();ctx.font=font;paint(ctx);ctx.restore();
+            ctx.save();if(!training.labels)ctx.font=font;paint(ctx);ctx.restore();
           }
         }
       }
