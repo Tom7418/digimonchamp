@@ -1719,6 +1719,10 @@ describe('day flow', () => {
     expect(avg(4)).toBeLessThan(avg(8));
     expect(titleDifficulty('final')).toBeGreaterThanOrEqual(titleDifficulty('prelim'));
   });
+  it('불러올 때 남은 라이벌 도전장은 지운다 (받는다로 연 창 안에서만 유효)', () => {
+    const left = { ...freshSave(0), challenge: { id: 0x85, team: 111, prize: 4500, name: 'A', from: '영희' } };
+    expect(upgradeSave(left).challenge).toBeUndefined();
+  });
   it('old saves start with no title checks', () => {
     const old = { ...freshSave(0) } as SaveData;
     delete old.titleChecks;

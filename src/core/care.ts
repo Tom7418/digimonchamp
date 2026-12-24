@@ -373,6 +373,9 @@ export function upgradeSave(save: SaveData): SaveData {
   delete s.ropeLevel;
   // 보유 타이틀만 이전한다. 랭크·용량·진화 제한은 새 타이틀/랭크 규칙으로 재계산한다.
   s.titles = migrateTitleIds(s.titles);
+  // 라이벌 도전장은 '받는다'로 연 배틀 준비 창 안에서만 살아 있다(원작 arm9 0x0208B8A8: 받으면 바로 그 배틀, 도전장이 남지 않음).
+  // 창을 연 채 새로고침·종료하면 닫힘 처리가 안 돼 저장에 남으므로, 불러올 때 지운다(2026-12-24)
+  delete s.challenge;
   // 타이틀 참가 체크(2026-12-21 추가): 옛 저장은 체크 없음으로 시작. 옛 타이틀 ID도 같은 표로 옮긴다
   s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
   // 예전 임시 케이지 이름을 원작 이름으로 옮긴다

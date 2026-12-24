@@ -296,4 +296,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-24 Claude (0.28.2 도전 메일 받기 오류)
 - game.js: 도전 '받는다'에서 #modal.close()를 빼고 battleMenu(true)로 바로 바꿈. battleMenu의 close 리스너는 창이 다시 열려 있으면 무시. battle-entry.js: challengeOnly에서 도전이 사라지면 rivalGone() 알림(프리 배틀 목록으로 안 감). 테스트 tests/mail.test.cjs.
+- 0.28.3: care.ts upgradeSave가 save.challenge를 지움, battle-entry.js opponents()에서 도전장 제외(도전은 challengeOnly 창에서만).
 

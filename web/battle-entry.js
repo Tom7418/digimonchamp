@@ -92,9 +92,7 @@
           reward: match.id === 'prelim' ? `${C.PRELIM_ROUNDS.length}연승하면 예선 우승 상금 ${bits(C.PRELIM_PRIZE)}·본선 참가권` : match.id === 'final' ? `${C.FINAL_ROUNDS.length}연승하면 챔피언십 우승 상금 ${bits(C.CHAMP_PRIZE)}` : '',
           setup: { title: match.name, match, format: match.format, foes: match.foes, stage: match.stage, scale: match.scale, prize: match.prize } };
       });
-      const choices = [];
-      const rival = challengeChoice(save);
-      if (rival?.setup.format === format) choices.push(rival);
+      const choices = []; // 도전장은 '받는다'로 연 배틀 준비(challengeOnly)에서만 다룬다. 일반 배틀 메뉴에는 넣지 않는다
       for (const free of C.dailyFreeBattleLineup(date.year, date.season, date.day, format)) {
         choices.push({ group: '프리 배틀', name: free.label.replace(/^Lv\d+ /, ''), members: free.foes, day,
           key: `free:${day}:${free.label}:${free.foes.map(f => f.no).join(',')}`, closed: !freeOpen(date),
@@ -154,7 +152,7 @@
       const save = getSave(), date = C.dateOf(save.clock), choices = opponents(save, date);
       if (titleRoute && !choices.length && !C.todaysMatches(save, { ignoreEntryHours: true }).length)
         return formatStep('오늘은 타이틀매치가 열리지 않는 날 입니다.');
-      const sections = (titleRoute ? ['타이틀 매치'] : ['도전장', '프리 배틀']).map(group => {
+      const sections = (titleRoute ? ['타이틀 매치'] : ['프리 배틀']).map(group => {
         if (group === '프리 배틀') return freeOpponentGroup(choices, date);
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
