@@ -65,7 +65,7 @@
       const u = c?.user;
       if (!u?.uid || !u.verified || typeof c.token !== 'function') return null;
       const t = await c.token();
-      if (auth.uid !== u.uid) { auth = {uid: u.uid, touchedAt: null}; keep(); } // 계정을 바꾸면 기록 간격도 새로
+      if (auth.uid !== u.uid) { auth = {uid: u.uid, touchedAt: null, lastCount: auth.lastCount, countedAt: auth.countedAt}; keep(); } // 계정을 바꾸면 기록 간격도 새로
       return t;
     }
 
@@ -112,6 +112,7 @@
         const n = Number(row?.result?.aggregateFields?.n?.integerValue);
         if (!Number.isFinite(n)) return null;
         lastCount = n;
+        auth.lastCount = n; auth.countedAt = now(); keep(); // 다음 접속 때 로그인 전에도 보여 줄 최근 값
         return n;
       } catch (e) {
         if (fatal(e)) stopped = true;
@@ -119,7 +120,12 @@
       }
     }
 
-    return {touch, count, token, get stopped() { return stopped; }, get uid() { return auth.uid; }, get lastCount() { return lastCount; }};
+    /** 최근(WINDOW_MIN분 안)에 센 값. 로그인 전 타이틀에 먼저 보여 준다 */
+    function cached() {
+      return auth.countedAt != null && now() - auth.countedAt < WINDOW_MIN * MIN && auth.lastCount > 0 ? auth.lastCount : null;
+    }
+
+    return {touch, count, token, cached, get stopped() { return stopped; }, get uid() { return auth.uid; }, get lastCount() { return lastCount; }};
   }
 
   /**
@@ -132,14 +138,20 @@
     if (!client || !el) return null;
     const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
     let countedAt = 0;
+    const show = (n) => { if (n > 0) { el.textContent = label(n); el.hidden = false; } else el.hidden = true; };
+    show(client.cached()); // 로그인 전에는 최근 1시간 안에 센 값을 먼저 보인다
     async function refresh() {
       if (!o.titleVisible()) return;
       const n = await client.count();
-      if (n == null && !client.stopped) { el.hidden = true; return; } // 로그인 전: 로그인하면 다음 확인(1분 안)에 센다
+      if (n == null && !client.stopped) { show(client.cached()); return; } // 로그인 전: 로그인하면 kick()으로 바로 센다
       countedAt = Date.now();
-      if (n == null || n < 1) { el.hidden = true; return; }
-      el.textContent = label(n);
-      el.hidden = false;
+      show(n == null ? 0 : n);
+    }
+    /** 로그인 직후·로그인 상태로 시작할 때 부른다(account-view.js): 바로 기록하고 센다 */
+    async function kick() {
+      if (client.stopped) return;
+      await client.touch();
+      await refresh();
     }
     async function tick() {
       if (client.stopped) { el.hidden = true; return; }
@@ -149,7 +161,7 @@
     (async () => { await client.touch(); await refresh(); })();
     const timer = setInterval(tick, TICK_MS);
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (visible()) tick(); });
-    return {client, refresh, tick, stop: () => clearInterval(timer)};
+    return {client, refresh, tick, kick, stop: () => clearInterval(timer)};
   }
 
   root.OnlineCount = {create, start, label, STORE, TOUCH_MIN, WINDOW_MIN, REFRESH_MIN};

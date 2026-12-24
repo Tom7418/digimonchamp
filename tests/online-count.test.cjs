@@ -166,6 +166,34 @@ test('start: 로그인하면 타이틀에 숫자를 보이고, 로그인 전·�
   assert.equal(el2.hidden, true);
 });
 
+test('로그인 전에는 최근 1시간 안에 센 값을 먼저 보이고, kick()으로 로그인 직후 바로 센다', async () => {
+  const clock = {t: Date.now()};
+  const fb = fakeFirebase(clock);
+  const storage = memoryStorage();
+  const acc = fakeAccount(fb, 'k1');
+  let who = null;
+  const el = {hidden: true, textContent: ''};
+  const s = OnlineCount.start({config: CFG, fetch: fb.fetch, storage, el, titleVisible: () => true, account: () => who, now: () => clock.t});
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(el.hidden, true, '처음이고 로그인 전이면 숨김');
+  who = acc;
+  await s.kick();
+  assert.equal(el.textContent, '최근 1시간 접속 1명');
+  s.stop();
+  // 다음 접속: 로그인 전이라도 저장해 둔 최근 값을 보인다
+  const el2 = {hidden: true, textContent: ''};
+  const s2 = OnlineCount.start({config: CFG, fetch: fb.fetch, storage, el: el2, titleVisible: () => true, account: () => null, now: () => clock.t});
+  assert.equal(el2.hidden, false);
+  assert.equal(el2.textContent, '최근 1시간 접속 1명');
+  s2.stop();
+  // 1시간이 지난 값은 보이지 않는다
+  clock.t += 61 * MIN;
+  const el3 = {hidden: true, textContent: ''};
+  const s3 = OnlineCount.start({config: CFG, fetch: fb.fetch, storage, el: el3, titleVisible: () => true, account: () => null, now: () => clock.t});
+  assert.equal(el3.hidden, true);
+  s3.stop();
+});
+
 test('보안 규칙과 화면 연결: presence 본인·서버 시각·1분 간격, 나머지는 막힘, 타이틀 자리와 스크립트', () => {
   const root = path.join(__dirname, '..');
   const rules = fs.readFileSync(path.join(root, 'firebase/firestore.rules'), 'utf8');
@@ -182,5 +210,6 @@ test('보안 규칙과 화면 연결: presence 본인·서버 시각·1분 간�
   assert.match(html, /id="title-online"[^>]*hidden/);
   assert.ok(html.indexOf('online-config.js') < html.indexOf('online-count.js') && html.indexOf('online-count.js') < html.indexOf('game.js'));
   const game = fs.readFileSync(path.join(root, 'web/game.js'), 'utf8');
-  assert.match(game, /OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen, account: \(\) => window\.AccountView\?\.instance\?\.client\}\)/);
+  assert.match(fs.readFileSync(path.join(root, 'web/account-view.js'), 'utf8'), /ChampOnline\?\.kick\?\.\(\)/);
+  assert.match(game, /window\.ChampOnline = window\.OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen, account: \(\) => window\.AccountView\?\.instance\?\.client\}\)/);
 });

@@ -137,6 +137,7 @@
     /** 로그인(인증까지)을 마친 뒤: 기록을 맞추고, 고를 일이 없으면 창을 닫아 타이틀 메뉴를 보인다 */
     async function afterLogin(msg) {
       if (!bindSlot()) { reloadSlot(); return; }
+      root.ChampOnline?.kick?.(); // 타이틀 접속자 수: 로그인하면 바로 센다
       show('in', msg);
       await runCheck();
       if (mode === 'in' && !conflict && H.titleOpen) close();
@@ -469,6 +470,7 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
     } else {
       if (!bindSlot()) { reloadSlot(); return null; }
       show('in');
+      root.ChampOnline?.kick?.(); // 로그인 상태로 열었으면 접속자 수를 바로 센다(게임 화면 쪽 시작 때는 아직 계정이 연결되기 전)
       // 열 때 한 번 맞춘다. 실패하면 조용히 두고 다음 확인 때 다시
       busy = true;
       runCheck({auto: true}).catch((e) => {
