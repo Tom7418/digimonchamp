@@ -8063,7 +8063,7 @@ var ChampCore = (function(exports) {
 	*  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
 	*    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
 	*    → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
-	*  - 마지막 한 마리는 디지에그로 남기므로(웹판) 경고하지 않는다.
+	*  - 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고한다.
 	* battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
 	*/
 	var LIFE_WARN_RATIO = .9;
@@ -8072,7 +8072,6 @@ var ChampCore = (function(exports) {
 		if (!d || d.isEgg) return null;
 		const sp = getSpecies(d.speciesId), life = lifespanOf(d), ratio = d.stageAge / Math.max(1, life);
 		if (ratio < .9 || endOfLife(d) === "egg" || sp.stage >= 6) return null;
-		if (save.digimon.length <= 1) return null;
 		const free = capacityOf(save) - usedCapacity(save);
 		const atEnd = {
 			...d,
@@ -8838,7 +8837,7 @@ var ChampCore = (function(exports) {
 			} else {
 				d.dyingMinutes = (d.dyingMinutes ?? 0) + 1;
 				if (d.dyingMinutes > 1440) {
-					if (endOfLife(d) === "egg" || ctx.isLast) {
+					if (endOfLife(d) === "egg") {
 						events.push({
 							type: "egg",
 							uid: d.uid,
@@ -8908,7 +8907,7 @@ var ChampCore = (function(exports) {
 				});
 				return d;
 			}
-			if (endOfLife(d) === "egg" || ctx.isLast || rankBlockedEgg(d, evo)) {
+			if (endOfLife(d) === "egg" || rankBlockedEgg(d, evo)) {
 				events.push({
 					type: "egg",
 					uid: d.uid,
@@ -8954,7 +8953,6 @@ var ChampCore = (function(exports) {
 		}
 		save.digimon.forEach((d, i) => {
 			const before = d.isEgg ? 0 : getSpecies(d.speciesId).size;
-			const isLast = next.length + (save.digimon.length - i) <= 1;
 			const key = group(d), old = d.socialStress;
 			const social = old?.day === socialDay ? { ...old } : {
 				day: socialDay,
@@ -8976,7 +8974,6 @@ var ChampCore = (function(exports) {
 			const r = tickOne(candidate, {
 				rank,
 				free,
-				isLast,
 				rng,
 				sleep,
 				tick: !sleep && isCareTick(save.clock + 1),

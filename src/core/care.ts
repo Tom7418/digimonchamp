@@ -593,7 +593,7 @@ function lifespanEvolution(d: Digimon, evo: EvoResult, free: number, rng: Rng): 
  *  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
  *    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
  *    → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
- *  - 마지막 한 마리는 디지에그로 남기므로(웹판) 경고하지 않는다.
+ *  - 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고한다.
  * battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
  */
 export const LIFE_WARN_RATIO = 0.9;
@@ -602,7 +602,6 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   if (!d || d.isEgg) return null;
   const sp = getSpecies(d.speciesId), life = lifespanOf(d), ratio = d.stageAge / Math.max(1, life);
   if (ratio < LIFE_WARN_RATIO || endOfLife(d) === 'egg' || sp.stage >= 6) return null;
-  if (save.digimon.length <= 1) return null;
   const free = capacityOf(save) - usedCapacity(save);
   const atEnd = { ...d, stageAge: Math.max(d.stageAge, life) };
   const evo = findEvolution(atEnd, tamerRank(save), free);
@@ -1013,7 +1012,7 @@ export function completeTraining(save: SaveData, uids: ReadonlySet<number>, rng:
 }
 
 /** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
-function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; tick?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
+function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clock: number; sleep?: boolean; tick?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
   let d: Digimon = { ...prev, stats: { ...prev.stats }, ap: { ...prev.ap } };
   // 사육 틱(게임 2분, data.ts CARE_TICK_MINUTES): 원본 0x2118058처럼 아래 타이머는 틱이 도는 분에만 오른다.
   // 밤(하루 마감 ~ 아침)은 원본 시계가 멈춰 틱이 없다 — 낮잠 주기만 비운다.
@@ -1196,9 +1195,9 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     } else {
       d.dyingMinutes = (d.dyingMinutes ?? 0) + 1;
       // 빈사를 방치하면 로스트 (help #142). 일정 조건을 채웠다면 디지에그 → 수명 때와 같은 조건.
-      // 마지막 한 마리는 게임이 막히지 않도록 디지에그로 남긴다 (웹판 임시 — 원작은 마지막 한 마리도 그대로 로스트, 0x2119B2C·0x211F680에 남은 수 확인 없음)
+      // 마지막 한 마리도 따로 보지 않는다 (원작: 0x2119B2C·0x211F680에 남은 수 확인 없음 — 2026-12-25 형규 지정으로 웹판 '디지에그로 남김' 없앰)
       if (d.dyingMinutes > DYING_LOST_MINUTES) { // 원본 0x211F2DC: 24시간을 '넘으면'
-        if (endOfLife(d) === 'egg' || ctx.isLast) {
+        if (endOfLife(d) === 'egg') {
           events.push({ type: 'egg', uid: d.uid, from: sp.id, reason: 'sick' });
           return toEgg({ ...d, dying: false, dyingMinutes: 0 }, ctx.rng);
         }
@@ -1244,7 +1243,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     }
     // 원본 수명 끝(0x211B058~0x211B090): 진화 판정 0x2115D80(인자 1)이 3('랭크에 막혔고 이미 연장함', 0x211651C)을 돌려주면
     // 디지에그화·로스트 함수 0x2119B2C를 인자 1로 불러 세대·배틀 수와 상관없이 디지에그로 돌린다(2026-12-25 확인).
-    if (endOfLife(d) === 'egg' || ctx.isLast || rankBlockedEgg(d, evo)) {
+    if (endOfLife(d) === 'egg' || rankBlockedEgg(d, evo)) {
       events.push({ type: 'egg', uid: d.uid, from: sp.id });
       return toEgg(d, ctx.rng);
     }
@@ -1285,7 +1284,6 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
   }
   save.digimon.forEach((d, i) => {
     const before = d.isEgg ? 0 : getSpecies(d.speciesId).size;
-    const isLast = next.length + (save.digimon.length - i) <= 1;
     const key = group(d), old = d.socialStress;
     const social = old?.day === socialDay ? {...old} : {day:socialDay,added:0};
     const sharing = !d.isEgg && key !== null && save.digimon.some(other => other.uid !== d.uid && !other.isEgg && other.personality === '제멋대로' && group(other) === key);
@@ -1299,7 +1297,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     const dirt = (poops.get(dk) ?? 0) + dirtyCages.filter((id) => id === dk).length;
     const dirty = !!d.cageInstance && dirtyCages.includes(d.cageInstance);
     const mates = key === null || d.isEgg ? [] : save.digimon.filter((o) => o.uid !== d.uid && !o.isEgg && group(o) === key);
-    const r = tickOne(candidate, { rank, free, isLast, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    const r = tickOne(candidate, { rank, free, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
     // 같은 분에 같은 시설 디지몬이 차례로 눠도 상한을 넘지 않게 합계를 바로 고친다
     if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
     if (!r) {

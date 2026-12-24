@@ -794,10 +794,11 @@ describe('evolution', () => {
     const again = upgradeSave({ ...fresh, digimon: [{ ...oldEgg, eggs: 2 }] });
     expect(again.digimon[0].memory?.first?.[1]).toBeUndefined();
   });
-  it('the last Digimon is never lost', () => {
+  it('마지막 한 마리도 원작처럼 로스트된다 (원본 0x2119B2C·0x211F680에 남은 수 확인 없음, 형규 지정 2026-12-25)', () => {
     const s = withMon(freshSave(0), { speciesId: '아구몬', stageAge: LIFE[3] + 1439, hunger: 100, battles: 0 });
     const r = tickFarm(s, seeded(1));
-    expect(r.save.digimon.length).toBe(1);
+    expect(r.save.digimon.length).toBe(0);
+    expect(r.events.some((e) => e.type === 'lost')).toBe(true);
   });
 });
 
@@ -1402,8 +1403,8 @@ describe('illness', () => {
     expect(d.sick).toBe(false);
     expect(d.eggs).toBe(2); // 원본 0x2119B2C: 빈사 방치로 디지에그가 되어도 디지에그화 횟수가 오른다
     expect(reborn.events.some((e) => e.type === 'egg' && e.reason === 'sick')).toBe(true);
-    // 마지막 한 마리는 디지에그로 남는다
-    expect(run(mon({}), true).save.digimon[0].isEgg).toBe(true);
+    // 마지막 한 마리도 원작처럼 로스트
+    expect(run(mon({}), true).save.digimon.length).toBe(0);
   });
   it('병·부상·굶주림을 20시간 방치하면 빈사, 원인을 고치면 회복 (help #137·#140~142)', () => {
     const base = { ...freshSave(0), nextUid: 3 };
@@ -5358,8 +5359,8 @@ describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
     expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], battles: 10 }, late.digimon[1]] }, 1)).toBeNull();
     // 아직 연장할 수 있으면(유대 50 이상) 경고 없음
     expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: false, bond: 50 }, late.digimon[1]] }, 1)).toBeNull();
-    // 마지막 한 마리는 디지에그로 남으므로 경고 없음
-    expect(lifeEndWarning({ ...late, digimon: [late.digimon[0]] }, 1)).toBeNull();
+    // 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고
+    expect(lifeEndWarning({ ...late, digimon: [late.digimon[0]] }, 1)).toMatchObject({ battlesNeeded: 2 });
     // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌리므로 경고 없음
     expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: true }, late.digimon[1]] }, 1)).toBeNull();
   });
