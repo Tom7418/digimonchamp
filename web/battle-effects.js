@@ -9,8 +9,9 @@
   const healImages=Array.from({length:6},(_,i)=>{const im=new Image();im.src='assets/ui/fx_ring_'+(i+1)+'.png';return im;});
   // 원작 3D 타격 효과(구운 프레임, tools/extract_battle_3d_effects.py). 종 번호 0x48(성숙기 첫 종) 이상이면 큰 쪽(overlay19 0x0211E700·0x0211E740)
   const fx=root.BATTLE_FX3D,fxImage=fx?Object.assign(new Image(),{src:'assets/battle/fx3d.png?v=20261202-buff'}):null;let fx3d=[];
-  // SP 대상 글 그림(tools/extract_support_effects.py, 원본 SP 기록 +0x44 → 0x0211FF8C가 대상마다 하나): 'HP회복'·'공격업'·'열 내성 업' 등
-  const sp=root.BATTLE_SUPPORT_EFFECTS,spImage=sp?Object.assign(new Image(),{src:sp.image+'?v=0.41.0'}):null;let labels=[];
+  // SP 대상 글 그림(tools/extract_support_effects.py, 원본 SP 기록 +0x44 → 0x0211FF8C가 대상마다 하나): 'HP회복'·'공격업'·'열 내성 업' 등.
+  // 회복·전원 회복은 웹판이 원작 글꼴로 만든 '상태이상회복'(뱅크 'w', 형규 지정 2026-12-25 — 원작은 '열 내성 업')
+  const sp=root.BATTLE_SUPPORT_EFFECTS,spImage=sp?Object.assign(new Image(),{src:sp.image+'?v=0.42.1'}):null;let labels=[];
   function addSupportLabel(skill,units,ids){
    const ref=sp?.skills[skill?.id]?.impact;if(!ref)return false;
    for(const id of ids){const t=units.find(u=>u.id===id);if(t)labels.push({ref,id,x:t.x,y:t.y-10,age:0});}

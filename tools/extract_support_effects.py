@@ -8,6 +8,11 @@ python tools/extract_support_effects.py <원본 root> [--check]
   (0x02120024~0x021200C4: 기록 +0x44 → 0x0211EA38 배우 만들기 → 0x02046D98 시퀀스).
 - 뱅크 이름 표 overlay19 0x02134AD4(번호 − 1): 뱅크 1 = e003_battle(상태 효과와 같은 파일).
 - 도발·부활α·부활β·용기(30)는 +0x44가 0이라 대상 그림이 없다.
+
+웹판 추가 (형규 지정 2026-12-25): 회복·전원 회복(상태이상을 지움)은 원작 자료가 화염 내성과 같은 칸(0x10D)이라 '열 내성 업'이 뜬다.
+원작에 '상태 회복' 글 그림이 없으므로(시퀀스 11 = 빈 칸) 원작 글꼴로 '상태이상회복'을 만들어 뱅크 'w' 시퀀스 0에 넣고 두 기술에 붙인다.
+  - '회·복'은 원작 'HP회복'(셀 44) 글자를 그대로 쓰고, '상·태·이'는 같은 글꼴(획 2px, 테두리 = 채움의 8방향 1px, 7번 줄까지 연두·아래는 초록,
+    원작 셀 전체에서 이 규칙이 맞는지 아래에서 검사)로 원작 '성·내·티'의 자모를 옮겨 그렸다.
 """
 import argparse, contextlib, hashlib, io, json, struct
 from pathlib import Path
@@ -108,6 +113,54 @@ for bid, seqs in sorted(needed.items()):
         images.append((meta, b))
     entries[str(bid)] = {'name': stem, 'sequences': {str(s): sequences[s] for s in sorted(seqs)}, 'cells': cells}
     hashes[stem] = {ext: hashlib.sha256(path.with_suffix(ext).read_bytes()).hexdigest() for ext in ['.ncbr', '.ncer', '.nclr', '.nanr']}
+
+# ---------- 웹판 추가 글 '상태이상회복' ----------
+OUTLINE, LIGHT, GREEN = (0, 74, 57, 255), (230, 255, 131, 255), (139, 255, 0, 255)
+
+
+def grid(meta, rgba):
+    return [''.join('.' if rgba[(y * meta['w'] + x) * 4 + 3] == 0 else '#' if tuple(rgba[(y * meta['w'] + x) * 4:(y * meta['w'] + x) * 4 + 3]) == OUTLINE[:3] else 'X'
+                    for x in range(meta['w'])) for y in range(meta['h'])]
+
+
+def outline(fill):
+    h, w = len(fill), len(fill[0])
+    return [''.join('X' if fill[y][x] == 'X' else '#' if any(0 <= y + dy < h and 0 <= x + dx < w and fill[y + dy][x + dx] == 'X' for dy in (-1, 0, 1) for dx in (-1, 0, 1)) else '.'
+                    for x in range(w)) for y in range(h)]
+
+
+cell_grids = {ci: grid(m, b) for (m, b), ci in zip(images, [c for e in entries.values() for c in e['cells']])}
+# 원작 글꼴 규칙 검사: 테두리 = 채움 8방향 1px (셀 51의 한 칸만 예외), 색은 줄 7까지 연두·8부터 초록
+for ci, g in cell_grids.items():
+    fill = [r.replace('#', '.') for r in g]
+    assert sum(a != b for ra, rb in zip(g, outline(fill)) for a, b in zip(ra, rb)) <= 1, ci
+SANG = ['........XX..', '..XX....XX..', '..XX....XX..', '.XXXX...XXXX', '.XX.XX..XX..', 'XX...XX.XX..', '............', '..XXXXXXXX..', '.XX......XX.', '.XX......XX.', '..XXXXXXXX..']
+TAE = ['XXXXXX....XX', 'XX.....XX.XX', 'XX.....XX.XX', 'XX.....XX.XX', 'XXXXXX.XX.XX', 'XX.....XXXXX', 'XX.....XX.XX', 'XX.....XX.XX', 'XX.....XX.XX', 'XX.....XX.XX', 'XXXXXX.XX.XX']
+I = ['.........XX', '..XXXXX..XX', '.XX...XX.XX', '.XX...XX.XX', '.XX...XX.XX', '.XX...XX.XX', '.XX...XX.XX', '.XX...XX.XX', '.XX...XX.XX', '..XXXXX..XX', '.........XX']
+hp = [r.replace('#', '.') for r in cell_grids['44']]
+HOE = [hp[y][27:38] for y in range(3, 14)]  # 원작 '회' (그 셀은 한 줄 아래에 있어 2~12줄로 올림)
+BOK = [hp[y][42:54] for y in range(3, 14)]  # 원작 '복'
+word = [SANG, TAE, I, SANG, HOE, BOK]
+WW, WH, GAP = 88, 16, 3
+canvas = [['.'] * WW for _ in range(WH)]
+x0 = (WW - (sum(len(gl[0]) for gl in word) + GAP * (len(word) - 1))) // 2
+for gl in word:
+    for i, row in enumerate(gl):
+        for j, ch in enumerate(row):
+            if ch == 'X':
+                canvas[2 + i][x0 + j] = 'X'
+    x0 += len(gl[0]) + GAP
+label = outline([''.join(r) for r in canvas])
+rgba = bytearray(WW * WH * 4)
+for y, row in enumerate(label):
+    for x, ch in enumerate(row):
+        if ch != '.':
+            rgba[(y * WW + x) * 4:(y * WW + x) * 4 + 4] = bytes(OUTLINE if ch == '#' else LIGHT if y <= 7 else GREEN)
+meta = {'w': WW, 'h': WH, 'left': -WW // 2, 'top': -15}
+images.append((meta, rgba))
+entries['w'] = {'name': '웹판 추가: 상태이상회복', 'sequences': {'0': {'frames': [[0, 31]], 'loop': False, 'start': 0}}, 'cells': {'0': meta}}
+for sid in ('8', '9'):  # 회복·전원 회복
+    skills[sid] = {**skills[sid], 'originalImpact': skills[sid]['impact'], 'impact': ['w', 0]}
 
 W = 512
 x = y = row = 0

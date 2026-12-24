@@ -63,17 +63,25 @@
     },
     "8": {
       "impact": [
+        "w",
+        0
+      ],
+      "targets": 1,
+      "originalImpact": [
         1,
         12
-      ],
-      "targets": 1
+      ]
     },
     "9": {
       "impact": [
+        "w",
+        0
+      ],
+      "targets": 2,
+      "originalImpact": [
         1,
         12
-      ],
-      "targets": 2
+      ]
     },
     "10": {
       "impact": [

@@ -390,3 +390,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - care.ts tickOne: ctx.isLast 없앰 — 마지막 한 마리도 수명·빈사 규칙 그대로(원작). lifeEndWarning도 마지막 한 마리에 경고.
 - game.js: 디지몬 0마리 대비 — render 상태창 빈 안내, act의 clean·heal·release 막기, fx·apply·releaseMenu·members·drawPortrait·farmHealth 가드. tests/no-digimon.test.cjs.
 - 놓아주기·사냥에 데려가기의 '마지막 디지몬은 안 됨'(웹판 규칙)은 그대로 둠.
+
+## 2026-12-25 Claude (0.42.1)
+- SP 회복(8)·전원 회복(9) 글 그림: tools/extract_support_effects.py가 원작 글꼴 규칙(테두리 8방향 1px, 7줄까지 연두·아래 초록)으로 '상태이상회복'을 만들어 뱅크 'w'에 넣음('회·복'은 원작 셀 44 글자). skills에 originalImpact [1,12] 보존.

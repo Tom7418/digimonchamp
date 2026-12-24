@@ -11,6 +11,9 @@ test('원본 SP 기록 +0x44 대상 그림: 치료는 HP회복, 강화는 각 �
  assert.deepEqual(d.skills['16'].impact,[1,46]);
  for(const id of ['1','28','29','30'])assert.equal(d.skills[id].impact,null);
  assert.equal(d.skills['5'].targets,2);
+ // 회복·전원 회복: 원작은 화염 내성 칸('열 내성 업')이지만 웹판 '상태이상회복' 글(뱅크 w, 형규 지정 2026-12-25)
+ for(const id of ['8','9']){assert.deepEqual(d.skills[id].impact,['w',0]);assert.deepEqual(d.skills[id].originalImpact,[1,12]);}
+ assert.equal(d.banks.w.cells['0'].w,88);
 });
 test('SP를 쓰면 대상마다 글 그림이 31틱(약 0.52초) 떠 있다가 사라진다',()=>{
  const {fx}=setup();
