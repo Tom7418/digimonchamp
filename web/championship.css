@@ -1050,3 +1050,8 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
  body:not(.hunting):not(.cage-editing) .world-bottom button{font-size:9px!important;padding:3px 1px!important;letter-spacing:-.3px;overflow:hidden;text-overflow:clip}
  body:not(.hunting):not(.cage-editing) .world-bottom #pause{letter-spacing:-.6px}
 }
+
+/* 패널의 '?' 가이드 단추 (2026-12-24) */
+.guide-q{flex:none;width:20px;height:20px;margin-left:6px;padding:0;border:1px solid #6fa8cf;border-radius:50%;background:#123047;color:#cfe6ff;font-size:12px;font-weight:900;line-height:18px;text-align:center;cursor:pointer;vertical-align:middle}
+.guide-q:hover{background:#ffd84a;color:#4a2a00;border-color:#7a4a00}
+.objective .eyebrow{display:flex;align-items:center;justify-content:space-between}

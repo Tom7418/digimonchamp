@@ -38,7 +38,7 @@ test('먹이를 놓으면 game.js가 안내에 알린다',()=>{
 });
 test('도움말 단추와 타이틀 화면이 튜토리얼에 연결되고, tutorial.js는 game.js보다 먼저 읽힌다',()=>{
  assert.ok(html.indexOf('tutorial.js?v=')>0&&html.indexOf('tutorial.js?v=')<html.indexOf('game.js?v='));
- assert.match(game,/\[data-open-guide\]'\)\.forEach\(\(b\) => \(b\.onclick = \(\) => tutorial\?\.openGuide\('start'\)\)\)/);
+ assert.match(game,/\[data-open-guide\]'\)\.forEach\(\(b\) => \(b\.onclick = \(\) => tutorial\?\.openGuide\(\)\)\)/);
  assert.match(game,/tutorial\?\.startForNewGame\(\)/);assert.match(game,/tutorial\?\.offerOnce\(\)/);
 });
 function fakeHooks(open=false){
@@ -60,4 +60,21 @@ test('가이드북은 장 목록과 다시 보기 단추를 그린다',()=>{
  const L=load();const f=fakeHooks();const body={querySelectorAll:()=>[],querySelector:()=>null};f.hooks.$=(q)=>body;
  const t=L.T.create(f.hooks);t.openGuide('lost');const [title,h]=f.calls[0];
  assert.equal(title,'플레이 가이드');assert.match(h,/data-guide="lost" aria-pressed="true"/);assert.match(h,/빈사/);assert.match(h,/data-guide-tour/);
+});
+
+test('패널의 ? 단추는 있는 장을 가리킨다',()=>{
+ const {T}=load();const ids=new Set(T.CHAPTERS.map(c=>c.id));const refs=[...html.matchAll(/data-guide-open="(\w+)"/g)].map(m=>m[1]);
+ assert.ok(refs.length>=3);for(const r of refs)assert.ok(ids.has(r),r);
+ for(const k of ['egg','mood','faq','more'])assert.ok(ids.has(k),k);
+});
+test('가이드는 마지막에 본 장부터 다시 연다',()=>{
+ const L=load();const f=fakeHooks();const body={querySelectorAll:()=>[],querySelector:()=>null};f.hooks.$=()=>body;
+ const t=L.T.create(f.hooks);t.openGuide('hunt');t.openGuide();assert.match(f.calls[1][1],/data-guide="hunt" aria-pressed="true"/);
+ t.openGuide('없는장');assert.match(f.calls[2][1],/data-guide="start" aria-pressed="true"/);
+});
+test('안내를 보다 닫았으면 다음 접속 때 한 번 이어 볼지 묻는다',()=>{
+ const L=load({'champion-tutorial-v1':JSON.stringify({asked:true,state:'started',index:6})});const f=fakeHooks();const t=L.T.create(f.hooks);
+ t.offerOnce();assert.equal(f.calls.length,1);assert.match(f.calls[0][0],/이어서/);assert.match(f.calls[0][1],/7단계까지/);
+ assert.ok(f.btns['[data-offer="resume"]'].onclick);
+ L.T.create(f.hooks).offerOnce();assert.equal(f.calls.length,1);
 });

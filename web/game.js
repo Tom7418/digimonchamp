@@ -4699,7 +4699,14 @@
     showModal, $,
     modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden,
   });
-  document.querySelectorAll('[data-open-guide]').forEach((b) => (b.onclick = () => tutorial?.openGuide('start')));
+  document.querySelectorAll('[data-open-guide]').forEach((b) => (b.onclick = () => tutorial?.openGuide()));
+  // 패널 곳곳의 '?' 단추: 그 내용을 다룬 가이드 장을 바로 연다 (다른 창이 열려 있을 때는 열지 않는다)
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-guide-open]');
+    if (!b || (farmInputBlocked() && !$('#modal').open)) return;
+    e.preventDefault();
+    tutorial?.openGuide(b.dataset.guideOpen);
+  });
   // 메일함 (웹판, 형규 지정 2026-12-24): 읽은 원작 메일을 종류별로 다시 본다 (core mailArchive, 화면 mailbox-view.js)
   function openMailbox(kind = 'all') {
     if (farmInputBlocked() && !$('#modal').open) return toast('지금은 메일함을 열 수 없어요.');

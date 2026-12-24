@@ -314,3 +314,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - events.ts mailArchive(save): 저장된 번호로 원작 글을 다시 만들어 최근 것부터. 저장 필드 SaveData.mailLog {id, at|null, name?}.
 - web/mailbox-view.js mailboxHtml, game.js openMailbox. 단추는 [data-open-mailbox]·[data-open-guide](머리말 + 가로 폰 world-bottom .phone-only).
 - 다음 날 아침 HP 완전 회복은 형규 지정으로 그대로 둔다(원작 1/30로 바꾸지 않음).
+
+## 2026-12-24 Claude (0.32.0 가이드 보강)
+- tutorial.js CHAPTERS 14장으로 확장(mood·egg·more·faq 추가). 글은 core 규칙과 대조(빈사 해제 조건, 쉬는 시설 부상 2시간, 프로틴 10/20/30초, BOND.extend 50, 스트레스 100 병, 메모리카드, 플러그인 칸 2~4).
+- [data-guide-open="장 id"] 단추를 어디에 두든 game.js 위임 클릭으로 그 장이 열린다(모달이 아닌 화면에서만). index.html 디지몬·진화·타이틀 패널에 둠.
+- champion-tutorial-v1에 chapter(마지막 본 장)·index(안내 진행)·resumeAsked 추가.
