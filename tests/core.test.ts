@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -4032,13 +4032,13 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const c = cure(s, 1, () => 0).save.digimon[0];
     expect(c).toMatchObject({ sick: false, stress: 0, bond: 27 });
   });
-  it('레벨 2 온천은 해당 시각에만 HP +60, 스트레스 -3, 유대 +1을 적용한다 (원작 값)', () => {
+  it('레벨 2 온천은 해당 시각에만 HP +60(레벨 ×3), 스트레스 -1(레벨 배율 없음), 유대 +1을 적용한다 (원작 값)', () => {
     const d = mon(1, '아구몬', { cage: '온천', cageInstance: 'h1', hpNow: 500, stress: 20, bond: 0 });
     d.stats = { ...d.stats, hp: 1000 };
     const at = (clock: number) => tickFarm({ ...farm([d], clock), cageLevels: { 온천: 2 } }, seeded(1)).save.digimon[0];
     expect(at(11 * 60 + 58)).toMatchObject({ hpNow: 500, stress: 20, bond: 0 });
     // 사육 틱 번호(시각/2)가 간격(틱)으로 나누어떨어질 때: 12:01(틱 360)
-    expect(at(12 * 60)).toMatchObject({ hpNow: 560, stress: 17, bond: 1 });
+    expect(at(12 * 60)).toMatchObject({ hpNow: 560, stress: 19, bond: 1 });
   });
   it('훈련을 마치면 유대 +1, 마지막이 아닌 후보로 진화하면 +10이고 스트레스는 50까지만 이어진다', () => {
     const t = tickFarm(farm([mon(1, '아구몬', { trainDone: false, trainMinutes: 14 })]), seeded(1)).save.digimon[0];
@@ -5376,6 +5376,19 @@ describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
     fresh.stageAge = lifespanOf(fresh) - 1;
     const r2 = tickOnce({ ...s, clock: 10 * 60 + 4, digimon: [fresh, s.digimon[1]] });
     expect(r2.save.digimon.find((x: Digimon) => x.uid === 1)).toBeUndefined();
+  });
+});
+
+describe('시설 상시 효과의 케이지 레벨 배율 (원본 overlay18 0x2119710, 형규 지정 2026-12-25)', () => {
+  it('HP만 ×2·×3, 스트레스·유대는 ×1', () => {
+    const no = getCage('온천').no;
+    const at = (lv: number) => facilityCareEffects(no, lv);
+    const pick = (lv: number, kind: string) => at(lv).filter((e) => e.kind === kind).map((e) => e.amount);
+    expect(pick(1, 'stress')).toEqual(pick(0, 'stress'));
+    expect(pick(2, 'stress')).toEqual(pick(0, 'stress'));
+    expect(pick(1, 'hp')).toEqual(pick(0, 'hp').map((a) => a * 2));
+    expect(pick(2, 'hp')).toEqual(pick(0, 'hp').map((a) => a * 3));
+    expect(pick(2, 'bond')).toEqual(pick(0, 'bond'));
   });
 });
 

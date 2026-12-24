@@ -689,8 +689,10 @@ export function facilityCareEffects(cageNo: number, level = 0) {
     // every는 원본 그대로 사육 틱 단위(화면에는 ×2분으로 보인다). tickOne이 틱 번호로 판정한다
     const [every, type, amount] = args;
     switch (type) {
+      // 케이지 레벨 배율은 HP만 (원본 0x2119710: 표 0x209FC14·0x209FC84의 22+종류 칸 — 23 HP ×2·×3, 24 스트레스·25 유대 ×1).
+      // 예전 웹판 '스트레스도 ×2·×3'(형규 지정)은 2026-12-25 형규 지정으로 원작처럼 없앰
       case 1: return [{ kind: 'hp', every, amount: amount * factor * REST_HP_BOOST }];
-      case 2: return [{ kind: 'stress', every, amount: amount * factor }];
+      case 2: return [{ kind: 'stress', every, amount }];
       case 3: return [{ kind: 'bond', every, amount }];
       default: return [];
     }

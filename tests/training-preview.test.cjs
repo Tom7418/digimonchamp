@@ -36,7 +36,7 @@ test('휴식 시설의 간격(원본 사육 틱 × 게임 2분)과 적용량을 
  const spa=s.messages[0].html;
  assert.match(spa,/케이지 상시 효과/);
  assert.match(spa,/현재 HP<\/th><td>게임 4분마다<\/td><td>\+60/);
- assert.match(spa,/스트레스<\/th><td>게임 6분마다<\/td><td>-3/);
+ assert.match(spa,/스트레스<\/th><td>게임 6분마다<\/td><td>-1/);
  assert.match(spa,/유대<\/th><td>게임 4시간마다<\/td><td>\+1/);
  assert.doesNotMatch(spa,/발생 비율|자동 돌봄/);
  s.node.onchange({target:{value:'zoo'}});

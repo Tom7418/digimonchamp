@@ -8191,7 +8191,7 @@ var ChampCore = (function(exports) {
 				case 2: return [{
 					kind: "stress",
 					every,
-					amount: amount * factor
+					amount
 				}];
 				case 3: return [{
 					kind: "bond",
