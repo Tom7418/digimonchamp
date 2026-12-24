@@ -1196,7 +1196,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
     } else {
       d.dyingMinutes = (d.dyingMinutes ?? 0) + 1;
       // 빈사를 방치하면 로스트 (help #142). 일정 조건을 채웠다면 디지에그 → 수명 때와 같은 조건.
-      // 마지막 한 마리는 게임이 막히지 않도록 디지에그로 남긴다 (임시)
+      // 마지막 한 마리는 게임이 막히지 않도록 디지에그로 남긴다 (웹판 임시 — 원작은 마지막 한 마리도 그대로 로스트, 0x2119B2C·0x211F680에 남은 수 확인 없음)
       if (d.dyingMinutes > DYING_LOST_MINUTES) { // 원본 0x211F2DC: 24시간을 '넘으면'
         if (endOfLife(d) === 'egg' || ctx.isLast) {
           events.push({ type: 'egg', uid: d.uid, from: sp.id, reason: 'sick' });

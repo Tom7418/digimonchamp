@@ -9,6 +9,14 @@
   const healImages=Array.from({length:6},(_,i)=>{const im=new Image();im.src='assets/ui/fx_ring_'+(i+1)+'.png';return im;});
   // 원작 3D 타격 효과(구운 프레임, tools/extract_battle_3d_effects.py). 종 번호 0x48(성숙기 첫 종) 이상이면 큰 쪽(overlay19 0x0211E700·0x0211E740)
   const fx=root.BATTLE_FX3D,fxImage=fx?Object.assign(new Image(),{src:'assets/battle/fx3d.png?v=20261202-buff'}):null;let fx3d=[];
+  // SP 대상 글 그림(tools/extract_support_effects.py, 원본 SP 기록 +0x44 → 0x0211FF8C가 대상마다 하나): 'HP회복'·'공격업'·'열 내성 업' 등
+  const sp=root.BATTLE_SUPPORT_EFFECTS,spImage=sp?Object.assign(new Image(),{src:sp.image+'?v=0.41.0'}):null;let labels=[];
+  function addSupportLabel(skill,units,ids){
+   const ref=sp?.skills[skill?.id]?.impact;if(!ref)return false;
+   for(const id of ids){const t=units.find(u=>u.id===id);if(t)labels.push({ref,id,x:t.x,y:t.y-10,age:0});}
+   return true;
+  }
+  function labelTicks(ref){return sp.banks[ref[0]].sequences[ref[1]].frames.reduce((n,f)=>n+f[1],0);}
   const grown=u=>(root.ChampCore?.getSpecies?.(u.speciesId)?.stage??0)>=4;
   // 형규 지정(2026-12-02): 일반 공격 타격광은 원작 크기보다 작게(65%)
   const FX_SIZE={hitspark_small:.65,hitspark_big:.65};
@@ -52,6 +60,8 @@
     return skills?.addShot?.(event,units,state?.shots?.find(s=>s.id===event.id),actorScale)??null;
    }
    if(event.type==='shotEnd')return skills?.endShot?.(event.id,{x:event.x,y:event.y},false)??null;
+   if(event.type==='support'){addSupportLabel(event.skill,units,event.targets??[]);return null;}
+   if(event.type==='heal'&&event.support&&addSupportLabel(event.support,units,[event.to]))return null;
    const timing=addEffect(event,units,before,actorScale,windup);
    if(timing?.lead)pending.set(event,{shownLoss,before:before?.get(event.to)});
    if(event.type==='hit'){
@@ -102,6 +112,8 @@
     e.age+=Math.max(0,dt);
    }
    fx3d=fx3d.filter(e=>e.age*fx.tickRate<fx.effects[e.name].frames);
+   for(const l of labels){const t=units?.find(u=>u.id===l.id);if(t){l.x=t.x;l.y=t.y-10;}l.age+=Math.max(0,dt);}
+   labels=labels.filter(l=>l.age*sp.tickRate<labelTicks(l.ref));
    arrivals.push(...(skills?.drain()||[]));
    for(const event of arrivals)pending.delete(event);
   }
@@ -141,6 +153,12 @@
     cell(ctx,e.name,Math.floor(e.age*fx.tickRate),e.x,e.y,scale/fx.effects[e.name].px*(FX_SIZE[e.name]??1));
    }
    skills?.draw(ctx,scale);
+   if(spImage?.complete&&spImage.naturalWidth)for(const l of labels){
+    // 한 칸짜리 시퀀스(31틱). 원본 셀 원점 그대로
+    const s=sp.banks[l.ref[0]],seq=s.sequences[l.ref[1]];let t=l.age*sp.tickRate,ci=seq.frames[0][0];
+    for(const [c,h] of seq.frames){ci=c;if(t<h)break;t-=h;}
+    const c=s.cells[ci];ctx.drawImage(spImage,c.x,c.y,c.w,c.h,l.x+c.left*scale,l.y+c.top*scale,c.w*scale,c.h*scale);
+   }
    for(const e of effects){
     if(e.age<0||e.kind==='guard'||e.kind==='spark3d')continue;
     if(e.kind==='hit'){
@@ -153,7 +171,7 @@
     }
    }
   }
-  return {add,tick,draw,drawGround,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+(skills?.count||0);}};
+  return {add,tick,draw,drawGround,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+labels.length+(skills?.count||0);}};
  }
  root.createBattleEffects=createBattleEffects;
  if(typeof module!=='undefined')module.exports={createBattleEffects};

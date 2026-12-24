@@ -1,0 +1,217 @@
+{
+  "arm9Sha256": "48db2d1f92e951fe3413f0ec50e5148e9e50082d05ecfbab4a6de5db434e8a09",
+  "overlay19Sha256": "02ef4c126fd11bd5e2bea21202442bd48575b2afcd29c045f70036940ebde671",
+  "files": {
+    "e003_battle": {
+      ".ncbr": "72a4a46981ccd89692578edf1cf64530d0e7cd0bc047e3a238daebb10be0c341",
+      ".ncer": "b4739afad0212f002c556e7c19ff746ab0459f97114ed25958670af32b09ed21",
+      ".nclr": "335d7326d1cc1944bf850d80db873800ddebe52e8277c9bb5b729f4c8d6059ef",
+      ".nanr": "0c1e44e19784bbdda93bc06a20f9df9653ae63048b1fb09d0c587829230e5b8f"
+    }
+  },
+  "evidence": [
+    "SP record +0x44 = target effect (bank<<8 | seq+1), +0x54 = target count (0 none, 1 one, 2 all allies)",
+    "overlay19 0x02120518 state 0 -> 0x0211FF8C spawns the effect at each target (0x02120024..0x021200C4)",
+    "bank name table overlay19 0x02134AD4 (index-1): bank 1 = e003_battle"
+  ],
+  "skills": {
+    "1": {
+      "impact": null,
+      "targets": 0
+    },
+    "2": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 1
+    },
+    "3": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 1
+    },
+    "4": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 1
+    },
+    "5": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 2
+    },
+    "6": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 2
+    },
+    "7": {
+      "impact": [
+        1,
+        10
+      ],
+      "targets": 2
+    },
+    "8": {
+      "impact": [
+        1,
+        12
+      ],
+      "targets": 1
+    },
+    "9": {
+      "impact": [
+        1,
+        12
+      ],
+      "targets": 2
+    },
+    "10": {
+      "impact": [
+        1,
+        17
+      ],
+      "targets": 1
+    },
+    "11": {
+      "impact": [
+        1,
+        17
+      ],
+      "targets": 2
+    },
+    "12": {
+      "impact": [
+        1,
+        18
+      ],
+      "targets": 1
+    },
+    "13": {
+      "impact": [
+        1,
+        18
+      ],
+      "targets": 2
+    },
+    "14": {
+      "impact": [
+        1,
+        19
+      ],
+      "targets": 1
+    },
+    "15": {
+      "impact": [
+        1,
+        19
+      ],
+      "targets": 2
+    },
+    "16": {
+      "impact": [
+        1,
+        46
+      ],
+      "targets": 1
+    },
+    "17": {
+      "impact": [
+        1,
+        46
+      ],
+      "targets": 2
+    },
+    "18": {
+      "impact": [
+        1,
+        12
+      ],
+      "targets": 1
+    },
+    "19": {
+      "impact": [
+        1,
+        12
+      ],
+      "targets": 2
+    },
+    "20": {
+      "impact": [
+        1,
+        13
+      ],
+      "targets": 1
+    },
+    "21": {
+      "impact": [
+        1,
+        13
+      ],
+      "targets": 2
+    },
+    "22": {
+      "impact": [
+        1,
+        14
+      ],
+      "targets": 1
+    },
+    "23": {
+      "impact": [
+        1,
+        14
+      ],
+      "targets": 2
+    },
+    "24": {
+      "impact": [
+        1,
+        16
+      ],
+      "targets": 1
+    },
+    "25": {
+      "impact": [
+        1,
+        16
+      ],
+      "targets": 2
+    },
+    "26": {
+      "impact": [
+        1,
+        15
+      ],
+      "targets": 1
+    },
+    "27": {
+      "impact": [
+        1,
+        15
+      ],
+      "targets": 2
+    },
+    "28": {
+      "impact": null,
+      "targets": 0
+    },
+    "29": {
+      "impact": null,
+      "targets": 0
+    },
+    "30": {
+      "impact": null,
+      "targets": 0
+    }
+  }
+}

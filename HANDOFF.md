@@ -381,3 +381,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-25 Claude (0.40.4)
 - care.ts facilityCareEffects: 스트레스(종류 2)에 케이지 레벨 배율을 붙이지 않음(원본 0x2119710 표 칸 24 = 1, 형규 지정). 온천 테스트 기대값 스트레스 19.
+
+## 2026-12-25 Claude (0.41.0)
+- SP 대상 그림: tools/extract_support_effects.py(원본 root 필요: ftc/arm9.bin·overlay9_19, common/e003_battle.*) → web/assets/battle/support-effects.js·png, docs/support-effects-audit.json. battle-effects.js가 'support' 이벤트(targets)·SP 'heal' 이벤트에 대상마다 글 그림(31틱)을 그림. 테스트 tests/support-effects.test.cjs.
+- 확인만(코드 동작 그대로): 마지막 한 마리(원작은 로스트, 웹판 임시 유지), AP 저장 7비트 되감김(웹판 0~127), 플러그인 색 = 분류−1, 종 능력치 6칸 순서. design.md·주석 갱신.

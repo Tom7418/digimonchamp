@@ -14,7 +14,7 @@
   }
   function card(p,slot=false){
    const on=ids.includes(p.id),disabled=!on&&ids.length>=slots;
-   // 색상/분류 대응은 웹판 배치. 카트리지 도트는 원본 셀0~3 그대로 사용.
+   // 카트리지 색 = 분류−1 (원본 overlay12 0x21141B0: plug_main 시퀀스 '분류−1', 2026-12-25 확인). 도트는 원본 셀0~3 그대로.
    return `<button type="button" data-plugin="${esc(p.id)}" class="plugin-card ${on?'active':''}" aria-pressed="${on}"${disabled?' disabled':''}><img src="assets/hunt/plugin_${p.category-1}.png" alt="" width="128" height="32"><span><b>${esc(p.name)}</b><small>${esc(slot?'눌러서 해제':detail(p))}</small></span><em>${on?'장착':'장착하기'}</em></button>`;
   }
   const rack=Array.from({length:slots},(_,i)=>equipped[i]?card(equipped[i],true):`<div class="plugin-empty"><b>${i+1}</b><span>빈 슬롯</span></div>`).join('');

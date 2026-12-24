@@ -6,7 +6,7 @@
     2,
     3
   ],
-  "policy": "Original cartridge pixels. Category-to-color correspondence and responsive slots/cards are web layout policy; original screen mapping is not confirmed.",
+  "policy": "Original cartridge pixels. Category-1 = NANR sequence = cell, as in overlay12 0x2114318 (+0x94C category) / 0x21141B0 (sequence category-1). Responsive slots/cards are web layout policy.",
   "sha256": {
     ".ncer": "96f00a752be421520ab20ef1029c446ca3ddcd491f0f121fe822e4dbcc5782cd",
     ".ncbr": "f384ef55339f30b5caac5eb6bf5f589b1eb3ff4eaac0d9025217ddf6ec84f175",
