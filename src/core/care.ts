@@ -591,7 +591,8 @@ function lifespanEvolution(d: Digimon, evo: EvoResult, free: number, rng: Rng): 
  * 수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25). 원작 규칙은 그대로 두고 상태창에 미리 알려 준다.
  * 이 세대 수명의 90%가 지났고, 지금 그대로 수명이 끝나면 진화도 연장도 디지에그화도 못 해 로스트될 때만 돌려준다.
  *  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
- *    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
+ *    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
+ *    → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
  *  - 마지막 한 마리는 디지에그로 남기므로(웹판) 경고하지 않는다.
  * battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
  */
@@ -609,6 +610,7 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   const memory = memoryEvolution(atEnd, null, () => 0);
   if (memory && getSpecies(memory).size - sp.size <= free) return null;
   if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === 'rank')) return null;
+  if (rankBlockedEgg(d, evo)) return null; // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌린다
   return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
 }
 
@@ -1238,7 +1240,9 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
       events.push({ type: 'extended', uid: d.uid, name: sp.name, reason: 'bond' });
       return d;
     }
-    if (endOfLife(d) === 'egg' || ctx.isLast) {
+    // 원본 수명 끝(0x211B058~0x211B090): 진화 판정 0x2115D80(인자 1)이 3('랭크에 막혔고 이미 연장함', 0x211651C)을 돌려주면
+    // 디지에그화·로스트 함수 0x2119B2C를 인자 1로 불러 세대·배틀 수와 상관없이 디지에그로 돌린다(2026-12-25 확인).
+    if (endOfLife(d) === 'egg' || ctx.isLast || rankBlockedEgg(d, evo)) {
       events.push({ type: 'egg', uid: d.uid, from: sp.id });
       return toEgg(d, ctx.rng);
     }
@@ -1247,6 +1251,9 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   }
   return d;
 }
+/** 수명 끝에 랭크 때문에 진화를 못 했고 이미 한 번 연장했으면 디지에그 (원본 판정 3 → 0x2119B2C 인자 1) */
+export const rankBlockedEgg = (d: Pick<Digimon, 'lifeExtended'>, evo: EvoResult | (NonNullable<EvoResult> & { memory?: boolean }) | null) =>
+  !!d.lifeExtended && evo?.kind === 'blocked' && evo.reason === 'rank';
 
 /** 사육장 전체의 게임 시간 1분 */
 /** dirtyCages: 상한 먹이 한 개마다 그것이 놓인 설치 시설 ID(자유 활동 구역은 ''). 같은 ID가 여러 번 나오면 그 수만큼 센다 (바닥 먹이는 화면이 관리한다) */

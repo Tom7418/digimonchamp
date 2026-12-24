@@ -5344,7 +5344,7 @@ describe('넘어짐 밀려나기 (원본 overlay9_0 0x2114CB8)', () => {
 describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
   const base = () => {
     const s = freshEggSave(0);
-    const plot = { ...newDigimon(1, '플롯트몬', () => 0.5), uid: 1, battles: 8, bond: 0, lifeExtended: true };
+    const plot = { ...newDigimon(1, '플롯트몬', () => 0.5), uid: 1, battles: 8, bond: 0, lifeExtended: false };
     const other = { ...newDigimon(2, '아구몬', () => 0.5), uid: 2 };
     return { ...s, titles: [], digimon: [plot, other] };
   };
@@ -5360,6 +5360,22 @@ describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
     expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: false, bond: 50 }, late.digimon[1]] }, 1)).toBeNull();
     // 마지막 한 마리는 디지에그로 남으므로 경고 없음
     expect(lifeEndWarning({ ...late, digimon: [late.digimon[0]] }, 1)).toBeNull();
+    // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌리므로 경고 없음
+    expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: true }, late.digimon[1]] }, 1)).toBeNull();
+  });
+  it('수명 끝: 랭크에 막혔고 이미 연장했으면 배틀 10회 미만 성장기라도 디지에그 (원본 판정 3 → 0x2119B2C 인자 1, 피드백 플롯트몬)', () => {
+    const s = base();
+    const plot = { ...s.digimon[0], lifeExtended: true };
+    plot.stageAge = lifespanOf(plot) - 1;
+    const r = tickOnce({ ...s, clock: 10 * 60 + 4, digimon: [plot, s.digimon[1]] });
+    const after = r.save.digimon.find((x: Digimon) => x.uid === 1);
+    expect(after?.isEgg).toBe(true);
+    expect(r.events.some((e: { type: string }) => e.type === 'lost')).toBe(false);
+    // 연장 안 했고 유대 50 미만이면 원작도 보통 규칙(배틀 10회 미만 성장기 → 로스트)
+    const fresh = { ...s.digimon[0], lifeExtended: false, bond: 0 };
+    fresh.stageAge = lifespanOf(fresh) - 1;
+    const r2 = tickOnce({ ...s, clock: 10 * 60 + 4, digimon: [fresh, s.digimon[1]] });
+    expect(r2.save.digimon.find((x: Digimon) => x.uid === 1)).toBeUndefined();
   });
 });
 

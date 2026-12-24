@@ -374,3 +374,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 사장 메일: events.ts rollBossMail에서 bossBeaten 확인을 뺌(원작처럼 계속). rivalBeaten은 기록만.
 - 수명 끝 경고: care.ts lifeEndWarning(save, uid)·LIFE_WARN_RATIO 0.9, index.html #life-warn, game.js 상태창 렌더, championship.css .life-warn.
 - 별 설명: battle-entry.js STAR_LEGEND·title, index.html 타이틀 칸 .star-legend, 가이드 두 장.
+
+## 2026-12-25 Claude (0.40.3)
+- care.ts rankBlockedEgg: 수명 끝에 랭크에 막혔고 lifeExtended면 디지에그(원본 판정 3). lifeEndWarning도 반영.
+- 시설 상시 효과 레벨 배율: 원본은 HP만(표 칸 23), 스트레스 ×1. 웹판 스트레스 ×2·×3은 형규 지정이라 그대로 — 형규 확인 필요.
