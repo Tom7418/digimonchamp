@@ -6,13 +6,13 @@
     const firstRow = level < 3 ? level : Math.ceil(level / 2);
     const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
       `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
-    return `<span class="entry-free-rank" role="img" aria-label="상대 난이도 별 ${level}개" title="상대 난이도 ★${level} — 별이 많을수록 상대 팀이 셉니다(프리 배틀·타이틀 같은 눈금)">
+    return `<span class="entry-free-rank" role="img" aria-label="상대 팀 레벨 ${level} (별 ${level}개)" title="상대 팀 레벨 Lv${level} (★${level}) — 내 팀과 비교한 값이 아닌 고정 눈금. 같은 상대는 언제나 같은 별">
         <span aria-hidden="true">RANK</span>
         <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
       </span>`;
   };
   // 별 설명 (형규 지정 2026-12-25: 별이 무엇을 뜻하는지 모르겠다는 피드백)
-  root.STAR_LEGEND = 'RANK ★ = 상대 팀 난이도. 별이 많을수록 상대가 셉니다 (프리 배틀과 타이틀이 같은 눈금).';
+  root.STAR_LEGEND = 'RANK ★ = 상대 팀의 레벨(★ 1개 = Lv1, 프리 배틀의 Lv 숫자와 같음). 내 디지몬과 비교한 값이 아니라 고정된 눈금이라, 같은 상대는 내 팀이 바뀌어도 언제나 같은 별입니다. 별이 많을수록 상대가 셉니다.';
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
