@@ -270,8 +270,13 @@
       return roster.length !== format ? `디지몬 ${format}마리를 선택해 주세요.` : team().map(eligibility).find(Boolean) || '';
     }
 
+    // 도전을 받아 들어온 창에서 도전이 사라졌으면 프리 배틀 목록으로 빠지지 않고 알리고 끝낸다
+    function rivalGone() {
+      step('출전 디지몬 선택', noticeHtml('이 도전은 더 이상 받을 수 없습니다. 배틀 메뉴에서 다른 배틀을 골라 주세요.'), { label: '닫기' });
+    }
     function lobbyStep() {
       const problem = offerProblem(offer);
+      if (problem && challengeOnly && offer.setup.rival) return rivalGone();
       if (problem) return opponentStep(problem);
       const issue = teamProblem();
       if (issue) return rosterStep(issue);
@@ -298,6 +303,7 @@
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);
+        if (unavailable && challengeOnly && offer.setup.rival) return rivalGone();
         if (unavailable) return opponentStep(unavailable);
         const invalid = teamProblem();
         if (invalid) return rosterStep(invalid);

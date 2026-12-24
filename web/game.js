@@ -707,7 +707,8 @@
           if (b.dataset.challenge === 'no') { log(`${e.from}의 도전을 거절했습니다.`); $('#modal').close(); return; }
           save = { ...save, challenge: { id: e.id, ...e.battle, from: e.from } };
           persist();
-          $('#modal').close();
+          // 창을 닫지 않고 그대로 배틀 준비로 바꾼다. 닫았다 다시 열면 늦게 오는 close 이벤트가 방금 단 '도전 포기' 처리를 불러
+          // 도전장이 지워지고, 로비에서 '신청할 수 없습니다'와 함께 프리 배틀 화면으로 빠졌다(2026-12-24 제보)
           battleMenu(true);
         }));
       }, 0);
@@ -1683,7 +1684,7 @@
     window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
-      if (!save.challenge || battle) return;
+      if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다
       const from = save.challenge.from;
       save = { ...save }; delete save.challenge; persist();
       log(`${from}의 도전을 포기했습니다.`);

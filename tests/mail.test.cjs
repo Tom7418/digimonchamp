@@ -145,6 +145,27 @@ test('라이벌 배틀 신청 메일을 닫고 받으면 도전장이 저장되�
   assert.equal(api.save().challenge.prize, 4500);
   assert.equal(menu, 1);
   assert.equal(context.only, true); // 원작처럼 그 도전의 배틀 준비로 바로 (도전장이 메뉴에 남지 않음)
+  assert.equal(modal.open, true, '창을 닫지 않고 배틀 준비로 바꾼다 (닫으면 늦은 close 이벤트가 도전을 지웠다)');
+});
+
+test('도전 받은 배틀 준비: 앞 창의 늦은 close 이벤트로는 도전을 지우지 않고, 정말 닫으면 포기 (2026-12-24 제보)', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../web/game.js'), 'utf8');
+  const start = source.indexOf('  function battleMenu(challengeOnly = false) {');
+  const end = source.indexOf('  function startBattle(', start);
+  const listeners = [];
+  const modal = { open: true, addEventListener: (type, f) => listeners.push(f) };
+  const logs = [];
+  const context = vm.createContext({ save: { challenge: { id: 0x85, team: 111, from: '영희' } }, battle: null, persist: () => {}, log: (m) => logs.push(m),
+    $: () => modal, setTimeout: (f) => f(), window: { openBattleEntry: () => {} }, C: {}, showModal: () => {}, esc: String, nameOf: () => '', canFight: () => true, prepareBattle: () => ({}), startBattle: () => {} });
+  vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { battleMenu, save: () => save };', context);
+  context.api.battleMenu(true);
+  listeners[0](); // 창이 다시 열린 채로 앞 창의 close 이벤트가 온 경우
+  assert.equal(context.api.save().challenge?.team, 111);
+  modal.open = false;
+  context.api.battleMenu(true);
+  listeners[1](); // 정말 창을 닫은 경우
+  assert.equal(context.api.save().challenge, undefined);
+  assert.match(logs.at(-1), /영희의 도전을 포기/);
 });
 
 test('도전을 받은 직후 배틀 준비는 형식·상대 고르기 없이 출전 디지몬 고르기부터, 이전 단추 없음', () => {
@@ -166,6 +187,25 @@ test('도전을 받은 직후 배틀 준비는 형식·상대 고르기 없이 �
   w.openBattleEntry({ C, getSave: () => save, showModal: (title, html) => shown.push({ title, html }), $: (q) => nodes[q] ?? el(), esc: String, nameOf: () => '',
     canFight: () => true, prepare: () => ({}), start: () => {}, persist: () => {} });
   assert.notEqual(shown.at(-1).title, '출전 디지몬 선택'); // 평소 배틀 메뉴는 형식 고르기부터
+});
+
+test('도전 받은 배틀 준비에서 도전이 사라지면 프리 배틀 목록으로 빠지지 않는다', () => {
+  const ctx = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/core.js'), 'utf8') + ';this.C=ChampCore', ctx);
+  const C = ctx.C;
+  const el = () => ({ classList: { add() {}, toggle() {} }, focus() {}, setAttribute() {}, querySelector: () => el(), querySelectorAll: () => [], textContent: '', disabled: false });
+  const nodes = { '#modal': el(), '#modal-title': el(), '#modal-ok': el(), '#modal-body': el() };
+  const shown = [];
+  const w = { DEX_ART: null };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/battle-entry.js'), 'utf8'), vm.createContext({ window: w }));
+  const d = (uid) => ({ ...C.newDigimon(uid, '아구몬'), uid });
+  let save = { ...C.freshSave(0), clock: 15 * 60, digimon: [d(1), d(2), d(3)], challenge: { id: 0x85, team: 111, prize: 4500, name: '트리오 더 케이코 A', from: '영희' } };
+  w.openBattleEntry({ C, getSave: () => save, showModal: (title, html) => shown.push({ title, html }), $: (q) => nodes[q] ?? el(), esc: String, nameOf: () => '',
+    canFight: () => true, prepare: () => ({ foes: [], map: null }), start: () => {}, persist: () => {}, challengeOnly: true });
+  save = { ...save }; delete save.challenge;
+  nodes['#modal-ok'].onclick(); // '로비로 이동' (출전 디지몬은 못 골랐어도 도전이 먼저 확인된다)
+  assert.doesNotMatch(shown.at(-1).title, /상대 선택/);
+  assert.match(shown.at(-1).html, /더 이상 받을 수 없습니다/);
 });
 
 test("'다음 날로'로 넘기는 동안은 배틀 신청·매입 제안을 굴리지 않고, 평소에는 정각마다 굴린다", () => {
