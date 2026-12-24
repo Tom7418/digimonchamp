@@ -428,12 +428,21 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       if (doc.visibilityState === 'hidden' && Date.now() - lastPush >= HIDE_GAP_MIN * MIN) autoSave(true);
     });
 
-    // 인증 대기 중에 메일 앱에서 돌아오면 저절로 다시 확인한다
-    doc.addEventListener('visibilitychange', () => {
-      if (doc.visibilityState === 'visible' && mode === 'verify' && !panel.hidden && !busy && client.user && !client.user.verified) {
-        run(async () => { if (await client.checkVerified()) await afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…'); });
-      }
-    });
+    // 인증 대기 중에는 저절로 다시 확인한다: 메일 앱에서 돌아올 때, 그리고 창이 보이는 동안 20초마다(15분까지).
+    // Firebase가 이 프로젝트의 메일 작업 URL 변경을 막아(EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED, 2026-12-24) 링크는 Firebase 기본 페이지로 간다.
+    // 메일 검사기가 먼저 열어 '만료'가 떠도 인증은 끝나 있으므로, 사용자가 아무것도 누르지 않아도 게임이 알아서 넘어가게 한다
+    const waitingVerify = () => mode === 'verify' && !panel.hidden && !busy && client.user && !client.user.verified;
+    let verifySince = 0;
+    async function quietVerifyCheck() {
+      if (!waitingVerify()) return;
+      try { if (await client.checkVerified() && waitingVerify()) run(() => afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…')); } catch { /* 다음 확인 때 다시 */ }
+    }
+    doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') quietVerifyCheck(); });
+    setInterval(() => {
+      if (!waitingVerify()) { verifySince = 0; return; }
+      if (!verifySince) verifySince = Date.now();
+      if (Date.now() - verifySince <= 15 * MIN && doc.visibilityState !== 'hidden') quietVerifyCheck();
+    }, 20 * 1000);
 
     if (linkAction) {
       open('link');

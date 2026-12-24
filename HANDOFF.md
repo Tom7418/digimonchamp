@@ -291,3 +291,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - cloud-save.js: applyEmailCode·checkResetCode·confirmReset, 메일에 continueUrl. account-view.js: ?mode=verifyEmail|resetPassword&oobCode 처리(단추를 눌러야 처리), 인증 대기 안내·복귀 시 자동 확인·다시 보내기 1분 간격.
 - 형규 콘솔 작업 대기: docs/cloud-save.md 13(작업 URL)·14(규칙 게시, 익명 사용 중지).
 
+## 2026-12-24 Claude (0.28.1 인증 자동 재확인)
+- Firebase가 이 프로젝트의 작업 URL·제목 변경을 거부(EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED, 콘솔·REST 모두). account-view.js: 인증 대기 창이 보이면 20초마다(15분까지)·복귀 시 checkVerified를 조용히 호출.
+
