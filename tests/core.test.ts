@@ -1478,10 +1478,10 @@ describe('illness', () => {
     const base = { ...freshSave(0), nextUid: 3 };
     const mon = (patch: Partial<Digimon>) => ({ ...base, digimon: [{ ...newDigimon(1, '아구몬', () => 0.5), hunger: 100, ...patch }, newDigimon(2, '깜몬')] });
     const max = newDigimon(1, '아구몬', () => 0.5).stats.hp;
-    // 자연 회복: 2분마다 최대의 1% (원본은 11분째, 형규 지시로 2분)
-    let r = advance(mon({ hpNow: max - 50 }), 2, seeded(1));
+    // 자연 회복: 원본대로 10분이 넘으면(11분째) 최대의 1% (overlay9_18 0x21186BC, 2026-12-24 원작 값으로 되돌림)
+    let r = advance(mon({ hpNow: max - 50 }), 11, seeded(1));
     expect(r.save.digimon[0].hpNow).toBe(max - 50 + Math.trunc(max / 100));
-    r = advance(mon({ hpNow: max - 50 }), 1, seeded(1));
+    r = advance(mon({ hpNow: max - 50 }), 10, seeded(1));
     expect(r.save.digimon[0].hpNow).toBe(max - 50);
     // 1/10 이하 → 빈사, 회복하면 해제
     r = tickFarm(mon({ hpNow: Math.trunc(max / 10) }), seeded(1));
@@ -1496,12 +1496,12 @@ describe('illness', () => {
   it('양호실 HP 회복에도 케이지 레벨 배율이 붙는다', () => {
     const max = newDigimon(1, '아구몬', () => 0.5).stats.hp;
     const s = (lv: number): SaveData => ({ ...freshSave(0), nextUid: 3, cageLevels: { '미니 양호실': lv }, digimon: [{ ...newDigimon(1, '아구몬', () => 0.5), hunger: 100, cage: '미니 양호실', hpNow: max - 300 }, newDigimon(2, '깜몬')] });
-    // 2분 동안 자연 회복(최대 1%)도 한 번 붙으므로 빼고 본다
-    const gain = (lv: number) => (advance(s(lv), 2, seeded(1)).save.digimon[0].hpNow ?? 0) - (max - 300) - Math.trunc(max / 100);
-    // 원본 미니 양호실 2분마다 +8 × 형규 지시 배율 5 × 케이지 레벨 배율
-    expect(gain(0)).toBe(40);
-    expect(gain(1)).toBe(80);
-    expect(gain(2)).toBe(120);
+    // 2분 안에는 자연 회복(11분째)이 붙지 않는다
+    const gain = (lv: number) => (advance(s(lv), 2, seeded(1)).save.digimon[0].hpNow ?? 0) - (max - 300);
+    // 원본 미니 양호실 2분마다 +8 × 케이지 레벨 배율 (2026-12-24 원작 값으로 — 예전 ×5 폐지)
+    expect(gain(0)).toBe(8);
+    expect(gain(1)).toBe(16);
+    expect(gain(2)).toBe(24);
   });
   it('먹으면 HP가 차고(포만감 1칸마다 1%), 다음 날 아침에는 가득 찬다', () => {
     const d = { ...newDigimon(1, '아구몬', () => 0.5), hpNow: 100 };
@@ -3905,12 +3905,12 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const c = cure(s, 1, () => 0).save.digimon[0];
     expect(c).toMatchObject({ sick: false, stress: 0, bond: 27 });
   });
-  it('레벨 2 온천은 해당 시각에만 HP +300, 스트레스 -3, 유대 +1을 적용한다', () => {
+  it('레벨 2 온천은 해당 시각에만 HP +60, 스트레스 -3, 유대 +1을 적용한다 (원작 값)', () => {
     const d = mon(1, '아구몬', { cage: '온천', cageInstance: 'h1', hpNow: 500, stress: 20, bond: 0 });
     d.stats = { ...d.stats, hp: 1000 };
     const at = (clock: number) => tickFarm({ ...farm([d], clock), cageLevels: { 온천: 2 } }, seeded(1)).save.digimon[0];
     expect(at(11 * 60 + 58)).toMatchObject({ hpNow: 500, stress: 20, bond: 0 });
-    expect(at(11 * 60 + 59)).toMatchObject({ hpNow: 800, stress: 17, bond: 1 });
+    expect(at(11 * 60 + 59)).toMatchObject({ hpNow: 560, stress: 17, bond: 1 });
   });
   it('훈련을 마치면 유대 +1, 마지막이 아닌 후보로 진화하면 +10이고 스트레스는 50까지만 이어진다', () => {
     const t = tickFarm(farm([mon(1, '아구몬', { trainDone: false, trainMinutes: 14 })]), seeded(1)).save.digimon[0];

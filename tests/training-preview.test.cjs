@@ -35,7 +35,7 @@ test('휴식 시설의 간격과 적용량을 보여 주고 동물원의 자동 
  s.ctx.openTraining('spa');
  const spa=s.messages[0].html;
  assert.match(spa,/케이지 상시 효과/);
- assert.match(spa,/현재 HP<\/th><td>게임 2분마다<\/td><td>\+300/);
+ assert.match(spa,/현재 HP<\/th><td>게임 2분마다<\/td><td>\+60/);
  assert.match(spa,/스트레스<\/th><td>게임 3분마다<\/td><td>-3/);
  assert.match(spa,/유대<\/th><td>게임 2시간마다<\/td><td>\+1/);
  assert.doesNotMatch(spa,/발생 비율|자동 돌봄/);

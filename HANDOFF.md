@@ -299,3 +299,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.28.3: care.ts upgradeSave가 save.challenge를 지움, battle-entry.js opponents()에서 도전장 제외(도전은 challengeOnly 창에서만).
 - 0.28.4: online-count.js cached()·kick(), game.js window.ChampOnline, account-view.js가 로그인 후·로그인 상태 시작 때 kick. 규칙 게시 안 됐으면 403으로 멈춤.
 
+## 2026-12-24 Claude (0.29.0 HP 회복 원작 값)
+- care.ts HP_REGEN_EVERY 2→11, REST_HP_BOOST 5→1. 다음 날 아침 완전 회복은 그대로. 테스트 core.test.ts·training-preview.test.cjs 값 갱신.
+

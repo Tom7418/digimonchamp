@@ -9,15 +9,15 @@ import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
 /**
- * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1%.
- * 형규 지시(2026-11-22)로 2분마다로 줄였다 — 원작보다 5.5배 빠름.
+ * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1% (overlay9_18 0x21186BC).
+ * 2026-11-22~12-24에는 형규 지시로 2분마다(원작의 5.5배)였고, 2026-12-24 형규 지정으로 원작 값으로 되돌림.
  */
-export const HP_REGEN_EVERY = 2;
+export const HP_REGEN_EVERY = 11;
 /**
- * 쉬는 시설(미니 양호실·온천·양호실·동물원·목장)의 HP 회복량 배율. 원본 시설 표 값(예: 미니 양호실 2분마다 +8)에
- * 형규 지시(2026-11-22)로 ×5 — 예전 10게임분마다 보이던 양(+40)이 2게임분마다 찬다.
+ * 쉬는 시설(미니 양호실·온천·양호실·동물원·목장)의 HP 회복량 배율. 원본 시설 표 값(예: 미니 양호실 2분마다 +8) 그대로.
+ * 2026-11-22~12-24에는 형규 지시로 ×5였고, 2026-12-24 형규 지정으로 원작 값(×1)으로 되돌림.
  */
-export const REST_HP_BOOST = 5;
+export const REST_HP_BOOST = 1;
 import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type SaveData, type Stats } from './types';
 
 /** 최대치. 실제 용량은 랭크에 따라 capacityOf(save) */
