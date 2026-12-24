@@ -60,30 +60,38 @@
     }
 
     /** 로그인(구글·인증한 이메일)한 계정의 uid와 토큰. 로그인 전이면 null — 요청하지 않는다 */
+    function currentUid() {
+      const u = account()?.user;
+      return u?.verified ? u.uid : undefined;
+    }
     async function token() {
       const c = account();
       const u = c?.user;
       if (!u?.uid || !u.verified || typeof c.token !== 'function') return null;
       const t = await c.token();
-      if (auth.uid !== u.uid) { auth = {uid: u.uid, touchedAt: null}; keep(); } // 계정을 바꾸면 기록 간격도 새로
+      if (currentUid() !== u.uid) return null;
+      if (auth.uid !== u.uid) { lastCount = 0; auth = {uid: u.uid, touchedAt: null}; keep(); } // 계정을 바꾸면 기록 간격도 새로
       return t;
     }
 
     /** 30분이 지났으면 presence/{uid}.at = 서버 시각. 규칙이 다른 값·1분 안 재기록을 막는다 */
     async function touch(force = false) {
       if (stopped) return false;
-      if (!force && auth.touchedAt != null && now() - auth.touchedAt < TOUCH_MIN * MIN) return false;
+      const uid = currentUid();
+      if (!uid) return false;
+      if (!force && auth.uid === uid && auth.touchedAt != null && now() - auth.touchedAt < TOUCH_MIN * MIN) return false;
       try {
         const t = await token();
-        if (!t) return false;
+        if (!t || uid !== currentUid()) return false;
         await json(`${fsUrl}:commit`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json', Authorization: `Bearer ${t}`},
           body: JSON.stringify({writes: [{
-            update: {name: `${docs}/presence/${auth.uid}`, fields: {}},
+            update: {name: `${docs}/presence/${uid}`, fields: {}},
             updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}],
           }]}),
         });
+        if (uid !== currentUid() || auth.uid !== uid) return false;
         auth.touchedAt = now();
         keep();
         return true;
@@ -95,10 +103,11 @@
 
     /** 최근 WINDOW_MIN분 안에 기록한 사람 수. 집계 요청은 1,000명마다 읽기 1번으로 계산된다 */
     async function count() {
-      if (stopped) return null;
+      const uid = currentUid();
+      if (stopped || !uid) return null;
       try {
         const t = await token();
-        if (!t) return null;
+        if (!t || uid !== currentUid()) return null;
         const since = new Date(now() - WINDOW_MIN * MIN).toISOString();
         const res = await json(`${fsUrl}:runAggregationQuery`, {
           method: 'POST',
@@ -110,7 +119,7 @@
         });
         const row = (Array.isArray(res) ? res : [res]).find((x) => x?.result);
         const n = Number(row?.result?.aggregateFields?.n?.integerValue);
-        if (!Number.isFinite(n)) return null;
+        if (!Number.isFinite(n) || uid !== currentUid() || auth.uid !== uid) return null;
         lastCount = n;
         return n;
       } catch (e) {
@@ -119,7 +128,7 @@
       }
     }
 
-    return {touch, count, token, get stopped() { return stopped; }, get uid() { return auth.uid; }, get lastCount() { return lastCount; }};
+    return {touch, count, token, get stopped() { return stopped; }, get uid() { return auth.uid; }, get lastCount() { return currentUid() === auth.uid ? lastCount : 0; }};
   }
 
   /**

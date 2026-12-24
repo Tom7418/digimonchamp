@@ -105,17 +105,23 @@ async function run() {
     progress.clock=167040; progress.qualifiedYear=1; progress.champion=true;
     assert.ok((await client.push({'champion-web-v2':JSON.stringify({save:progress,view:{}})})).ok);
     assert.equal((await getDoc(full)).data().summary.titles,61);
-    const presence = db => doc(db,'presence/online');
-    await allow(setDoc(presence(anon),{at:serverTimestamp()}));
-    await deny(setDoc(presence(anon),{at:serverTimestamp()}));
-    await deny(setDoc(doc(a,'presence/a'),{at:serverTimestamp()}));
-    await deny(getDoc(presence(anon)));
-    await deny(getDocs(collection(anon,'presence')));
+    const presence = (db, uid) => doc(db, 'presence/' + uid);
+    const touch = (db, uid) => setDoc(presence(db, uid), {at:serverTimestamp()});
+    const pending = login('pending','password',false);
+    await deny(touch(anon,'online'));
+    await deny(touch(pending,'pending'));
+    await deny(touch(a,'b'));
+    await allow(touch(a,'a'));
+    await deny(touch(a,'a'));
+    await allow(touch(b,'b'));
+    await deny(getDoc(presence(a,'a')));
+    await deny(getDocs(collection(a,'presence')));
     const active = db => query(collection(db,'presence'),where('at','>',Timestamp.fromMillis(Date.now()-61*60000)));
-    await deny(getCountFromServer(active(guest)));
-    await deny(getCountFromServer(active(a)));
-    const count = await allow(getCountFromServer(active(anon)));
-    assert.equal(count.data().count,1);
+    for (const db of [guest, anon, pending]) await deny(getCountFromServer(active(db)));
+    for (const db of [a, b]) {
+      const count = await allow(getCountFromServer(active(db)));
+      assert.equal(count.data().count,2);
+    }
     console.log('Firestore 저장·소유자·최근 인증·접속 집계 검증 통과');
   } finally { await env.cleanup(); }
 }

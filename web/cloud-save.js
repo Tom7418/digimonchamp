@@ -38,6 +38,8 @@
     IMPORT_LIMIT: '처음 연결하는 계정의 소지금 한도(500만 비트 + 메달당 200만)를 넘었습니다. 기기 기록은 그대로입니다. 기록 백업에서 파일로 보관해 주세요.',
     CREDENTIAL_TOO_OLD_LOGIN_AGAIN: '보안을 위해 로그아웃했다가 다시 로그인한 뒤 해 주세요.',
     WRONG_ACCOUNT: '현재 로그인한 계정과 같은 계정으로 다시 인증해 주세요.',
+    LINK_ACCOUNT: '현재 로그인한 계정과 다른 이메일의 링크입니다. 원래 계정은 그대로 두고 새 시크릿 창에서 링크를 열어 주세요.',
+    LINK_TYPE: '메일 링크의 종류가 맞지 않습니다. 원래 메일에서 링크를 다시 열어 주세요.',
     EXPIRED_OOB_CODE: '이 메일 링크는 만료됐습니다. 새 메일을 받아 가장 최근 메일의 링크를 눌러 주세요.',
     INVALID_OOB_CODE: '이 메일 링크는 이미 쓰였거나 더 이상 쓸 수 없습니다. 이미 인증했을 수 있으니 로그인해 확인해 주세요.',
     RESET_PASSWORD_EXCEED_LIMIT: '비밀번호 재설정 요청이 너무 많습니다. 잠시 뒤 다시 해 주세요.',
@@ -49,6 +51,7 @@
   /** 오류를 플레이어에게 보여 줄 한 줄로 */
   function message(e) {
     const code = String(e?.code || '').split(/[ :]/)[0];
+    if (code === 'RESEND_WAIT') return `방금 보냈어요. ${e.seconds}초 뒤에 다시 보낼 수 있어요. 받은편지함과 스팸함을 확인해 주세요.`;
     if (MESSAGES[code]) return MESSAGES[code];
     if (e?.status === 429 || e?.state === 'RESOURCE_EXHAUSTED') return MESSAGES.RESOURCE_EXHAUSTED;
     if (e?.network) return '인터넷 연결을 확인해 주세요.';
@@ -274,42 +277,77 @@
     }
     // 메일 링크를 마친 뒤 돌아올 게임 주소(승인된 도메인일 때만 Firebase가 받아 준다). 테스트·로컬 파일에서는 붙이지 않는다
     const continueUrl = () => (/^https:/.test(root.location?.protocol || '') ? `${root.location.origin}${root.location.pathname}` : undefined);
-    /** 인증 메일(링크) 보내기. 가입 직후와 '다시 보내기'에서 쓴다 */
+    // 로그인 세션과 분리해 같은 기기의 새로고침·재로그인에도 첫 발송부터 1분을 센다.
+    let lastMail;
     async function sendVerification() {
+      const uid = st.uid;
       const t = await token();
+      checkSession(uid);
+      const mailKey = `${STORE}:verification:${uid}`;
+      let sent = lastMail?.uid === uid ? lastMail.time : undefined;
+      try {
+        const stored = storage?.getItem(mailKey);
+        if (stored != null) sent = Math.max(sent ?? 0, Number(stored));
+      } catch { /* 저장소가 막히면 현재 창의 발송 시각만 사용 */ }
+      const elapsed = now() - sent;
+      if (elapsed >= 0 && elapsed < MIN) throw fail('RESEND_WAIT', {seconds: Math.ceil((MIN - elapsed) / 1000)});
       await post(`${idt}:sendOobCode?key=${key}`, {requestType: 'VERIFY_EMAIL', idToken: t, continueUrl: continueUrl()});
+      lastMail = {uid, time: now()};
+      try { storage?.setItem(mailKey, String(lastMail.time)); } catch { /* 현재 창에서만 제한 */ }
+      checkSession(uid);
     }
     // ---------- 메일 링크 처리 (2026-12-21, '이메일 인증 만료' 제보) ----------
     // Firebase 메일 템플릿의 작업 URL을 게임 주소로 바꾸면 링크가 ?mode=…&oobCode=…로 게임에 돌아온다.
     // 링크를 여는 것만으로 처리하지 않고 사용자가 단추를 눌러야 처리한다: 메일 보안 검사기가 링크를 먼저 열어 한 번뿐인 코드를 써 버리는 일을 막는다.
-    /** 이메일 인증 코드 적용 (accounts:update + oobCode). 돌려받은 이메일을 준다 */
-    async function applyEmailCode(oobCode) {
+    // Firebase checkActionCode와 같은 조회. 새 비밀번호 없이 종류와 대상만 확인하고 코드는 쓰지 않는다.
+    async function inspectCode(oobCode, type) {
       if (!oobCode) throw fail('INVALID_OOB_CODE');
-      const r = await post(`${idt}:update?key=${key}`, {oobCode});
-      return {email: r.email || '', verified: r.emailVerified !== false};
-    }
-    /** 비밀번호 재설정 코드 확인 (새 비밀번호 없이 보내면 이메일만 돌려준다) */
-    async function checkResetCode(oobCode) {
-      if (!oobCode) throw fail('INVALID_OOB_CODE');
+      const uid = st.uid;
       const r = await post(`${idt}:resetPassword?key=${key}`, {oobCode});
-      return {email: r.email || ''};
+      if (!r?.email || r.requestType !== type) throw fail('LINK_TYPE');
+      if (uid !== st.uid || (storage && load().uid !== uid)) throw fail('SIGNED_OUT');
+      if (uid && st.email?.toLowerCase() !== r.email.toLowerCase()) throw fail('LINK_ACCOUNT');
+      return {email: r.email};
     }
+    async function applyEmailCode(oobCode) {
+      const {email} = await inspectCode(oobCode, 'VERIFY_EMAIL');
+      const r = await post(`${idt}:update?key=${key}`, {oobCode});
+      if (r.emailVerified === false || (r.email && r.email.toLowerCase() !== email.toLowerCase())) throw fail('INVALID_OOB_CODE');
+      return {email, verified: true};
+    }
+    const checkResetCode = oobCode => inspectCode(oobCode, 'PASSWORD_RESET');
     async function confirmReset(oobCode, newPassword) {
       if (!newPassword) throw fail('MISSING_PASSWORD');
+      const uid = st.uid;
+      await checkResetCode(oobCode);
       await post(`${idt}:resetPassword?key=${key}`, {oobCode, newPassword});
+      if (uid) checkSession(uid);
     }
-    /** 이메일 인증을 마쳤는지 서버에 묻는다. 방금 마쳤으면 토큰을 새로 받아 규칙이 인증된 것으로 보게 한다 */
-    async function checkVerified() {
+    // 자동 확인과 수동 확인이 겹쳐도 같은 계정의 요청 한 건만 사용한다.
+    let pending;
+    function checkVerified() {
+      const uid = st.uid;
+      if (pending && pending.uid === uid) return pending.promise;
+      const promise = lookupVerified(uid).finally(() => { if (pending?.promise === promise) pending = null; });
+      pending = {uid, promise};
+      return promise;
+    }
+    async function lookupVerified(uid) {
       if (!st.uid) throw fail('SIGNED_OUT');
       if (st.provider === 'google.com') return true;
       const t = await token();
       const r = await post(`${idt}:lookup?key=${key}`, {idToken: t});
-      checkSession(r?.users?.[0]?.localId);
-      const ok = !!r?.users?.[0]?.emailVerified;
+      checkSession(uid);
+      const account = r?.users?.[0];
+      if (account?.localId !== uid) throw fail('SIGNED_OUT');
+      const ok = account.emailVerified === true;
       if (ok && !st.verified) {
-        st = {...st, verified: true, exp: 0}; // 예전 토큰에는 인증 전 표시가 들어 있다
-        keep();
+        // 갱신에 실패하면 미인증으로 남겨 다음 확인 때 재시도한다.
+        st = {...st, exp: 0};
         await token();
+        checkSession(uid);
+        st = {...st, verified: true};
+        keep();
       } else if (!ok && st.verified) {
         st = {...st, verified: false};
         keep();

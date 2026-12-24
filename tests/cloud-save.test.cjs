@@ -81,13 +81,13 @@ function fakeFirebase(clock) {
     }
     if (url.includes('accounts:resetPassword')) {
       const c = codes.get(body.oobCode);
-      if (!c || c.type !== 'PASSWORD_RESET') return err(400, 'INVALID_ARGUMENT', 'INVALID_OOB_CODE');
+      if (!c || (body.newPassword && c.type !== 'PASSWORD_RESET')) return err(400, 'INVALID_ARGUMENT', 'INVALID_OOB_CODE');
       if (body.newPassword) {
         if (String(body.newPassword).length < 6) return err(400, 'INVALID_ARGUMENT', 'WEAK_PASSWORD : Password should be at least 6 characters');
         codes.delete(body.oobCode);
         users.get(c.email).password = body.newPassword;
       }
-      return reply(200, {email: c.email, requestType: 'PASSWORD_RESET'});
+      return reply(200, {email: c.email, requestType: c.type});
     }
     if (url.includes('accounts:lookup')) {
       const who = tokens.get(body.idToken);
@@ -437,6 +437,8 @@ test('이메일 가입은 인증 메일을 보내고, 링크를 누르기 전에
   await assert.rejects(a.c.push(snapshot(), SM), /NOT_VERIFIED/);
   await assert.rejects(a.c.check(snapshot()), /NOT_VERIFIED/);
   assert.equal(await a.c.checkVerified(), false);
+  await assert.rejects(a.c.sendVerification(), e => e.code === 'RESEND_WAIT' && e.seconds === 60);
+  clock.t += 60000;
   await a.c.sendVerification();
   assert.equal(fb.mails.length, 2, '다시 보내기');
   // 규칙도 막는다: 인증 전 토큰으로 직접 쓰기
@@ -579,4 +581,98 @@ test('구버전 본문은 읽을 수 있고 압축 없는 브라우저도 새 �
   const cloud=await c.pull();
   assert.equal(cloud.fmt,'j1');
   assert.deepEqual({...await c.cloudData(cloud)},data);
+});
+
+test('가입 직후부터 재발송 제한은 같은 계정의 새 탭에도 적용하며 다른 계정과 구분한다', async () => {
+  const clock = {t: 0}, fb = fakeFirebase(clock), a = device(fb, clock);
+  await a.c.signUp('first@test.com', 'secret1');
+  clock.t += 59999;
+  const tab = CloudSave.create({config: CFG, fetch: fb.fetch, storage: a.storage, now: () => clock.t});
+  await assert.rejects(tab.sendVerification(), e => CloudSave.message(e).includes('1초 뒤'));
+  assert.equal(fb.mails.length, 1);
+  clock.t++;
+  await tab.sendVerification();
+  tab.signOut();
+  await tab.signUp('second@test.com', 'secret2');
+  assert.deepEqual(fb.mails, ['first@test.com', 'first@test.com', 'second@test.com']);
+});
+
+test('다른 계정 또는 다른 종류의 메일은 인증·비밀번호 변경 코드를 소비하지 않는다', async () => {
+  const clock = {t: 0}, fb = fakeFirebase(clock), a = device(fb, clock), b = device(fb, clock);
+  await a.c.signUp('a@test.com', 'secret1');
+  const verify = fb.links.at(-1).code;
+  await a.c.resetPassword('a@test.com');
+  const reset = fb.links.at(-1).code;
+  await b.c.signUp('b@test.com', 'secret2');
+  await assert.rejects(b.c.applyEmailCode(verify), /LINK_ACCOUNT/);
+  await assert.rejects(b.c.checkResetCode(reset), /LINK_ACCOUNT/);
+  await assert.rejects(b.c.confirmReset(reset, 'wrongpw'), /LINK_ACCOUNT/);
+  await assert.rejects(a.c.applyEmailCode(reset), /LINK_TYPE/);
+  await assert.rejects(a.c.confirmReset(verify, 'wrongpw'), /LINK_TYPE/);
+  assert.equal(await a.c.checkVerified(), false);
+  assert.equal(b.c.user.email, 'b@test.com');
+  assert.equal((await a.c.applyEmailCode(verify)).verified, true);
+  await a.c.confirmReset(reset, 'changed');
+});
+
+test('자동·수동 확인이 겹치면 조회는 한 번, 토큰 갱신 실패 시 미인증 유지 후 재시도', async () => {
+  const clock = {t: 0}, fb = fakeFirebase(clock), storage = memoryStorage();
+  let fail = true, lookups = 0;
+  const c = CloudSave.create({config: CFG, storage, now: () => clock.t, fetch: async (url, init) => {
+    if (url.includes('accounts:lookup')) lookups++;
+    if (url.includes('securetoken') && fail) throw Error('offline');
+    return fb.fetch(url, init);
+  }});
+  await c.signUp('retry@test.com', 'secret1');
+  fb.verify('retry@test.com');
+  await Promise.all([assert.rejects(c.checkVerified(), /NETWORK/), assert.rejects(c.checkVerified(), /NETWORK/)]);
+  assert.equal(lookups, 1);
+  assert.equal(c.user.verified, false);
+  assert.equal(JSON.parse(storage.getItem(CloudSave.STORE)).verified, false);
+  fail = false;
+  assert.equal(await c.checkVerified(), true);
+  assert.equal(c.user.verified, true);
+});
+
+// 계정 창과 실제 CloudSave를 연결해 verified 변경 뒤의 화면 전환까지 확인한다.
+test('미인증 로그인 후 20초 확인과 화면 복귀가 겹쳐도 자동으로 한 번만 기록을 맞추고 메뉴를 연다', async () => {
+  const clock = {t: Date.now()}, fb = fakeFirebase(clock), {c} = device(fb, clock);
+  await c.signUp('auto@test.com', 'secret1');
+  const events = {}, timers = {};
+  let syncs = 0;
+  const client = {get user() { return c.user; }, checkVerified: c.checkVerified,
+    async check() { syncs++; return {action: 'none'}; }};
+  const menu = {append() {}, after() {}, hidden: false};
+  const panel = {classList: {toggle() {}, contains: () => false}, addEventListener() {},
+    querySelector: () => ({}), querySelectorAll: () => []};
+  const elements = [{focus() {}}, panel];
+  const window = {
+    CloudSave: {...CloudSave, create: () => client},
+    SaveBackup: {bindAccount: uid => uid === c.user.uid}, ChampSaveHooks: {titleOpen: true},
+    addEventListener(name, fn) { events[name] = fn; },
+    document: {
+      head: {append() {}}, visibilityState: 'visible',
+      addEventListener(name, fn) { events[name] = fn; },
+      getElementById: () => menu,
+      createElement: tag => tag === 'template' ? {content: {firstElementChild: elements.shift()}} : {},
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/account-view.js'), 'utf8'),
+    {window, URLSearchParams, setInterval(fn, ms) { timers[ms] = fn; }});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(menu.hidden, true);
+  fb.verify('auto@test.com');
+  window.document.visibilityState = 'hidden';
+  timers[20000]();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(c.user.verified, false);
+  window.document.visibilityState = 'visible';
+  timers[20000]();
+  events.visibilitychange();
+  events.focus();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(c.user.verified, true);
+  assert.equal(syncs, 1);
+  assert.equal(panel.hidden, true);
+  assert.equal(menu.hidden, false);
 });

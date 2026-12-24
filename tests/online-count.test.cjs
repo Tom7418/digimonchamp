@@ -184,3 +184,30 @@ test('보안 규칙과 화면 연결: presence 본인·서버 시각·1분 간�
   const game = fs.readFileSync(path.join(root, 'web/game.js'), 'utf8');
   assert.match(game, /OnlineCount\?\.start\(\{el: \$\('#title-online'\), config: window\.ONLINE_CONFIG, titleVisible: \(\) => titleOpen, account: \(\) => window\.AccountView\?\.instance\?\.client\}\)/);
 });
+
+test('계정 전환 시 직전 계정의 기록 간격과 집계가 남지 않는다', async () => {
+  const clock = {t: 0}, fb = fakeFirebase(clock);
+  let account = fakeAccount(fb, 'first');
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: () => account});
+  assert.equal(await c.touch(), true);
+  assert.equal(await c.count(), 1);
+  account = fakeAccount(fb, 'second');
+  assert.equal(c.lastCount, 0);
+  assert.equal(await c.touch(), true);
+  assert.equal(c.uid, 'second');
+  assert.equal(await c.count(), 2);
+  account = null;
+  assert.equal(c.lastCount, 0);
+  assert.equal(await c.count(), null);
+});
+
+test('토큰을 기다리던 중 로그아웃하면 기록·집계 요청을 보내지 않는다', async () => {
+  const clock = {t: 0}, fb = fakeFirebase(clock);
+  let account = fakeAccount(fb, 'out');
+  const c = OnlineCount.create({config: CFG, fetch: fb.fetch, storage: memoryStorage(), now: () => clock.t, account: () => account});
+  const touch = c.touch(), count = c.count();
+  account = null;
+  assert.equal(await touch, false);
+  assert.equal(await count, null);
+  assert.equal(fb.calls.length, 0);
+});

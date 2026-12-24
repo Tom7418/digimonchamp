@@ -17,6 +17,21 @@
   const MIN = 60 * 1000;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   const CSS = `
+.title-account .account-text,.title-account .account-note{overflow-wrap:anywhere}
+.title-account .tbtn-row{flex-wrap:wrap}
+.title-account .account-note+.tbtn-row{margin-top:10px}
+@media(max-width:820px),(max-height:520px){
+  .title-screen:has(.title-account:not([hidden])){grid-template-columns:minmax(0,1fr)!important;align-content:safe center!important;overflow:auto}
+  .title-screen:has(.title-account:not([hidden])) .title-art{display:none}
+  .title-side:has(.title-account:not([hidden])){min-width:0;gap:6px}
+  .title-side:has(.title-account:not([hidden])) .title-kicker{letter-spacing:.18em;font-size:9px}
+  .title-side:has(.title-account:not([hidden])) .title-logo{max-height:14vh}
+  .title-account .account-text{font-size:14px;line-height:1.4;padding:8px}
+  .title-account .account-form label,.title-account .account-body{min-width:0}
+}
+@media(max-height:520px){
+  .title-side:has(.title-account:not([hidden])) :is(.title-logo,.title-kicker,.title-pill){display:none}
+}
 .title-account .account-form{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .title-account .account-form label{display:flex;flex-direction:column;gap:2px;font-size:13px;text-align:left}
 .title-account .account-form input{font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid #6b7aa8;background:#fff;color:#14204a;width:100%;box-sizing:border-box}
@@ -77,7 +92,7 @@
         return {mode: m, code, email: '', step: 'ask'};
       } catch { return null; }
     })();
-    let resendAt = 0; // 인증 메일을 다시 보낸 시각(1분 안에는 다시 못 보냄)
+    let verifySince = 0;
     const ready = () => !!client.user?.verified;
     const locked = () => !ready() && !skipped;
     const clientId = root.GOOGLE_CLIENT_ID;
@@ -232,12 +247,14 @@
       btn.focus();
     }
     function show(m, msg) {
+      const previous = mode;
       mode = m;
       const u = client.user;
       if (!u && m !== 'out' && m !== 'link') mode = 'out';
       if (u && !u.verified && mode !== 'verify' && mode !== 'link') mode = 'verify';
+      if (mode === 'verify' && previous !== 'verify') verifySince = Date.now();
       if (mode === 'conflict' && !conflict) mode = 'in';
-      panel.querySelector('[data-close]').hidden = locked() || mode === 'conflict';
+      panel.querySelector('[data-close]').hidden = locked() || mode === 'conflict' || mode === 'link';
       if (mode === 'out') {
         text.textContent = msg || '로그인하고 시작해 주세요. 육성 기록이 계정에 저장되어 다른 기기에서도 이어서 할 수 있어요.';
         body.innerHTML = `${clientId ? '<div class="account-google"></div><p class="account-or">또는 이메일로</p>' : ''}<form class="account-form" novalidate>
@@ -250,7 +267,10 @@
         if (clientId) mountGoogle();
       } else if (mode === 'link') {
         const a = linkAction;
-        if (a.mode === 'verifyEmail') {
+        if (a.step === 'error') {
+          text.textContent = msg;
+          body.innerHTML = '';
+        } else if (a.mode === 'verifyEmail') {
           text.textContent = msg || '이메일 인증을 마치려면 아래 단추를 눌러 주세요.';
           body.innerHTML = `<div class="tbtn-row"><button class="tbtn small blue" type="button" data-act="link-verify">이메일 인증 완료하기</button></div>
 <p class="account-note">메일 프로그램이 링크를 미리 열어 보는 경우가 있어, 단추를 눌러야 인증을 처리합니다.</p>`;
@@ -263,9 +283,11 @@
           text.textContent = msg || '메일 링크를 확인하는 중…';
           body.innerHTML = '';
         }
+        body.insertAdjacentHTML('beforeend', '<button type="button" class="quiet" data-act="resume">게임으로 돌아가기</button>');
       } else if (mode === 'verify') {
-        text.textContent = msg || `${u.email}로 인증 메일을 보냈어요. 메일의 링크를 누른 뒤 '인증했어요'를 눌러 주세요.`;
-        body.innerHTML = `<p class="account-note">메일이 안 보이면 스팸함도 확인해 주세요. 링크를 눌렀을 때 '만료되었거나 이미 사용된 링크'라고 나와도 이미 인증됐을 수 있으니 먼저 '인증했어요'를 눌러 보세요. 메일을 여러 번 받았다면 가장 최근 메일의 링크를 눌러 주세요. 인증을 마치기 전에는 계정에 저장되지 않습니다.</p>
+        text.textContent = msg || `${u.email}로 받은 최신 인증 메일의 링크를 눌러 주세요.`;
+        body.innerHTML = `<p class="account-note">‘만료’나 ‘이미 사용’이 떠도 게임으로 돌아오세요. 돌아올 때와 20초마다(15분간) 확인해요. 바로 확인하려면 ‘인증했어요’를 누르세요.</p>
+<p class="account-note">메일이 없으면 스팸함을 확인하고 1분 뒤 다시 보내세요. 403 오류는 링크 없이 오류 문구만 운영자에게 알려 주세요. 인증 전에는 계정에 저장되지 않아요.</p>
 <div class="tbtn-row"><button class="tbtn small blue" type="button" data-act="verified">인증했어요</button><button class="tbtn small navy" type="button" data-act="resend">메일 다시 보내기</button></div>
 <button type="button" class="quiet" data-act="signout">다른 계정으로 로그인</button>`;
       } else if (mode === 'in') {
@@ -304,7 +326,18 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       } catch (e) {
         busy = false;
         if (e?.network || e?.status === 429 || e?.state === 'RESOURCE_EXHAUSTED' || /OPERATION_NOT_ALLOWED|EXHAUSTED/.test(String(e?.code))) serviceDown = true;
-        show(client.user ? (mode === 'out' ? 'in' : mode) : 'out', CS.message(e));
+        if (e.code === 'SIGNED_OUT') { reloadSlot(); return; }
+        if (mode === 'link') {
+          const expired = ['INVALID_OOB_CODE', 'EXPIRED_OOB_CODE'].includes(e.code);
+          if (expired || ['LINK_TYPE', 'LINK_ACCOUNT'].includes(e.code)) linkAction.step = 'error';
+          if (linkAction.mode === 'resetPassword' && linkAction.step === 'ask') {
+            linkAction.step = 'error';
+            show('link', `${CS.message(e)} 연결을 확인하고 메일의 링크를 다시 열어 주세요.`);
+            return;
+          }
+          show('link', expired && linkAction.mode === 'resetPassword'
+            ? '비밀번호 재설정 링크가 만료됐거나 이미 쓰였어요. 로그인 화면에서 새 메일을 받아 주세요.' : CS.message(e));
+        } else show(client.user ? (mode === 'out' ? 'in' : mode) : 'out', CS.message(e));
         return;
       }
       busy = false;
@@ -320,37 +353,38 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       reloadSlot();
     }
     const actions = {
+      resume: reloadSlot,
       signin: () => run(async () => {
         const u = await client.signIn(field('email'), field('password'));
-        if (!u.verified) { show('verify', '아직 이메일 인증 전이에요. 메일의 링크를 누른 뒤 \'인증했어요\'를 눌러 주세요.'); return; }
+        if (!u.verified) { show('verify'); return; }
         await afterLogin('로그인했습니다. 기록을 맞추는 중…');
       }),
       signup: () => run(async () => { await client.signUp(field('email'), field('password')); show('verify'); }),
       verified: () => run(async () => {
-        if (!(await client.checkVerified())) { show('verify', '아직 인증이 확인되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요.'); return; }
+        if (!(await client.checkVerified())) { show('verify', '아직 인증이 확인되지 않았어요. 가장 최근 메일의 링크를 누른 뒤 게임으로 돌아와 주세요.'); return; }
         await afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…');
       }),
       resend: () => run(async () => {
         // 이미 인증했는데 다시 보내 앞 메일 링크를 헷갈리게 하지 않도록 먼저 확인한다
         if (await client.checkVerified()) { await afterLogin('이미 인증된 계정입니다. 기록을 맞추는 중…'); return; }
-        const wait = Math.ceil((resendAt + MIN - Date.now()) / 1000);
-        if (wait > 0) { show('verify', `방금 보냈어요. ${wait}초 뒤에 다시 보낼 수 있어요. 메일이 늦게 올 수 있으니 받은편지함·스팸함을 확인해 주세요.`); return; }
         await client.sendVerification();
-        resendAt = Date.now();
-        show('verify', '인증 메일을 다시 보냈어요. 가장 최근 메일의 링크를 누른 뒤 \'인증했어요\'를 눌러 주세요.');
+        verifySince = Date.now();
+        show('verify', '인증 메일을 다시 보냈어요. 가장 최근 메일의 링크를 누른 뒤 게임으로 돌아와 주세요.');
       }),
       'link-verify': () => run(async () => {
         const a = linkAction;
         let r;
         try { r = await client.applyEmailCode(a.code); } catch (e) {
           if (e?.code !== 'EXPIRED_OOB_CODE' && e?.code !== 'INVALID_OOB_CODE') throw e;
-          // 메일 검사기가 먼저 열었거나 두 번 눌렀으면 코드는 쓰였어도 인증은 끝나 있다
-          if (client.user && !client.user.verified && await client.checkVerified()) { await afterLogin('이미 인증된 계정입니다. 기록을 맞추는 중…'); return; }
-          show(client.user ? 'verify' : 'out', `${CS.message(e)}${client.user ? '' : ' 가입한 이메일로 로그인하면 인증 여부를 확인하고, 필요하면 새 메일을 보낼 수 있어요.'}`);
+          // 사용된 코드만으로 인증을 단정하지 않고 현재 계정의 상태를 따로 확인한다.
+          if (client.user && await client.checkVerified()) { await afterLogin('현재 계정은 이미 인증되었습니다. 기록을 맞추는 중…'); return; }
+          show(client.user ? 'verify' : 'out', `${CS.message(e)} 가입한 이메일로 인증 여부를 확인해 주세요.`);
           return;
         }
         const same = client.user && r.email && client.user.email?.toLowerCase() === r.email.toLowerCase();
-        if (same && await client.checkVerified()) { await afterLogin('이메일 인증을 마쳤습니다. 기록을 맞추는 중…'); return; }
+        if (client.user && !same) { reloadSlot(); return; }
+        if (same && !(await client.checkVerified())) { show('verify'); return; }
+        if (same) { await afterLogin('이메일 인증을 마쳤습니다. 기록을 맞추는 중…'); return; }
         show('out', `${r.email || '이메일'} 인증을 마쳤어요. 가입할 때 쓴 이메일과 비밀번호로 로그인해 주세요.`);
         const input = form()?.elements.email;
         if (input && r.email) input.value = r.email;
@@ -358,12 +392,13 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
       'link-reset': () => run(async () => {
         await client.confirmReset(linkAction.code, field('password'));
         const email = linkAction.email;
+        if (client.user) client.signOut();
         show('out', '비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.');
         const input = form()?.elements.email;
         if (input && email) input.value = email;
       }),
       skip: () => { skipped = true; close(); },
-      reset: () => run(async () => { await client.resetPassword(field('email')); show('out', '가입한 이메일이면 비밀번호 재설정 메일이 곧 도착합니다.'); }),
+      reset: () => run(async () => { await client.resetPassword(field('email')); show('out', '가입한 이메일이면 비밀번호 재설정 메일이 곧 도착합니다. 링크에 403이 뜨면 운영자에게 오류 문구만 알려 주세요.'); }),
       save: () => run(async () => { if (!localData()) { show('in', '아직 저장할 육성 기록이 없습니다.'); return; } await upload(); }),
       check: () => run(() => runCheck()),
       signout: () => { client.signOut(); reloadSlot(); },
@@ -430,35 +465,39 @@ ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input typ
 
     // 인증 대기 중에는 저절로 다시 확인한다: 메일 앱에서 돌아올 때, 그리고 창이 보이는 동안 20초마다(15분까지).
     // Firebase가 이 프로젝트의 메일 작업 URL 변경을 막아(EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED, 2026-12-24) 링크는 Firebase 기본 페이지로 간다.
-    // 메일 검사기가 먼저 열어 '만료'가 떠도 인증은 끝나 있으므로, 사용자가 아무것도 누르지 않아도 게임이 알아서 넘어가게 한다
-    const waitingVerify = () => mode === 'verify' && !panel.hidden && !busy && client.user && !client.user.verified;
-    let verifySince = 0;
+    const waitingVerify = () => !leaving && !busy && mode === 'verify' && !panel.hidden && client.user?.uid;
+    let checking = false;
     async function quietVerifyCheck() {
-      if (!waitingVerify()) return;
-      try { if (await client.checkVerified() && waitingVerify()) run(() => afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…')); } catch { /* 다음 확인 때 다시 */ }
+      const uid = waitingVerify();
+      if (!uid || checking || doc.visibilityState === 'hidden') return;
+      checking = true;
+      try {
+        // checkVerified가 성공하면 이미 verified=true다. 창과 계정만 다시 비교한다.
+        if (await client.checkVerified() && waitingVerify() === uid && ready()) {
+          await run(() => afterLogin('인증을 마쳤습니다. 기록을 맞추는 중…'));
+        }
+      } catch (e) {
+        if (e.code === 'SIGNED_OUT' && !leaving && mode === 'verify' && (!client.user || client.user.uid === uid)) reloadSlot();
+      } finally { checking = false; }
     }
-    doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') quietVerifyCheck(); });
+    doc.addEventListener('visibilitychange', quietVerifyCheck);
+    root.addEventListener('focus', quietVerifyCheck);
+    root.addEventListener('pageshow', quietVerifyCheck);
     setInterval(() => {
-      if (!waitingVerify()) { verifySince = 0; return; }
-      if (!verifySince) verifySince = Date.now();
-      if (Date.now() - verifySince <= 15 * MIN && doc.visibilityState !== 'hidden') quietVerifyCheck();
+      if (Date.now() - verifySince <= 15 * MIN) quietVerifyCheck();
     }, 20 * 1000);
 
     if (linkAction) {
       open('link');
       if (linkAction.mode === 'resetPassword') {
         run(async () => {
-          try {
-            linkAction.email = (await client.checkResetCode(linkAction.code)).email;
-            linkAction.step = 'form';
-            show('link');
-          } catch (e) {
-            show(client.user ? 'in' : 'out', e?.code === 'EXPIRED_OOB_CODE' || e?.code === 'INVALID_OOB_CODE'
-              ? '이 비밀번호 재설정 링크는 만료됐거나 이미 쓰였어요. \'비밀번호를 잊었어요\'로 다시 받아 주세요.' : CS.message(e));
-          }
+          linkAction.email = (await client.checkResetCode(linkAction.code)).email;
+          linkAction.step = 'form';
+          show('link');
         });
       } else if (linkAction.mode !== 'verifyEmail') {
-        show(client.user ? (client.user.verified ? 'in' : 'verify') : 'out', '이 메일 링크는 게임에서 처리하지 않는 종류입니다.');
+        linkAction.step = 'error';
+        show('link', '이 메일 링크는 게임에서 처리하지 않는 종류입니다.');
       }
     } else if (!client.user) {
       open('out'); // 로그인 먼저
