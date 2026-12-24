@@ -1494,6 +1494,10 @@
    * 다시 훈련하려면 디지몬을 시설에 옮겨 놓아야 한다.
    */
   function leaveFarm() {
+    // 원작 육성 종료(arm9 0x205EB74): 먹은 프로틴을 다음 배틀의 분노 초로 정해 두고, 다녀오면 최대 2개로 남는다
+    const before = save;
+    save = C.leaveFarmProtein(save);
+    if (save !== before) persist();
     const r = C.cancelTraining(save);
     if (!r.canceled.length) return;
     save = r.save;
@@ -4507,6 +4511,8 @@
     save = r.save;
     // 알은 손으로 톡톡 두드린다. 세 번이면 다음 분에 부화 (원본 탭 메시지 0x7E)
     if (r.ok&&digi(p.uid)?.isEgg) toast(r.message);
+    // 깨우기는 쓰다듬기가 아니다(원본 두드림 0x7E). 덜 자고 깨면 기분이 나쁘다는 글도 이 안내로 보인다
+    else if (r.awakened) { toast(r.message); log(r.message); }
     else if (r.ok&&!C.isSleeping(digi(p.uid))) startCareFx('pet', p, true);
     else if(r.ok)toast(r.message);
     if (r.soothed) log(r.message);

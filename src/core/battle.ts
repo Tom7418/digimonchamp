@@ -453,7 +453,8 @@ export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): 
   mode,
   hp: d.hpNow === undefined ? undefined : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
   resist: digimonResist(d),
-  ...(d.protein ? { rageSeconds: proteinRageSeconds(d.protein) } : {}),
+  // 사육장을 떠나며 정해 둔 분노 초가 있으면 그것(원본 육성 종료 0x205EB74), 없으면 먹은 알약 수로 계산
+  ...((d.proteinRage ?? proteinRageSeconds(d.protein)) ? { rageSeconds: d.proteinRage ?? proteinRageSeconds(d.protein) } : {}),
 });
 /** 내 디지몬의 내성 = 종 기본값 + 훈련으로 얻은 값 */
 export function digimonResist(d: Digimon): Record<ResistKey, number> {
@@ -1334,6 +1335,7 @@ export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: R
   return {
     ...d,
     protein: 0,
+    proteinRage: undefined,
     battles: d.battles + 1,
     wins: d.wins + (won ? 1 : 0),
     injuryRisk,

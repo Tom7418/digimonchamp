@@ -3,7 +3,7 @@ import facilityEffects from '../data/facility-effects.json';
 import { digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
 import { CARE_TICK_MINUTES, careTickIndex, isCareTick, hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
-import { defaultRng, pick, type Rng } from './rng';
+import { defaultRng, pick, roll103, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
 import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
@@ -19,7 +19,7 @@ export const HP_REGEN_EVERY = 11;
  * 2026-11-22~12-24에는 형규 지시로 ×5였고, 2026-12-24 형규 지정으로 원작 값(×1)으로 되돌림.
  */
 export const REST_HP_BOOST = 1;
-import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type SaveData, type Stats } from './types';
+import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type Personality, type SaveData, type Stats } from './types';
 
 /** 최대치. 실제 용량은 랭크에 따라 capacityOf(save) */
 export const CAPACITY = 200;
@@ -266,6 +266,32 @@ export function trainingBlocker(d: Digimon): string | null {
 }
 /** 훈련 상태 판정은 화면의 성급한 달리기와 실제 훈련이 공유한다. */
 /**
+ * 사육장을 떠날 때 프로틴 처리 (원본, 2026-12-24 확인).
+ *  - 원본 게임 흐름 상태 5(육성)의 '종료'(arm9 0x205EB74, 흐름 표 0x020BDF48 칸 22 — 상태 엔진 0x2043388은 이전 상태 종료 → 새 상태 진입 순)는
+ *    모든 디지몬의 먹은 양(+0x46 입 + +0x44 개수 × 16)을 분노 초 값으로 바꿔 +0x44에 둔다: 4 미만 0, 4~23 → 10, 24~43 → 20, 44 이상 → 30.
+ *    육성에서 나가는 모든 길(사냥터 선택·케이지 편집·배틀 접수·상점·도감·하루 결과 등)이 이 종료를 지난다.
+ *  - 배틀은 그 값으로 분노를 걸고 지운다(overlay19 0x2117C20, 배틀 끝 0x2111CE0에서 +0x44·+0x46 모두 0).
+ *  - 배틀 없이 사육장에 다시 들어오면(overlay18 사육장 생성 0x2110480 → 0x2111D30) 10 미만 0·20 미만 1·그 밖 2개로 되돌린다.
+ *    그래서 알약 3개 이상의 30초는 사육장을 나가 바로 배틀할 때만 쓰이고, 그냥 다녀오면 2개(20초)로 준다.
+ *  - 날이 바뀔 때 지우는 코드는 없다(하루 결과 overlay·실행 코드에서 +0x44·+0x46을 쓰는 곳 없음). 예전 웹판 '하루만 유지'는 없앰.
+ * 웹판은 먹은 알약 수(한 알 = 16입)로 세므로: 분노 초 = 0·10·20·30(알약 0·1·2·3개 이상), 돌아올 때 개수 = min(개수, 2).
+ */
+export function leaveFarmProtein(save: SaveData): SaveData {
+  if (!save.digimon.some((d) => d.protein || d.proteinRage !== undefined)) return save;
+  return {
+    ...save,
+    digimon: save.digimon.map((d) => {
+      const p = Math.max(0, Math.floor(d.protein ?? 0));
+      if (!p && d.proteinRage === undefined) return d;
+      const rage = proteinRageOf(p);
+      const { proteinRage: _old, ...rest } = d;
+      return { ...rest, protein: Math.min(p, 2), ...(rage ? { proteinRage: rage } : {}) };
+    }),
+  };
+}
+const proteinRageOf = (p: number) => [0, 10, 20, 30][Math.min(3, p)];
+
+/**
  * 사육장 화면을 떠나면(배틀·사냥·상점·도감·테이머 정보·놓아주기·다음 날·이어하기) 하던 훈련은 취소된다 (형규 지정 2026-12-24, 원작 확인).
  * 원본: 훈련 진행(동작 반복 수 +0x1DC/+0x1DE, 상태 +0xE)은 사육장 배우(overlay18 0x211D180)에만 있고 저장 데이터(+0x114)에는 없다.
  * 사육장 장면이 끝나면 배우가 사라져 결과 없이 끝난다. 훈련 동작은 시설에 내려놓을 때만 시작된다(시설 표 arm9 0x020C81E4 +0 칸을
@@ -309,7 +335,7 @@ function tickRestCycle(d: Digimon, rng: Rng, night: boolean, clock?: number): bo
     if (!cycle.sleepLeft) cycle.awakeLeft = cycleMinutes(real.awake, rng);
   } else if (--cycle.awakeLeft <= 0) {
     cycle.awakeLeft = 0;
-    if (clock === undefined || !napBlocked(clock)) cycle.sleepLeft = cycleMinutes(real.sleep, rng);
+    if (clock === undefined || !napBlocked(clock)) cycle.sleepTotal = cycle.sleepLeft = cycleMinutes(real.sleep, rng);
   }
   return isSleeping(d);
 }
@@ -1332,11 +1358,11 @@ export function endDay(save: SaveData, rng: Rng = defaultRng, crowded: number[] 
     cur = r.save;
     events.push(...r.events);
   }
-  // 알약(프로틴) 효과는 하루만 간다 (임시). 하루가 지날 때 스트레스: 정원 초과 +20
+  // 하루가 지날 때 스트레스: 정원 초과 +20. 알약(프로틴)은 하루가 지나도 남는다(원본: 지우는 곳은 배틀뿐 — leaveFarmProtein 참고)
   cur = {
     ...cur,
     digimon: cur.digimon.map((x) => {
-      const d = { ...x, protein: 0 };
+      const d = { ...x };
       if (d.isEgg) return d;
       // 다음 날 아침에는 HP가 가득 찬다 (형규 지정. 원본 기상 처리 0x2120048은 1/30이지만 이 게임은 하루 마감 뒤 완전 회복)
       d.hpNow = d.stats.hp;
@@ -1389,6 +1415,16 @@ export function feedRotten(save: SaveData, uid: number): ActionResult {
 }
 
 /**
+ * 자는 디지몬을 두드렸을 때 깰 확률(%) — 원본 overlay18 사육 디지몬 상태 4(수면)의 판정 0x211B714:
+ * 두드림 메시지 0x7E가 오면 난수(0~102, 0x2042668) % 100이 성격별 값보다 작으면 상태 10(깸)으로 간다 (0x211B76C~0x211B808).
+ * 성격 번호 0 솔직 40 · 1 제멋대로 10 · 2 성급한 80 · 3 게으름 10 · 4 열혈 40 · 5 쿨 40 · 6 대담 80 · 7 겁쟁이 80.
+ * (원작 글 mail #70 '게으름은 잘 깨지 않는다'와 맞는다. 2026-12-24 확인, 예전 웹판 '게으름만 20%·나머지 항상'은 없앰)
+ */
+export const WAKE_CHANCE: Record<Personality, number> = { 솔직: 40, 제멋대로: 10, 성급한: 80, 게으름: 10, 열혈: 40, 쿨: 40, 대담: 80, 겁쟁이: 80 };
+/** 종 최소 수면보다 일찍 깨면 (원본 0x211B8FC~0x211B978: +0x40 부상 위험도 +1, +0x1C 스트레스 +3, 둘 다 100까지) */
+export const WAKE_EARLY = { stress: 3, injuryRisk: 1 } as const;
+
+/**
  * 쓰다듬기 (손 도구로 눌렀다 뗐을 때). 잠들어 있으면 깨우고, credit이면 쓰다듬은 1분을 센다(누르는 동안 시간이 흐르지 않은 짧은 터치).
  * 누르고 있는 동안의 분은 tickFarm(petting)이 센다. soothed = 이번에 6분을 채워 유대 +1·스트레스 -1
  */
@@ -1401,12 +1437,17 @@ export function pet(save: SaveData, uid: number, rng: Rng = defaultRng, credit =
     return { ok: true, save: update(save, uid, (x) => ({ ...x, eggTaps: taps })), message: taps >= EGG_TAPS ? '디지에그가 흔들린다… 곧 태어날 것 같다!' : `디지에그를 톡톡 두드렸다. (${taps}/${EGG_TAPS})` };
   }
   const name = getSpecies(d.speciesId).name;
-  // 원작의 '게으름은 터치해도 잘 깨지 않음'. 성공률20%는 웹판 임시 값, 밤에는 깨우지 않는다.
+  // 자는 디지몬을 두드리면 성격별 확률로 깬다(원본 wakeChance, 아래). 밤에는 깨우지 않는다(웹판: 원작은 밤에 사육장이 없다).
   let awakened = false;
   if (isSleeping(d)) {
-    if (isNight(save) || (d.personality === '게으름' && rng() >= 0.2)) return {ok:true,save,awakened:false,message:`${name}(은)는 아직 깊이 잠들어 있다.`};
-    save = update(save,uid,x=>({...x,restCycle:{species:x.speciesId,sleepLeft:0,awakeLeft:cycleMinutes(originalSpecies(x.speciesId)?.awake ?? [120,180],rng)}}));
-    awakened = true;
+    if (isNight(save) || roll103(rng) % 100 >= WAKE_CHANCE[d.personality]) return {ok:true,save,awakened:false,message:`${name}(은)는 아직 깊이 잠들어 있다.`};
+    const real = originalSpecies(d.speciesId), c = d.restCycle!;
+    // 원본 수면 상태 나감(0x211B8FC): 잔 시간(+0x17C)이 종 최소 수면(종 표 수면 범위 첫 값)보다 짧으면 부상 위험도 +1·스트레스 +3
+    const early = c.sleepTotal !== undefined && !!real && c.sleepTotal - c.sleepLeft < real.sleep[0];
+    save = update(save,uid,x=>({...x,restCycle:{species:x.speciesId,sleepLeft:0,awakeLeft:cycleMinutes(real?.awake ?? [120,180],rng)},
+      ...(early ? { stress: Math.min(100, (x.stress ?? 0) + WAKE_EARLY.stress), injuryRisk: Math.min(100, (x.injuryRisk ?? 0) + WAKE_EARLY.injuryRisk) } : {})}));
+    // 원본은 깨우기(두드림 0x7E)와 쓰다듬기(0x7F)가 다른 메시지라, 깨운 그 손길로는 쓰다듬은 것으로 치지 않는다
+    return { ok: true, save, awakened: true, message: early ? `${name}(이)가 잠에서 깨어났다. 덜 자서 기분이 나쁘다.` : `${name}(이)가 잠에서 깨어났다.` };
   }
   if (!credit) return { ok: true, save, awakened, message: awakened ? `${name}(이)가 잠에서 깨어났다.` : `${name}(은)는 기분이 좋아 보인다.` };
   const next = { ...find(save, uid)! };

@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -1911,6 +1911,26 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(s.units[1].status).toBeUndefined();
   });
 
+  it('프로틴: 사육장을 떠날 때 분노 초를 정하고, 그냥 다녀오면 최대 2개, 날이 바뀌어도 남는다 (원본 arm9 0x205EB74·overlay18 0x2111D30)', () => {
+    const base = withMon(freshSave(0), {});
+    const s = { ...base, digimon: [{ ...base.digimon[0], protein: 4 }] };
+    const out = leaveFarmProtein(s);
+    expect(out.digimon[0]).toMatchObject({ protein: 2, proteinRage: 30 });
+    // 사육장을 떠나 바로 배틀하면 30초
+    expect(entrantOf(out.digimon[0]).rageSeconds).toBe(30);
+    // 배틀 없이 다녀와 다시 떠나면 2개 → 20초
+    expect(leaveFarmProtein(out).digimon[0]).toMatchObject({ protein: 2, proteinRage: 20 });
+    // 배틀이 쓰고 지운다
+    const after = applyBattleResult(out.digimon[0], true, false, () => 0);
+    expect(after.protein).toBe(0);
+    expect(after.proteinRage).toBeUndefined();
+    // 하루가 지나도 남는다 (예전 웹판 '하루만 유지'는 없앰)
+    const night = { ...s, clock: 23 * 60 };
+    expect(endDay(night, seeded(1)).save.digimon[0].protein).toBe(4);
+    // 안 먹었으면 그대로
+    expect(leaveFarmProtein(base)).toBe(base);
+  });
+
   it('배틀 결과 (원본 0x02111BC8): 피로·포만감은 그대로, 쓰러지면 HP 1, 이기면 종류별 유대, 본선 중간 승리는 HP 30% 회복', () => {
     const d = { ...newDigimon(1, '아구몬'), hunger: 50, bond: 20 };
     const won = (kind: 'prelim' | 'final' | 'title' | 'rival' | 'free') => applyBattleResult(d, true, false, () => 0, false, 100, { kind }).bond;
@@ -2845,13 +2865,29 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     expect(isTraining({...d,hunger:0})).toBe(true);
     for(const patch of [{trainDone:true},{sick:true},{injured:true},{isEgg:true},{cage:'기본 케이지'},{restCycle:{species:d.speciesId,awakeLeft:0,sleepLeft:10}}])expect(isTraining({...d,...patch})).toBe(false);
   });
-  it('일반 성격은 터치로 깨어나고 게으름은20% 성공, 실패하면 수면/쓰다듬기 보상 보존',()=>{
+  it('자는 디지몬을 두드리면 성격별 확률로 깬다 (원본 수면 상태 0x211B714: 난수(0~102) % 100 < 성격 값)',()=>{
+    expect(WAKE_CHANCE).toEqual({솔직:40,제멋대로:10,성급한:80,게으름:10,열혈:40,쿨:40,대담:80,겁쟁이:80});
     const d=mon(1,'게으름');d.restCycle!.sleepLeft=100;const s=saveOf(d),before=JSON.stringify(s);
+    // 게으름 10: 난수 20(0.2×103)이면 못 깨움, 5면 깸
     const fail=pet(s,1,()=>.2);expect(fail.awakened).toBe(false);expect(fail.save).toBe(s);expect(fail.soothed).not.toBe(true);expect(JSON.stringify(s)).toBe(before);
-    const success=pet(s,1,()=>.199);expect(success.awakened).toBe(true);expect(isSleeping(success.save.digimon[0])).toBe(false);
-    const normal=pet(saveOf({...d,personality:'쿨'}),1,()=>.99);expect(normal.awakened).toBe(true);
+    const success=pet(s,1,()=>.05);expect(success.awakened).toBe(true);expect(isSleeping(success.save.digimon[0])).toBe(false);
+    // 깨운 손길은 쓰다듬기로 치지 않는다(원본 두드림 0x7E와 쓰다듬기 0x7F는 다른 메시지)
+    expect(success.soothed).not.toBe(true);
+    // 쿨 40: 난수 51이면 못 깨움, 101(→1)이면 깸
+    expect(pet(saveOf({...d,personality:'쿨'}),1,()=>.5).awakened).toBe(false);
+    expect(pet(saveOf({...d,personality:'쿨'}),1,()=>.99).awakened).toBe(true);
+    // 대담 80
+    expect(pet(saveOf({...d,personality:'대담'}),1,()=>.7).awakened).toBe(true);
     expect(pet({...s,clock:1439},1,()=>0).awakened).toBe(false);
-    expect(pet(saveOf({...d,pettedAt:479}),1,()=>0).awakened).toBe(true);
+  });
+  it('종 최소 수면보다 일찍 깨면 부상 위험도 +1·스트레스 +3 (원본 수면 나감 0x211B8FC)',()=>{
+    expect(WAKE_EARLY).toEqual({stress:3,injuryRisk:1});
+    const min=originalSpecies(mon(1,'대담').speciesId)!.sleep[0];
+    const early=mon(1,'대담');early.restCycle={species:early.speciesId,awakeLeft:0,sleepLeft:min+5,sleepTotal:min+10};early.stress=10;early.injuryRisk=0;
+    const r=pet(saveOf(early),1,()=>0).save.digimon[0];
+    expect(r).toMatchObject({stress:13,injuryRisk:1});
+    const late=mon(1,'대담');late.restCycle={species:late.speciesId,awakeLeft:0,sleepLeft:1,sleepTotal:min+10};late.stress=10;late.injuryRisk=0;
+    expect(pet(saveOf(late),1,()=>0).save.digimon[0]).toMatchObject({stress:10,injuryRisk:0});
   });
   it('동거 스트레스는 실제 같은 시설의 타인에게 분 단위 가산하며 출처 수와 무관하게 하루10 제한',()=>{
     const a={...mon(1,'제멋대로'),cageInstance:'a'},b={...mon(2),cageInstance:'a'},c={...mon(3,'제멋대로'),cageInstance:'b'};

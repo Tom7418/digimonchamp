@@ -354,3 +354,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-24 Claude (문서·주석)
 - 원작 대조 점검 마무리: design.md 끝 '원작과 다른 부분 점검 결과' 절. 미확인 2가지(프로틴 하루 유지 — arm9 0x205EB74 흐름 상태·overlay18 0x2111D30 단서, 게으름 기상 20%)만 남음.
+
+## 2026-12-24 Claude (0.37.0)
+- 프로틴: care.ts leaveFarmProtein(save) — game.js leaveFarm이 부른다. 디지몬 proteinRage(0·10·20·30)를 정하고 protein = min(개수, 2). entrantOf는 proteinRage 우선. applyBattleResult가 둘 다 지움. endDay의 하루 초기화는 없앰.
+- 낮잠 깨우기: care.ts WAKE_CHANCE·WAKE_EARLY, pet()에서 roll103 % 100 판정. restCycle.sleepTotal(낮잠 처음 길이)로 일찍 깼는지 본다. 깨우면 쓰다듬기 보상 없이 바로 돌아온다.

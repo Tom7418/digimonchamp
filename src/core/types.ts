@@ -103,9 +103,11 @@ export interface Digimon {
   sickMinutes: number;
   poopTimer: number;
   /** 종별 낮잠 주기. 옛 저장은 첫 틱에 초기화, 진화·부화 때 새 종의 주기를 시작한다. */
-  restCycle?: { species: string; awakeLeft: number; sleepLeft: number };
-  /** 오늘 먹은 알약(프로틴) 수. 다음 배틀 공격 상승, 많으면 부상 위험. 배틀 뒤·밤에 0 */
+  restCycle?: { species: string; awakeLeft: number; sleepLeft: number; /** 이번 낮잠의 처음 길이(일찍 깼는지 볼 때) */ sleepTotal?: number };
+  /** 먹은 알약(프로틴) 수. 다음 배틀 분노, 많으면 부상 위험. 배틀 뒤 0, 날이 바뀌어도 남고 사육장을 다녀오면 최대 2 (원본, care.ts leaveFarmProtein) */
   protein?: number;
+  /** 사육장을 떠날 때 정해진 다음 배틀의 분노 초(0·10·20·30). 원본 +0x44를 육성 종료(arm9 0x205EB74)가 바꿔 둔 값 */
+  proteinRage?: number;
   /** 먹은 고기 중 아직 배 한 칸이 안 된 양(원본 개체 +0x194, 0~3). 4가 되면 배 +1·HP +1% */
   mealCarry?: number;
   /** 마지막 식사 뒤 배가 줄기 시작할 때까지 센 분(원본 개체 +0x174, 0~240) */
