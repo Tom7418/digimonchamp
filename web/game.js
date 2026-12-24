@@ -1025,12 +1025,13 @@
   const careImages = Object.fromEntries(['poop_1', 'poop_2', 'broom_1', 'broom_2', ...[1, 2, 3, 4, 5, 6, 7].map((i) => `sparkle_${i}`)].map((k) => [k, Object.assign(new Image(), { src: `assets/ui/${k}.png` })]));
   // 바닥에 오래 둔 고기·프로틴은 상한다. 먹는 중인 먹이를 가리키는 참조가 끊기지 않게 같은 객체를 고친다
   function spoilFoods() {
-    if (!view.foods.length) return;
+    // 원본 신선도는 사육 틱(게임 2분)마다 준다. tickFarm으로 시계를 한 분 넘긴 뒤 부른다
+    if (!view.foods.length || !C.isCareTick(save.clock)) return;
     const r = C.ageFloorFood(save, view.foods);
     save = r.save;
     r.foods.forEach((f, i) => {
       const o = view.foods[i];
-      if (f.kind !== o.kind) delete o.remaining, delete o.age, delete o.gift;
+      if (f.kind !== o.kind) delete o.remaining, delete o.ticks, delete o.gift;
       Object.assign(o, f);
     });
     if (r.spoiled) {
@@ -1127,7 +1128,7 @@
         poop.sweeping = true;
         sweeps.push({ poop, start: performance.now(), done: false });
       } else {
-        const old = view.foods.find((f) => f.cageId === c.id && !f.sweeping && (f.kind === 'rotten' || (f.age ?? 0) > C.SPOIL_MINUTES - C.AUTO_CARE.sweepFoodBefore));
+        const old = view.foods.find((f) => f.cageId === c.id && !f.sweeping && (f.kind === 'rotten' || (f.ticks ?? 0) > C.SPOIL_TICKS - C.AUTO_CARE.sweepFoodBefore));
         if (old) {
           old.sweeping = true;
           for (const [uid, eating] of feeding) if (eating.food === old) feeding.delete(uid);

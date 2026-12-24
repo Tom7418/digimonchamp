@@ -469,6 +469,7 @@ export function digimonResist(d: Digimon): Record<ResistKey, number> {
 const ORIGINAL_PERSONALITY: Personality[] = ['솔직', '제멋대로', '성급한', '게으름', '열혈', '쿨', '대담', '겁쟁이'];
 export function foePersonality(speciesId: string, rng: Rng): Personality {
   const r = Math.min(180, Math.floor(rng() * 181));
+  // 웹판 추가 디지몬도 originalSpecies에 같은 칸(속성)으로 들어 있어 같은 규칙을 탄다
   const attr = originalSpecies(speciesId)?.attr;
   const rule: Record<string, [number, number, number[]]> = { 백신: [6, 5, [5, 6]], 바이러스: [4, 6, [4, 6]], 데이터: [5, 4, [4, 5]] };
   const x = rule[attr ?? ''];
@@ -485,7 +486,7 @@ export function makeEnemies(stage: Stage, count: number, scale: number, rng: Rng
     const sp = pick(rng, pool);
     const stats = typicalStats(sp.id, scale * range(rng, 0.9, 1.1));
     const personality = foePersonality(sp.id, rng);
-    // 웹판이 만든 상대라 원본 NPC 표 +0x42가 없다: 프리 배틀처럼 0~3 난수 (임시)
+    // 원본 프리 배틀과 같은 규칙: 성격은 생성 함수에 −1(overlay9_10 0x211366C → arm9 0x2061DA8), 작전은 난수 % 4(0x2113A90)
     return { speciesId: sp.id, stats, personality, mode: randomFoeTactic(personality, rng) };
   });
 }

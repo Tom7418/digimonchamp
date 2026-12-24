@@ -1,5 +1,5 @@
 import { addInjuryRisk, ateMeal, bellyAdd, eatHp, feed, feedRotten, INJURY, isSleeping, type ActionResult } from './care';
-import { getSpecies } from './data';
+import { CARE_TICK_MINUTES, getSpecies } from './data';
 import type { Digimon, SaveData } from './types';
 
 export type FoodKind = 'meat' | 'rotten' | 'pill';
@@ -12,11 +12,18 @@ export interface FloorFood {
   kind: FoodKind; x: number; y: number; remaining?: number;
   /** 메일 선물로 받은 먹이 (원본 먹이 종류 2 큰 고기 = 일반의 두 배 양, 3 케이크 = 일반 고기와 같은 양·효과) */
   gift?: 'big' | 'cake';
-  /** 바닥에 놓인 게임 분 */ age?: number;
+  /** 바닥에 놓인 뒤 지난 사육 틱 수(게임 2분에 1, 원본 신선도와 같은 단위). 예전 저장의 age(게임 분)는 restoreFloorFood가 옮긴다 */ ticks?: number;
 }
 /** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분: 하루 1440분 (원본 overlay18 0x0210EE00이 먹이를 놓을 때 신선도 +0x14 = 60×24,
  *  0x0210F698이 지난 분만큼 줄여 0 이하면 상함. 2026-12-09 형규 지정으로 원본값, 예전 웹판 이틀 2880분) */
-export const SPOIL_MINUTES = 1440;
+/**
+ * 먹이가 상하기까지 사육 틱 수 (원본): 신선도 +0x14 = 60×24(overlay18 0x0210EE00)를 0x0210F698이 매 프레임
+ * '이번 프레임의 사육 틱 수'(0x02121840 = [0x212C2C0+0x50], 게임 2분마다 1 — care.ts CARE_TICK_MINUTES)만큼 빼고 0 이하면 상한다.
+ * 그래서 게임 시간으로는 이틀(2880분)이고 밤(시계 멈춤)에는 줄지 않는다. 2026-12-09~12-24 웹판은 같은 값을 게임 분으로 읽어 하루였다.
+ */
+export const SPOIL_TICKS = 1440;
+/** @deprecated 게임 분 환산(SPOIL_TICKS × 2) */
+export const SPOIL_MINUTES = SPOIL_TICKS * CARE_TICK_MINUTES;
 export interface FoodBounds { x0: number; x1: number; y0: number; y1: number }
 
 /** 바닥 먹이 하나가 차지하는 재고 수. 큰 고기는 2개분 (원본 먹이 물체 0x210EDF0: 종류 2만 양 0x20, 나머지 0x10) */
@@ -35,7 +42,7 @@ export function restoreFloorFood(save: SaveData, raw: unknown, bounds: FoodBound
     if (!f || !Object.hasOwn(STOCK, f.kind) || !Number.isFinite(f.x) || !Number.isFinite(f.y)) continue;
     if (f.remaining !== undefined && (!Number.isFinite(f.remaining) || f.remaining <= 0)) continue;
     const gift = f.gift === 'big' || f.gift === 'cake' ? f.gift : undefined;
-    if (availableFood(save, foods, f.kind) >= foodUnits({ gift })) foods.push({ ...(gift ? { gift } : {}), ...(typeof f.cageId==='string'?{cageId:f.cageId}:{}), ...(f.cagePosition&&typeof f.cagePosition.id==='string'&&Number.isFinite(f.cagePosition.x)&&Number.isFinite(f.cagePosition.y)?{cagePosition:{id:f.cagePosition.id,x:f.cagePosition.x,y:f.cagePosition.y}}:{}), ...(f.remaining === undefined ? {} : {remaining: Math.min(fullAmount({ gift }), f.remaining)}), ...(Number.isFinite(f.age) && f.age > 0 ? {age: f.age} : {}), kind: f.kind, x: Math.min(bounds.x1, Math.max(bounds.x0, f.x)), y: Math.min(bounds.y1, Math.max(bounds.y0, f.y)) });
+    if (availableFood(save, foods, f.kind) >= foodUnits({ gift })) foods.push({ ...(gift ? { gift } : {}), ...(typeof f.cageId==='string'?{cageId:f.cageId}:{}), ...(f.cagePosition&&typeof f.cagePosition.id==='string'&&Number.isFinite(f.cagePosition.x)&&Number.isFinite(f.cagePosition.y)?{cagePosition:{id:f.cagePosition.id,x:f.cagePosition.x,y:f.cagePosition.y}}:{}), ...(f.remaining === undefined ? {} : {remaining: Math.min(fullAmount({ gift }), f.remaining)}), ...(Number.isFinite(f.ticks) && f.ticks > 0 ? {ticks: f.ticks} : Number.isFinite(f.age) && f.age > 0 ? {ticks: Math.floor(f.age / CARE_TICK_MINUTES)} : {}), kind: f.kind, x: Math.min(bounds.x1, Math.max(bounds.x0, f.x)), y: Math.min(bounds.y1, Math.max(bounds.y0, f.y)) });
   }
   return foods;
 }
@@ -111,17 +118,18 @@ export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: 
 }
 
 /** 바닥 먹이의 시간을 흘려보낸다. 오래 둔 고기·프로틴은 상한 먹이가 된다 (재고도 상한 먹이로 옮긴다). */
-export function ageFloorFood(save: SaveData, foods: readonly FloorFood[], minutes = 1): { save: SaveData; foods: FloorFood[]; spoiled: number } {
+/** ticks = 이번에 지난 사육 틱 수. 화면은 사육 틱 분(isCareTick)에만 1을 넘긴다 */
+export function ageFloorFood(save: SaveData, foods: readonly FloorFood[], ticks = 1): { save: SaveData; foods: FloorFood[]; spoiled: number } {
   let next = save, spoiled = 0;
   const out = foods.map((f) => {
     if (f.kind === 'rotten') return f;
-    const age = (f.age ?? 0) + minutes;
-    if (age < SPOIL_MINUTES || next[STOCK[f.kind]] <= 0) return { ...f, age };
+    const age = (f.ticks ?? 0) + ticks;
+    if (age < SPOIL_TICKS || next[STOCK[f.kind]] <= 0) return { ...f, ticks: age };
     spoiled += 1;
     const units = Math.min(foodUnits(f), next[STOCK[f.kind]]);
     next = { ...next, [STOCK[f.kind]]: next[STOCK[f.kind]] - units, rotten: next.rotten + 1 };
     // 종류가 바뀌어도 바닥 위치와 케이지 소속은 보존한다. 선물 표시는 지운다.
-    const { remaining, age: oldAge, gift, ...placed } = f;
+    const { remaining, ticks: oldTicks, gift, ...placed } = f;
     return { ...placed, kind: 'rotten' as const };
   });
   return { save: next, foods: out, spoiled };

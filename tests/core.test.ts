@@ -44,7 +44,7 @@ import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlug
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
 import type { Digimon, Personality, SaveData, Stage } from '../src/core/types';
 import { STAT_KEYS } from '../src/core/types';
-import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
+import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, SPOIL_TICKS, biteFloorFood, FARM_BITE, MEAT_UNIT, availableFood, restoreFloorFood, feedFromTray, eatFloorFood, placeBigMeat, type FloorFood } from '../src/core/food';
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(원작 난수 0~102 = ⌊값×103⌋), 나머지는 rest. 특수/일반 0.6 = 일반 공격, 지원 0.25 = 일반 공격, 지원 0.63 = 지원 기술, 0.99 = 이동 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
@@ -651,18 +651,22 @@ describe('evolution', () => {
   it('바닥에 오래 둔 고기·프로틴은 상한 먹이가 된다', () => {
     const s = { ...freshSave(0), meat: 2, pills: 1, rotten: 0 };
     const foods: FloorFood[] = [{ kind: 'meat', x: 1, y: 1, remaining: 40 }, { kind: 'pill', x: 2, y: 2 }];
-    expect(SPOIL_MINUTES).toBe(1440); // 원본 신선도 60×24 (overlay18 0x0210EE00)
-    const early = ageFloorFood(s, foods, SPOIL_MINUTES - 1);
+    // 원본 신선도 60×24(overlay18 0x0210EE00)는 사육 틱 단위(0x0210F698이 [0x212C2C0+0x50]을 뺀다) → 게임 이틀
+    expect(SPOIL_TICKS).toBe(1440);
+    expect(SPOIL_MINUTES).toBe(2880);
+    const early = ageFloorFood(s, foods, SPOIL_TICKS - 1);
     expect(early.spoiled).toBe(0);
     const late = ageFloorFood(early.save, early.foods, 1);
     expect(late.foods.map((f) => f.kind)).toEqual(['rotten', 'rotten']);
     expect(late.save).toMatchObject({ meat: 1, pills: 0, rotten: 2 });
-    expect(restoreFloorFood(early.save, JSON.parse(JSON.stringify(early.foods)))[0].age).toBe(SPOIL_MINUTES - 1);
+    expect(restoreFloorFood(early.save, JSON.parse(JSON.stringify(early.foods)))[0].ticks).toBe(SPOIL_TICKS - 1);
+    // 예전 저장(age = 게임 분)은 틱으로 옮긴다
+    expect(restoreFloorFood(s, [{ kind: 'meat', x: 1, y: 1, age: 1000 }])[0].ticks).toBe(500);
   });
   it('먹이가 상하거나 저장을 복원해도 케이지 소속과 내부 좌표를 보존한다', () => {
     const s = { ...freshSave(0), meat: 1, rotten: 0 };
     const food: FloorFood = {kind:'meat', x:200, y:300, remaining:40, cageId:'clinic', cagePosition:{id:'clinic',x:25,y:-10}};
-    const spoiled = ageFloorFood(s, [food], SPOIL_MINUTES);
+    const spoiled = ageFloorFood(s, [food], SPOIL_TICKS);
     expect(spoiled.foods[0]).toEqual({...food, kind:'rotten', remaining:undefined});
     const restored = restoreFloorFood(spoiled.save, JSON.parse(JSON.stringify(spoiled.foods)));
     expect(restored).toEqual(spoiled.foods);
@@ -2416,6 +2420,15 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
   expect(count('대담')).toBe(1);
   expect(count('쿨')).toBe(4);
   expect(count('솔직')).toBeGreaterThan(count('겁쟁이'));
+ });
+ it('웹판이 만든 프리 배틀 팀(추가 팀·추가 디지몬)도 원본 프리 배틀 규칙: 성격 −1 규칙, 작전 난수 % 4 (overlay9_10 0x211366C·0x2113A90)',()=>{
+  const count=(p:string)=>Array.from({length:181},(_,r)=>foePersonality('엑스브이몬',()=>r/181)).filter(x=>x===p).length;
+  expect(count('대담')).toBe(1); // 백신 규칙
+  expect(count('쿨')).toBe(4);
+  const extra=extraFreeBattleLineup(1,0,3,3)[0];
+  const foes=freeBattleFoes(extra,seeded(4));
+  expect(foes.length).toBe(extra.foes.length);
+  for(const f of foes)expect(['특수','일반','지원']).toContain(f.mode);
  });
  it('원본 피해 식: (공격×2.5−방어)×위력/100, 지형 ×1.2, 0 이하는 튕겨 냄 (overlay19 0x2118218)',()=>{
   const seq=(...xs:number[])=>{let i=0;return()=>xs[i++%xs.length];};

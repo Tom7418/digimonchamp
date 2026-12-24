@@ -8238,8 +8238,8 @@ var ChampCore = (function(exports) {
 	*    '먹이 주기'(0x02110E88, 메뉴의 먹이 주기와 같은 함수: 재고가 있으면 케이지 안 아무 자리에 고기 1개·재고 −1)를 부른다.
 	*    바닥 먹이 수는 이번 확인을 시작할 때 한 번만 센다.
 	*  - 먹이를 원함(0x0211A3C8): 배우 상태가 쉬기·걷기(1·2)이고 배(+0x08) < 종 용량(+0x1C) ÷ 2(나머지 버림).
-	*  - 빗자루: 똥이 있으면 하나에 빗자루를 보낸다(0x0210E9AC). 똥이 없으면 신선도(+0x14, 놓을 때 하루 = 60×24분에서 줄어듦,
-	*    0x0210EE00)가 240분(하루의 1/6) 미만으로 남은 먹이 하나를 치운다. 한 번에 하나씩이다.
+	*  - 빗자루: 똥이 있으면 하나에 빗자루를 보낸다(0x0210E9AC). 똥이 없으면 신선도(+0x14, 놓을 때 60×24 사육 틱에서 줄어듦,
+	*    0x0210EE00, food.ts SPOIL_TICKS)가 240틱(게임 8시간) 미만으로 남은 먹이 하나를 치운다. 한 번에 하나씩이다.
 	*/
 	var AUTO_CARE = {
 		frames: 41,
@@ -20186,7 +20186,14 @@ var ChampCore = (function(exports) {
 	};
 	/** 바닥에 둔 고기·프로틴이 상하기까지의 게임 분: 하루 1440분 (원본 overlay18 0x0210EE00이 먹이를 놓을 때 신선도 +0x14 = 60×24,
 	*  0x0210F698이 지난 분만큼 줄여 0 이하면 상함. 2026-12-09 형규 지정으로 원본값, 예전 웹판 이틀 2880분) */
-	var SPOIL_MINUTES = 1440;
+	/**
+	* 먹이가 상하기까지 사육 틱 수 (원본): 신선도 +0x14 = 60×24(overlay18 0x0210EE00)를 0x0210F698이 매 프레임
+	* '이번 프레임의 사육 틱 수'(0x02121840 = [0x212C2C0+0x50], 게임 2분마다 1 — care.ts CARE_TICK_MINUTES)만큼 빼고 0 이하면 상한다.
+	* 그래서 게임 시간으로는 이틀(2880분)이고 밤(시계 멈춤)에는 줄지 않는다. 2026-12-09~12-24 웹판은 같은 값을 게임 분으로 읽어 하루였다.
+	*/
+	var SPOIL_TICKS = 1440;
+	/** @deprecated 게임 분 환산(SPOIL_TICKS × 2) */
+	var SPOIL_MINUTES = SPOIL_TICKS * 2;
 	/** 바닥 먹이 하나가 차지하는 재고 수. 큰 고기는 2개분 (원본 먹이 물체 0x210EDF0: 종류 2만 양 0x20, 나머지 0x10) */
 	var foodUnits = (f) => f.gift === "big" ? 2 : 1;
 	var fullAmount = (f) => 100 * foodUnits(f);
@@ -20216,7 +20223,7 @@ var ChampCore = (function(exports) {
 					y: f.cagePosition.y
 				} } : {},
 				...f.remaining === void 0 ? {} : { remaining: Math.min(fullAmount({ gift }), f.remaining) },
-				...Number.isFinite(f.age) && f.age > 0 ? { age: f.age } : {},
+				...Number.isFinite(f.ticks) && f.ticks > 0 ? { ticks: f.ticks } : Number.isFinite(f.age) && f.age > 0 ? { ticks: Math.floor(f.age / 2) } : {},
 				kind: f.kind,
 				x: Math.min(bounds.x1, Math.max(bounds.x0, f.x)),
 				y: Math.min(bounds.y1, Math.max(bounds.y0, f.y))
@@ -20368,14 +20375,15 @@ var ChampCore = (function(exports) {
 		};
 	}
 	/** 바닥 먹이의 시간을 흘려보낸다. 오래 둔 고기·프로틴은 상한 먹이가 된다 (재고도 상한 먹이로 옮긴다). */
-	function ageFloorFood(save, foods, minutes = 1) {
+	/** ticks = 이번에 지난 사육 틱 수. 화면은 사육 틱 분(isCareTick)에만 1을 넘긴다 */
+	function ageFloorFood(save, foods, ticks = 1) {
 		let next = save, spoiled = 0;
 		const out = foods.map((f) => {
 			if (f.kind === "rotten") return f;
-			const age = (f.age ?? 0) + minutes;
+			const age = (f.ticks ?? 0) + ticks;
 			if (age < 1440 || next[STOCK[f.kind]] <= 0) return {
 				...f,
-				age
+				ticks: age
 			};
 			spoiled += 1;
 			const units = Math.min(foodUnits(f), next[STOCK[f.kind]]);
@@ -20384,7 +20392,7 @@ var ChampCore = (function(exports) {
 				[STOCK[f.kind]]: next[STOCK[f.kind]] - units,
 				rotten: next.rotten + 1
 			};
-			const { remaining, age: oldAge, gift, ...placed } = f;
+			const { remaining, ticks: oldTicks, gift, ...placed } = f;
 			return {
 				...placed,
 				kind: "rotten"
@@ -21058,6 +21066,7 @@ var ChampCore = (function(exports) {
 	exports.SPAWN_TABLES = SPAWN_TABLES;
 	exports.SPECIES = SPECIES;
 	exports.SPOIL_MINUTES = SPOIL_MINUTES;
+	exports.SPOIL_TICKS = SPOIL_TICKS;
 	exports.STAGE_LABEL = STAGE_LABEL;
 	exports.START_CAGES = START_CAGES;
 	exports.START_CARE_ITEMS = START_CARE_ITEMS;

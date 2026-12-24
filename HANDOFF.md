@@ -347,3 +347,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 사냥 야생 체력 = 출현 때 만든 개체(newDigimon wild)의 HP 능력치(원본 overlay9_0 0x211DDA0·arm9 0x206159C·0x210EEC4). game.js spawnWild가 w.wild를 만들고 captureFainted는 captureReleased로 그 개체를 그대로 넣는다(잠재력도 복사). wildHp(d), wildRegen은 초당 12 HP, faintWakeSeconds(max).
 - 타이틀 상대는 61개 모두 원본 홀더 팀(확인만). 사냥터 입장료·조건은 원본 표 0x020C8A78과 16곳 같음(주석 정정).
 - 다음 후보(별 2): 먹이 상함 단위, 웹판 상대 성격, 사냥 아이템 묶음 수 등.
+
+## 2026-12-24 Claude (0.36.4)
+- 먹이 상함: food.ts SPOIL_TICKS = 1440(사육 틱), SPOIL_MINUTES는 2880 환산(호환). 바닥 먹이는 age 대신 ticks, restoreFloorFood가 예전 age(분)를 ÷2로 옮긴다. game.js spoilFoods는 isCareTick(save.clock)일 때만.
+- 웹판 상대 성격: 확인 결과 원본 프리 배틀 규칙 그대로(바꾼 규칙 없음). makeEnemies 주석 정정, 추가 팀 테스트 추가.
