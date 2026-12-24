@@ -153,3 +153,16 @@ test('사냥 화면: 샷은 탄마다 원본 불꽃·명중 파편, 와이어는
  assert.doesNotMatch(src,/fillRect\(p\.x - 3, p\.y - 8, 6, 12\)/);
  assert.match(src,/C\.WIRE_MIN_LENGTH \? 23 \/ 31 : 8 \/ 31/);
 });
+test('폭발 입자 자리는 원본 난수 규칙(0~102): 화염·불티 ±(16~31)px, 연기 i×36°+난수×36°/102 방향에 10~89px (0x021251C8·0x02124CC0)',()=>{
+ const r=explosionSetup();
+ for(const v of [0,.3,.6,.999]){
+  const e=r.explosion(0,0,{id:'bomb1'},()=>v),by=seq=>e.particles.filter(p=>p.sequence===seq);
+  for(const p of [...by(3).slice(1),...by(4)])for(const d of [p.x,p.y])assert.ok(Math.abs(d)>=16&&Math.abs(d)<=31,String(d));
+  by(2).forEach((p,i)=>{
+   const dist=Math.hypot(p.x,p.y),roll=Math.min(102,Math.floor(v*103));
+   assert.ok(Math.abs(dist-(10+roll%80))<1e-9);
+   const a=(Math.atan2(p.y,p.x)+Math.PI*2)%(Math.PI*2),want=((i+roll/102)*Math.PI/5)%(Math.PI*2);
+   assert.ok(Math.abs(a-want)<1e-9||Math.abs(Math.abs(a-want)-Math.PI*2)<1e-9);
+  });
+ }
+});

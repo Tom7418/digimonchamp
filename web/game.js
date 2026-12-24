@@ -928,6 +928,7 @@
   }
   // 선택형 도구: 고기·알약(프로틴)은 바닥에 놓아 먹이고, 약(주사기)·상처약은 디지몬을 터치해 쓴다.
   let selectedItem = null;
+  let handCursorNow = null, handGrabTicks = 0; // 사육장 손 커서 상태 (handCursor)
   const TOOL_ICON = { meat: 'assets/items/meat.png', big: 'assets/items/big_0.png', pill: 'assets/items/pill.png', shot: 'assets/ui/tool_shot.png', heal: 'assets/ui/tool_heal.png' };
   const ITEMS = [
     { kind: 'meat', label: '고기', count: () => C.availableFood(save, view.foods, 'meat') },
@@ -939,6 +940,7 @@
   function renderTray() {
     // 빗자루를 든 동안은 마우스 커서도 원작 빗자루 그림
     canvas.style.cursor = selectedItem === 'broom' ? 'url(assets/ui/broom_1.png) 6 26, pointer' : '';
+    handCursorNow = null; // 손 도구 커서는 farmSounds가 매 프레임 다시 고른다
     const rebuilt = setHtml(
       '#tray',
       // 도구 줄 그림은 원작의 실제 도트: 손 커서, 고기, 알약, 말풍선 속 주사기·반창고, 빗자루, 공터 (tools/extract_ui.py·extract_items.py)
@@ -1200,10 +1202,11 @@
         continue;
       }
       if (fx.kind === 'pet') {
-        // 쓰다듬기: 원작의 빨간 음표 4프레임 (common/e001_ikusei 144~147번)
-        if (t > 0.9) careFx.splice(i, 1);
+        // 쓰다듬기: 원작의 빨간 음표 (common/e001_ikusei 시퀀스 31 = 셀 144~147 각 15틱 반복).
+        // 원작은 쓰다듬기 진입(overlay18 0x02126530)에서 음표를 켜고 57틱 뒤 끈다(0x021264E4)
+        if (t >= 57 / 60) careFx.splice(i, 1);
         else {
-          const im = fxImage(`note_${Math.min(4, Math.floor(t / 0.225) + 1)}`);
+          const im = fxImage(`note_${(Math.floor(t * 60 / 15) % 4) + 1}`);
           drawPetNote(im,fx.pet);
         }
         continue;
@@ -3142,6 +3145,29 @@
     return p.x>=AREA.x0&&p.x<=AREA.x1&&p.y>=AREA.y0&&p.y<=AREA.y1&&C.canStandOnHuntTerrain(hunt.terrain,huntMapPoint(p),radius);
   }
   function huntGroundLine(a,b,radius=4){return C.huntTerrainLineClear(hunt.terrain,huntMapPoint(a),huntMapPoint(b),radius);}
+  // ---- 사육장 손 커서 (원작 손 배우, tools/extract_hand_cursor.py — 형규 지정 2026-12-25) ----
+  // 시퀀스 29 손가락(디지몬을 톡 누름, 0x0210FBE0), 28 편 손(쓰다듬기, 0x02110100), 30 집기(셀 143부터 141·143·141 각 18틱 반복, 0x0210FD1C).
+  // 원작은 터치 지점에 그리고, 웹판은 마우스 커서로 보인다(2배 크기, 터치 화면에는 커서가 없음)
+  const HAND_CURSOR = {
+    open: 'url(assets/ui/cursor_hand_open.png) 16 16, grab',
+    point: 'url(assets/ui/cursor_hand_point.png) 16 16, pointer',
+    grab: 'url(assets/ui/cursor_hand_grab.png) 16 16, grabbing',
+  };
+  function handCursor(dt, active, press, carry) {
+    if (selectedItem === 'broom') return; // 빗자루 커서는 renderTray가 정한다
+    let want = '';
+    if (active && selectedItem === null && !hunt) {
+      if (carry != null) {
+        handGrabTicks += dt * 60;
+        const t = (18 + handGrabTicks) % 54;
+        want = t >= 18 && t < 36 ? HAND_CURSOR.grab : HAND_CURSOR.open;
+      } else {
+        handGrabTicks = 0;
+        want = press != null && !farmSound.petted ? HAND_CURSOR.point : HAND_CURSOR.open;
+      }
+    } else handGrabTicks = 0;
+    if (want !== handCursorNow) { handCursorNow = want; canvas.style.cursor = want; }
+  }
   // ---- 육성 화면 효과음: 쓰다듬기·집기·놓기(원작 상태8·6·7)와 발소리(0x02115710~0x021157F8) ----
   const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new Map(),hungry:new Set()};
   function farmSounds(dt){
@@ -3155,6 +3181,7 @@
     }
     // 착지음은 던지기 물리(board.onLand)에서 땅에 닿을 때마다 낸다
     if(carry!==farmSound.carry){if(carry!=null)S?.play('pickUp');farmSound.carry=carry;}
+    handCursor(dt,active,press,carry);
     // 배고픔 알림(원작 0x021188C0): 배가 원본 2칸(종 용량 G분의 2) 이하가 되는 순간 한 번, 다시 그 위로 차면 다시 울릴 수 있다
     for(const d of save.digimon){
       const hungry=!d.isEgg&&d.hunger<=200/Math.max(1,C.getSpecies(d.speciesId).size);

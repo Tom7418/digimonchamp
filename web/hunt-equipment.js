@@ -27,11 +27,15 @@
    return draw(ctx,a,0,state.sequence,state.sequence===1?age:age-duration(a,1));
   }
   // overlay0의 화염5칸/불티3칸 풀과 5틱/3틱 간격, 40틱 생성 구간.
-  // 원본 연기는 한 프레임에 하나씩 10개를 방사한다. NDS 3D 좌표는 웹 평면으로 투영한다.
+  // 입자 자리(2026-12-25 원본 확인, overlay0 0x021251C8·0x02124CC0): 난수는 원본 0x2042668처럼 0~102.
+  //  - 화염(첫 칸 제외)·불티: 가로·세로 각각 16 + 난수%16 px, 부호는 난수가 짝수면 −(0x2125320~0x21253FC)
+  //  - 연기 10개: 한 프레임에 하나, 방향 = 번호×36° + 난수×36°/102, 거리 = 10 + 난수%80 px, 놓인 뒤 움직이지 않음
+  //    (0x2124CD8~0x2124E38: 각도 표 0x209942C 사인·코사인 × 거리를 위치에 한 번 더함)
   function explosion(x,y,g,rng=Math.random){
    const effect={x,y,g,explosion:true,particles:[]};
    if(g.id==='bomb4'){effect.flash=true;effect.left=.45;return effect;}
-   const offset=()=> (16+Math.floor(rng()*16))*(rng()<.5?-1:1);
+   const roll=()=>Math.min(102,Math.floor(rng()*103));
+   const offset=()=>{const v=16+roll()%16;return roll()%2===0?-v:v;};
    function add(sequence,tick,dx=0,dy=0){effect.particles.push({x:x+dx,y:y+dy,g,sequence,delay:tick/60,life:duration(effect,sequence)});}
    add(3,0);
    // 원본은 풀의 각 칸에 좌표를 한 번 정하고 재활성화할 때 같은 좌표를 사용한다.
@@ -44,8 +48,7 @@
      if(index>=0){add(seq,tick,...positions[seq][index]);pool[index]=tick+duration(effect,seq)*60;}
     }
     if(tick<10){
-     // 방향/거리 난수의 고정소수점·삼각함수 표 전체 대신 웹 평면의 방사 배치를 사용한다.
-     const angle=(tick/10+rng()/10)*Math.PI*2,radius=10+Math.floor(rng()*80);
+     const angle=(tick+roll()/102)*Math.PI/5,radius=10+roll()%80;
      add(2,tick,Math.cos(angle)*radius,Math.sin(angle)*radius);
     }
    }

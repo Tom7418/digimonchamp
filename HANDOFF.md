@@ -393,3 +393,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-25 Claude (0.42.1)
 - SP 회복(8)·전원 회복(9) 글 그림: tools/extract_support_effects.py가 원작 글꼴 규칙(테두리 8방향 1px, 7줄까지 연두·아래 초록)으로 '상태이상회복'을 만들어 뱅크 'w'에 넣음('회·복'은 원작 셀 44 글자). skills에 originalImpact [1,12] 보존.
+
+## 2026-12-25 Claude (0.43.0)
+- hunt-equipment.js explosion: 원본 난수(0~102) 규칙 — 화염·불티 16+난수%16(짝수면 −), 연기 각도 (i+난수/102)×36°, 거리 10+난수%80.
+- 손 커서: tools/extract_hand_cursor.py → web/assets/ui/cursor_hand_{open,point,grab}.png(2배). game.js handCursor(farmSounds에서 매 프레임). 쓰다듬기 음표 15틱·57틱.
+- 필살기 0·1 디지털 띠(battle-presentation draw 비어 있음)는 형규가 다시 끈 채로 두기로 결정(2026-12-25).
