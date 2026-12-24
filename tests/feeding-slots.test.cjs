@@ -9,6 +9,7 @@ function setup(species,around){
   });
  for(const file of ['core.js','cage-layout.js','cage-editor.js','assets/sprites.js','assets/animations.js','animation.js'])vm.runInContext(fs.readFileSync('web/'+file,'utf8'),ctx);
  // 한 입 주기를 끝없이 길게 해 자리 배치만 본다 (먹어서 먹이가 사라지지 않게)
+ ctx.meta=new Map(window.SPRITES.map(m=>[m.id,m]));
  ctx.animations={...window.createAnimationPlayer(window.DIGIMON_ANIMATIONS),duration:()=>Infinity};
  vm.runInContext(`globalThis.C=ChampCore;globalThis.save=C.freshSave(0);
   save.digimon=${JSON.stringify(species)}.map((id,i)=>({...C.newDigimon(i+1,id,()=>.5),hunger:0}));save.meat=10;
@@ -114,4 +115,16 @@ test('먹이 자리의 몸 경계와 이동 경로를 함께 확인하고 안전
  // 안전한 자리가 없으면 두 조건 모두 막힌 기존 자리보다 하나만 막힌 자리를 택한다.
  ctx.board.walkable=()=>false;
  assert.notEqual(ctx.foodSide(p,d,food,-3).side,-3);
+});
+
+test('먼저 찬 자리는 건너뛰고 빈자리가 없으면 대기한다',()=>{
+ const {ctx,food}=setup(['아구몬']);
+ const p=ctx.view.team[0],d=ctx.digi(1);
+ ctx.board.canMove=ctx.board.walkable=ctx.board.standable=()=>true;
+ for(const [i,side] of [-3,-1,1,3].entries())ctx.feeding.set(i+2,{food,side});
+ assert.equal(ctx.foodSide(p,d,food,-3),null);
+ ctx.feeding.delete(5);
+ assert.equal(ctx.foodSide(p,d,food,-3).side,3);
+ ctx.feeding.delete(2);
+ assert.equal(ctx.foodSide(p,d,food,-3).side,-3);
 });

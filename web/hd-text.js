@@ -39,10 +39,10 @@
   if(layer){layer.commands.length=0;layer.active=true;}
  }
  // 같은 개체의 여러 줄을 한 묶음으로 기록한다. 외곽선·본문마다 스타일과 변환을 복사하지 않는다.
- function group(ctx,cssFont,paint){
+ function group(ctx,cssFont,paint,matrix){
   const layer=layers.get(ctx);
   if(!layer?.active)return false;
-  layer.commands.push({matrix:ctx.getTransform(),font:cssFont&&font(cssFont),paint});
+  layer.commands.push({matrix:matrix??ctx.getTransform(),font:cssFont&&font(cssFont),paint});
   return true;
  }
  function textBounds(canvas){
@@ -96,9 +96,12 @@
   if(overlay.width!==w)overlay.width=w;if(overlay.height!==h)overlay.height=h;
   const dst=layer.ctx,sx=w/canvas.width,sy=h/canvas.height;
   dst.setTransform(1,0,0,1,0,0);dst.clearRect(0,0,w,h);
+  // 연속한 훈련 문구가 같은 카메라 행렬을 공유할 때만 중복 설정을 건너뛴다.
+  let previous;
   for(const command of layer.commands){
    const m=command.matrix;
-   dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
+   if(m!==previous)dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
+   previous=m;
    if(command.paint){
     dst.save();
     if(command.font)dst.font=command.font;
@@ -116,7 +119,7 @@
  const glyphSize=36, tile=56, columns=12, inset=9, baseline=39;
  let glyphs=null;
  function buildGlyphs(){
-  const chars=[...new Set('0123456789 +-.()HP TP 공격 방어 지능 민첩 포만감 칸 현재 스트레스 상한 하한 수치 배틀 '+
+  const chars=[...new Set('0123456789 +-.()HP TP 공격 방어 지능 민첩 포만감 칸 현재 스트레스 상한 하한 수치 배틀 변화 없음 '+
     '바이러스 백신 데이터 용 짐승 물 새 기계 성 벌레풀 암흑 열 추위 천둥 어둠 빛 내성')];
   const band=Math.ceil(chars.length/columns)*tile;
   const sheet=new OffscreenCanvas(columns*tile,band*3),cells=new Map();
@@ -158,7 +161,8 @@
     x+=g.width;
    }
   }
-  const result={image,center:inset+width/2,baseline,glyphSize};
+  // 완성된 한 줄을 여러 프레임에 그릴 때마다 캔버스 내용을 다시 읽지 않는다.
+  const result={image:image.transferToImageBitmap?.()??image,center:inset+width/2,baseline,glyphSize};
   if(labels.size>=96)labels.delete(labels.keys().next().value);
   labels.set(text,result);
   return result;

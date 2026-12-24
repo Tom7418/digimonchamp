@@ -201,7 +201,7 @@ test('목표 걷기와 뛰기·점프 높이도 몸 전체가 케이지 안인 �
 
 test('같은 프레임의 두 입과 훈련 보상은 모두 반영하고 한 번만 갱신·저장한다',()=>{
  const {ctx,p}=setup(),src=fs.readFileSync('web/game.js','utf8');
- ctx.CARE_SCALE=3;ctx.window.SPRITES=[];ctx.sceneMails=new Set();ctx.nameOf=d=>d.speciesId;
+ ctx.CARE_SCALE=3;ctx.window.SPRITES=[];ctx.meta=new Map();ctx.sceneMails=new Set();ctx.nameOf=d=>d.speciesId;
  vm.runInContext(src.slice(src.indexOf('  // 먹이 하나에 왼쪽 2·오른쪽 2'),src.indexOf('  // 머리 위 상태 말풍선')),ctx);
  const center=ctx.board.center(1,1),food={...center,cageId:'c',kind:'meat',remaining:100};
  ctx.view.foods=[food];ctx.save.meat=1;

@@ -68,22 +68,44 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    return g.edges;
  }
  const onSegment=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return {x:a.x+t*dx,y:a.y+t*dy};};
- const safeInCage=(p,c)=>inCage(p,c)&&edges(c).every(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y)>=12;});
+ // 모든 변마다 투영점 객체와 거리 배열을 만들지 않는다. 안전 반경 안으로 들어오면 즉시 종료한다.
+ function wallDistance2(p,c,stop=0){
+   let best=Infinity;
+   for(const [a,b] of edges(c)){
+     const dx=b.x-a.x,dy=b.y-a.y;
+     const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));
+     const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;
+     best=Math.min(best,x*x+y*y);
+     if(best<stop)break;
+   }
+   return best;
+ }
+ const safeInCage=(p,c)=>inCage(p,c)&&wallDistance2(p,c,144)>=144;
  // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 원본 자료가 없는 웹판 시설은 바깥 벽까지 거리로 셈.
  // 케이지가 없는 자리는 null. 똥 자리(2 이상)와 걷기(아래)에 쓴다
- function floorDepth(p){const at=terrainCell(p);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
-   const c=getState().layout.find(c=>c.id===p.cageId);if(!c)return null;if(!inCage(p,c))return 0;
-   const wall=Math.min(...edges(c).map(([a,b])=>{const n=onSegment(p,a,b);return Math.hypot(n.x-p.x,n.y-p.y);}));
+ function floorDepth(p,c=getState().layout.find(c=>c.id===p.cageId)){const at=terrainCell(p,c);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
+   if(!c)return null;if(!inCage(p,c))return 0;
+   const wall=Math.sqrt(wallDistance2(p,c));
    return Math.min(7,1+Math.floor(wall/DEPTH_TILE));}
  // 원작 걷기 규칙(overlay9_18 0x02115170, 형규 지정 2026-12-06): 다음 칸 깊이가 2 이상이고 걷기 시작한 칸 깊이 이상이어야 들어간다.
  // 그래서 벽·장애물(0)과 그에 붙은 칸(1)에는 들어가지 않는다. 웹판 해석: 깊이 2 이상끼리는 자유롭게 오가고(원작의 '시작 칸 이상'은
  // 깊이 2 미만에서 걷기 시작했을 때만 적용 — 놓인 자리가 벽 위라도 더 얕은 쪽으로는 안 가고 안쪽으로 빠져나온다)
  const WALK_DEPTH=2;
  function depthOk(v,from){return v==null||v>=WALK_DEPTH||(from!=null&&from<WALK_DEPTH&&v>=from);}
- function canWalk(p,to,c){if(!canMove(p,to))return false;const from=floorDepth({x:p.x,y:p.y,cageId:c.id});
+ function canWalk(p,to,c){
+   if(!insidePath(p,to,c))return false;
+   // 시작점과 끝점이 같으면 깊이도 같으므로 depthOk(v,v)는 항상 참이다.
+   if(p.x===to.x&&p.y===to.y)return true;
+   const from=floorDepth(p,c);
    // 원본 칸(약 20px)의 모서리를 비스듬히 스치는 짧은 구간도 놓치지 않게 1px마다 본다
    const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)));
-   for(let i=1;i<=n;i++){const v=floorDepth({x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n,cageId:c.id});if(!depthOk(v,from))return false;}return true;}
+   const point={x:0,y:0};
+   for(let i=1;i<=n;i++){
+     point.x=p.x+(to.x-p.x)*i/n;point.y=p.y+(to.y-p.y)*i/n;
+     if(!depthOk(floorDepth(point,c),from))return false;
+   }
+   return true;
+ }
  // 몸이 케이지 안에 서는지(형규 지정 2026-12-06): 발(p)만 보면 위쪽 벽 바로 밑에 설 때 몸 전체가 케이지 위로 튀어나온다.
  // 발이 안전 영역이고 머리 쪽(발에서 몸 높이의 85% 위)도 케이지 안이어야 선다(형규 지정 2026-12-06).
  // 몸 폭(형규 지정 2026-12-16): 머리 한 점만 보면 날개·꼬리가 넓은 디지몬이 옆벽에 붙을 때 테두리 밖으로 나가므로
@@ -99,8 +121,19 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const local=L.cells(c).map(([q,r])=>center(q,r));let found=false;
    for(const o of local){for(let dx=-R;dx<=R&&!found;dx+=10)for(let dy=-R;dy<=R&&!found;dy+=10){const q={x:o.x+dx,y:o.y+dy};if(safeInCage(q,c)&&headInside(q,c,h)&&sidesInside(q,c,h,half))found=true;}if(found)break;}
    widthFits.set(key,found);return found;}
- const standable=(p,c,pet)=>{if(!safeInCage(p,c))return false;const h=pet?Number(bodyHeight(pet))||0:0;if(!headInside(p,c,h))return false;
-   const half=pet?Number(bodyHalfWidth(pet))||0:0;return half<=0||sidesInside(p,c,h,half)||!anyWideSpot(c,h,half);};
+ // 정지한 개체의 마지막 검사만 기억한다. 그림 로딩·진화로 크기가 바뀌거나 시설을 편집하면 다시 검사한다.
+ const lastStand=new WeakMap();
+ function standable(p,c,pet){
+   const g=shape(c),h=pet?Number(bodyHeight(pet))||0:0,half=pet?Number(bodyHalfWidth(pet))||0:0;
+   let prev=lastStand.get(pet);
+   if(prev&&prev.g===g&&prev.x===p.x&&prev.y===p.y&&prev.h===h&&prev.half===half)return prev.ok;
+   const ok=safeInCage(p,c)&&headInside(p,c,h)&&(half<=0||sidesInside(p,c,h,half)||!anyWideSpot(c,h,half));
+   if(pet){
+     if(!prev){prev={};lastStand.set(pet,prev);}
+     prev.g=g;prev.x=p.x;prev.y=p.y;prev.h=h;prev.half=half;prev.ok=ok;
+   }
+   return ok;
+ }
  // 설 수 없는 자리면 아래로 내려 가며 처음으로 설 수 있는 자리를 찾는다. 못 찾으면 가장 가까운 칸 중앙
  function standPoint(p,c,pet){if(standable(p,c,pet))return p;
    for(let dy=4;dy<=2*R;dy+=4){const q={x:p.x,y:p.y+dy};if(standable(q,c,pet))return q;}
@@ -183,7 +216,19 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 케이지 안에 놓았는데 몸이 위로 튀어나오는 자리면 설 수 있는 자리까지 튕겨 내려간다
  function landPet(p,point,cage){const stand=standPoint(point,cage,p);placePet(p,stand,cage);if(stand!==point){const b={from:{x:point.x,y:point.y},elapsed:0,completed:0,sound:false};if(nextBounce(b,p))bounces.set(p.uid,b);}}
  // 이동 선분을 작은 간격으로 검사해 프레임이 커도 다른 시설을 관통하지 않는다.
- const canMove=(p,to)=>{const s=getState(),own=s.layout.find(c=>c.id===p.cageId);if(!own)return false;const n=Math.max(1,Math.ceil(Math.hypot(to.x-p.x,to.y-p.y)/6));for(let i=1;i<=n;i++){const point={x:p.x+(to.x-p.x)*i/n,y:p.y+(to.y-p.y)*i/n};if(own?!inCage(point,own):s.layout.some(c=>inCage(point,c)))return false;}return true;};
+ function insidePath(p,to,c){
+   const cells=shape(c).centers;
+   // 한 육각형은 볼록하므로 두 끝점이 같은 칸이면 선분 전체가 칸 안이다.
+   for(const o of cells)if(inHex(p,o)&&inHex(to,o))return true;
+   const dx=to.x-p.x,dy=to.y-p.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
+   const point={x:0,y:0};
+   for(let i=1;i<=n;i++){
+     point.x=p.x+dx*i/n;point.y=p.y+dy*i/n;
+     if(!inCage(point,c))return false;
+   }
+   return true;
+ }
+ const canMove=(p,to)=>{const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&insidePath(p,to,c);};
  const movePet=(p,to)=>{if(!canMove(p,to))return false;const c=getState().layout.find(c=>c.id===p.cageId);placePet(p,to,c);return true;};
  // 자율 이동 = 원작 걷기(overlay9_18, 형규 지정 2026-12-06): 방향 하나를 정해 180프레임(3초) 걷는다(걷기 시작 0x0211721C, 길이 0xB4).
  // 한 걸음마다 다음 칸 깊이를 보고(0x02115170) 2 이상이면 간다. 원작은 '걷기 시작한 칸 깊이 이상'도 요구하지만, 그러면 디지몬이 시설에서
@@ -193,10 +238,10 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 사람이 벽 위·가장자리(깊이 2 미만)나 위쪽 벽 밑에 놓은 디지몬은 가장 가까운 설 수 있는 안쪽 자리로 곧장 빠져나온다(원작에 없는 상황, 웹판).
  const WALK_FRAMES=0xB4,TURN_DIRS=[[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
  const angleGap=(a,b)=>{let d=Math.abs(a-b)%360;return d>180?360-d:d;};
- function stepOk(p,next,cage){if(!canMove(p,next)||!standable(next,cage,p))return false;const v=floorDepth({...next,cageId:cage.id});return v==null||v>=WALK_DEPTH;}
+ function stepOk(p,next,cage){if(!insidePath(p,next,cage)||!standable(next,cage,p))return false;const v=floorDepth(next,cage);return v==null||v>=WALK_DEPTH;}
  function escapeGoal(p,cage){let best=null;const cells=L.cells(cage).map(([q,r])=>center(q,r));
    for(let i=0;i<80;i++){const o=cells[i%cells.length],point={x:o.x+(Math.random()-.5)*Math.sqrt(3)*R,y:o.y+(Math.random()-.5)*2*R};
-     if(!standable(point,cage,p)||!depthOk(floorDepth({...point,cageId:cage.id}),null)||!canMove(p,point))continue;
+     if(!standable(point,cage,p)||!depthOk(floorDepth(point,cage),null)||!insidePath(p,point,cage))continue;
      const d=Math.hypot(point.x-p.x,point.y-p.y);if(!best||d<best.d)best={point,d};}
    return best?localPoint(best.point,cage):null;}
  // 원작 사육장 행동(형규 지정 2026-12-17, ChampCore.pickFarmPlan): decide(p,cage)가 서 있기가 끝날 때 다음 행동을 고른다.
@@ -212,7 +257,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const rest=(seconds)=>{walk.frames=0;walk.goal=null;walk.follow=null;walk.run=false;walk.wait=seconds??(decide?0:(0.7+Math.random()*1.6)*restScale);walk.idle=!!decide;roaming.set(p,walk);return false;};
    if(walk.wait>0){walk.wait=Math.max(0,walk.wait-dt);roaming.set(p,walk);return false;}
    if(!walk.goal&&!(walk.frames>0)){
-     const from=floorDepth({x:p.x,y:p.y,cageId:cage.id});
+     const from=floorDepth(p,cage);
      // 벽 위·가장자리(깊이 2 미만)나 몸이 케이지 위로 튀어나온 자리에 있으면 먼저 안쪽으로 빠져나온다
      if((from!=null&&from<WALK_DEPTH)||!standable({x:p.x,y:p.y},cage,p)){walk.goal=escapeGoal(p,cage);walk.escape=true;walk.run=false;if(!walk.goal){walk.wait=0.7;roaming.set(p,walk);return false;}}
      else if(decide){
@@ -251,12 +296,12 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const step=v*dt;
    for(let turn=0;turn<2;turn++){
      const r=walk.heading*Math.PI/180,next={x:p.x+Math.cos(r)*step,y:p.y+Math.sin(r)*step};
-     if(stepOk(p,next,cage)){movePet(p,next);if(Math.abs(Math.cos(r))>0.01)p.direction=Math.cos(r)>0?1:-1;if(walk.frames<=0)return rest(decide?.idleSeconds?.());roaming.set(p,walk);return step>0;}
+     if(stepOk(p,next,cage)){placePet(p,next,cage);if(Math.abs(Math.cos(r))>0.01)p.direction=Math.cos(r)>0?1:-1;if(walk.frames<=0)return rest(decide?.idleSeconds?.());roaming.set(p,walk);return step>0;}
      if(turn)break;
      // 막힘: 처음 방향에서 너무 돌았으면 끝, 아니면 가장 깊은 둘레 칸 쪽으로(원본은 그쪽으로 천천히 돈다)
-     const v=floorDepth({...next,cageId:cage.id}),limit=v!=null&&walk.start!=null&&v<walk.start-1?180:90;
+     const v=floorDepth(next,cage),limit=v!=null&&walk.start!=null&&v<walk.start-1?180:90;
      if(angleGap(walk.want??walk.heading,walk.origin)>=limit)break;
-     let best=-1,dir=null;for(const [ux,uy] of TURN_DIRS){const d=floorDepth({x:p.x+ux*DEPTH_TILE,y:p.y+uy*DEPTH_TILE,cageId:cage.id})??0;if(d>best){best=d;dir=[ux,uy];}}
+     let best=-1,dir=null;for(const [ux,uy] of TURN_DIRS){const d=floorDepth({x:p.x+ux*DEPTH_TILE,y:p.y+uy*DEPTH_TILE},cage)??0;if(d>best){best=d;dir=[ux,uy];}}
      walk.want=(Math.atan2(dir[1],dir[0])*180/Math.PI+360)%360;walk.follow=null;
      if(decide){roaming.set(p,walk);return false;} // 원작: 이번 프레임은 돌기만 한다
      walk.heading=walk.want;
@@ -269,7 +314,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 원본 바닥 칸(8px)의 웹판 크기: 한 칸짜리 시설 자료가 가로 12칸이라 육각 너비/12
  const DEPTH_TILE=Math.sqrt(3)*R/12;
  // 케이지 안 위치 → 원본 8px 칸 (그림 칸 비율로 대응). 케이지·자료가 없으면 null, 그림 상자 밖이면 inside false
- function terrainCell(p){const s=getState(),c=s.layout.find(c=>c.id===p.cageId);if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
+ function terrainCell(p,c=getState().layout.find(c=>c.id===p.cageId)){if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
    const local=localPoint(p,c),g=shape(c);
    // 이동 경로를 1px 단위로 검사할 때 같은 시설의 지형 범위를 반복 계산하지 않는다.
    if(!g.bounds){

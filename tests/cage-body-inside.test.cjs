@@ -105,3 +105,27 @@ test('작은 시설에 몸 폭이 들어갈 자리가 아예 없으면 폭은 �
  board.bodyHeight=()=>60;board.bodyHalfWidth=()=>400;
  assert.equal(board.standable(pet,{x:cells[0].x,y:cells[0].y+20}),true);
 });
+
+test('같은 발 위치여도 스프라이트 크기와 케이지 편집을 즉시 반영한다',()=>{
+ const {view,board,cells}=editor(),pet={uid:1,cageId:'b'};
+ const point={x:cells[0].x,y:cells[0].y-R+36};
+ const ok=()=>board.standable(pet,point);
+ assert.equal(ok(),true);assert.equal(ok(),true);
+ board.bodyHeight=()=>90;assert.equal(ok(),false);
+ board.bodyHeight=()=>0;assert.equal(ok(),true);
+ board.bodyHalfWidth=()=>100;assert.equal(ok(),false);
+ board.bodyHalfWidth=()=>0;assert.equal(ok(),true);
+ view.layout[0].q+=3;assert.equal(ok(),false);
+ view.layout[0].q-=3;assert.equal(ok(),true);
+ point.y-=35;assert.equal(ok(),false);
+});
+test('한 육각 칸 안에서도 원본 바닥 깊이가 막힌 길은 걸을 수 없다',()=>{
+ const {board,cells}=cageEditor('cm02'),o=cells[0];
+ const at=dx=>({cageId:'k',x:o.x+dx,y:o.y-58});
+ const p=at(-58),q=at(82);
+ assert.ok(board.floorDepthAt(p)>=2&&board.floorDepthAt(q)>=2);
+ assert.ok(board.floorDepthAt(at(78))<2);
+ assert.equal(board.canMove(p,q),true);
+ assert.equal(board.walkable(p,q),false);
+ assert.equal(board.walkable(p,p),true);
+});

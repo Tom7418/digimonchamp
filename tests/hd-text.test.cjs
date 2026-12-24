@@ -51,9 +51,27 @@ test('훈련 묶음은 한 번만 변환하고 외곽선·본문·HUD 순서와 
  assert.deepEqual(rendered.filter(x=>x[0]!=='matrix').map(x=>x[0]),['clear','save','stroke','fill','stroke','fill','restore','clear']);
 });
 
+test('연속된 훈련 결과만 변환을 공유하고 HUD 뒤에서는 카메라를 다시 적용한다',()=>{
+ const {ctx,api,dst,rendered}=setup();
+ dst.save=dst.restore=()=>{};
+ const paint=d=>d.fillText('증가',7,8);
+ api.begin(ctx);
+ const camera=ctx.getTransform();
+ api.group(ctx,null,paint,camera);
+ api.group(ctx,null,paint,camera);
+ ctx.getTransform=()=>({a:1,b:0,c:0,d:1,e:0,f:0});
+ ctx.fillRect(0,0,30,40);
+ api.group(ctx,null,paint,camera);
+ api.end(ctx);
+ assert.deepEqual(rendered.map(x=>x[0]),['matrix','clear','matrix','fill','fill','matrix','clear','matrix','fill']);
+ assert.deepEqual(rendered[2],rendered[7]);
+ assert.notDeepEqual(rendered[2],rendered[5]);
+});
+
 test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미등록 문자는 기존 글자로 표시한다',async()=>{
  const copies=[];
  class OffscreenCanvas {
+  transferToImageBitmap(){return {bitmap:true};}
   getContext(){
    return {measureText:()=>({width:30}),strokeText(){},fillText(){},drawImage(...args){copies.push(args);}};
   }
@@ -64,6 +82,7 @@ test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미
  assert.equal(api.trainingLines(['HP +3']),null);
  await new Promise(resolve=>setImmediate(resolve));
  const [gain,loss]=api.trainingLines(['HP +3','HP -3']);
+ assert.ok(gain.image.bitmap&&loss.image.bitmap);
  const n=copies.length;
  assert.ok(n>0);
  assert.equal(api.trainingLines(['HP +3'])[0],gain);
@@ -71,7 +90,7 @@ test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미
  assert.notEqual(loss,gain);
  assert.ok(copies.at(-1)[2]>copies[n/2-1][2]); // 감소는 주황색 자형을 쓴다
  assert.equal(api.trainingLines(['HP +3','신규 +1']),null);
- assert.ok(api.trainingLines(['포만감 -1칸','바이러스 수치 +1','공격 +0 (상한)','추위 내성 -1','현재 HP -144']));
+ assert.ok(api.trainingLines(['변화 없음','포만감 -1칸','바이러스 수치 +1','공격 +0 (상한)','추위 내성 -1','현재 HP -144']));
  api.clearTraining();
  assert.notEqual(api.trainingLines(['HP +3'])[0],gain);
  assert.equal(setup().api.trainingLines(['HP +3']),null);

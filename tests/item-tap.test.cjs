@@ -13,7 +13,7 @@ function setup() {
     $:id=>({'#tray':tray,'#modal':modal,'#mail':mail})[id],renderTray(){},persist(){},nextMail(){},toast(){},render(){},log(){},syncTeam(){},nameOf:()=> '깜몬',logEvent(){},digi(uid){return ctx.save.digimon.find(d=>d.uid===uid);},performance:{now:()=>0},effect:null});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/core.js'),'utf8'),ctx);
   for (const file of ['assets/sprites.js', 'assets/animations.js', 'animation.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../web',file),'utf8'),ctx);
-  vm.runInContext('const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS); const SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));',ctx);
+  vm.runInContext('const meta=new Map(window.SPRITES.map(m=>[m.id,m])); const animations=window.createAnimationPlayer(window.DIGIMON_ANIMATIONS); const SPRITE_BY_NAME=Object.fromEntries(window.SPRITES.map(s=>[s.name,s.id]));',ctx);
   vm.runInContext(`globalThis.C=ChampCore; globalThis.save=C.freshSave(0); save.meat=2; save.digimon=[C.newDigimon(1,'깜몬')];save.digimon[0].hunger=0;
     globalThis.view={foods:[],poops:[],team:[{uid:1,x:200,y:300,cageId:'cage',cage:'field'}],selected:0};
     let selectedItem=null; const ITEMS=[{kind:'meat',count:()=>C.availableFood(save,view.foods,'meat')},{kind:'pill',count:()=>C.availableFood(save,view.foods,'pill')}];

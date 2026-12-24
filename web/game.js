@@ -1331,8 +1331,9 @@
   const EAT_SLOTS=[-1,1].flatMap(dir=>[-1,1].map(row=>({dir,row,side:dir*2+row})));
   const EAT_ROW_DY=9*CARE_SCALE; // 예전 양옆 자리에서 위·아래로 옮기는 거리(용품 도트 9px)
   // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
-  const eatGap=d=>Math.max(26,(window.SPRITES.find(x=>x.id===animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
+  const eatGap=d=>Math.max(26,(meta.get(animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
   function eatSpot(d,f,side,gap=eatGap(d)){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*gap,y:f.y+row*EAT_ROW_DY,side};}
+  const seatPenalty=(p,spot)=>Number(board.standable?.(p,spot)===false)+Number(board.walkable?.(p,spot)===false);
   // 먹이 중앙을 밟지 않고 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   // 새로 자리를 잡을 때는 원작처럼 디지몬이 서 있는 쪽(먹이 기준 왼/오른쪽 두 자리 + 위/아래 두 자리)에서만 고르고
@@ -1341,21 +1342,31 @@
   function foodSide(p,d,f,preferred){
     if(f.cageId && p.cageId && f.cageId!==p.cageId)return null;
     if(!board.canMove(p,f))return null;
-    const occupied=new Set();
-    for(const [uid,e] of feeding)if(uid!==d.uid&&e.food===f)occupied.add(e.side);
+    // 네 자리(-3,-1,1,3)의 예약을 비트로 표시한다. 다른 개체가 먼저 옮긴 경우도 매번 확인한다.
+    let occupied=0;
+    const own=feeding.get(d.uid);
+    for(const e of feeding.values())if(e.food===f&&e!==own)occupied|=1<<(e.side+3);
+    const gap=eatGap(d);
+    let fallback=null, penalty=Infinity;
+    // 예약이 유효하면 후보 배열과 거리 정렬을 생략한다. 불편한 자리도 대안이 없으면 유지한다.
+    if(preferred!==undefined&&!(occupied & (1<<(preferred+3)))){
+      const spot=eatSpot(d,f,preferred,gap);
+      if(board.canMove(p,spot)){
+        penalty=seatPenalty(p,spot);
+        if(!penalty)return spot;
+        fallback=spot;
+      }
+    }
     const myDir=p.x<f.x?-1:1,myRow=p.y<f.y?-1:1;
     // 기존 자리 → 거리 순으로 검사한다. 안전한 자리가 나오면 다른 경로를 1px씩 검사할 필요가 없다.
-    const gap=eatGap(d);
     const candidates=EAT_SLOTS
-      .filter(s=>!occupied.has(s.side)&&(preferred!==undefined||s.dir===myDir||s.row===myRow))
+      .filter(s=>s.side!==preferred&&!(occupied & (1<<(s.side+3)))&&(preferred!==undefined||s.dir===myDir||s.row===myRow))
       .map(s=>eatSpot(d,f,s.side,gap))
-      .sort((a,b)=>Number(b.side===preferred)-Number(a.side===preferred)||
-        Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+      .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
     // 안전한 자리가 없으면 예전처럼 몸·바닥 조건을 가장 적게 어기는 자리를 고른다.
-    let fallback=null, penalty=Infinity;
     for(const spot of candidates){
       if(!board.canMove(p,spot))continue;
-      const out=Number(board.standable?.(p,spot)===false)+Number(board.walkable?.(p,spot)===false);
+      const out=seatPenalty(p,spot);
       if(!out)return spot;
       if(out<penalty){fallback=spot;penalty=out;}
     }
@@ -1363,11 +1374,14 @@
   }
   function approachFood(p,f,spot,dt){
     // 먹이로 가는 속도: 원작 걷기와 같고, 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
-    const d=digi(p.uid),speed=d?C.farmWalkSpeed(d,false,true,C.latchFarmLife(p,d)):34;
+    const d=digi(p.uid),latched=d&&C.latchFarmLife(p,d);
+    if(p.x===spot.x&&p.y===spot.y){p.target=p.x;p.direction=f.x>=p.x?1:-1;return true;}
+    const speed=d?C.farmWalkSpeed(d,false,true,latched):34;
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,speed*Math.max(0,dt));
     if(dist>0.01)board.movePet(p,{x:p.x+(spot.x-p.x)*step/dist,y:p.y+(spot.y-p.y)*step/dist});
-    p.target=p.x;p.direction=(Math.hypot(spot.x-p.x,spot.y-p.y)<1?f.x-p.x:spot.x-p.x)>=0?1:-1;
-    return Math.hypot(spot.x-p.x,spot.y-p.y)<1;
+    const arrived=dist<1||Math.hypot(spot.x-p.x,spot.y-p.y)<1;
+    p.target=p.x;p.direction=(arrived?f.x-p.x:spot.x-p.x)>=0?1:-1;
+    return arrived;
   }
   // 배고픈 디지몬은 접근 → 정지 → 씹기 → 소비 순서로 행동한다.
   function seekFood(p, d, dt, changes) {
@@ -2480,6 +2494,7 @@
     const finishedTraining = new Set();
     // 보상은 즉시 지급한다. 첫 화면의 글자 조합·전송만 분산한다(30마리면 최대 4프레임 대기).
     let newTrainingLabels = 0;
+    let trainingMatrix; // 한 프레임의 훈련 결과는 모두 같은 카메라 변환을 사용한다.
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
     // 첫 프레임에는 HP 막대와 글자 레이어도 함께 나타난다. 처음 두 마리만 시작하고,
@@ -2732,7 +2747,7 @@
               dst.fillText(line,x,y);
             }
           };
-          if(!window.HDText?.group?.(ctx,training.labels?null:font,paint)){
+          if(!window.HDText?.group?.(ctx,training.labels?null:font,paint,trainingMatrix??=ctx.getTransform?.())){
             ctx.save();if(!training.labels)ctx.font=font;paint(ctx);ctx.restore();
           }
         }
