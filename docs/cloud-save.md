@@ -27,7 +27,11 @@
 3. **Authentication → 설정 → 사용자 작업(User actions)** 에서 '이메일 열거 보호'가 켜져 있는지 본다(새 프로젝트는 기본으로 켜짐).
 4. (권장) **Authentication → 템플릿 → 비밀번호 재설정** 메일의 언어(템플릿 언어)를 한국어로 바꾸고, 보내는 이름을 `디지몬 챔피언십 웹판` 등으로 바꾼다.
 5. **Firestore Database → 규칙** 탭의 내용을 저장소의 `firebase/firestore.rules` 전체로 바꾸고 **게시**. (접속자 수 규칙도 함께 들어 있으니 전체를 붙여 넣는다)
-6. (권장, 접속자 수 때 안 했다면) Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → Browser key → 애플리케이션 제한 **웹사이트**에 `https://tom7418.github.io/*`.
+6. [Google Cloud 사용자 인증 정보](https://console.cloud.google.com/apis/credentials?project=digimonchamp-online) → **Browser key (auto created by Firebase)** → 애플리케이션 제한 **웹사이트**. 게임 주소와 Firebase 메일 처리 주소를 모두 확인한다. Firebase Authentication의 승인된 도메인, OAuth 자바스크립트 원본, 메일 작업 URL은 각각 다른 설정이다.
+
+   - 게임에서 사용하는 `https://tom7418.github.io/*`와 기존 로컬 개발 항목은 보존한다.
+   - 인증·재설정 메일의 [기본 처리 페이지](https://firebase.google.com/docs/auth/custom-email-handler?hl=ko)는 이 프로젝트의 Firebase Hosting 도메인에서 실행된다. [Google Cloud의 단일 하위 도메인 허용 예시](https://docs.cloud.google.com/api-keys/docs/add-restrictions-api-keys)에 따라 `https://digimonchamp-online.firebaseapp.com`과 `https://digimonchamp-online.firebaseapp.com/*`를 등록한다. 다른 프로젝트까지 허용하는 와일드카드는 쓰지 않는다.
+   - 기존 API 제한을 유지한다. Identity Toolkit API와 Token Service API가 포함되어 있는지 확인한다. 허용 목록을 비우거나 키를 공개하지 않는다.
 7. Spark(무료) 요금제 그대로 둔다. Blaze로 올리지 않는다.
 
 ### 구글 로그인 (추가)
@@ -39,7 +43,7 @@
 
 12. (메일 인증, 2026-12-19 추가) **Authentication → 템플릿 → 이메일 주소 인증**의 언어를 한국어로, 보내는 이름을 `디지몬 챔피언십 웹판`으로 바꾼다(권장). 규칙이 바뀌었으니 5번처럼 `firebase/firestore.rules`를 다시 게시한다.
 
-13. **형규가 [Firebase 지원팀](https://firebase.google.com/support)에 문의할 내용** (2026-12-24). 프로젝트 `digimonchamp-online`에서 발생한 두 건을 함께 전달한다. 원인이 같은지는 확인되지 않았다. 설정 재시도와 우회는 하지 않는다.
+13. **형규가 [Firebase 지원팀](https://firebase.google.com/support)에 문의할 내용** (2026-12-24). 먼저 6번을 확인한다. 기본 링크의 403이 계속될 때만 첫 번째 장애를 문의한다. 작업 URL 변경 제한은 별도 사안이다. 메일 템플릿 설정을 다시 시도하거나 우회하지 않는다.
 
     > 2026-12-24 한국 시간 14:21 최초 인증, 14:24 재발송, 14:25 비밀번호 재설정 메일을 수신했습니다. 모두 Firebase 기본 처리 페이지 `digimonchamp-online.firebaseapp.com/__/auth/action`에서 HTTP 403 `PERMISSION_DENIED`, 사유 `ACCESS_DENIED`, 서비스 `identitytoolkit.googleapis.com`이 표시됩니다. 가입·메일 발송·계정 조회는 성공했지만 인증 상태는 계속 false였습니다. 기본 처리 페이지의 접근 거부 원인 확인과 복구를 요청합니다. 별도로 콘솔 및 Identity Toolkit의 `notification.sendEmail.callbackUri` 변경은 `400 EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`로 거절됐습니다. 작업 URL을 `https://tom7418.github.io/digimonchamp/`로 지정할 수 있도록 제한 해제 가능 여부도 확인해 주세요.
 
@@ -97,6 +101,12 @@
 - 가입 약 6초 후 재발송하면 요청이 나갔고 Firebase가 `TOO_MANY_ATTEMPTS_TRY_LATER`로 거절했다. 14:24 재발송은 성공했고 곧바로 누르면 ‘56초 뒤’가 표시되며 추가 발송 요청이 나가지 않았다.
 - 첫 링크, 같은 링크 재클릭, 새 인증 링크, 비밀번호 재설정 링크에서 모두 13번의 403을 확인했다. 형규도 첫 링크에서 같은 오류를 확인했다. 반복 조회에서 계정은 미인증이었고 비밀번호 입력 양식에 도달하지 못했다. 실서비스에서 인증 성공 후 20초 내 진입, 사용된 링크의 만료 표시, 재설정 완료는 아직 검증할 수 없다.
 - ‘만료 또는 이미 사용’ 제보와 403은 구분한다. 같은 일회용 코드를 두 번 쓰거나 예전 링크를 사용하면 만료 오류가 날 수 있다. 메일 미리보기의 선처리는 가설이다. 인증 여부는 반드시 현재 계정의 서버 조회 결과로 판단한다.
+
+### 403 진단과 운영 판단
+
+- 2026-12-24 Google Cloud 콘솔에서 프로젝트의 Browser key를 읽기 전용으로 확인했다. Identity Toolkit API와 Token Service API는 허용되어 있었다. 웹사이트 제한에는 로컬 개발 주소와 GitHub Pages만 있었고 Firebase 기본 처리 도메인이 빠져 있었다. 게임에서 가입·발송·조회가 되면서 링크에서 실패하는 현상과 부합한다. `ACCESS_DENIED` 메시지만으로 원인을 확정할 수는 없다.
+- 6번 반영 후 같은 테스트 계정의 최신 인증 링크와 재설정 링크를 확인한다. 인증 뒤 서버의 인증 여부와 게임 화면 전환을 구분해서 기록한다. 이미 쓴 링크는 다시 열어도 인증 상태가 유지돼야 한다. 기본 링크에서 403이 계속되면 발생 시각, 작업 종류, 오류 문구만 13번에 추가한다.
+- 장애가 길어지면 신규 가입만 Google로 안내하고 기존 이메일 로그인은 유지하는 방안을 먼저 검토한다. 저장은 `saves/{uid}`를 쓴다. 현재 게임에는 기존 이메일 계정에 Google을 명시적으로 연결하는 기능이 없다. 기존 사용자가 다른 UID로 가입하면 저장이 자동으로 넘어가지 않는다. 전면 전환 전 [계정 연결](https://firebase.google.com/docs/auth/web/account-linking?hl=ko)과 복구 경로를 검증한다.
 
 ### 0.28.2 수정 및 로컬 검증
 
