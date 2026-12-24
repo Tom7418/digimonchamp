@@ -34,7 +34,7 @@ const candidates = (level: number, season: number) => [...FREE_POOLS[level][seas
 
 /** 그날의 프리 배틀 대진 (원본 0x02067F04). 1:1·3:3 각각 레벨 슬롯 0·2·4·6·8 + 무작위 0~4칸.
  *  같은 날에는 같은 대진이 나오도록 날짜로 난수를 고정한다(웹판 정책: 원본은 하루 시작에 한 번 만들어 저장).
- *  계절 칸 번호는 웹판 계절(0 봄~3 겨울)과 같다고 본다(추정). 상금 = 상대 디지몬 상금의 합(0x02088334). */
+ *  계절 칸 번호는 원본 시계의 계절 번호(0 봄~3 겨울)와 같다: 대진(0x2067F64)과 챔피언십 날 판정(overlay9_10 0x21154C4, 계절 2·날 4 = 가을 5일)이 같은 계절 함수 0x207B0CC를 쓴다(2026-12-24 확인). 상금 = 상대 디지몬 상금의 합(0x02088334). */
 export function freeBattleLineup(year: number, season: number, day: number): FreeBattle[] {
   const rng = seeded(((year * 4 + season) * 32 + day) * 2654435761);
   const int = (n: number) => Math.floor(rng() * n);
@@ -1157,7 +1157,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     u.rangedRecovery = skill?.rangeType === 'ranged';
     const special = !!skill;
     u.intent = undefined;
-    u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60, 0x211A5B8 +120 — 어느 쪽이 필살기인지는 추정)
+    u.aggro = (u.aggro ?? 1) + (special ? 120 : 60); // 원본 +0x1C 가산 (0x211A3DC +60 일반 공격, 0x211A5B8 +120 필살기 — 이쪽은 기술 발사 0x211F860 → 0x211F90C(TP 확인)를 거친다, 2026-12-24 확인)
     if (skill) u.tp -= skill.tpCost;
     // 행동 시간(민첩, +0x24)과 다음 판단까지 기다림(지능, +0x28)은 함께 줄어든다 — 더하지 않는다(0x02110F34). 형규가 정한 대담·제멋대로 0.9배 유지
     const quick = ['대담','제멋대로'].includes(u.personality) ? 0.9 : 1;

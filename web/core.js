@@ -4178,7 +4178,7 @@ var ChampCore = (function(exports) {
 	* (src/data/titles.txt, tools/extract_titles.py. 계절·날짜는 원작 편지와 대조해 확인, 랭크·등급·상금의 뜻은 추정).
 	* 상대: 61개 모두 원본 홀더 팀(타이틀 표 +8 → 팀 표 0x020EC0B4 → NPC 표, battle.ts titleHolderFoes)으로 싸운다.
 	*   아래 stage·scale은 홀더 팀이 없을 때만 쓰는 예비 값(웹판)이며 지금 타이틀에서는 쓰이지 않는다(2026-12-24 확인).
-	* 랭크가 오르는 규칙 일부는 임시. 상금은 원본 값 그대로다.
+	* 랭크가 오르는 규칙은 원본 랭크 표(아래 RANK_UP — 원본은 배틀이 끝날 때 한 단계씩, 웹판은 조건만큼 한 번에). 상금은 원본 값 그대로다.
 	* 참가 조건(인원·세대·종족·속성·성격·타입·디지에그화)은 원본 조건 표 값으로 검사한다 (entryProblems).
 	*   조건 표 +36은 시대 한정(1 초기·2 펜듀럼, arm9 0x02091A2C)이다.
 	* 참가비는 타이틀 표 +36 값이다 (overlay9_10 0x2115DE8 소지금 비교, 0x2115A08 차감).
@@ -6831,6 +6831,13 @@ var ChampCore = (function(exports) {
 	*/
 	var wildSleepMax = (speciesId) => Math.floor((originalSpecies(speciesId)?.awake?.[1] ?? 600) / 10);
 	var SLEEP_DROWSY_RATIO = .8;
+	/**
+	* 졸림 표시(배우 +0x10C): 졸음이 최대치의 80% 이상이면 켜고(0x2112A94), 50% 이하로 내려가면 끈다(0x2112AC0).
+	* 켜진 동안 걷기 속도는 1/3(0x2111568~0x21115A4, 달리기·묶인 도주는 제외)이고 걷기 그림은 12(눈 감고 걷기)·서 있기는 1(눈 감음)로 바뀐다(0x210F5E8).
+	* (2026-12-24 원본 확인. 예전 웹판은 80%부터 점점 느려져 초당 10px까지·눈 깜빡임 비율을 늘렸다)
+	*/
+	var SLEEP_DROWSY_OFF_RATIO = .5;
+	var DROWSY_WALK_DIVISOR = 3;
 	var SLEEP_HIT_RATIO = .7;
 	var wildSleepSeconds = (rng = Math.random) => 10 + Math.floor(rng() * 20);
 	/**
@@ -7589,6 +7596,18 @@ var ChampCore = (function(exports) {
 	/** 원본 표의 각성/수면 범위. 분 단위 진행과 야간 일괄 수면의 병합은 웹판 정책이다. */
 	var cycleMinutes = (range, rng) => range[0] + Math.floor(rng() * Math.max(1, range[1] - range[0]));
 	var isSleeping = (d) => !d.isEgg && d.restCycle?.species === d.speciesId && d.restCycle.sleepLeft > 0;
+	/** 깨어 있는 시간(원본 졸음 +0xC)을 n만큼 더한다 = 다음 낮잠까지 남은 각성을 n만큼 줄인다. 자는 중이면 그대로 */
+	function addAwakeTime(d, n) {
+		const c = d.restCycle;
+		if (!c || c.species !== d.speciesId || c.sleepLeft > 0 || n <= 0) return d;
+		return {
+			...d,
+			restCycle: {
+				...c,
+				awakeLeft: Math.max(0, c.awakeLeft - n)
+			}
+		};
+	}
 	/**
 	* 테이머가 디지몬을 다른 케이지로 옮겨 놓으면 새 훈련으로 본다 (형규 확인: 옮겨 놓으면 훈련해야 한다).
 	* 예전에는 '훈련 케이지가 아닌 곳에서 1분 이상' 있어야 다시 훈련해서, 훈련 케이지끼리 옮기거나
@@ -8066,8 +8085,6 @@ var ChampCore = (function(exports) {
 	};
 	/** 화면 없는 시뮬레이션에서 훈련 한 번에 걸리는 게임 분 */
 	var TRAINING_MINUTES = 15;
-	/** 병·부상을 방치해 로스트되기까지의 게임 분 (임시: 이틀) */
-	var NEGLECT_MINUTES = 2880;
 	/**
 	* 빈사 (원작 글: help #124·#137·#140~142, mail #97~99). 시간은 원본 사육 overlay18에서 확인.
 	*  - 0x2118188~0x2118214: 병 또는 부상인 동안 +0x180, 배고픈 동안(잠든 때 제외) +0x184가 게임 분마다 는다.
@@ -8228,7 +8245,8 @@ var ChampCore = (function(exports) {
 	/**
 	* 계절 (원작 도움말 help #136: 여름은 트레이닝 효과가 높고, 겨울은 부상 확률이 오른다).
 	* 트레이닝 부상 (help #140: 배틀이나 트레이닝을 할 때 부상당할 수 있다).
-	* 배수·확률은 임시 값.
+	* 계절 번호만 여기 둔다(봄 0·여름 1·가을 2·겨울 3). 값은 원본: 여름 훈련 가산은 시설 결과표(training.ts), 겨울 부상은 훈련 부가 효과의
+	* 겨울 위험도 가산(SIDE_WINTER), 부상 판정은 아래 INJURY (예전 이 자리의 '배수·확률 임시'는 낡은 기록, 2026-12-24 정리).
 	*/
 	var SUMMER = 1;
 	var WINTER = 3;
@@ -9003,7 +9021,7 @@ var ChampCore = (function(exports) {
 		const startOfDay = save.clock - d.hour * 60 - d.minute;
 		return (d.hour < 7 ? startOfDay : startOfDay + MIN_PER_DAY) + 420;
 	}
-	/** 웹판 임시 정책: 오프라인 진행도 하루 마감에서 멈춰 달력과 경기 날을 건너뛰지 않는다. */
+	/** 오프라인 진행(테스트·화면 없는 시뮬레이션용). 웹판 화면은 창을 닫아 둔 동안 시간을 멈추므로(형규 지정 2026-11-19) 쓰지 않는다. 하루 마감에서 멈춘다. */
 	function advanceOffline(save, minutes, rng = defaultRng) {
 		const limit = Number.isFinite(minutes) ? Math.min(720, Math.max(0, Math.floor(minutes))) : 0;
 		const events = [];
@@ -9151,12 +9169,13 @@ var ChampCore = (function(exports) {
 			};
 			const real = originalSpecies(d.speciesId), c = d.restCycle;
 			const early = c.sleepTotal !== void 0 && !!real && c.sleepTotal - c.sleepLeft < real.sleep[0];
+			const carry = early ? Math.floor(c.sleepTotal / 10) * 8 : 0;
 			save = update(save, uid, (x) => ({
 				...x,
 				restCycle: {
 					species: x.speciesId,
 					sleepLeft: 0,
-					awakeLeft: cycleMinutes(real?.awake ?? [120, 180], rng)
+					awakeLeft: Math.max(0, cycleMinutes(real?.awake ?? [120, 180], rng) - carry)
 				},
 				...early ? {
 					stress: Math.min(100, (x.stress ?? 0) + WAKE_EARLY.stress),
@@ -16943,7 +16962,7 @@ var ChampCore = (function(exports) {
 	var candidates = (level, season) => [...FREE_POOLS[level][season], ...FREE_POOLS[level][4]];
 	/** 그날의 프리 배틀 대진 (원본 0x02067F04). 1:1·3:3 각각 레벨 슬롯 0·2·4·6·8 + 무작위 0~4칸.
 	*  같은 날에는 같은 대진이 나오도록 날짜로 난수를 고정한다(웹판 정책: 원본은 하루 시작에 한 번 만들어 저장).
-	*  계절 칸 번호는 웹판 계절(0 봄~3 겨울)과 같다고 본다(추정). 상금 = 상대 디지몬 상금의 합(0x02088334). */
+	*  계절 칸 번호는 원본 시계의 계절 번호(0 봄~3 겨울)와 같다: 대진(0x2067F64)과 챔피언십 날 판정(overlay9_10 0x21154C4, 계절 2·날 4 = 가을 5일)이 같은 계절 함수 0x207B0CC를 쓴다(2026-12-24 확인). 상금 = 상대 디지몬 상금의 합(0x02088334). */
 	function freeBattleLineup(year, season, day) {
 		const rng = seeded(((year * 4 + season) * 32 + day) * 2654435761);
 		const int = (n) => Math.floor(rng() * n);
@@ -20376,7 +20395,23 @@ var ChampCore = (function(exports) {
 	];
 	var MEAT_UNIT = 100 / 16;
 	/** 한 입 단위 섭취. 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다. */
+	/**
+	* 한 입 먹기. 원본은 한 입마다 깨어 있는 시간(졸음, 개체 +0xC)을 1 더한다(고기 overlay18 0x211BC44, 알약 0x21254BC) —
+	* 졸음이 각성 길이(+0x178)에 닿으면 낮잠이라(0x211AD48), 먹으면 그만큼 일찍 졸린다. 웹판 알약 한 입은 원본 4입(한 알 16입을 네 입에)이라 4.
+	*/
 	function biteFloorFood(save, foods, uid, index) {
+		const kind = foods[index]?.kind;
+		const r = biteFloorFoodOnce(save, foods, uid, index);
+		if (!r.ok) return r;
+		return {
+			...r,
+			save: {
+				...r.save,
+				digimon: r.save.digimon.map((p) => p.uid === uid ? addAwakeTime(p, kind === "pill" ? 4 : 1) : p)
+			}
+		};
+	}
+	function biteFloorFoodOnce(save, foods, uid, index) {
 		const food = foods[index], d = save.digimon.find((d) => d.uid === uid);
 		if (!food || !d || d.isEgg || isSleeping(d) || save[STOCK[food.kind]] <= 0 || food.kind !== "pill" && d.hunger >= 100) return {
 			ok: false,
@@ -20979,6 +21014,7 @@ var ChampCore = (function(exports) {
 	exports.DECOY_SPEED = DECOY_SPEED;
 	exports.DEX_ORDER = DEX_ORDER;
 	exports.DISABLED_CAGES = DISABLED_CAGES;
+	exports.DROWSY_WALK_DIVISOR = DROWSY_WALK_DIVISOR;
 	exports.DYING_AFTER_MINUTES = DYING_AFTER_MINUTES;
 	exports.DYING_FAST_MINUTES = DYING_FAST_MINUTES;
 	exports.DYING_LOST_MINUTES = DYING_LOST_MINUTES;
@@ -21056,7 +21092,6 @@ var ChampCore = (function(exports) {
 	exports.MONEY_MAX = MONEY_MAX;
 	exports.MSG_HL = MSG_HL;
 	exports.NAP_BLOCK_MINUTES = NAP_BLOCK_MINUTES;
-	exports.NEGLECT_MINUTES = NEGLECT_MINUTES;
 	exports.NEXT_ROUND_HEAL = NEXT_ROUND_HEAL;
 	exports.OFFER_HOURS = OFFER_HOURS;
 	exports.OFFICIAL_NAMES = OFFICIAL_NAMES;
@@ -21118,6 +21153,7 @@ var ChampCore = (function(exports) {
 	exports.SHOT_SCATTER = SHOT_SCATTER;
 	exports.SHOT_STOP_MAX = SHOT_STOP_MAX;
 	exports.SHOT_WINDUP = SHOT_WINDUP;
+	exports.SLEEP_DROWSY_OFF_RATIO = SLEEP_DROWSY_OFF_RATIO;
 	exports.SLEEP_DROWSY_RATIO = SLEEP_DROWSY_RATIO;
 	exports.SLEEP_HIT_RATIO = SLEEP_HIT_RATIO;
 	exports.SMART_BUFF_EXPIRING = SMART_BUFF_EXPIRING;
@@ -21176,6 +21212,7 @@ var ChampCore = (function(exports) {
 	exports.WIRE_PACK = WIRE_PACK;
 	exports.WIRE_UNIT = WIRE_UNIT;
 	exports.actionSeconds = actionSeconds;
+	exports.addAwakeTime = addAwakeTime;
 	exports.addBits = addBits;
 	exports.addBond = addBond;
 	exports.addCareItem = addCareItem;

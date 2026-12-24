@@ -358,3 +358,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-24 Claude (0.37.0)
 - 프로틴: care.ts leaveFarmProtein(save) — game.js leaveFarm이 부른다. 디지몬 proteinRage(0·10·20·30)를 정하고 protein = min(개수, 2). entrantOf는 proteinRage 우선. applyBattleResult가 둘 다 지움. endDay의 하루 초기화는 없앰.
 - 낮잠 깨우기: care.ts WAKE_CHANCE·WAKE_EARLY, pet()에서 roll103 % 100 판정. restCycle.sleepTotal(낮잠 처음 길이)로 일찍 깼는지 본다. 깨우면 쓰다듬기 보상 없이 바로 돌아온다.
+
+## 2026-12-24 Claude (0.38.0)
+- 육성: care.ts addAwakeTime(d, n) — food.ts biteFloorFood가 한 입마다(고기 1·알약 4) 부른다. pet() 일찍 깨움은 awakeLeft에서 ⌊계획 수면/10⌋×8을 뺀다.
+- 사냥: hunt.ts SLEEP_DROWSY_OFF_RATIO 0.5·DROWSY_WALK_DIVISOR 3. game.js w.drowsy(80% 켜짐·50% 꺼짐), 졸린 동안 걷기 1/3·눈 감은 그림 고정. WAKE_DROWSY_SPEED 없앰.
+- 남은 미확인 4가지는 design.md '원작과 다른 부분 점검 결과' 끝.

@@ -2886,8 +2886,19 @@ describe('사용자 지정 성격 효과와 원본 SP 연결',()=>{
     const early=mon(1,'대담');early.restCycle={species:early.speciesId,awakeLeft:0,sleepLeft:min+5,sleepTotal:min+10};early.stress=10;early.injuryRisk=0;
     const r=pet(saveOf(early),1,()=>0).save.digimon[0];
     expect(r).toMatchObject({stress:13,injuryRisk:1});
+    // 졸음을 계획 수면 ÷10×8로 시작한다(원본 +0xC) → 다음 낮잠까지 남은 각성이 그만큼 짧다
+    const awake=originalSpecies(early.speciesId)!.awake[0];
+    expect(r.restCycle!.awakeLeft).toBe(Math.max(0,awake-Math.floor((min+10)/10)*8));
     const late=mon(1,'대담');late.restCycle={species:late.speciesId,awakeLeft:0,sleepLeft:1,sleepTotal:min+10};late.stress=10;late.injuryRisk=0;
     expect(pet(saveOf(late),1,()=>0).save.digimon[0]).toMatchObject({stress:10,injuryRisk:0});
+  });
+  it('먹으면 한 입마다 깨어 있는 시간이 1 늘어 낮잠이 앞당겨진다 (원본 졸음 +0xC, overlay18 0x211BC44·0x21254BC)',()=>{
+    const d={...mon(1,'솔직'),hunger:10};d.restCycle={species:d.speciesId,awakeLeft:50,sleepLeft:0};
+    const s={...saveOf(d),meat:3};
+    const meat=biteFloorFood(s,[{kind:'meat',x:0,y:0}],1,0);
+    expect(meat.ok).toBe(true);expect(meat.save.digimon[0].restCycle!.awakeLeft).toBe(49);
+    const pill=biteFloorFood({...s,pills:1},[{kind:'pill',x:0,y:0}],1,0);
+    expect(pill.save.digimon[0].restCycle!.awakeLeft).toBe(46); // 알약 한 입 = 원본 4입
   });
   it('동거 스트레스는 실제 같은 시설의 타인에게 분 단위 가산하며 출처 수와 무관하게 하루10 제한',()=>{
     const a={...mon(1,'제멋대로'),cageInstance:'a'},b={...mon(2),cageInstance:'a'},c={...mon(3,'제멋대로'),cageInstance:'b'};

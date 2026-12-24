@@ -236,6 +236,12 @@ export function hungerTick(d: Digimon, clock: number, minutes = 1): void {
 /** 원본 표의 각성/수면 범위. 분 단위 진행과 야간 일괄 수면의 병합은 웹판 정책이다. */
 const cycleMinutes = (range: number[], rng: Rng) => range[0] + Math.floor(rng() * Math.max(1, range[1] - range[0]));
 export const isSleeping = (d: Digimon): boolean => !d.isEgg && d.restCycle?.species === d.speciesId && d.restCycle.sleepLeft > 0;
+/** 깨어 있는 시간(원본 졸음 +0xC)을 n만큼 더한다 = 다음 낮잠까지 남은 각성을 n만큼 줄인다. 자는 중이면 그대로 */
+export function addAwakeTime(d: Digimon, n: number): Digimon {
+  const c = d.restCycle;
+  if (!c || c.species !== d.speciesId || c.sleepLeft > 0 || n <= 0) return d;
+  return { ...d, restCycle: { ...c, awakeLeft: Math.max(0, c.awakeLeft - n) } };
+}
 /**
  * 테이머가 디지몬을 다른 케이지로 옮겨 놓으면 새 훈련으로 본다 (형규 확인: 옮겨 놓으면 훈련해야 한다).
  * 예전에는 '훈련 케이지가 아닌 곳에서 1분 이상' 있어야 다시 훈련해서, 훈련 케이지끼리 옮기거나
@@ -613,8 +619,6 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
 export const STRESS = { rotten: 50, sick: 40, show: 70 };
 /** 화면 없는 시뮬레이션에서 훈련 한 번에 걸리는 게임 분 */
 export const TRAINING_MINUTES = 15;
-/** 병·부상을 방치해 로스트되기까지의 게임 분 (임시: 이틀) */
-export const NEGLECT_MINUTES = 2880;
 /**
  * 빈사 (원작 글: help #124·#137·#140~142, mail #97~99). 시간은 원본 사육 overlay18에서 확인.
  *  - 0x2118188~0x2118214: 병 또는 부상인 동안 +0x180, 배고픈 동안(잠든 때 제외) +0x184가 게임 분마다 는다.
@@ -748,7 +752,8 @@ export const eggSpriteIndex = (eggs: number) => Math.max(0, Math.min(7, Math.flo
 /**
  * 계절 (원작 도움말 help #136: 여름은 트레이닝 효과가 높고, 겨울은 부상 확률이 오른다).
  * 트레이닝 부상 (help #140: 배틀이나 트레이닝을 할 때 부상당할 수 있다).
- * 배수·확률은 임시 값.
+ * 계절 번호만 여기 둔다(봄 0·여름 1·가을 2·겨울 3). 값은 원본: 여름 훈련 가산은 시설 결과표(training.ts), 겨울 부상은 훈련 부가 효과의
+ * 겨울 위험도 가산(SIDE_WINTER), 부상 판정은 아래 INJURY (예전 이 자리의 '배수·확률 임시'는 낡은 기록, 2026-12-24 정리).
  */
 export const SUMMER = 1;
 export const WINTER = 3;
@@ -1334,7 +1339,7 @@ export function nextMorningClock(save: SaveData): number {
   return (d.hour < DAY_START_HOUR ? startOfDay : startOfDay + MIN_PER_DAY) + DAY_START_HOUR * 60;
 }
 
-/** 웹판 임시 정책: 오프라인 진행도 하루 마감에서 멈춰 달력과 경기 날을 건너뛰지 않는다. */
+/** 오프라인 진행(테스트·화면 없는 시뮬레이션용). 웹판 화면은 창을 닫아 둔 동안 시간을 멈추므로(형규 지정 2026-11-19) 쓰지 않는다. 하루 마감에서 멈춘다. */
 export function advanceOffline(save: SaveData, minutes: number, rng: Rng = defaultRng) {
   const limit = Number.isFinite(minutes) ? Math.min(OFFLINE_CAP_MINUTES, Math.max(0, Math.floor(minutes))) : 0;
   const events: FarmEvent[] = [];
@@ -1444,7 +1449,9 @@ export function pet(save: SaveData, uid: number, rng: Rng = defaultRng, credit =
     const real = originalSpecies(d.speciesId), c = d.restCycle!;
     // 원본 수면 상태 나감(0x211B8FC): 잔 시간(+0x17C)이 종 최소 수면(종 표 수면 범위 첫 값)보다 짧으면 부상 위험도 +1·스트레스 +3
     const early = c.sleepTotal !== undefined && !!real && c.sleepTotal - c.sleepLeft < real.sleep[0];
-    save = update(save,uid,x=>({...x,restCycle:{species:x.speciesId,sleepLeft:0,awakeLeft:cycleMinutes(real?.awake ?? [120,180],rng)},
+    // 일찍 깨면 졸음(+0xC)을 계획 수면 ÷ 10 × 8로 시작해(0x211B928~0x211B940) 다음 낮잠이 그만큼 빨리 온다. 제때 깨면 0
+    const carry = early ? Math.floor(c.sleepTotal! / 10) * 8 : 0;
+    save = update(save,uid,x=>({...x,restCycle:{species:x.speciesId,sleepLeft:0,awakeLeft:Math.max(0, cycleMinutes(real?.awake ?? [120,180],rng) - carry)},
       ...(early ? { stress: Math.min(100, (x.stress ?? 0) + WAKE_EARLY.stress), injuryRisk: Math.min(100, (x.injuryRisk ?? 0) + WAKE_EARLY.injuryRisk) } : {})}));
     // 원본은 깨우기(두드림 0x7E)와 쓰다듬기(0x7F)가 다른 메시지라, 깨운 그 손길로는 쓰다듬은 것으로 치지 않는다
     return { ok: true, save, awakened: true, message: early ? `${name}(이)가 잠에서 깨어났다. 덜 자서 기분이 나쁘다.` : `${name}(이)가 잠에서 깨어났다.` };

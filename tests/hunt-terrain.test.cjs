@@ -27,15 +27,20 @@ test('실제 사냥 시작은 배경 crop 좌표를 더한 안전한 칸에5마�
  for(const w of s.ctx.hunt.wilds)assert.equal(s.ctx.C.canStandOnHuntTerrain(s.ctx.hunt.terrain,s.ctx.huntMapPoint(w)),true);
  const bits=s.ctx.save.bits;s.ctx.startHunt({id:'없는 필드',open:true,fee:100});assert.equal(s.ctx.save.bits,bits);
 });
-test('야생 디지몬은 졸음에 따라 감속하고 눈 감은 걸음에서 수면으로 전환한다',()=>{
+test('야생 디지몬은 졸음 80%부터 졸려 1/3 속도로 눈 감고 걷고(50% 이하에서 풀림), 최대치면 잔다 (원본 0x2112A94·0x2111568)',()=>{
  const s=setup();s.barrier();
- s.ctx.wildSleepMax=()=>10;s.ctx.WAKE_DROWSY_SPEED=10;
- const w={id:'깜몬',x:100,y:220,vx:0,vy:0,hp:1,max:1,flash:0,turn:100,stun:0,sleepy:8,belly:0,wander:{x:400,y:220,run:false}}; // 원본 걷기 목표(두뇌 2)
+ s.ctx.wildSleepMax=()=>10;
+ const w={id:'깜몬',x:100,y:220,vx:0,vy:0,hp:1,max:1,flash:0,turn:100,stun:0,sleepy:5,belly:0,wander:{x:400,y:220,run:false}}; // 원본 걷기 목표(두뇌 2)
  s.ctx.hunt.wilds=[w];
  s.ctx.huntTick(.1);const early=w.movedX;
- w.sleepy=9.8;s.ctx.huntTick(.1);
- assert.ok(w.movedX>0&&w.movedX<early);
+ assert.ok(!w.drowsy);
+ w.sleepy=8.5;s.ctx.huntTick(.1);
+ assert.equal(w.drowsy,true);
+ assert.ok(Math.abs(w.movedX-early/3)<0.05,'졸리면 걷기 1/3');
  assert.equal(s.ctx.wildPose(w),'walkEyesClosed');
+ // 50%보다 높으면 졸림이 이어진다
+ w.sleepy=6;s.ctx.huntTick(.1);assert.equal(w.drowsy,true);
+ w.sleepy=9.8;s.ctx.huntTick(.1);
  s.ctx.huntTick(.2);
  assert.equal(w.stunKind,'수면');assert.equal(w.movedX,0);assert.equal(s.ctx.wildPose(w),'sleep');
  w.stunKind='감전';assert.equal(s.ctx.wildPose(w),'zapped');

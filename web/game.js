@@ -2928,12 +2928,6 @@
 
   /** 로프 끝에서 디지몬 몸 가운데까지 잴 때 발밑에서 올리는 높이 */
   const ROPE_BODY_Y = 15;
-  /** 로프에 묶인 디지몬이 끌고 도망치는 속도(지도 px/초). 임시 */
-  /** 졸린 걸음 속도(지도 px/초, 임시): 졸음이 쌓일수록 걸음이 이 속도 쪽으로 느려진다 */
-  const WAKE_DROWSY_SPEED = 10;
-  /**
-   * 로프 색: 디지 파랑·하드 노랑·클론 초록·알테마 빨강(형규 지정), α·β·γ로 갈수록 진하게.
-   */
   // 원본 로프 시트 팔레트 줄(디지 0 파랑·하드 1 초록·클론 2 노랑·알테마 3 빨강)의 밝은 칸. 그림이 없을 때만 쓰는 선 색
   // (예전 웹판 '하드 노랑·클론 초록'은 원작과 반대였다 — 형규 확인 2026-12-24)
   const ROPE_COLORS = {
@@ -3630,7 +3624,10 @@
         }
       }
       const sleepyRatio = !w.recovering ? w.sleepy / wildSleepMax(w) : 0;
-      const drowsiness = Math.max(0, Math.min(1, (sleepyRatio - C.SLEEP_DROWSY_RATIO) / (1 - C.SLEEP_DROWSY_RATIO)));
+      // 원본 졸림 표시: 80% 이상에서 켜고 50% 이하에서 끈다(hunt.ts SLEEP_DROWSY_OFF_RATIO)
+      if (w.recovering || sleepyRatio <= C.SLEEP_DROWSY_OFF_RATIO) w.drowsy = false;
+      else if (sleepyRatio >= C.SLEEP_DROWSY_RATIO) w.drowsy = true;
+      const drowsiness = w.drowsy ? 1 : 0;
       // 마인은 밟으면 터지고, 함정은 밟은 디지몬을 붙잡는다
       // 원본: 마인·함정 그림 첫 셀 크기의 절반 상자 안에 들어오면 발동
       const trap = hunt.traps.find((t) => t.g.kind !== 'bomb' && C.inBox(w.x - t.x, w.y - t.y, (t.g.kind === 'mine' ? C.MINE_BOX : C.TRAP_BOX)[t.g.id] || [16, 12]) && huntGroundLine(w,t));
@@ -3706,12 +3703,10 @@
           if (C.wildWanderStarts(Math.random, dt)) w.wander = C.planWildWander(Math.random, w, hunt.wilds.filter(o => o !== w && !o.gone && !o.ko && !(o.bound > 0)));
         }
       }
-      // 졸음이 깊어질수록 이동을 줄인다. 도주·회복·먹이 접근은 별도 속도를 쓴다.
-      const speed = Math.hypot(w.vx,w.vy);
+      // 졸린 동안 걷기는 1/3 속도(원본 0x2111568). 달리기·도주·회복·먹이 접근은 그대로.
       w.drowsyProgress = lure || w.flee>0 || w.recovering || w.runAway>0 ? 0 : drowsiness;
       w.drowsyAge = w.drowsyProgress ? (w.drowsyAge ?? 0)+dt : 0;
-      const stride = w.drowsyProgress > 0 && speed > WAKE_DROWSY_SPEED
-        ? 1-w.drowsyProgress*(1-WAKE_DROWSY_SPEED/speed) : 1;
+      const stride = w.drowsyProgress > 0 && !w.wanderRun ? 1 / C.DROWSY_WALK_DIVISOR : 1;
       const target={x:w.x+w.vx*dt*stride,y:w.y+w.vy*dt*stride},edgeX=!(w.flee>0)&&((target.x<AREA.x0&&target.x<w.x)||(target.x>AREA.x1&&target.x>w.x)),edgeY=!(w.flee>0)&&((target.y<AREA.y0+20&&target.y<w.y)||(target.y>AREA.y1&&target.y>w.y)); // 바깥쪽으로 나갈 때만(가장자리에 다시 나타난 디지몬은 안으로 들어온다)
       // 화면 경계 보정도 지형 검사 전에 수행해, 나중에 좌표를 잘라 벽 안으로 넣지 않는다.
       if(!(w.flee>0)){target.x=Math.min(AREA.x1,Math.max(AREA.x0,target.x));target.y=Math.min(AREA.y1,Math.max(AREA.y0+20,target.y));}
@@ -4239,8 +4234,8 @@
     if (w.runAway > 0) return moving ? 'run' : 'idle';
     if (w.wanderRun && moving) return 'run'; // 원본 두뇌 3 달리기
     if (w.stun > 0 && w.stunKind === '마비') return 'eyesClosed';
-    // 한 주기에서 눈을 감는 비율은 졸음과 함께 커진다.
-    if (w.drowsyProgress > 0 && (w.drowsyAge ?? 0) % 1 < w.drowsyProgress) {
+    // 졸린 동안은 눈 감고 걷기(12)·눈 감음(1) (원본 0x210F5E8)
+    if (w.drowsyProgress > 0) {
       return moving ? 'walkEyesClosed' : 'eyesClosed';
     }
     return null;

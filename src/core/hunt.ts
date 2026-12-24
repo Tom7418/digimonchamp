@@ -689,6 +689,13 @@ export function attracted(speciesId: string, itemId: string, rng: () => number =
  */
 export const wildSleepMax = (speciesId: string) => Math.floor((originalSpecies(speciesId)?.awake?.[1] ?? 600) / 10);
 export const SLEEP_DROWSY_RATIO = 0.8;
+/**
+ * 졸림 표시(배우 +0x10C): 졸음이 최대치의 80% 이상이면 켜고(0x2112A94), 50% 이하로 내려가면 끈다(0x2112AC0).
+ * 켜진 동안 걷기 속도는 1/3(0x2111568~0x21115A4, 달리기·묶인 도주는 제외)이고 걷기 그림은 12(눈 감고 걷기)·서 있기는 1(눈 감음)로 바뀐다(0x210F5E8).
+ * (2026-12-24 원본 확인. 예전 웹판은 80%부터 점점 느려져 초당 10px까지·눈 깜빡임 비율을 늘렸다)
+ */
+export const SLEEP_DROWSY_OFF_RATIO = 0.5;
+export const DROWSY_WALK_DIVISOR = 3;
 export const SLEEP_HIT_RATIO = 0.7;
 export const wildSleepSeconds = (rng: () => number = Math.random) => 10 + Math.floor(rng() * 20);
 

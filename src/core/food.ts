@@ -1,4 +1,4 @@
-import { addInjuryRisk, ateMeal, bellyAdd, eatHp, feed, feedRotten, INJURY, isSleeping, type ActionResult } from './care';
+import { addAwakeTime, addInjuryRisk, ateMeal, bellyAdd, eatHp, feed, feedRotten, INJURY, isSleeping, type ActionResult } from './care';
 import { CARE_TICK_MINUTES, getSpecies } from './data';
 import type { Digimon, SaveData } from './types';
 
@@ -89,7 +89,17 @@ const withRisk = (d: Digimon, n: number) => { const x = {...d}; addInjuryRisk(x,
 export const FARM_BITE = [0, 1, 1, 1, 2, 3, 4];
 export const MEAT_UNIT = 100 / 16;
 /** 한 입 단위 섭취. 기존 저장의 remaining 누락은 100으로 취급한다. 재고는 완전히 먹은 시점에 한 번 차감한다. */
+/**
+ * 한 입 먹기. 원본은 한 입마다 깨어 있는 시간(졸음, 개체 +0xC)을 1 더한다(고기 overlay18 0x211BC44, 알약 0x21254BC) —
+ * 졸음이 각성 길이(+0x178)에 닿으면 낮잠이라(0x211AD48), 먹으면 그만큼 일찍 졸린다. 웹판 알약 한 입은 원본 4입(한 알 16입을 네 입에)이라 4.
+ */
 export function biteFloorFood(save: SaveData, foods: readonly FloorFood[], uid: number, index: number) {
+  const kind = foods[index]?.kind;
+  const r = biteFloorFoodOnce(save, foods, uid, index);
+  if (!r.ok) return r;
+  return { ...r, save: { ...r.save, digimon: r.save.digimon.map((p) => (p.uid === uid ? addAwakeTime(p, kind === 'pill' ? 4 : 1) : p)) } };
+}
+function biteFloorFoodOnce(save: SaveData, foods: readonly FloorFood[], uid: number, index: number) {
   const food = foods[index], d = save.digimon.find(d => d.uid === uid);
   if (!food || !d || d.isEgg || isSleeping(d) || save[STOCK[food.kind]] <= 0 || (food.kind !== 'pill' && d.hunger >= 100))
     return {ok: false, save, foods, message: '지금은 먹을 수 없어요.'};
