@@ -515,14 +515,15 @@
     setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
     if (d.isEgg) {
       const taps = clamp(d.eggTaps ?? 0, 0, C.EGG_TAPS);
-      const remaining = Math.max(0, life - d.stageAge);
+      // 나이·수명은 사육 틱(게임 2분) 단위 → 화면에는 게임 분·시간으로
+      const tm = C.CARE_TICK_MINUTES, remaining = Math.max(0, life - d.stageAge) * tm;
       setText('#mood', !remaining || taps === C.EGG_TAPS
         ? '부화 준비 완료'
         : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
-      setText('#xp-label', `${Math.min(d.stageAge, life)}분 / ${life}분`);
+      setText('#xp-label', `${Math.min(d.stageAge, life) * tm}분 / ${life * tm}분`);
     } else {
       setText('#mood', `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`);
-      setText('#xp-label', `${Math.floor(d.stageAge / 60)}시간 / ${Math.floor(life / 60)}시간`);
+      setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
     }
     $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
     $('#training-info').disabled=!!battle||!!hunt;
@@ -1561,7 +1562,8 @@
     if (cage.battleUp) side.push({ label: '배틀 수', min: cage.battleUp, max: cage.battleUp });
     const care = C.facilityCareEffects(cage.no, level);
     const careLabel = { hp: '현재 HP', stress: '스트레스', bond: '유대' };
-    const interval = (m) => (m % 60 === 0 ? `${m / 60}시간` : `${m}분`);
+    // 간격은 원본 사육 틱 → 게임 분 (C.CARE_TICK_MINUTES = 2)
+    const interval = (t) => { const m = t * C.CARE_TICK_MINUTES; return m % 60 === 0 ? `${m / 60}시간` : `${m}분`; };
     const parts = [`<b>${esc(type.name)}</b> <small>정원 ${kind === 'free' ? '원본 미확인' : type.capacity}</small>`];
     if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
     if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
@@ -1600,7 +1602,7 @@
     if(cage.battleUp)side.push({label:'배틀 수',min:cage.battleUp,max:cage.battleUp});
     const care=C.facilityCareEffects(cage.no,level);
     const careLabel={hp:'현재 HP',stress:'스트레스',bond:'유대'};
-    const interval=minutes=>minutes%60===0?`${minutes/60}시간`:`${minutes}분`;
+    const interval=t=>{const minutes=t*C.CARE_TICK_MINUTES;return minutes%60===0?`${minutes/60}시간`:`${minutes}분`;}; // 원본 사육 틱 → 게임 분
     showModal('케이지 효과',`<label>시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
       <p>케이지 Lv${level+1}${preview?` · ${esc(date.seasonName)} 기준${level?` · 훈련 결과 기본값 ×${factor}`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}`:''}</p>
       ${preview?`<table class="training-effects-table"><caption>훈련 결과</caption><thead><tr><th>발생 비율</th><th>예상 변화 범위</th></tr></thead><tbody>${rows}</tbody></table>`:''}

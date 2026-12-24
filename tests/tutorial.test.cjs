@@ -14,9 +14,9 @@ test('가이드북은 형규가 고른 내용(사육·훈련·진화·타이틀�
 });
 test('안내 글의 수치는 지금 규칙(core)과 맞는다',()=>{
  const {T}=load();const all=text(T);const data=fs.readFileSync('src/core/data.ts','utf8'),care=fs.readFileSync('src/core/care.ts','utf8');
- assert.match(data,/EGG_MINUTES = 60/);assert.match(data,/EGG_TAPS = 3/);assert.match(all,/1시간/);assert.match(all,/세 번/);
- assert.match(care,/HP_REGEN_EVERY = 11/);assert.match(all,/11분마다/);
- assert.match(all,/24시간 넘게/);assert.match(all,/완전체 이상/);assert.match(all,/10번 이상/);
+ assert.match(data,/EGG_MINUTES = 60/);assert.match(data,/CARE_TICK_MINUTES = 2/);assert.match(data,/EGG_TAPS = 3/);assert.match(all,/2시간이 지나거나/);assert.match(all,/세 번/);
+ assert.match(care,/HP_REGEN_EVERY = 11/);assert.match(all,/22분마다/);
+ assert.match(all,/48시간 넘게/);assert.match(all,/완전체 이상/);assert.match(all,/10번 이상/);
  assert.match(all,/7시~15시/);assert.match(all,/8시~21시/);assert.match(all,/13시~18시/);assert.match(all,/15분/);
  assert.match(all,/1\.2배/);assert.match(all,/1\.1배/);assert.doesNotMatch(all,/에이스 오브 링|사냥은 아직/);
 });

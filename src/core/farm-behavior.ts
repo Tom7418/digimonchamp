@@ -1,6 +1,6 @@
 import table from '../data/farm-behavior.json';
 import type { Digimon, Personality } from './types';
-import { getSpecies, LIFE_TICK_MINUTES, originalSpecies } from './data';
+import { getSpecies, originalSpecies } from './data';
 import { lifespanOf } from './evolution';
 
 /**
@@ -70,8 +70,8 @@ export function farmHungry(d: Digimon): boolean {
 }
 export function farmLifeEnding(d: Digimon): boolean {
   if (d.isEgg) return false;
-  // 원본 '수명 − 48시간'은 육성 틱 단위(48×60틱) → 낮 시간 게임 분으로 2배
-  const life = lifespanOf(d), last = 48 * 60 * LIFE_TICK_MINUTES;
+  // 원본 '수명 − 48×60'(사육 틱 = 게임 2분 단위, 낮 시간 96시간)
+  const life = lifespanOf(d), last = 48 * 60;
   return life > last && d.stageAge > life - last;
 }
 /** 사육장 배우(웹판: 케이지 위 디지몬 객체)에 수명 표시를 붙여 둔다. 진화하면(종이 바뀌면) 새 배우처럼 다시 계산 */

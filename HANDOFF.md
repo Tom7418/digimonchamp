@@ -329,3 +329,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 원본 육성 틱 = 게임 2분: overlay18 0x21217DC가 arm9 시계(0x0210E034 +0x14 = 프레임당 게임 분)를 모아 2분마다 [0x212C2C0+0x50]=1, 배우 갱신 0x2114780이 0x2118058(배우, 틱)을 부르고 나이·배고픔·똥 등 모든 타이머가 틱 수만큼 오른다. 시계 설정 arm9 0x020C7F6C = [4계절, 8일, 24시, 60분, 400ms/분], 하루 마감 22시(0x0207AF84).
 - 웹판은 수명만 반영: data.ts LIFE_TICK_MINUTES=2, lifespanOf ×2, tickOne은 밤(ctx.sleep)에 stageAge를 올리지 않음, farmLifeEnding도 ×2. 테스트는 LIFE(분) 표를 씀.
 - 다른 타이머(배고픔 4·2시간, 똥 간격, 각성·수면, 시설 상시 효과, 빈사 20·24시간 등)는 아직 1분 = 1틱. 원작과 맞추려면 형규 결정 필요.
+
+## 2026-12-24 Claude (0.35.0 사육 틱 2분)
+- 0.34.0의 '나이만 낮 분 ×2' 방식을 걷어내고 원본대로 사육 처리 전체를 2분 틱으로: data.ts CARE_TICK_MINUTES·isCareTick·careTickIndex, care.ts tickFarm이 ctx.tick을 넘기고 tickOne은 틱이 아닌 분에 훈련 시간만 센다. lifespanOf는 표 값(틱) 그대로.
+- 시설 상시 효과 every는 틱 단위(careTickIndex % every). 화면은 ×C.CARE_TICK_MINUTES로 보인다.
+- 테스트 도우미(tests/core.test.ts): ticks(n) = n×2분, tickOnce(save, …) = tickFarm 두 번(짝수 분에서 시작하면 틱 한 번). 짝수 분에서 시작해야 첫 분이 틱이다.

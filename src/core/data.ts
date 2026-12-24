@@ -20,9 +20,18 @@ export const LIFESPAN: Record<Stage, number> = { 1: 1440, 2: 5760, 3: 11520, 4: 
  * 원본 육성 틱 = 게임 2분 (2026-12-24 확인). overlay18 0x21217DC가 게임 시계(arm9 0x0210E034 +0x14 = 이번 프레임에 흐른 게임 분)를
  * 모아 2분마다 한 번 +0x50 = 1을 내고, 배우 갱신 0x2114780 → 0x2118058(배우, 틱 수)이 나이(+0x18C)에 틱 수를 더한다(0x2118218).
  * 시계는 하루 마감(22시, arm9 0x0207AF84)부터 다음 아침까지 멈춰 있어 밤에는 나이가 오르지 않는다.
- * 그래서 LIFESPAN(틱)은 낮 시간 게임 분으로 2배다(유년기Ⅰ 1440틱 = 낮 2880분).
+ * 0x2118058은 나이뿐 아니라 배고픔·똥·빈사·동거·전염·더러움·쓰다듬기·HP 회복·시설 상시 효과 등 사육 타이머를 모두 틱 수만큼 올린다.
+ * 웹판도 사육 처리(tickOne)를 게임 2분에 한 번(짝수 분) 돌리고, 원본 표의 시간 값(LIFESPAN, 배고픔 240·120, 똥 간격, 빈사 1200·1440 등)은 틱 그대로 쓴다.
+ * (형규 지정 2026-12-24: 수명 → '나머지도 2분 단위로'). 화면에 시간으로 보일 때만 틱 × 2분으로 바꾼다.
  */
-export const LIFE_TICK_MINUTES = 2;
+export const CARE_TICK_MINUTES = 2;
+/** @deprecated CARE_TICK_MINUTES와 같다 (0.34.0 이름) */
+export const LIFE_TICK_MINUTES = CARE_TICK_MINUTES;
+/** 막 지난 게임 분 clock(1분 진행한 뒤의 시각)에 사육 틱이 도는지 (원본 0x21217DC: 2분 모일 때마다 한 번).
+ *  짝수 분에서 홀수 분으로 넘어갈 때 돈다 — 아침 7:00(420)에서 첫 1분이 바로 틱이다 */
+export const isCareTick = (clock: number) => clock % CARE_TICK_MINUTES === 1;
+/** 사육 틱 번호 (틱이 도는 분 clock 기준) */
+export const careTickIndex = (clock: number) => Math.floor(clock / CARE_TICK_MINUTES);
 /** 부화까지 게임 분. 원본: 알 종(번호 0~7) 표 +0x28 = 60, 알의 나이가 이를 넘으면 부화(overlay18 0x211FE44). 예전 웹판 30은 임시 값이었다 */
 export const EGG_MINUTES = 60;
 /** 알을 손으로 이만큼 두드리면 바로 부화 (원본: 탭 메시지 0x7E를 센 +0x1E4가 3 이상, overlay18 0x210FA70·0x211FE54) */

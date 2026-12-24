@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
-import { hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
+import { CARE_TICK_MINUTES, careTickIndex, isCareTick, hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
@@ -615,6 +615,7 @@ export function facilityCareEffects(cageNo: number, level = 0) {
   const factor = CAGE_LEVEL_FACTOR[level] ?? 1;
   return (EFFECTS[String(cageNo)] ?? []).flatMap<{ kind: 'hp' | 'stress' | 'bond'; every: number; amount: number }>(({ command, args }) => {
     if (command !== 6) return [];
+    // every는 원본 그대로 사육 틱 단위(화면에는 ×2분으로 보인다). tickOne이 틱 번호로 판정한다
     const [every, type, amount] = args;
     switch (type) {
       case 1: return [{ kind: 'hp', every, amount: amount * factor * REST_HP_BOOST }];
@@ -943,10 +944,38 @@ export function completeTraining(save: SaveData, uids: ReadonlySet<number>, rng:
 }
 
 /** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
-function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
+function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; tick?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
   let d: Digimon = { ...prev, stats: { ...prev.stats }, ap: { ...prev.ap } };
-  // 나이(수명): 원본은 시계가 멈춘 밤(하루 마감 ~ 아침)에는 오르지 않는다 (data.ts LIFE_TICK_MINUTES)
-  if (!ctx.sleep) d.stageAge += 1;
+  // 사육 틱(게임 2분, data.ts CARE_TICK_MINUTES): 원본 0x2118058처럼 아래 타이머는 틱이 도는 분에만 오른다.
+  // 밤(하루 마감 ~ 아침)은 원본 시계가 멈춰 틱이 없다 — 피로(웹판)만 풀리고 낮잠 주기를 비운다.
+  // 틱이 아닌 분에는 화면 없는 훈련 시간(TRAINING_MINUTES, 웹판 게임 분)만 센다.
+  const tick = ctx.tick ?? !ctx.sleep;
+  if (!tick) {
+    if (d.isEgg) return d;
+    if (ctx.sleep) {
+      tickRestCycle(d, ctx.rng, true, ctx.clock);
+      d.fatigue = Math.max(0, d.fatigue - 0.3 * CARE_TICK_MINUTES / 2);
+      return d;
+    }
+    const cage = getCage(d.cage);
+    if (!isTrainingCage(cage)) {
+      // 훈련 시설 밖이면 다음 훈련을 새로 받을 수 있게 바로 비운다 (틱과 상관없는 상태 정리)
+      d.trainDone = false;
+      d.trainMinutes = 0;
+    } else if (ctx.training === 'clock' && !isSleeping(d) && isTraining(d)) {
+      d.trainMinutes = (d.trainMinutes ?? 0) + 1;
+      if (d.trainMinutes >= TRAINING_MINUTES) {
+        finishTraining(d, ctx.season ?? 0, ctx.rng, ctx.cageLevels, events);
+        const sp = getSpecies(d.speciesId), evo = lifespanEvolution(d, findEvolution(d, ctx.rank, ctx.free), ctx.free, ctx.rng);
+        if (evo?.kind === 'evolve') {
+          events.push({ type: 'evolved', uid: d.uid, from: sp.id, to: evo.to, ...(evo.memory ? { memory: true } : {}) });
+          return evolveDigimon(d, evo.to, ctx.rng, evo.bonus);
+        }
+      }
+    }
+    return d;
+  }
+  d.stageAge += 1;
 
   if (d.isEgg) {
     // 나이가 60분에 닿거나 세 번 두드렸으면 부화 (원본 0x211FE44~0x211FE7C)
@@ -984,7 +1013,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   } else d.hpRegenMinutes = 0;
   // 원본 시설 명령6의 HP·스트레스·유대 간격과 현재 케이지 레벨 효과를 안내창과 공유한다.
   for (const e of facilityCareEffects(cage.no, ctx.cageLevels?.[cage.id])) {
-    if (ctx.clock % e.every !== 0) continue;
+    if (careTickIndex(ctx.clock) % e.every !== 0) continue; // 원본: 틱 every번마다 (간격은 틱 단위)
     if (e.kind === 'hp') hp += e.amount;
     else if (e.kind === 'stress') addStress(d, e.amount);
     else addBond(d, e.amount);
@@ -1117,7 +1146,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boole
   }
 
   if (isTrainingCage(cage)) {
-    // 브라우저에서는 게임 시계가 보상을 선지급하지 않고 동작 완료까지 기다린다.
+    // 브라우저에서는 게임 시계가 보상을 선지급하지 않고 동작 완료까지 기다린다. (훈련 시간은 웹판 게임 분 — 틱이 아닌 분에도 센다, 위)
     if (ctx.training === 'clock' && !sleeping && isTraining(d)) {
       d.trainMinutes = (d.trainMinutes ?? 0) + 1;
       if (d.trainMinutes >= TRAINING_MINUTES) finishTraining(d, ctx.season ?? 0, ctx.rng, ctx.cageLevels, events);
@@ -1202,7 +1231,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     const dirt = (poops.get(dk) ?? 0) + dirtyCages.filter((id) => id === dk).length;
     const dirty = !!d.cageInstance && dirtyCages.includes(d.cageInstance);
     const mates = key === null || d.isEgg ? [] : save.digimon.filter((o) => o.uid !== d.uid && !o.isEgg && group(o) === key);
-    const r = tickOne(candidate, { rank, free, isLast, rng, sleep, season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    const r = tickOne(candidate, { rank, free, isLast, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
     // 같은 분에 같은 시설 디지몬이 차례로 눠도 상한을 넘지 않게 합계를 바로 고친다
     if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
     if (!r) {
