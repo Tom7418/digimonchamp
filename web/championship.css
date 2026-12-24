@@ -772,6 +772,13 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .battle-modal #modal-title{display:none}
 .battle-layout.ds{display:flex;flex-direction:column;align-items:stretch;gap:0;width:min(1152px,calc(100vw - 72px),calc((100dvh - 150px) / 0.91));margin:0 auto}
 .battle-layout.ds #battle-hud{width:100%;height:auto;aspect-ratio:256/64;display:block;image-rendering:pixelated;border-radius:6px 6px 0 0}
+/* 배속 단추: 위 띠의 남은 시간 숫자(띠 높이 64 중 20~44줄) 바로 밑 가운데 (형규 지정 2026-12-25). 조작 줄의 단추는 가로 폰에서만 */
+.battle-hud-wrap{position:relative}
+.battle-speed-hud{position:absolute;left:50%;top:71%;transform:translateX(-50%);padding:.15em .9em;border:2px solid #ffd96c;border-radius:999px;background:#1d3b57;color:#fff3c4;font-family:inherit;font-weight:700;font-size:clamp(11px,1.35vw,16px);line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 #0b1a28}
+.battle-speed-hud:hover{background:#28507a}
+.battle-speed-hud:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.battle-speed-hud.on{background:#d9a21b;border-color:#fff3c4;color:#1b1300}
+.battle-layout.ds #battle-speed{display:none;border-color:#ffd96c;color:#fff3c4;font-weight:700}
 .battle-layout.ds .battle-stage{position:relative}
 .battle-layout.ds #arena{border-radius:0 0 6px 6px}
 .battle-layout.ds .battle-map-info{margin-top:6px;height:auto;flex-wrap:wrap;gap:6px}
@@ -882,6 +889,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  /* 왼쪽 띠 반 | 배틀 화면(화면 높이에 맞춤) | 오른쪽 띠 반, 아래 조작 줄 */
  .battle-layout.ds{display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr) min(calc((100dvh - 38px) * 416 / 272),calc(100vw - 150px)) minmax(0,1fr);grid-template-rows:auto auto;column-gap:4px;align-items:center}
  .battle-layout.ds #battle-hud{display:none}
+ .battle-layout.ds .battle-hud-wrap{display:none}
+ .battle-layout.ds #battle-speed{display:inline-block}
  .battle-layout.ds .battle-hud-half{display:block;width:100%;height:auto;aspect-ratio:2/1;image-rendering:pixelated;border-radius:6px}
  .battle-layout.ds .battle-stage{grid-column:2;grid-row:1}
  .battle-layout.ds #arena{border-radius:6px;width:100%;height:auto}

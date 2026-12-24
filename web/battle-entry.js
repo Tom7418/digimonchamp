@@ -89,7 +89,7 @@
         const holder = C.titleHolder(match.id);
         return { group: '타이틀 매치', name: match.name, members: holder?.members, day,
           key: `title:${day}:${match.id}:${match.name}`, opponent: holder?.name ?? (C.CHAMP_TEAMS?.[match.id]?.[match.round ?? 0] ? `후보 ${C.CHAMP_TEAMS[match.id][match.round ?? 0].length}팀 중 하나` : undefined), limits: C.entryLimits(match),
-          reward: match.id === 'prelim' ? `${C.PRELIM_ROUNDS.length}연승하면 예선 우승 상금 ${bits(C.PRELIM_PRIZE)}·본선 참가권` : match.id === 'final' ? `${C.FINAL_ROUNDS.length}연승하면 챔피언십 우승 상금 ${bits(C.CHAMP_PRIZE)}` : '',
+          reward: match.id === 'prelim' ? `${C.PRELIM_ROUNDS.length}연승하면 예선 우승 상금 ${bits(C.PRELIM_PRIZE)}·본선 참가권` : match.id === 'final' ? `${C.FINAL_ROUNDS.length}연승하면 챔피언십 우승 상금 ${bits(C.CHAMP_PRIZE)}` : titleReward(save, match),
           setup: { title: match.name, match, format: match.format, foes: match.foes, stage: match.stage, scale: match.scale, prize: match.prize } };
       });
       const choices = []; // 도전장은 '받는다'로 연 배틀 준비(challengeOnly)에서만 다룬다. 일반 배틀 메뉴에는 넣지 않는다
@@ -99,6 +99,13 @@
           setup: { title: `프리 배틀 ${free.label}`, format, stage: free.stage, scale: 1, prize: free.prize, free } });
       }
       return choices;
+    }
+
+    // 이미 딴 타이틀의 반복 상금은 하루 C.TITLE_REPEAT_PRIZE_LIMIT번까지 (웹판 임시, 형규 지정 2026-12-25)
+    function titleReward(save, match) {
+      const left = C.titleRepeatPrizesLeft?.(save, match.id);
+      if (left == null) return '';
+      return left > 0 ? `상금 ${bits(match.prize)} · 오늘 반복 상금 ${left}/${C.TITLE_REPEAT_PRIZE_LIMIT}회 남음` : `오늘 반복 상금 ${C.TITLE_REPEAT_PRIZE_LIMIT}회를 모두 받아 상금 없음`;
     }
 
     // 타이틀 매치 난이도: 프리 배틀과 같은 별 개수·색 (core titleDifficulty, 웹판 표시). 참가 체크는 육성 화면 오른쪽 '타이틀' 칸에서 한다

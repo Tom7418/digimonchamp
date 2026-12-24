@@ -242,7 +242,18 @@ export function medalSlots(titlesBefore: readonly string[], matchId: string, cha
 export const ENTRY_OPEN_HOUR = 7;
 export const ENTRY_CLOSE_HOUR = 15;
 
-// 타이틀 매치는 딴 뒤에도, 같은 날에도 몇 번이든 다시 도전해 상금을 받을 수 있다(형규 지정)
+// 타이틀 매치는 딴 뒤에도, 같은 날에도 몇 번이든 다시 도전할 수 있다(형규 지정).
+// 상금은 처음 딸 때까지 매번 주고, 딴 뒤의 반복 우승은 그날 TITLE_REPEAT_PRIZE_LIMIT번까지만 준다
+// (웹판 임시, 형규 지정 2026-12-25 — 외부 피드백 '같은 타이틀을 하루에 계속 이겨 돈을 불림'. 원작은 제한 없음)
+export const TITLE_REPEAT_PRIZE_LIMIT = 5;
+const prizeDay = (save: SaveData) => { const d = dateOf(save.clock); return `${d.year}-${d.season}-${d.day}`; };
+/** 이미 딴 타이틀이면 오늘 더 받을 수 있는 반복 상금 횟수, 아직 못 딴 타이틀(또는 챔피언십)이면 null(제한 없음) */
+export function titleRepeatPrizesLeft(save: SaveData, id: string): number | null {
+  if (id === 'prelim' || id === 'final' || !save.titles.includes(id)) return null;
+  const log = save.titlePrizeLog;
+  const used = log?.day === prizeDay(save) ? (log.counts[id] ?? 0) : 0;
+  return Math.max(0, TITLE_REPEAT_PRIZE_LIMIT - used);
+}
 /** 오늘 도전할 수 있는 매치 */
 export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {}): Match[] {
   const d = dateOf(save.clock);
@@ -366,7 +377,12 @@ export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
   if (!won) return save;
   // 이기면 딴 표시(+0xC0)를 켜고 체크(+0xBC)를 지운다 (overlay9_8 0x21107D8·0x21107F0)
   const s2 = uncheck(save, m.id);
-  return { ...s2, titles: save.titles.includes(m.id) ? save.titles : [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
+  if (!save.titles.includes(m.id)) return { ...s2, titles: [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
+  // 이미 딴 타이틀: 오늘 반복 상금이 남았을 때만 상금 (웹판 임시)
+  const left = titleRepeatPrizesLeft(save, m.id) ?? 0;
+  if (left <= 0) return s2;
+  const day = prizeDay(save), counts = save.titlePrizeLog?.day === day ? save.titlePrizeLog.counts : {};
+  return { ...s2, bits: Math.min(MONEY_MAX, save.bits + m.prize), titlePrizeLog: { day, counts: { ...counts, [m.id]: (counts[m.id] ?? 0) + 1 } } };
 }
 
 export function applyWin(save: SaveData, m: Match): SaveData {

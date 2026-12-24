@@ -398,3 +398,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - hunt-equipment.js explosion: 원본 난수(0~102) 규칙 — 화염·불티 16+난수%16(짝수면 −), 연기 각도 (i+난수/102)×36°, 거리 10+난수%80.
 - 손 커서: tools/extract_hand_cursor.py → web/assets/ui/cursor_hand_{open,point,grab}.png(2배). game.js handCursor(farmSounds에서 매 프레임). 쓰다듬기 음표 15틱·57틱.
 - 필살기 0·1 디지털 띠(battle-presentation draw 비어 있음)는 형규가 다시 끈 채로 두기로 결정(2026-12-25).
+
+## 2026-12-25 Claude (0.44.0)
+- 배속 단추: game.js 배틀 마크업에 .battle-hud-wrap + #battle-speed-hud(띠 높이 71% 지점 가운데). 가로 폰은 #battle-speed(조작 줄). showSpeed가 둘 다 갱신.
+- 키보드 이동: game.js farmKeys·farmPan(frame에서 호출), cage-editor.js panBy. 캔버스 contextmenu 항상 막음.
+- 타이틀 반복 상금: titles.ts TITLE_REPEAT_PRIZE_LIMIT=5·titleRepeatPrizesLeft, SaveData.titlePrizeLog {day:'연-계절-날', counts}. battle-entry 보상 글, 결과 기록 한 줄.

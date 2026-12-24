@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -835,6 +835,27 @@ const rankUp = (rank: number) => {
 };
 
 describe('titles and hunting', () => {
+  it('타이틀 상금: 처음 딸 때까지는 매번, 딴 뒤 반복 우승은 그날 5번까지 (웹판 임시, 형규 지정 2026-12-25)', () => {
+    const t = TITLES[0];
+    let s = { ...freshSave(0), bits: 0 };
+    expect(titleRepeatPrizesLeft(s, t.id)).toBeNull(); // 못 딴 타이틀은 제한 없음
+    s = applyWin(s, t);
+    expect(s.bits).toBe(t.prize);
+    expect(titleRepeatPrizesLeft(s, t.id)).toBe(TITLE_REPEAT_PRIZE_LIMIT);
+    for (let i = 0; i < TITLE_REPEAT_PRIZE_LIMIT; i++) s = applyWin(s, t);
+    expect(s.bits).toBe(t.prize * (1 + TITLE_REPEAT_PRIZE_LIMIT));
+    expect(titleRepeatPrizesLeft(s, t.id)).toBe(0);
+    s = applyWin(s, t);
+    expect(s.bits).toBe(t.prize * (1 + TITLE_REPEAT_PRIZE_LIMIT)); // 6번째 반복은 상금 없음
+    expect(s.titles.filter((x) => x === t.id).length).toBe(1);
+    // 다른 날이면 다시 5번
+    const nextDay = { ...s, clock: s.clock + 1440 };
+    expect(titleRepeatPrizesLeft(nextDay, t.id)).toBe(TITLE_REPEAT_PRIZE_LIMIT);
+    // 다른 타이틀은 따로 센다
+    const other = TITLES[1];
+    const s2 = applyWin(applyWin(s, other), other);
+    expect(titleRepeatPrizesLeft(s2, other.id)).toBe(TITLE_REPEAT_PRIZE_LIMIT - 1);
+  });
   it('winning titles raises tamer rank', () => {
     let s = freshSave(0);
     expect(tamerRank(s)).toBe(1);

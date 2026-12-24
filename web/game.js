@@ -1802,7 +1802,7 @@
     showModal(
       setup.title,
       // 위에 낮은 띠로 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게(메인). 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
-      '<div class="battle-layout ds"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><canvas id="battle-hud-l" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><canvas id="battle-hud-r" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      '<div class="battle-layout ds"><div class="battle-hud-wrap"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><button type="button" id="battle-speed-hud" class="battle-speed-hud" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">▶▶ 1.5배속</button></div><canvas id="battle-hud-l" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><canvas id="battle-hud-r" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
@@ -1818,10 +1818,11 @@
       logToggle.classList?.toggle?.('on', open);
     };
     // 배틀 속도(웹판 편의): 1배 ↔ 1.5배. 이 브라우저에 기억하고 저장 데이터에는 넣지 않는다
-    const speedButton = $('#battle-speed');
-    const showSpeed = () => { const fast = battleSpeed() > 1; speedButton.setAttribute?.('aria-pressed', String(fast)); speedButton.classList?.toggle?.('on', fast); speedButton.textContent = fast ? '1.5배속 ON' : '1.5배속'; };
+    // 배속 단추는 둘: 위 띠의 남은 시간 바로 밑(가운데, 형규 지정 2026-12-25 — 잘 보이게)과 가로 폰용 조작 줄. 같은 상태를 보인다
+    const speedButtons = [$('#battle-speed'), $('#battle-speed-hud')].filter(Boolean);
+    const showSpeed = () => { const fast = battleSpeed() > 1; for (const b of speedButtons) { b.setAttribute?.('aria-pressed', String(fast)); b.classList?.toggle?.('on', fast); b.textContent = (b.id === 'battle-speed-hud' ? '▶▶ ' : '') + (fast ? '1.5배속 ON' : '1.5배속'); } };
     showSpeed();
-    speedButton.onclick = () => { setBattleSpeed(battleSpeed() > 1 ? 1 : 1.5); showSpeed(); };
+    for (const b of speedButtons) b.onclick = () => { setBattleSpeed(battleSpeed() > 1 ? 1 : 1.5); showSpeed(); };
     const pauseButton = $('#battle-pause');
     pauseButton.onclick = () => {
       if (!battle || battle.done || battle.state.over) return;
@@ -2143,6 +2144,8 @@
     save = C.queueMails(save, C.rankUpMails(before, after));
     const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
     const gained = save.bits - bitsBefore;
+    // 이미 딴 타이틀을 오늘 5번 넘게 다시 이기면 상금이 없다 (웹판 임시, 형규 지정 2026-12-25)
+    if (won && m && /^m\d+$/.test(m.id) && !gained && titlesBefore.includes(m.id)) { const t = `오늘은 이 타이틀의 반복 상금(${C.TITLE_REPEAT_PRIZE_LIMIT}회)을 모두 받았습니다.`; battleLog(t); log(t); }
     battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : draw ? `무승부${why}` : `패배…${why}`);
     log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
     const champLine = (t) => {
@@ -5054,7 +5057,27 @@
   });
   canvas.addEventListener('pointerleave', () => { if(hunt)hunt.inspectScreen=null; });
   canvas.addEventListener('wheel', (e) => { if (hunt) huntWheel(e); }, { passive: false });
-  canvas.addEventListener('contextmenu', (e) => { if (hunt) e.preventDefault(); });
+  // 게임 화면에서 우클릭해도 브라우저 메뉴가 뜨지 않게 (외부 피드백 2026-12-25 — 우클릭 끌기로 화면을 옮길 때 메뉴가 떴다)
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // 사육장·케이지 편집 화면 키보드 이동 (웹판, 형규 지정 2026-12-25): WASD·방향키. 사냥은 아래 huntKeys가 따로 맡는다
+  const farmKeys = new Set(), FARM_PAN_SPEED = 480; // 초당 화면 픽셀 (화면 너비 960의 절반)
+  const farmPanBlocked = () => titleOpen || !!battle || !!hunt || mailOpen || dayEnding || $('#modal').open || document.hidden || !!window.evolutionScene?.busy || $('#options-dialog').open;
+  function farmPan(dt) {
+    if (!farmKeys.size) return;
+    if (farmPanBlocked()) { farmKeys.clear(); return; }
+    const has = (...k) => k.some((x) => farmKeys.has(x));
+    const dx = (has('d', 'ArrowRight') ? 1 : 0) - (has('a', 'ArrowLeft') ? 1 : 0), dy = (has('s', 'ArrowDown') ? 1 : 0) - (has('w', 'ArrowUp') ? 1 : 0);
+    if (!dx && !dy) return;
+    const len = Math.hypot(dx, dy);
+    board.panBy?.((dx / len) * FARM_PAN_SPEED * dt, (dy / len) * FARM_PAN_SPEED * dt);
+  }
+  window.addEventListener('keydown', (e) => {
+    if (hunt || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select,[contenteditable="true"]') || farmPanBlocked()) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k)) { farmKeys.add(k); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', (e) => farmKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+  window.addEventListener('blur', () => farmKeys.clear());
   window.addEventListener('keydown', (e) => {
     if (!hunt || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select') || $('#modal').open) return;
     if(e.key==='Escape'&&hunt.cardOpen){closeHuntCard();e.preventDefault();return;}
@@ -5137,6 +5160,7 @@
         drawHunt(now / 1000, active ? dt : 0);
       } else {
         farmSounds(dt);
+        farmPan(dt);
         // 배틀 창 뒤의 육성 화면은 이미 일시 정지 상태다. 닫힌 첫 프레임에 배율과 초상을 다시 맞춘다.
         if (!battle) {
           globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));

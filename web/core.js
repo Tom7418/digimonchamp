@@ -4487,6 +4487,18 @@ var ChampCore = (function(exports) {
 	/** 타이틀 매치 엔트리 시간 (원작 텍스트 txt_list #634: 7:00~15:00) */
 	var ENTRY_OPEN_HOUR = 7;
 	var ENTRY_CLOSE_HOUR = 15;
+	var TITLE_REPEAT_PRIZE_LIMIT = 5;
+	var prizeDay = (save) => {
+		const d = dateOf(save.clock);
+		return `${d.year}-${d.season}-${d.day}`;
+	};
+	/** 이미 딴 타이틀이면 오늘 더 받을 수 있는 반복 상금 횟수, 아직 못 딴 타이틀(또는 챔피언십)이면 null(제한 없음) */
+	function titleRepeatPrizesLeft(save, id) {
+		if (id === "prelim" || id === "final" || !save.titles.includes(id)) return null;
+		const log = save.titlePrizeLog;
+		const used = log?.day === prizeDay(save) ? log.counts[id] ?? 0 : 0;
+		return Math.max(0, 5 - used);
+	}
 	/** 오늘 도전할 수 있는 매치 */
 	function todaysMatches(save, { ignoreEntryHours = false } = {}) {
 		const d = dateOf(save.clock);
@@ -4659,10 +4671,24 @@ var ChampCore = (function(exports) {
 			};
 		}
 		if (!won) return save;
-		return {
-			...uncheck(save, m.id),
-			titles: save.titles.includes(m.id) ? save.titles : [...save.titles, m.id],
+		const s2 = uncheck(save, m.id);
+		if (!save.titles.includes(m.id)) return {
+			...s2,
+			titles: [...save.titles, m.id],
 			bits: Math.min(MONEY_MAX, save.bits + m.prize)
+		};
+		if ((titleRepeatPrizesLeft(save, m.id) ?? 0) <= 0) return s2;
+		const day = prizeDay(save), counts = save.titlePrizeLog?.day === day ? save.titlePrizeLog.counts : {};
+		return {
+			...s2,
+			bits: Math.min(MONEY_MAX, save.bits + m.prize),
+			titlePrizeLog: {
+				day,
+				counts: {
+					...counts,
+					[m.id]: (counts[m.id] ?? 0) + 1
+				}
+			}
 		};
 	}
 	function applyWin(save, m) {
@@ -21255,6 +21281,7 @@ var ChampCore = (function(exports) {
 	exports.TIP_LAST = TIP_LAST;
 	exports.TITLES = TITLES;
 	exports.TITLE_BATTLE_MAPS = TITLE_BATTLE_MAPS;
+	exports.TITLE_REPEAT_PRIZE_LIMIT = TITLE_REPEAT_PRIZE_LIMIT;
 	exports.TRAINING_MINUTES = TRAINING_MINUTES;
 	exports.TRAP_BOX = TRAP_BOX;
 	exports.TREAT_CHANCE = TREAT_CHANCE;
@@ -21616,6 +21643,7 @@ var ChampCore = (function(exports) {
 	exports.titleDifficulty = titleDifficulty;
 	exports.titleHolder = titleHolder;
 	exports.titleHolderFoes = titleHolderFoes;
+	exports.titleRepeatPrizesLeft = titleRepeatPrizesLeft;
 	exports.todaysMatches = todaysMatches;
 	exports.toggleHuntItem = toggleHuntItem;
 	exports.togglePlugin = togglePlugin;

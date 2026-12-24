@@ -604,6 +604,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 화면(캔버스) 좌표 이벤트 → 월드 좌표
    toWorld:e=>coordinate(e),
    centerOn(x,y){cam.x=x-VIEW.w/(2*zoom);cam.y=y-VIEW.h/(2*zoom);clampCam();},
+   // 키보드로 둘러보기(웹판, 형규 지정 2026-12-25): 화면 픽셀 단위로 옮긴다
+   panBy(dx,dy){cam.x+=dx/zoom;cam.y+=dy/zoom;clampCam();},
    // 배치된 시설의 실제 범위를 기준으로 화면 중심과 배율을 맞춘다.
    centerLayout(){
      const points=getState().layout.flatMap(c=>L.cells(c).map(([q,r])=>center(q,r)));

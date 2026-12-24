@@ -224,6 +224,8 @@ export interface SaveData {
   cageLevels?: Record<string, number>;
   digimon: Digimon[];
   titles: string[];
+  /** 타이틀 반복 상금 기록 (웹판 임시, 형규 지정 2026-12-25): 그날(연·계절·날) 이미 딴 타이틀에서 받은 상금 횟수. 날이 바뀌면 새로 센다 */
+  titlePrizeLog?: { day: string; counts: Record<string, number> };
   /** 타이틀 참가 체크(원본 테이머 +0xBC + 타이틀×8, 챔피언십 +0x4D0 예선·+0x4D4 본선 → 'prelim'·'final').
    *  체크했고 아직 못 딴 타이틀이 열리는 날 7~15시에 엔트리 안내 메일이 오고, 하루 결과 달력의 체크 수가 된다. 옛 저장은 없음 = 체크 없음 */
   titleChecks?: string[];
