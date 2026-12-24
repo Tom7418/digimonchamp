@@ -7346,7 +7346,6 @@ var ChampCore = (function(exports) {
 			ap: zeroAp(),
 			stageAge: 0,
 			hunger: 70,
-			fatigue: 0,
 			resistVersion: 1,
 			poop: 0,
 			sick: false,
@@ -7616,6 +7615,32 @@ var ChampCore = (function(exports) {
 		return null;
 	}
 	/** 훈련 상태 판정은 화면의 성급한 달리기와 실제 훈련이 공유한다. */
+	/**
+	* 사육장 화면을 떠나면(배틀·사냥·상점·도감·테이머 정보·놓아주기·다음 날·이어하기) 하던 훈련은 취소된다 (형규 지정 2026-12-24, 원작 확인).
+	* 원본: 훈련 진행(동작 반복 수 +0x1DC/+0x1DE, 상태 +0xE)은 사육장 배우(overlay18 0x211D180)에만 있고 저장 데이터(+0x114)에는 없다.
+	* 사육장 장면이 끝나면 배우가 사라져 결과 없이 끝난다. 훈련 동작은 시설에 내려놓을 때만 시작된다(시설 표 arm9 0x020C81E4 +0 칸을
+	* 쓰는 곳이 내려놓기 0x211C8E0·0x21262EC뿐, 평소 행동 0x21191D4는 +4·+8 칸) → 다시 훈련하려면 디지몬을 옮겨 놓아야 한다.
+	* 웹판: 훈련 중이던(시설 안·아직 결과 전) 디지몬을 '이번 배치에서는 끝남'(trainDone)으로 두고 진행분을 버린다.
+	*/
+	function cancelTraining(save) {
+		const canceled = save.digimon.filter((d) => isTraining(d)).map((d) => d.uid);
+		if (!canceled.length) return {
+			save,
+			canceled
+		};
+		const ids = new Set(canceled);
+		return {
+			save: {
+				...save,
+				digimon: save.digimon.map((d) => ids.has(d.uid) ? {
+					...d,
+					trainDone: true,
+					trainMinutes: 0
+				} : d)
+			},
+			canceled
+		};
+	}
 	function isTraining(d) {
 		return isTrainingCage(getCage(d.cage)) && !d.isEgg && !d.trainDone && !isSleeping(d) && !d.sick && !d.injured && !d.dying;
 	}
@@ -7755,6 +7780,10 @@ var ChampCore = (function(exports) {
 		s.titles = migrateTitleIds(s.titles);
 		delete s.challenge;
 		s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
+		if (s.digimon.some((d) => "fatigue" in d)) s.digimon = s.digimon.map((d) => {
+			const { fatigue: _f, ...rest } = d;
+			return rest;
+		});
 		if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
 		const renamed = (id) => CAGE_RENAMES[id] ?? id;
 		if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
@@ -8215,10 +8244,6 @@ var ChampCore = (function(exports) {
 	}
 	/** 자동 돌봄이 고기를 놓기 시작하는 바닥 먹이 수의 한계: 1마리면 1개, 2마리 이상이면 2개 (원본 0x021116E0) */
 	var autoCareFoodLimit = (members) => members <= 1 ? 1 : 2;
-	/** 스트레스가 풀리는 케이지. 온천·양호실·동물원·미니 동물원은 아직 게임에 없지만 추가되면 바로 적용된다 */
-	/** 쉬는 시설: 시간당 -5 */
-	/** 동물원·목장: 쉬는 시설보다 약하게 시간당 -3, 피로도 조금 빨리 풀린다 (형규가 정한 방향, 수치는 임시) */
-	var AUTO_CARE_REST = .2;
 	function addStress(d, amount) {
 		d.stress = Math.max(0, Math.min(100, (d.stress ?? 0) + amount));
 	}
@@ -8411,7 +8436,6 @@ var ChampCore = (function(exports) {
 			poop: 0,
 			poopTimer: 0,
 			hunger: 70,
-			fatigue: 0,
 			cage: "기본 케이지",
 			restCycle: void 0,
 			resistance: void 0,
@@ -8489,7 +8513,6 @@ var ChampCore = (function(exports) {
 			if (d.isEgg) return d;
 			if (ctx.sleep) {
 				tickRestCycle(d, ctx.rng, true, ctx.clock);
-				d.fatigue = Math.max(0, d.fatigue - .6 / 2);
 				return d;
 			}
 			if (!isTrainingCage(getCage(d.cage))) {
@@ -8640,8 +8663,6 @@ var ChampCore = (function(exports) {
 			name: sp.name
 		});
 		d.hpNow = Math.min(maxHp, Math.max(0, hp));
-		if (sleeping) d.fatigue = Math.max(0, d.fatigue - .3);
-		else d.fatigue = Math.max(0, d.fatigue - (cage.rest ? .5 : cage.autoCare ? AUTO_CARE_REST : .04));
 		if (!ctx.sleep) d.poopTimer += 1;
 		if (!ctx.sleep) hungerTick(d, ctx.clock);
 		if (!sleeping && poopDue(d) && (ctx.poopReady?.(d.uid) ?? true)) poopOnce(d, events, ctx.poopRoom ?? d.poop < 5);
@@ -8649,7 +8670,7 @@ var ChampCore = (function(exports) {
 		if ((d.stress ?? 0) >= 100 && !d.sick) makeSick(d, events, 0, BOND.stressSick, 2);
 		d.stressSick = false;
 		d.starvingMinutes = d.hunger <= 0 ? d.starvingMinutes + (sleeping ? 0 : 1) : 0;
-		if (d.starvingMinutes === 240 && !sleeping || d.fatigue >= 95 && ctx.rng() < .01) makeSick(d, events);
+		if (d.starvingMinutes === 240 && !sleeping) makeSick(d, events);
 		if (d.sick || d.injured) {
 			d.sickMinutes += 1;
 			if (cage.rest && d.injured && d.sickMinutes >= 120) {
@@ -20831,7 +20852,6 @@ var ChampCore = (function(exports) {
 	exports.ATTR_DOWN = ATTR_DOWN;
 	exports.ATTR_UP = ATTR_UP;
 	exports.AUTO_CARE = AUTO_CARE;
-	exports.AUTO_CARE_REST = AUTO_CARE_REST;
 	exports.BAITS = BAITS;
 	exports.BAIT_PACK = BAIT_PACK;
 	exports.BATTLE_BOND = BATTLE_BOND;
@@ -21119,6 +21139,7 @@ var ChampCore = (function(exports) {
 	exports.canHuntNow = canHuntNow;
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.cancelBattleHit = cancelBattleHit;
+	exports.cancelTraining = cancelTraining;
 	exports.capacityOf = capacityOf;
 	exports.capture = capture;
 	exports.captureReleased = captureReleased;

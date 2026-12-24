@@ -349,7 +349,7 @@ export class FarmScene extends Phaser.Scene {
     this.nameText.setText(sp.name + (status ? `  ⚠${status}` : ''));
     this.subText.setText(`${STAGE_LABEL[sp.stage]} · ${sp.family} · ${sp.attr} · ${sp.size}G · ${idx}/${save.digimon.length}마리째`);
     this.hungerBar.set(d.hunger / 100);
-    this.fatigueBar.set(d.fatigue / 100);
+    this.fatigueBar.set(0); // 피로는 2026-12-24 없앰 (예전 Phaser 화면, 배포 안 함)
     this.lifeBar.set(Math.min(1, d.stageAge / LIFESPAN[sp.stage]));
     this.statsText.setText(
       STAT_KEYS.slice(0, 3).map((k) => `${STAT_LABEL[k]} ${d.stats[k]}`).join('   ') + '\n' + STAT_KEYS.slice(3).map((k) => `${STAT_LABEL[k]} ${d.stats[k]}`).join('   '),
@@ -526,7 +526,7 @@ export class FarmScene extends Phaser.Scene {
   private showMembers(setup: BattleSetup) {
     const o = this.openOverlay(`${setup.title} — 출전 선택`, 660);
     o.text(`${setup.format}마리까지 고르고, 공격 타입을 정하세요. 배틀 중에는 지시할 수 없습니다.`, COLORS.dim, 12);
-    const ready = (d: Digimon) => !d.isEgg && !d.sick && !d.injured && d.fatigue < 90 && d.hunger > 5;
+    const ready = (d: Digimon) => !d.isEgg && !d.sick && !d.injured && d.hunger > 5;
     const chosen = new Map<number, AttackMode>(setup.members.map((m) => [m.uid, m.mode]));
     const modes: AttackMode[] = ['일반', '특수', '지원'];
     const list = state.save.digimon.filter((d) => !d.isEgg).slice(0, 11);

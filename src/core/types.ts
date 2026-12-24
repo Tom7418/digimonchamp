@@ -69,7 +69,6 @@ export interface Digimon {
   /** 현재 단계에서 지난 게임 분 */
   stageAge: number;
   hunger: number;
-  fatigue: number;
   poop: number;
   sick: boolean;
   injured: boolean;

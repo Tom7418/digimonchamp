@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -1905,12 +1905,12 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
   });
 
   it('배틀 결과 (원본 0x02111BC8): 피로·포만감은 그대로, 쓰러지면 HP 1, 이기면 종류별 유대, 본선 중간 승리는 HP 30% 회복', () => {
-    const d = { ...newDigimon(1, '아구몬'), fatigue: 10, hunger: 50, bond: 20 };
+    const d = { ...newDigimon(1, '아구몬'), hunger: 50, bond: 20 };
     const won = (kind: 'prelim' | 'final' | 'title' | 'rival' | 'free') => applyBattleResult(d, true, false, () => 0, false, 100, { kind }).bond;
     expect([won('prelim'), won('final'), won('title'), won('rival'), won('free')]).toEqual([23, 30, 23, 21, 20]);
     expect(applyBattleResult(d, false, false, () => 0, false, 100, { kind: 'final' }).bond).toBe(20); // 지면 유대 없음
     const r = applyBattleResult(d, false, true, () => 0, false, 0);
-    expect(r).toMatchObject({ hpNow: 1, fatigue: 10, hunger: 50 });
+    expect(r).toMatchObject({ hpNow: 1, hunger: 50 });
     const healed = applyBattleResult(d, true, false, () => 0, false, 100, { kind: 'final', nextRound: true });
     expect(healed.hpNow).toBe(Math.min(d.stats.hp, 100 + Math.trunc(d.stats.hp / 10) * 3));
   });
@@ -2013,10 +2013,10 @@ describe('종별 낮잠 주기', () => {
     expect(only(s).restCycle).toBeUndefined();
   });
   it('잠들면 훈련·섭취·배설을 멈추고 정해진 시간 뒤 깬다 (배설 타이머는 원본처럼 낮잠 중에도 센다)', () => {
-    let s = withMon(freshSave(0), { speciesId: '아구몬', restCycle: cycle(1), hunger: 50, fatigue: 30, cage: '미니 운동장', trainMinutes: 14, poopTimer: 20 });
+    let s = withMon(freshSave(0), { speciesId: '아구몬', restCycle: cycle(1), hunger: 50, cage: '미니 운동장', trainMinutes: 14, poopTimer: 20 });
     s = tickFarm(s, () => 0).save;
     expect(isSleeping(only(s))).toBe(true);
-    expect(only(s)).toMatchObject({ hunger: 50, fatigue: 29.7, trainMinutes: 14, poopTimer: 21, poop: 0 });
+    expect(only(s)).toMatchObject({ hunger: 50, trainMinutes: 14, poopTimer: 21, poop: 0 });
     const saved = only(s).restCycle;
     s = tickOnce(s, () => 0.5).save;
     expect(saved?.sleepLeft).toBe(60); // 이전 저장 객체를 변경하지 않는다
@@ -3836,7 +3836,7 @@ describe('케이지를 옮겨 놓으면 다시 훈련 (형규 제보: 가끔 훈
   });
   it('훈련 못 하는 이유를 알려 준다. 배고픔·스트레스·피로로는 막지 않는다(원본)', () => {
     expect(trainingBlocker({ ...relocate(trained(), '운동장', 'B'), sick: true })).toMatch(/병/);
-    expect(trainingBlocker({ ...relocate(trained(), '운동장', 'B'), hunger: 0, fatigue: 95, stress: 95 })).toBeNull();
+    expect(trainingBlocker({ ...relocate(trained(), '운동장', 'B'), hunger: 0, stress: 95 })).toBeNull();
   });
   it('배가 0이거나 스트레스 90 이상으로 훈련하면 부상 위험도 +3씩 (원본 0x211D8B8)', () => {
     const run = (patch: Partial<Digimon>) => {
@@ -3981,6 +3981,25 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const e = evaluateEvolutions(champ, seeded(1)).save.digimon[0];
     expect(e.speciesId).toBe('그레이몬');
     expect(e).toMatchObject({ bond: 15, stress: 50, lifeExtended: false });
+  });
+  it('피로는 없다: 새 디지몬에 칸이 없고, 옛 저장의 피로 값은 불러올 때 지운다 (형규 지정 2026-12-24)', () => {
+    expect('fatigue' in newDigimon(1, '아구몬')).toBe(false);
+    const old = { ...freshSave(0), digimon: [{ ...newDigimon(1, '아구몬'), fatigue: 97 } as Digimon] };
+    expect('fatigue' in only(upgradeSave(JSON.parse(JSON.stringify(old))))).toBe(false);
+  });
+  it('사육장 화면을 떠나면 하던 훈련은 결과 없이 취소되고, 옮겨 놓아야 다시 훈련한다 (원본 훈련 진행은 사육장 배우에만 있음)', () => {
+    const s = withMon(freshSave(0), { speciesId: '아구몬', cage: '미니 운동장', cageInstance: 'c1', hunger: 100, trainDone: false, trainMinutes: 10 });
+    const before = only(s).stats;
+    const r = cancelTraining(s);
+    expect(r.canceled).toEqual([1]);
+    expect(only(r.save)).toMatchObject({ trainDone: true, trainMinutes: 0 });
+    expect(only(r.save).stats).toEqual(before);
+    expect(isTraining(only(r.save))).toBe(false);
+    expect(cancelTraining(r.save).canceled).toEqual([]);
+    // 다른 시설로 옮기면 다시 훈련한다
+    expect(isTraining(relocate(only(r.save), '운동장', 'c2'))).toBe(true);
+    // 기본 케이지에 있거나 이미 끝난 디지몬은 그대로
+    expect(cancelTraining(withMon(freshSave(0), { cage: '기본 케이지' })).canceled).toEqual([]);
   });
   it('사육 틱은 게임 2분 — 나이·배고픔·똥 등 타이머는 짝수→홀수 분에만 오르고 밤에는 멈춘다 (overlay18 0x21217DC·0x2118218)', () => {
     expect(CARE_TICK_MINUTES).toBe(2);

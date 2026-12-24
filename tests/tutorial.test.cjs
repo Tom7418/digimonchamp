@@ -17,7 +17,7 @@ test('안내 글의 수치는 지금 규칙(core)과 맞는다',()=>{
  assert.match(data,/EGG_MINUTES = 60/);assert.match(data,/CARE_TICK_MINUTES = 2/);assert.match(data,/EGG_TAPS = 3/);assert.match(all,/2시간이 지나거나/);assert.match(all,/세 번/);
  assert.match(care,/HP_REGEN_EVERY = 11/);assert.match(all,/22분마다/);
  assert.match(all,/48시간 넘게/);assert.match(all,/완전체 이상/);assert.match(all,/10번 이상/);
- assert.match(all,/7시~15시/);assert.match(all,/8시~21시/);assert.match(all,/13시~18시/);assert.match(all,/15분/);
+ assert.match(all,/7시~15시/);assert.match(all,/8시~21시/);assert.match(all,/13시~18시/);assert.match(all,/동작을 세 번/);assert.match(all,/결과 없이 취소/);assert.doesNotMatch(all,/피로/);
  assert.match(all,/1\.2배/);assert.match(all,/1\.1배/);assert.doesNotMatch(all,/에이스 오브 링|사냥은 아직/);
 });
 test('단계별 안내가 가리키는 요소는 화면에 있다',()=>{

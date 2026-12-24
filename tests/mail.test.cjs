@@ -155,7 +155,7 @@ test('도전 받은 배틀 준비: 앞 창의 늦은 close 이벤트로는 도�
   const listeners = [];
   const modal = { open: true, addEventListener: (type, f) => listeners.push(f) };
   const logs = [];
-  const context = vm.createContext({ save: { challenge: { id: 0x85, team: 111, from: '영희' } }, battle: null, persist: () => {}, log: (m) => logs.push(m),
+  const context = vm.createContext({ leaveFarm: () => {}, save: { challenge: { id: 0x85, team: 111, from: '영희' } }, battle: null, persist: () => {}, log: (m) => logs.push(m),
     $: () => modal, setTimeout: (f) => f(), window: { openBattleEntry: () => {} }, C: {}, showModal: () => {}, esc: String, nameOf: () => '', canFight: () => true, prepareBattle: () => ({}), startBattle: () => {} });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { battleMenu, save: () => save };', context);
   context.api.battleMenu(true);

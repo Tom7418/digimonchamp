@@ -22,3 +22,12 @@ test('메일함 단추는 머리말과 가로 폰 아래 줄에 있고 game.js�
  assert.ok(html.indexOf('mailbox-view.js?v=')<html.indexOf('game.js?v='));
  assert.match(game,/C\.mailArchive\(save\)/);
 });
+
+test('사육장을 떠나는 메뉴·다음 날·하루 마감·이어하기에서 훈련을 취소한다 (C.cancelTraining)',()=>{
+ const game=fs.readFileSync('web/game.js','utf8');
+ for(const fn of ['tamerInfo()','battleMenu(challengeOnly = false)','huntMenu(selected = null)','shopMenu(keepId)','dexMenu(selectedNo = null)','releaseMenu()','finishDay()'])
+  assert.match(game,new RegExp('function '+fn.replace(/[()=]/g,m=>'\\'+m)+' \\{\\n\\s+leaveFarm\\(\\);'),fn);
+ assert.match(game,/endHunt\('다음 날로 넘김'\);\n\s+leaveFarm\(\);/);
+ assert.match(game,/const r = C\.cancelTraining\(save\);/);
+ assert.doesNotMatch(game,/fatigue|'피로'/);
+});

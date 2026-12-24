@@ -334,3 +334,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.34.0의 '나이만 낮 분 ×2' 방식을 걷어내고 원본대로 사육 처리 전체를 2분 틱으로: data.ts CARE_TICK_MINUTES·isCareTick·careTickIndex, care.ts tickFarm이 ctx.tick을 넘기고 tickOne은 틱이 아닌 분에 훈련 시간만 센다. lifespanOf는 표 값(틱) 그대로.
 - 시설 상시 효과 every는 틱 단위(careTickIndex % every). 화면은 ×C.CARE_TICK_MINUTES로 보인다.
 - 테스트 도우미(tests/core.test.ts): ticks(n) = n×2분, tickOnce(save, …) = tickFarm 두 번(짝수 분에서 시작하면 틱 한 번). 짝수 분에서 시작해야 첫 분이 틱이다.
+
+## 2026-12-24 Claude (0.36.0 피로 없앰·훈련 취소)
+- Digimon.fatigue 삭제(upgradeSave가 옛 칸 제거). FarmScene.ts(배포 안 함)도 컴파일만 되게 정리.
+- core cancelTraining(save) → {save, canceled}. game.js leaveFarm()이 메뉴(배틀·사냥·상점·도감·테이머 정보·놓아주기)·다음 날·finishDay·closeTitle에서 호출. 테스트 하네스(evolution-ready-ui, mail)는 leaveFarm 스텁 필요.

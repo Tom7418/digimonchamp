@@ -538,7 +538,6 @@
         // 디지에그화 보너스(웹판)가 있으면 최대 HP에 늘 더해 보이고 현재 HP도 같은 비율
         ['HP', d.isEgg ? 0 : Math.round(C.hpOf(d) * C.effectiveStats(d).hp / Math.max(1, d.stats.hp)), d.isEgg ? 0 : C.effectiveStats(d).hp],
         ['포만감', d.hunger, 100],
-        ['피로', d.fatigue, 100],
         ['청결', 100 - d.poop * 20, 100],
       ]
         .map(
@@ -798,6 +797,7 @@
     globalThis.ChampSound?.play('dayEnd');
   }
   function finishDay() {
+    leaveFarm();
     const r = C.endDay(save, Math.random, L.crowded(view));
     save = r.save;
     r.events.forEach(logEvent);
@@ -1441,7 +1441,6 @@
     if ((d.stress ?? 0) >= C.STRESS.show) return 'stress';
     if (d.hunger < 30) return '🍖';
     if (d.poop >= 3) return '💩';
-    if (d.fatigue > 80) return '💤';
     if (d.protein) return '💪';
     return null;
   }
@@ -1475,7 +1474,21 @@
 
   // ---------- 모달 ----------
   // 원작 '테이머 정보'·'달성률' 화면 (tamer_info 그림 위에 값을 얹는다)
+  /**
+   * 사육장 화면을 떠날 때 하던 훈련을 취소한다 (원작: 훈련 진행은 사육장 배우에만 있어 화면이 바뀌면 결과 없이 끝남, C.cancelTraining).
+   * 다시 훈련하려면 디지몬을 시설에 옮겨 놓아야 한다.
+   */
+  function leaveFarm() {
+    const r = C.cancelTraining(save);
+    if (!r.canceled.length) return;
+    save = r.save;
+    for (const p of view.team) if (r.canceled.includes(p.uid)) delete p.training;
+    const names = r.canceled.map((uid) => nameOf(save.digimon.find((x) => x.uid === uid))).join(', ');
+    log(`사육장을 떠나 ${names}의 훈련이 취소되었다. 다시 훈련하려면 시설에 옮겨 놓자.`);
+    persist();
+  }
   function tamerInfo() {
+    leaveFarm();
     const d = C.dateOf(save.clock), rank = C.tamerRank(save);
     const battles = save.digimon.reduce((n, x) => n + (x.battles || 0), 0), wins = save.digimon.reduce((n, x) => n + (x.wins || 0), 0);
     const open = C.huntFields(save).filter((f) => f.minRank <= rank && (!f.needTitle || save.titles.includes(f.needTitle))).length;
@@ -1501,6 +1514,7 @@
   }
   // 도감: 원작 도감 순서(arm9 0x020EDE78). 손에 넣거나 진화한 종만 내용이 보인다. 원작 설명 글은 옮기지 않는다
   function dexMenu(selectedNo = null) {
+    leaveFarm();
     const oldGrid=$('#modal-body').querySelector('.dex-grid'),scroll=oldGrid?.scrollTop||0;
     showModal('디지몬 도감',window.dexViewHtml(C,save,selectedNo,esc),'DIGIMON DEX');
     const grid=$('#modal-body').querySelector('.dex-grid');if(grid)grid.scrollTop=scroll;
@@ -1617,6 +1631,7 @@
   // 상점: 상품을 누르면 위에 그 물건 그림·설명·값이 나오고 '구매'로 산다 (원작 상점 overlay9_17처럼, 형규 지정 2026-12-03)
   let shopPick = -1;
   function shopMenu(keepId) {
+    leaveFarm();
     const items = C.shopItems(save).filter((item) => item.id !== 'rotten');
     if (keepId !== undefined) shopPick = items.findIndex((it) => it.id === keepId);
     if (!(shopPick < items.length)) shopPick = -1;
@@ -1658,6 +1673,7 @@
   }
 
   function releaseMenu() {
+    leaveFarm();
     const d = current();
     showModal(
       '디지몬을 놓아줄까요?',
@@ -1687,6 +1703,7 @@
     return [first, ...rest].slice(0, format);
   }
   function battleMenu(challengeOnly = false) {
+    leaveFarm();
     window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
@@ -2911,6 +2928,7 @@
   }
 
   function huntMenu(selected = null) {
+    leaveFarm();
     const date = C.dateOf(save.clock);
     const fields = C.huntFields(save);
     showModal(
@@ -4570,6 +4588,7 @@
   $('#next-day').onclick = () => {
     if (battle || titleOpen || dayEnding || board.editing) return;
     if (hunt) endHunt('다음 날로 넘김');
+    leaveFarm(); // 원작은 하루가 끝나면 사육장 장면이 바뀌어 훈련이 끝난다
     // 넘기는 동안은 디지몬이 움직이지 않으므로 똥 자리는 지금 서 있는 칸만 본다(poopReady)
     skippingDay = true;
     try {
@@ -4750,6 +4769,7 @@
     setTimeout(() => (el.hidden = true), 350);
     titleOpen = false;
     lastTime = 0;
+    leaveFarm(); // 이어하기: 지난번에 하던 훈련은 이어지지 않는다(원작도 사육장을 다시 열면 처음부터)
     checkSchedule(); // 하루 마감·경기 안내는 이어하기를 누른 뒤에 띄운다
   }
   function startNewGame() {
