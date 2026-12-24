@@ -338,3 +338,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-24 Claude (0.36.0 피로 없앰·훈련 취소)
 - Digimon.fatigue 삭제(upgradeSave가 옛 칸 제거). FarmScene.ts(배포 안 함)도 컴파일만 되게 정리.
 - core cancelTraining(save) → {save, canceled}. game.js leaveFarm()이 메뉴(배틀·사냥·상점·도감·테이머 정보·놓아주기)·다음 날·finishDay·closeTitle에서 호출. 테스트 하네스(evolution-ready-ui, mail)는 leaveFarm 스텁 필요.
+
+## 2026-12-24 Claude (0.36.1)
+- 필살기 확대 슬로우: 2배 유지 구간만 0.6배속(web/battle-presentation.js HOLD_SLOW, tick이 재생할 연출 시간을 돌려줌 → game.js가 그만큼만 컷인 동작·효과 진행). 확대·복귀는 원본 프레임 그대로.
+- 원본 확대 스크립트에서 속도 명령은 못 찾음 → design.md에 '웹판 임시'로 기록. 비율을 바꾸려면 HOLD_SLOW 한 곳만 고치면 된다.

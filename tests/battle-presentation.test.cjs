@@ -8,7 +8,7 @@ test('原本325개 기술만 확대하고 일반공격·SP는 확대하지 않�
  p.add({type:'hit',from:0,special:true,skill:{record:61,name:'헤비 버너'}},units,.5);assert.equal(p.busy,true);
  assert.equal(p.snapshot().zoom,1);p.tick(p.snapshot().transition);assert.equal(p.snapshot().zoom,2);assert.ok(Math.abs(p.snapshot().dim-2/3)<1e-9);
  const held=p.snapshot();p.tick(0);assert.deepEqual(p.snapshot(),held);
- p.tick(.5);p.tick(held.transition/4);assert.ok(Math.abs(p.snapshot().zoom-1.5)<1e-8);
+ p.tick(.5/p.slow);p.tick(held.transition/4);assert.ok(Math.abs(p.snapshot().zoom-1.5)<1e-8);
  p.tick(10);assert.equal(p.busy,false);assert.equal(p.snapshot(),null);
 });
 test('광역 중복 강조를 막고 서로 다른 시전자는 차례대로 처리한다',()=>{
@@ -53,9 +53,10 @@ test('투사체 필살기는 카메라가 발사 전 시전자 → 비행 중 �
  p.add({type:'hit',from:0,to:1,special:true,skill:{record:61,name:'투사체'}},units,2,null,{windup:.2,lead:1.2,kind:'projectile'});
  const at=t=>{const f=p.snapshot();return p.focusPoint(f,pos,fit);};
  const tr=p.snapshot().transition;
- p.tick(tr+.1);assert.deepEqual([at().x,at().y],[0,50]); // 발사 전
- p.tick(.6);const mid=at();assert.ok(mid.x>60&&mid.x<140,'비행 중에는 가운데쯤'); // 0.7초: 비행의 절반
- p.tick(.6);assert.deepEqual([at().x,at().y],[200,90]); // 명중 뒤 대상
+ const s=p.slow; // 유지 구간은 연출 시간 1초에 실제 1/s초 (형규 요청 2026-12-24 슬로우)
+ p.tick(tr+.1/s);assert.deepEqual([at().x,at().y],[0,50]); // 발사 전
+ p.tick(.6/s);const mid=at();assert.ok(mid.x>60&&mid.x<140,'비행 중에는 가운데쯤'); // 연출 0.7초: 비행의 절반
+ p.tick(.6/s);assert.deepEqual([at().x,at().y],[200,90]); // 명중 뒤 대상
  units[1].x=220;assert.equal(at().x,220); // 대상이 움직이면 따라간다
  assert.equal(at().zoom,2);
 });
@@ -66,4 +67,25 @@ test('빔·근접 필살기는 시전자와 대상의 가운데를 비추고 둘
  const f=p.focusPoint(p.snapshot(),pos,()=>1.4);
  assert.deepEqual([f.x,f.y],[150,50]);assert.ok(Math.abs(f.zoom-1.4)<1e-9);
  assert.equal(p.focusPoint(p.snapshot(),pos,()=>5).zoom,2); // 가까우면 원래 2배
+});
+
+test('필살기 2배 유지 구간만 느리게 재생하고 확대·복귀는 원본 프레임 그대로다 (형규 요청 2026-12-24)',()=>{
+ const {p}=setup(),units=[{id:0,x:0,y:0}];
+ assert.ok(p.slow>0&&p.slow<1);
+ p.add({type:'hit',from:0,special:true,skill:{record:61,name:'느리게'}},units,1);
+ const tr=p.snapshot().transition;
+ assert.equal(p.tick(tr),0);assert.equal(p.snapshot().zoom,2); // 확대는 원본 속도, 재생할 연출 없음
+ const played=p.tick(.5);assert.ok(Math.abs(played-.5*p.slow)<1e-9); // 유지 구간은 느리게
+ assert.ok(Math.abs(p.snapshot().age-(tr+.5*p.slow))<1e-9);
+ const rest=(1-.5*p.slow)/p.slow;assert.ok(Math.abs(p.tick(rest+tr/4)-(1-.5*p.slow))<1e-9); // 유지 끝 + 복귀 시작을 한 번에
+ assert.ok(Math.abs(p.snapshot().zoom-1.5)<1e-8);
+ p.tick(tr);assert.equal(p.busy,false);
+});
+test('배틀 루프는 유지 구간에서 tick이 돌려준 연출 시간만큼만 컷인을 재생한다',()=>{
+ const src=fs.readFileSync('web/game.js','utf8'),part=src.slice(src.indexOf('  function battleTick('),src.indexOf('  function battleLog('));
+ let elapsed=0;const cutIn={from:0,special:true,skill:{record:61}},action={left:1,event:cutIn};
+ const c=vm.createContext({drawArena:()=>{},C:{},battle:{acc:0,state:{over:false,units:[]},actions:new Map([[0,action]]),effects:{tick:t=>elapsed+=t},
+  presentation:{busy:true,snapshot:()=>({age:1,transition:0,hold:5,from:0,record:61}),tick:t=>t*.6}}});
+ vm.runInContext(part,c);c.battleTick(.1);
+ assert.ok(Math.abs(elapsed-.06)<1e-9);assert.ok(Math.abs(action.left-.94)<1e-9);
 });

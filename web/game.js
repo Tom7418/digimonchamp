@@ -1924,8 +1924,9 @@
     // 강조 중에는 다음 전투 틱을 보류하고 컷인 공격의 명중만 처리한다.
     if(b.presentation?.busy){
       const focus=b.presentation.snapshot(),step=dt;
-      b.presentation.tick(step);
-      const play=Math.max(0,Math.min(focus.age+step,focus.transition+focus.hold)-Math.max(focus.age,focus.transition));
+      // 유지 구간은 느리게 재생한다(battle-presentation.js HOLD_SLOW). tick이 재생할 연출 시간을 돌려준다.
+      const played=b.presentation.tick(step);
+      const play=typeof played==='number'?played:Math.max(0,Math.min(focus.age+step,focus.transition+focus.hold)-Math.max(focus.age,focus.transition));
       // 컷인 기술의 동작과 효과만 재생하고 먼저 발사된 기술은 복귀 후 이어 간다.
       if(play)tickBattleArt(b,play,event=>event?.special&&event.from===focus.from&&event.skill?.record===focus.record,focus);
       drawArena(0);return;

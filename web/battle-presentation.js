@@ -3,6 +3,9 @@
  // 확대 대상/전환 시간은 원본 표. 카메라 중심 보간과 유지 시간은 웹 화면 정책.
  root.createBattlePresentation=function(data=root.BATTLE_PRESENTATION_DATA){
   const queue=[];let active=null;
+  // 웹판 임시(형규 요청 2026-12-24): 필살기 2배 유지 구간을 0.6배속으로 보여 준다. 원본 확대 스크립트
+  // 0x0212416C에서는 속도를 바꾸는 명령을 찾지 못했다(확대·유지·복귀만). 확대·복귀 프레임 수는 원본 그대로.
+  const HOLD_SLOW=0.6;
   // track: {windup, lead, kind} — 발사까지·명중까지 시간(초)과 효과 종류. 카메라가 투사체를 따라 대상까지 간다(웹판)
   function add(event,units,duration,action,track={}){
    const frames=event.type==='hit'&&event.special&&data?.records[event.skill?.record];
@@ -15,10 +18,20 @@
     windup:Math.max(0,track.windup||0),lead:Math.max(0,track.lead||0),kind:track.kind||null});
    if(!active)active=queue.shift();
   }
+  /**
+   * dt는 실제로 흐른 시간. 확대·복귀(원본 전환 프레임)는 1배속으로, 2배 유지 구간은 HOLD_SLOW배로 느리게 진행한다.
+   * age는 '연출 시간'이라 발사·명중 시점(windup/lead)과 효과 길이는 그대로다. 돌려주는 값은 이번에 재생할 컷인 연출 시간.
+   */
   function tick(dt){
-   if(!active)return;
-   active.age+=Math.max(0,dt);
-   if(active.age>=active.transition*2+active.hold)active=queue.shift()||null;
+   if(!active)return 0;
+   const a=active,t=a.transition,peak=t+a.hold,end=peak+t;let left=Math.max(0,dt),played=0;
+   while(left>1e-12){
+    if(a.age<t){const r=t-a.age;if(left>=r){a.age=t;left-=r;}else{a.age+=left;left=0;}}
+    else if(a.age<peak){const r=(peak-a.age)/HOLD_SLOW;if(left>=r){played+=peak-a.age;a.age=peak;left-=r;}else{a.age+=left*HOLD_SLOW;played+=left*HOLD_SLOW;left=0;}}
+    else{const r=end-a.age;if(left>=r){a.age=end;left=0;}else{a.age+=left;left=0;}}
+   }
+   if(a.age>=end)active=queue.shift()||null;
+   return played;
   }
   function snapshot(){
    if(!active)return null;
@@ -49,6 +62,6 @@
   }
   // 사용자 요청: 0/1 디지털 띠는 표시하지 않는다. 확대와 암전만 유지한다.
   function draw(){}
-  return {add,tick,snapshot,draw,focusPoint,get busy(){return !!active;}};
+  return {add,tick,snapshot,draw,focusPoint,slow:HOLD_SLOW,get busy(){return !!active;}};
  };
 })(typeof window!=='undefined'?window:globalThis);

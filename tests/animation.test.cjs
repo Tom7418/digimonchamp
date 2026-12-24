@@ -370,7 +370,7 @@ test('짧은 필살기는 준비와 발사를 함께 늦추고 컷인은 피격�
  assert.ok(Math.abs(windups[0]-.16)<1e-9);
  assert.ok(Math.abs(windups[1]-.04*1.8)<1e-9); // 일반 공격 준비 자세는 최대 1.8배까지 늘려 보여 준다
  c.battleTick(focus.transition+.1);
- assert.ok(Math.abs(focus.action.left-(focus.action.duration-.1))<1e-9);
+ assert.ok(Math.abs(focus.action.left-(focus.action.duration-.1*battle.presentation.slow))<1e-9); // 유지 구간은 느리게 재생
  assert.equal(battle.actions.get(0).left,.2);
 });
 
