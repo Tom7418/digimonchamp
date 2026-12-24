@@ -945,7 +945,8 @@ export function completeTraining(save: SaveData, uids: ReadonlySet<number>, rng:
 /** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
 function tickOne(prev: Digimon, ctx: { rank: number; free: number; isLast: boolean; rng: Rng; clock: number; sleep?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
   let d: Digimon = { ...prev, stats: { ...prev.stats }, ap: { ...prev.ap } };
-  d.stageAge += 1;
+  // 나이(수명): 원본은 시계가 멈춘 밤(하루 마감 ~ 아침)에는 오르지 않는다 (data.ts LIFE_TICK_MINUTES)
+  if (!ctx.sleep) d.stageAge += 1;
 
   if (d.isEgg) {
     // 나이가 60분에 닿거나 세 번 두드렸으면 부화 (원본 0x211FE44~0x211FE7C)

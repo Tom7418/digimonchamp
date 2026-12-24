@@ -324,3 +324,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - tools/extract_hunt_ropes.py <원본 root>: e002_hunt_{nomal,hard,digi}rope를 팔레트 줄 4개(세로)로 → web/assets/hunt/*rope.png, ropes.js. 근거 docs/hunt-rope-art-audit.json.
 - web/hunt-rope-art.js createHuntRopeArt: ropeLook(로프 id), createTrail, ring, drawTether, redFlash. game.js가 ropeArt·ropeTrail()·ropeLook()로 쓴다(테스트 하네스는 이 세 이름을 null 스텁으로 둠).
 - 로프 색 ROPE_COLORS도 원작 팔레트로(그림 없을 때 대체용). 원본 PC 경로: C:\Users\TEST OS\OneDrive\Desktop\root (common/, ftc/arm9.bin·overlay9_0).
+
+## 2026-12-24 Claude (0.34.0 수명 원작화)
+- 원본 육성 틱 = 게임 2분: overlay18 0x21217DC가 arm9 시계(0x0210E034 +0x14 = 프레임당 게임 분)를 모아 2분마다 [0x212C2C0+0x50]=1, 배우 갱신 0x2114780이 0x2118058(배우, 틱)을 부르고 나이·배고픔·똥 등 모든 타이머가 틱 수만큼 오른다. 시계 설정 arm9 0x020C7F6C = [4계절, 8일, 24시, 60분, 400ms/분], 하루 마감 22시(0x0207AF84).
+- 웹판은 수명만 반영: data.ts LIFE_TICK_MINUTES=2, lifespanOf ×2, tickOne은 밤(ctx.sleep)에 stageAge를 올리지 않음, farmLifeEnding도 ×2. 테스트는 LIFE(분) 표를 씀.
+- 다른 타이머(배고픔 4·2시간, 똥 간격, 각성·수면, 시설 상시 효과, 빈사 20·24시간 등)는 아직 1분 = 1틱. 원작과 맞추려면 형규 결정 필요.

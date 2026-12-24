@@ -13,7 +13,7 @@ import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personal
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
-import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
+import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, LIFE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
@@ -48,6 +48,9 @@ import { discardFloorFood, ageFloorFood, SPOIL_MINUTES, biteFloorFood, FARM_BITE
 
 /** 원본 AI 행동 난수: 첫 호출은 행동 구간(원작 난수 0~102 = ⌊값×103⌋), 나머지는 rest. 특수/일반 0.6 = 일반 공격, 지원 0.25 = 일반 공격, 지원 0.63 = 지원 기술, 0.99 = 이동 */
 const firstThen=(first:number,rest=.99)=>{let n=0;return()=>n++===0?first:rest;};
+/** 웹판 나이 단위(낮 시간 게임 분)의 세대 수명 = 원본 틱 × 2 */
+const LIFE = Object.fromEntries(Object.entries(LIFESPAN).map(([k, v]) => [k, v * LIFE_TICK_MINUTES])) as Record<number, number>;
+
 describe('원본 배틀 장소', () => {
   it('일반 배틀은 원본 일반 장소7종에서 무작위 선택한다', () => {
     expect(BATTLE_MAPS).toHaveLength(11);
@@ -533,7 +536,7 @@ describe('data', () => {
 
 describe('evolution', () => {
   it('깜몬 evolves by time into 코로몬 at the end of its lifespan', () => {
-    const r = advance(withMon(freshSave(0), { hunger: 100 }), LIFESPAN[1], seeded(1));
+    const r = advance(withMon(freshSave(0), { hunger: 100 }), LIFE[1], seeded(1));
     expect(only(r.save).speciesId).toBe('코로몬');
   });
   it('AP from a training cage changes the branch', () => {
@@ -716,8 +719,8 @@ describe('evolution', () => {
     expect(findEvolution(d, 1, 100)).toEqual({ kind: 'evolve', to: '스노우아구몬' });
     expect(explain(d, { ap: { 물: 20 } })).toHaveLength(1);
     expect(hints(d, new Set(['스노우아구몬'])).find(h => h.name === '스노우아구몬')?.ready).toBe(true);
-    expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFESPAN[2] - 1 }, 1, 100)).toBeNull();
-    expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFESPAN[2] }, 1, 100)?.to).toBe('토이아구몬');
+    expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFE[2] - 1 }, 1, 100)).toBeNull();
+    expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFE[2] }, 1, 100)?.to).toBe('토이아구몬');
   });
   it('훈련으로 조건을 채운 바로 그 분에 진화하고 다음 시간을 기다리지 않는다', () => {
     const d = newDigimon(1, '코로몬', () => .5);d.ap.물 = 19;d.cage = '해변';d.trainMinutes = 14;d.hunger = 100;
@@ -757,14 +760,14 @@ describe('evolution', () => {
     expect(only(s).penalties).toBe(1);
   });
   it('a final-stage Digimon reverts to an egg; with no Baby I memory it hatches as a random original Baby I', () => {
-    let s = withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFESPAN[6] - 1, hunger: 100, memory: undefined });
+    let s = withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFE[6] - 1, hunger: 100, memory: undefined });
     s = tickFarm(s, seeded(1)).save;
     expect(only(s).isEgg).toBe(true);
     expect(only(s).eggs).toBe(1);
     s = advance(s, EGG_MINUTES, seeded(1)).save;
     expect(ORIGINAL_BABY_I).toContain(only(s).speciesId);
     // 여러 번 해 보면 여러 종이 나온다 (예전엔 늘 깜몬)
-    const babies = new Set([1, 2, 3, 4, 5, 6].map((n) => only(advance(tickFarm(withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFESPAN[6] - 1, hunger: 100, memory: undefined }), seeded(n)).save, EGG_MINUTES, seeded(n * 7)).save).speciesId));
+    const babies = new Set([1, 2, 3, 4, 5, 6].map((n) => only(advance(tickFarm(withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFE[6] - 1, hunger: 100, memory: undefined }), seeded(n)).save, EGG_MINUTES, seeded(n * 7)).save).speciesId));
     expect(babies.size).toBeGreaterThan(1);
     expect(randomBabyI(() => 0.999)).toBe('푸치몬');
   });
@@ -779,7 +782,7 @@ describe('evolution', () => {
     expect(again.digimon[0].memory?.first?.[1]).toBeUndefined();
   });
   it('the last Digimon is never lost', () => {
-    const s = withMon(freshSave(0), { speciesId: '아구몬', stageAge: LIFESPAN[3] + 1439, hunger: 100, battles: 0 });
+    const s = withMon(freshSave(0), { speciesId: '아구몬', stageAge: LIFE[3] + 1439, hunger: 100, battles: 0 });
     const r = tickFarm(s, seeded(1));
     expect(r.save.digimon.length).toBe(1);
   });
@@ -1428,7 +1431,7 @@ describe('illness', () => {
     const young = { ...freshSave(0), digimon: [{ ...newDigimon(1, '코로몬'), hunger: 100, memory: mem }, newDigimon(2, '깜몬')] };
     // 수명 전에는 기억으로 진화하지 않는다
     expect(tickFarm(young, () => 0.2).events.some((e) => e.type === 'evolved')).toBe(false);
-    const old = { ...young, digimon: young.digimon.map((d) => (d.uid === 1 ? { ...d, stageAge: LIFESPAN[2] } : d)) };
+    const old = { ...young, digimon: young.digimon.map((d) => (d.uid === 1 ? { ...d, stageAge: LIFE[2] } : d)) };
     const r = tickFarm(old, () => 0.2);
     const e = r.events.find((x) => x.type === 'evolved' && x.uid === 1);
     expect(e && e.type === 'evolved' && e.to).toBe('가오몬');
@@ -1780,7 +1783,7 @@ describe('day flow', () => {
     expect(dateOf(r.save.clock)).toMatchObject({ day: 2, hour: 7, minute: 0 });
     expect(only(r.save).hunger).toBe(50);
     expect(only(r.save).poop).toBe(0);
-    expect(only(r.save).stageAge).toBe(100 + 7 * 60 + 1);
+    expect(only(r.save).stageAge).toBe(100); // 원본: 밤에는 시계가 멈춰 나이가 오르지 않는다 (LIFE_TICK_MINUTES)
     expect(isNight(r.save)).toBe(false);
   });
   it('training reports what changed, and poop is cleaned one at a time', () => {
@@ -2174,7 +2177,7 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
     const start = initialStats('깜몬', () => 0.5);
     expect(hatch.stats).toEqual({ ...start, hp: start.hp + 10 });
     expect(hatch.hpNow).toBe(hatch.stats.hp);
-    let s = withMon(freshSave(0), { stageAge:LIFESPAN[1]-1, hunger:100 });
+    let s = withMon(freshSave(0), { stageAge:LIFE[1]-1, hunger:100 });
     s = tickFarm(s, () => 0.5).save;
     expect(only(s).speciesId).toBe('코로몬');
     for (const key of ['hp','tp','atk','def','int','spd'] as const) expect(only(s).stats[key]).toBeLessThanOrEqual(statBounds('코로몬', key).max);
@@ -2234,7 +2237,7 @@ describe('배틀 접근 AI 회귀',()=>{
   it('시작 알에서 깜몬→코로몬→아구몬으로 진화한 게으름 개체도 모든 모드에서 먼저 걷는다',()=>{
     let save=freshEggSave(0);save.digimon[0].personality='게으름';
     save=advance(save,EGG_MINUTES,()=>.5).save;const stages=[only(save)];
-    save={...save,digimon:[{...only(save),stageAge:LIFESPAN[1]}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
+    save={...save,digimon:[{...only(save),stageAge:LIFE[1]}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
     save={...save,digimon:[{...only(save),battles:3}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
     expect(stages.map(d=>d.speciesId)).toEqual(['깜몬','코로몬','아구몬']);
     for(const d of stages)for(const mode of ['일반','지원','특수'] as const){
@@ -3612,7 +3615,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
         expect(() => stepBattle(battle, rng)).not.toThrow();
       }
       if (index === line.length - 1) break;
-      d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
+      d.stageAge = LIFE[getSpecies(speciesId).stage];
       // 잎새몬(시드몬)·데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
       d.ap.벌레풀 = ['잎새몬', '데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
       d.ap.바이러스 = 40;
@@ -3631,7 +3634,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
-      save.digimon[0].stageAge = LIFESPAN[getSpecies(from).stage];
+      save.digimon[0].stageAge = LIFE[getSpecies(from).stage];
       expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
     }
   });
@@ -3641,7 +3644,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       const rng = seeded(11);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
       const d = save.digimon[0];
-      d.stageAge = LIFESPAN[getSpecies(from).stage];
+      d.stageAge = LIFE[getSpecies(from).stage];
       set(d);
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
@@ -3705,7 +3708,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
         expect(() => stepBattle(battle, rng)).not.toThrow();
       }
       if (index === line.length - 1) break;
-      d.stageAge = LIFESPAN[getSpecies(speciesId).stage];
+      d.stageAge = LIFE[getSpecies(speciesId).stage];
       d.battles = 10;
       d.wins = 2;
       const next = evaluateEvolutions(save, rng);
@@ -3719,7 +3722,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       const rng = seeded(11);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
       const d = save.digimon[0];
-      d.stageAge = LIFESPAN[getSpecies(from).stage];
+      d.stageAge = LIFE[getSpecies(from).stage];
       set(d);
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
@@ -3774,7 +3777,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const [ap, battles, to] of [[20, 6, '엑스브이몬'], [0, 6, '브이드라몬'], [20, 0, '에어드라몬']] as const) {
       const rng = seeded(5);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, '브이몬', rng)], champion: true };
-      Object.assign(save.digimon[0], { stageAge: LIFESPAN[getSpecies('브이몬').stage], battles });
+      Object.assign(save.digimon[0], { stageAge: LIFE[getSpecies('브이몬').stage], battles });
       save.digimon[0].ap.용 = ap;
       expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
     }
@@ -3969,22 +3972,34 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     expect(e.speciesId).toBe('그레이몬');
     expect(e).toMatchObject({ bond: 15, stress: 50, lifeExtended: false });
   });
+  it('수명은 원본 틱(게임 2분) 단위 — 낮 시간 게임 분으로 2배, 밤에는 나이가 오르지 않는다 (overlay18 0x21217DC·0x2118218)', () => {
+    expect(LIFE_TICK_MINUTES).toBe(2);
+    expect([1, 2, 3, 4, 5, 6].map((st) => LIFE[st] / 60)).toEqual([48, 192, 384, 576, 816, 1008]); // 시간
+    expect(lifespanOf({ ...newDigimon(1, '아구몬'), lifeExtended: true })).toBe(LIFESPAN[4] * 2);
+    // 낮에는 1분에 1, 하루 마감 뒤 밤에는 그대로
+    const day = withMon({ ...freshSave(0), clock: 9 * 60 }, { speciesId: '아구몬', stageAge: 10, hunger: 100 });
+    expect(only(tickFarm(day, seeded(1)).save).stageAge).toBe(11);
+    expect(only(endDay({ ...day, clock: 23 * 60 }, seeded(1)).save).stageAge).toBe(10);
+    // 낮 16시간(7~23시) 기준 성숙기는 36일 = 한 해(32일)보다 길다. 봄 끝에 성숙기가 되면 다음 해 봄까지 간다
+    expect(LIFE[4] / (16 * 60)).toBe(36);
+  });
+
   it('조건을 채웠지만 랭크에 막히면 수명 중에 한 번 다음 세대 길이로 늘어난다 (0x2116498)', () => {
     const r = tickFarm(farm([mon(1, '아구몬', { battles: 6 })]), seeded(1));
     expect(r.events).toContainEqual({ type: 'extended', uid: 1, name: '아구몬', reason: 'rank' });
     expect(r.save.digimon[0].lifeExtended).toBe(true);
-    expect(lifespanOf(r.save.digimon[0])).toBe(LIFESPAN[4]);
+    expect(lifespanOf(r.save.digimon[0])).toBe(LIFE[4]);
     // 늘어난 수명도 다하면 바로 디지에그화/로스트(하루 유예 없음)
-    const end = tickFarm(farm([mon(1, '아구몬', { battles: 10, lifeExtended: true, stageAge: LIFESPAN[4] - 1 })]), seeded(1));
+    const end = tickFarm(farm([mon(1, '아구몬', { battles: 10, lifeExtended: true, stageAge: LIFE[4] - 1 })]), seeded(1));
     expect(end.events.map((e) => e.type)).toEqual(expect.arrayContaining(['blocked', 'egg']));
   });
   it('수명이 다할 때 진화할 곳이 없으면 유대 50 이상일 때만 한 번 연장된다 (0x21168CC)', () => {
-    const at = (patch: Partial<Digimon>) => tickFarm(farm([mon(1, '안드로몬', { stageAge: LIFESPAN[5] - 1, battles: 10, ...patch }), mon(2, '아구몬', { cageInstance: 'c2' })]), seeded(1));
+    const at = (patch: Partial<Digimon>) => tickFarm(farm([mon(1, '안드로몬', { stageAge: LIFE[5] - 1, battles: 10, ...patch }), mon(2, '아구몬', { cageInstance: 'c2' })]), seeded(1));
     const kept = at({ bond: 50 });
     expect(kept.events).toContainEqual({ type: 'extended', uid: 1, name: '안드로몬', reason: 'bond' });
-    expect(lifespanOf(kept.save.digimon[0])).toBe(LIFESPAN[6]);
+    expect(lifespanOf(kept.save.digimon[0])).toBe(LIFE[6]);
     expect(at({ bond: 49 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
-    expect(at({ bond: 80, lifeExtended: true, stageAge: LIFESPAN[6] - 1 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
+    expect(at({ bond: 80, lifeExtended: true, stageAge: LIFE[6] - 1 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
   });
 });
 
@@ -5155,8 +5170,9 @@ describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2
     expect(FARM_ACTIONS[5].kind).toBe('jump'); // 행동 5 = 상태 13 고산 뛰기(낮잠 아님)
     // 수명 마지막 48시간: 화면이 기억한 표시(lifeLatched)가 있으면 수명이 늘어도 계속 느리다
     const life=lifespanOf(d);
-    expect(farmLifeEnding({...d,stageAge:life-48*60+1})).toBe(true);
-    expect(farmLifeEnding({...d,stageAge:life-48*60})).toBe(false);
+    // 원본 '수명 − 48시간(틱)' = 낮 시간 게임 분으로 96시간
+    expect(farmLifeEnding({...d,stageAge:life-96*60+1})).toBe(true);
+    expect(farmLifeEnding({...d,stageAge:life-96*60})).toBe(false);
     expect(farmWalkSpeed(d,false,false,true)).toBeCloseTo(FARM_WALK_SPEED*0.3);
     const actor:{lifeLatch?:string}={};
     expect(latchFarmLife(actor,{...d,stageAge:life-60})).toBe(true);

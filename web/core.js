@@ -2468,6 +2468,13 @@ var ChampCore = (function(exports) {
 		5: 24480,
 		6: 30240
 	};
+	/**
+	* 원본 육성 틱 = 게임 2분 (2026-12-24 확인). overlay18 0x21217DC가 게임 시계(arm9 0x0210E034 +0x14 = 이번 프레임에 흐른 게임 분)를
+	* 모아 2분마다 한 번 +0x50 = 1을 내고, 배우 갱신 0x2114780 → 0x2118058(배우, 틱 수)이 나이(+0x18C)에 틱 수를 더한다(0x2118218).
+	* 시계는 하루 마감(22시, arm9 0x0207AF84)부터 다음 아침까지 멈춰 있어 밤에는 나이가 오르지 않는다.
+	* 그래서 LIFESPAN(틱)은 낮 시간 게임 분으로 2배다(유년기Ⅰ 1440틱 = 낮 2880분).
+	*/
+	var LIFE_TICK_MINUTES = 2;
 	/** 부화까지 게임 분. 원본: 알 종(번호 0~7) 표 +0x28 = 60, 알의 나이가 이를 넘으면 부화(overlay18 0x211FE44). 예전 웹판 30은 임시 값이었다 */
 	var EGG_MINUTES = 60;
 	/** 알을 손으로 이만큼 두드리면 바로 부화 (원본: 탭 메시지 0x7E를 센 +0x1E4가 3 이상, overlay18 0x210FA70·0x211FE54) */
@@ -4077,7 +4084,7 @@ var ChampCore = (function(exports) {
 	*/
 	function lifespanOf(d) {
 		const stage = getSpecies(d.speciesId).stage;
-		return d.lifeExtended && stage < 6 ? LIFESPAN[stage + 1] : LIFESPAN[stage];
+		return (d.lifeExtended && stage < 6 ? LIFESPAN[stage + 1] : LIFESPAN[stage]) * 2;
 	}
 	var meets = (d, cond) => explain(d, cond).every((c) => c.met);
 	/** 테이머 랭크로 진화 가능한 최대 세대 */
@@ -8469,7 +8476,7 @@ var ChampCore = (function(exports) {
 			stats: { ...prev.stats },
 			ap: { ...prev.ap }
 		};
-		d.stageAge += 1;
+		if (!ctx.sleep) d.stageAge += 1;
 		if (d.isEgg) {
 			if (d.stageAge >= 60 || (d.eggTaps ?? 0) >= 3) {
 				const first = d.memory?.first[1], second = d.memory?.second[1];
@@ -19226,8 +19233,8 @@ var ChampCore = (function(exports) {
 	}
 	function farmLifeEnding(d) {
 		if (d.isEgg) return false;
-		const life = lifespanOf(d);
-		return life > 2880 && d.stageAge > life - 2880;
+		const life = lifespanOf(d), last = 5760;
+		return life > last && d.stageAge > life - last;
 	}
 	/** 사육장 배우(웹판: 케이지 위 디지몬 객체)에 수명 표시를 붙여 둔다. 진화하면(종이 바뀌면) 새 배우처럼 다시 계산 */
 	function latchFarmLife(actor, d) {
@@ -20882,6 +20889,7 @@ var ChampCore = (function(exports) {
 	exports.JOGRESS_CURVE_ROWS = JOGRESS_CURVE_ROWS;
 	exports.JOGRESS_RESIST_EXTRA = JOGRESS_RESIST_EXTRA;
 	exports.LIFESPAN = LIFESPAN;
+	exports.LIFE_TICK_MINUTES = LIFE_TICK_MINUTES;
 	exports.LIGHT_REACH = LIGHT_REACH;
 	exports.LIGHT_SECONDS = LIGHT_SECONDS;
 	exports.LINK_CODE_PREFIX = LINK_CODE_PREFIX;

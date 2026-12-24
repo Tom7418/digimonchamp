@@ -1,4 +1,4 @@
-import { getSpecies, LIFESPAN, STAGE_LABEL } from './data';
+import { getSpecies, LIFE_TICK_MINUTES, LIFESPAN, STAGE_LABEL } from './data';
 import type { ApKey, Cond, Digimon, Stage } from './types';
 
 export interface Check {
@@ -41,7 +41,8 @@ export function explain(d: Digimon, cond: Cond): Check[] {
  */
 export function lifespanOf(d: Digimon): number {
   const stage = getSpecies(d.speciesId).stage;
-  return d.lifeExtended && stage < 6 ? LIFESPAN[(stage + 1) as Stage] : LIFESPAN[stage];
+  // 원본 값은 육성 틱(게임 2분) 단위 → 웹판 나이(stageAge, 낮 시간 게임 분)에 맞춰 2배 (data.ts LIFE_TICK_MINUTES)
+  return (d.lifeExtended && stage < 6 ? LIFESPAN[(stage + 1) as Stage] : LIFESPAN[stage]) * LIFE_TICK_MINUTES;
 }
 
 export const meets = (d: Digimon, cond: Cond) => explain(d, cond).every((c) => c.met);
