@@ -3173,10 +3173,12 @@
     if (!id) return null;
     const spot=C.pickHuntSpawn(hunt.spawnPoints,Math.random);if(!spot)return null;
     const side = Math.random();
+    // 원본처럼 출현할 때 개체를 만든다(overlay9_0 0x211DDA0). 체력 = 그 개체의 HP, 잡으면 이 개체가 그대로 온다
+    const wild = C.newDigimon(0, id, Math.random, true);
     return {
       id, x:spot.x-hunt.view.x, y:spot.y-hunt.view.y,
       vx: (side < 0.5 ? -1 : 1) * (15 + Math.random() * 20), vy: (Math.random() - 0.5) * 30,
-      hp: C.wildHp(id), max: C.wildHp(id), personality: C.newDigimon(0, id, Math.random, true).personality, flee: 0, flash: 0, turn: 1 + Math.random() * 3,
+      hp: C.wildHp(wild), max: C.wildHp(wild), personality: wild.personality, wild, flee: 0, flash: 0, turn: 1 + Math.random() * 3,
       // 원본 생성 함수: 배 = ⌊크기 ÷ 5⌋ × 4, 졸음 0
       belly: C.wildBellyStart(id), sleepy: 0, hungerTick: C.WILD_HUNGER_TICK,
     };
@@ -3222,7 +3224,7 @@
     if (taken) hunt.carried += C.getSpecies(taken.speciesId).size;
     for (const d of roll.released) {
       const w = spawnWild(field, d.speciesId);
-      if (w) { w.released = d; w.taken = d === taken; w.personality = d.personality; hunt.wilds.push(w); }
+      if (w) { w.released = d; w.taken = d === taken; w.personality = d.personality; w.hp = w.max = C.wildHp(d); hunt.wilds.push(w); }
     }
     if (taken) log(`${nameOf(taken)}을(를) ${field.id}에 놓아주었습니다.`);
     roll.names.forEach((id, i) => {
@@ -3867,7 +3869,7 @@
     // 데려간 개체는 이미 카드 용량을 차지하고 있으니 다시 잡아도 더하지 않는다
     const own = w.taken ? C.getSpecies(w.id).size : 0;
     // 메모리 카드에서 놓아준 개체(w.stored)는 다시 잡으면 같은 디지몬으로 돌아온다(원작은 같은 배우를 다시 야생으로 돌림)
-    const stored = w.stored ?? w.released;
+    const stored = w.stored ?? w.released ?? w.wild;
     const r = stored ? C.captureReleased(save, stored, Math.random, hunt.carried - own) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
     if (r.ok) {
       globalThis.ChampSound?.play('capture');
@@ -3971,7 +3973,7 @@
     const w = spawnWild(hunt.field, entry.speciesId);
     if (w) {
       w.x = p.x - hunt.view.x; w.y = p.y - hunt.view.y;
-      w.stored = r.digimon; w.personality = r.digimon.personality;
+      w.stored = r.digimon; w.personality = r.digimon.personality; w.hp = w.max = C.wildHp(r.digimon);
       if (entry.released) w.released = entry.released;
       if (entry.taken) w.taken = true;
       if (entry.kind === 'special') w.special = entry.slot;

@@ -942,14 +942,14 @@ describe('hunting', () => {
     const item = shopItems({ ...base, titles: ['m3'] }).find((i) => i.id === 'rope:hard2')!;
     expect(item.apply(base).rope).toBe('hard2');
   });
-  it('fainted wild recovers to 80% (overlay9_0 0x149C) after 5 idle seconds', () => {
-    // 즈루몬 표준 HP 220: 초당 12 → 1칸 기준 초당 12/220
-    expect(wildRegen('즈루몬', 0, 1, 1)).toBeCloseTo(12 / 220);
-    expect(wildRegen('즈루몬', 0.5, 1, 100)).toBe(0.8);
-    expect(wildRegen('즈루몬', 0.9, 1, 1)).toBe(0.9);
+  it('fainted wild recovers 12 HP/s up to 80% (overlay9_0 0x0210FD3C·0x0210FD8C)', () => {
+    // 야생 체력은 실제 HP 단위: 초당 12
+    expect(wildRegen('즈루몬', 0, 220, 1)).toBeCloseTo(12);
+    expect(wildRegen('즈루몬', 110, 220, 100)).toBe(176);
+    expect(wildRegen('즈루몬', 200, 220, 1)).toBe(200);
     // 원본 0x02115474(2.5초)·0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝), 형규 지정 2026-12-16
-    expect(faintWakeSeconds('즈루몬')).toBeCloseTo(2.5 + 220 * 0.5 / 12);
-    expect(faintWakeSeconds('즈루몬', 0.8)).toBeCloseTo(2.5 + 220 * 0.8 / 12);
+    expect(faintWakeSeconds(220)).toBeCloseTo(2.5 + 220 * 0.5 / 12);
+    expect(faintWakeSeconds(220, 0.8)).toBeCloseTo(2.5 + 220 * 0.8 / 12);
   });
   it('rope follows the original rope table (gauge, drain, distance zones)', () => {
     // 원본 0xC8DCC: α 6초 · β 12초 · γ 17초
@@ -1212,7 +1212,10 @@ describe('hunting', () => {
     expect(ruins.reason).toContain('챔프');
   });
   it('rookies need the 성장기 로프', () => {
-    expect(wildHp('뿔몬')).toBe(2);
+    // 야생 체력 = 출현 때 만든 개체의 HP 능력치 (원본 0x206159C → 야생 배우 +0x4E8/+0x4EC)
+    const horn = newDigimon(0, '뿔몬', seeded(3), true);
+    expect(wildHp(horn)).toBe(horn.stats.hp);
+    expect(wildHp(horn)).toBeGreaterThan(5);
     expect(ropeDamage({ rope: 'digi1' }, '뿔몬')).toBe(1);
     expect(ropeDamage({ rope: 'digi3' }, '파피몬')).toBe(0);
     expect(ropeDamage({ rope: 'hard1' }, '파피몬')).toBe(1);
@@ -5244,3 +5247,17 @@ describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2
     expect(applyFarmActionStress(s,1,0)).toBe(s);
   });
 });
+
+describe('야생 개체를 잡으면 그 개체가 그대로 온다 (원본 overlay9_0 0x211DDA0, 2026-12-24)', () => {
+  it('능력치·성격·내성·잠재력이 출현 때 만든 값과 같다', () => {
+    const wild = newDigimon(0, '아구몬', seeded(9), true);
+    const r = captureReleased({ ...freshSave(0), memoryCard: 99 }, wild, seeded(1));
+    expect(r.ok).toBe(true);
+    const got = r.save.digimon[r.save.digimon.length - 1];
+    expect(got.stats).toEqual(wild.stats);
+    expect(got.personality).toBe(wild.personality);
+    expect(got.resistance).toEqual(wild.resistance);
+    expect(got.potential).toEqual(wild.potential);
+  });
+});
+

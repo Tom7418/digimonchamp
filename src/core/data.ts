@@ -459,7 +459,8 @@ export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '�
 // ---------- 사냥터 ----------
 // 사냥터 이름·순서: GameFAQs Digimon World Championship FAQ(영문판 14곳 + 잉카 유적)와
 // 나무위키 진화 목록의 출현 장소 칸(한글 이름)을 맞춘 것. 출현 디지몬은 src/data/habitats.txt.
-// minRank·fee는 원작 값을 확인하지 못한 임시 값 (잉카 유적은 FAQ의 '챔피언십 우승 뒤 열림'을 따름).
+// minRank·fee·needTitle은 원본 사냥터 표(arm9 0x020C8A78, 0x24바이트×16: +0x18 입장료, +0x1C 조건 종류 1 랭크·2 타이틀, +0x20 값)와
+// 16곳 모두 같다(2026-12-24 대조, 랭크 값은 0부터라 +1). 잉카 유적 랭크 9 = 챔프.
 export interface Field {
   id: string;
   minRank: number;

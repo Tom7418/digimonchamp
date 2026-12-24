@@ -1532,7 +1532,7 @@ export function captureReleased(save: SaveData, stored: Digimon, rng: Rng = defa
   const r = capture(save, stored.speciesId, rng, carried, stored.personality);
   if (!r.ok) return r;
   const uid = r.save.nextUid - 1;
-  return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory })) };
+  return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory, ...(stored.potential ? { potential: stored.potential } : {}) })) };
 }
 /**
  * 사냥 중 메모리 카드에서 놓아주기 (원본 overlay9_0 상태 4 '메모리 카드'·0x2119D44).

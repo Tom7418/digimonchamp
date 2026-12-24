@@ -7,7 +7,7 @@
 // - 용량이 가득 차면 잡을 수 없다 ('용량이 가득 찼습니다').
 // 출현표: 원본 arm9 사냥 출현 표(src/data/hunt-spawns.txt — 사냥터·밤낮·계절마다 마릿수와 디지몬별 가중치 1~4, 2026-12-06).
 // 웹판 추가 디지몬만 habitats.txt(형규 지정 장소)에서 가중치 2(드묾 1)로 더한다. 성숙기·완전체는 그 단계 로프가 있어야 잡힌다.
-// 임시 값: 세대별 HP(유년기I 1, 유년기II 2, 성장기 3).
+// 야생 체력: 출현할 때 만든 개체의 HP 능력치(원본, 2026-12-24 — 예전 임시 '세대별 1~5칸'은 없앰). wildHp 참고.
 import { huntNightAt } from './hunt-gate';
 import { dateOf, FIELDS, getSpecies, isAddedDigimon, originalSpecies, SEASON_CODE, typicalStats, type Field } from './data';
 import spawnRaw from '../data/hunt-spawns.txt?raw';
@@ -267,16 +267,23 @@ export function ropeFor(speciesId: string): { name: string } | null {
   return f ? { name: f.name } : null;
 }
 
-/** 야생 디지몬의 체력 칸 수 (임시: 세대 1~5). 로프는 이 체력을 시간에 따라 깎고, 0이면 기절한다 */
-export function wildHp(speciesId: string): number {
-  return Math.max(1, Math.min(5, getSpecies(speciesId).stage));
+/**
+ * 야생 디지몬의 체력 = 그 개체의 HP 능력치 (원본, 형규 지정 2026-12-24 — 예전 웹판 임시 '세대 1~5칸'은 없앰).
+ *  - 원본 사냥 overlay9_0 0x211DD18~0x211DDE4: 출현 표에서 종을 고른 뒤 새 디지몬 생성(arm9 0x206159C, 성격 −1 = 무작위)과
+ *    사냥 개체 보정(0x20620D8)으로 개체 구조체(0x1C8바이트)를 만든다. HP는 0x2061818에서 +0x50(현재)·+0x58(최대)에 같이 넣는 첫 값.
+ *  - 야생 배우 초기화 0x210EEC4가 그 구조체를 +0x110에 물고 HP를 +0x4E8(+0x50)·+0x4EC(+0x58)로 복사한다.
+ *  - 잡으면 그 구조체가 그대로 사육장으로 온다. 웹판도 출현 때 newDigimon(…, wild)로 개체를 만들고 잡으면 그 개체를 넣는다.
+ * 로프·폭탄·독은 최대치 비율로 깎으므로 걸리는 시간은 그대로이고, 기절 회복(초당 12)만 실제 HP 단위가 된다.
+ */
+export function wildHp(d: { stats: { hp: number } }): number {
+  return Math.max(1, Math.round(d.stats.hp));
 }
 
 /**
  * 기절한 야생 디지몬의 회복 (2026-12-16 원본 다시 확인, 형규 지정으로 원작에 맞춤).
  *  - 몸 상태표 0x0212CE70(칸 = 판정·들어감·나감·매 프레임), 두뇌 상태표 0x0212CF48(11 = 기절).
  *  - 회복량: 매 프레임 1/5 확률로 HP +1(평균 초당 12, 0x0210FD3C), 최대치의 8/10에 닿으면 회복을 끝낸다(0x0210FD8C).
- *    원본 야생 체력은 그 개체의 HP 능력치(+0x110 구조체 +0x50/+0x58)라, 칸 비율은 종 표준 초기 HP로 환산한다.
+ *    원본 야생 체력은 그 개체의 HP 능력치(+0x110 구조체 +0x50/+0x58)이고 웹판도 같은 단위다(wildHp).
  *  - 기절 두뇌는 150프레임(2.5초) 뒤 단계 0 → 1로 넘어간다(0x02115474). 단계 1이 무엇을 바꾸는지는 못 찾아,
  *    웹판은 이 2.5초를 회복이 시작되기 전 기다림으로 쓴다(형규 지정 2026-12-16, 예전 웹판 5초).
  *  - 깨어남: 기절 두뇌는 누르기(포획)가 없을 때마다 HP가 최대치의 50% 이상이면 보통 상태(두뇌 1)로 돌아간다(0x021153B8).
@@ -287,13 +294,14 @@ export const WILD_REGEN_PER_SECOND = 12;
 export const FAINT_RECOVER_DELAY = 2.5;
 export const WILD_WAKE_RATIO = 0.5;
 export const WILD_RUN_RATIO = 0.8;
-export function wildRegen(speciesId: string, hp: number, max: number, dt: number): number {
+/** 기절 회복 한 번: HP(실제 능력치 단위)가 초당 12씩, 최대치의 80%까지. speciesId는 예전 호출 호환용 */
+export function wildRegen(_speciesId: string, hp: number, max: number, dt: number): number {
   const cap = max * WILD_RUN_RATIO;
   if (hp >= cap) return hp;
-  return Math.min(cap, hp + (max * WILD_REGEN_PER_SECOND * dt) / typicalStats(speciesId).hp);
+  return Math.min(cap, hp + WILD_REGEN_PER_SECOND * dt);
 }
-/** 기절한 뒤 그 비율(0.5 깨어남 · 0.8 회복 끝)에 닿기까지 걸리는 초 (2.5초 대기 포함) */
-export const faintWakeSeconds = (speciesId: string, ratio = WILD_WAKE_RATIO) => FAINT_RECOVER_DELAY + (typicalStats(speciesId).hp * ratio) / WILD_REGEN_PER_SECOND;
+/** 기절한 뒤 그 비율(0.5 깨어남 · 0.8 회복 끝)에 닿기까지 걸리는 초 (2.5초 대기 포함). max = 그 개체의 최대 HP */
+export const faintWakeSeconds = (max: number, ratio = WILD_WAKE_RATIO) => FAINT_RECOVER_DELAY + (max * ratio) / WILD_REGEN_PER_SECOND;
 
 /**
  * 원본 로프 표 arm9.bin 0xC8DCC (40바이트 × 12, 디지α~알테마γ). overlay9_0에서 읽는 곳을 확인했다.

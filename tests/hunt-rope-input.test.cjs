@@ -123,11 +123,28 @@ test('래피드 건은 누른 포인터만 따라가고 손을 떼거나 취소�
 test('기절한 야생 디지몬은 2.5초 기다린 뒤 회복해 50%에서 깨어나고, 깨어난 뒤에도 80%까지 회복한다',()=>{
  const {ctx:c,notes}=setup();c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};
  const noop=()=>{};Object.assign(c,{wildSleepMax:()=>10,lureTakes:()=>false,eatLoopSeconds:()=>1,itemHit:()=>false,WAKE_DROWSY_SPEED:10,huntGroundLine:()=>true});
- const w={id:'깜몬',x:350,y:400,hp:0,max:1,ko:true,koTime:0,vx:0,vy:0,stun:0,flash:0,bound:0};c.hunt.wilds=[w];
+ const w={id:'깜몬',x:350,y:400,hp:0,max:120,ko:true,koTime:0,vx:0,vy:0,stun:0,flash:0,bound:0};c.hunt.wilds=[w];
  for(let i=0;i<24;i++)c.huntTick(.1);assert.equal(w.hp,0);assert.equal(w.ko,true);
  let t=0;while(w.ko&&t<600){c.huntTick(.1);t++;}
- assert.equal(w.ko,false);assert.equal(w.recovering,true);assert.ok(w.hp>=.5-1e-9&&w.hp<.55);assert.ok(notes.some(n=>n.includes('정신을 차렸다')));
+ assert.equal(w.ko,false);assert.equal(w.recovering,true);assert.ok(w.hp>=60-1e-9&&w.hp<61.3,'실제 HP 단위로 초당 12씩 회복해 50%(60)에서 깨어난다');assert.ok(notes.some(n=>n.includes('정신을 차렸다')));
  assert.ok(!w.runAway,'예전 웹판처럼 뛰어 달아나지 않는다');
  t=0;while(w.recovering&&t<600){c.huntTick(.1);t++;}
- assert.equal(w.recovering,false);assert.ok(Math.abs(w.hp-.8)<1e-9);
+ assert.equal(w.recovering,false);assert.ok(Math.abs(w.hp-96)<1e-9);
+});
+
+test('야생 디지몬은 출현 때 만든 개체의 HP를 체력으로 쓰고, 잡으면 그 개체가 그대로 온다 (원본 overlay9_0 0x211DDA0)',()=>{
+ const noop=()=>{};
+ const ctx=vm.createContext({window:{},Math,globalThis:null});ctx.globalThis=ctx;
+ vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
+ vm.runInContext('globalThis.C=ChampCore;globalThis.save={...C.freshSave(0),memoryCard:99};',ctx);
+ Object.assign(ctx,{AREA:{x0:0,y0:0,x1:1000,y1:1000},renderHuntCard:noop,huntNote:noop,log:noop,toast:noop,render:noop,persist:noop,digi:()=>null,
+  hunt:{view:{x:0,y:0},spawnPoints:[{x:100,y:100}],carried:0,caught:[],night:false}});
+ const src=fs.readFileSync('web/game.js','utf8');
+ for(const [a,b] of [['  function spawnWild(','  function startHunt('],['  function captureFainted(','  // ---- 사냥 중 메모리 카드']])vm.runInContext(src.slice(src.indexOf(a),src.indexOf(b)),ctx);
+ const w=vm.runInContext("spawnWild({id:'다이나 초원'},'아구몬')",ctx);
+ assert.equal(w.max,w.wild.stats.hp);assert.equal(w.hp,w.max);assert.ok(w.max>5,'예전 세대별 1~5칸이 아니다');
+ assert.equal(w.personality,w.wild.personality);
+ ctx.w=w;vm.runInContext('captureFainted(w)',ctx);
+ const got=vm.runInContext('save.digimon[save.digimon.length-1]',ctx);
+ assert.equal(JSON.stringify(got.stats),JSON.stringify(w.wild.stats));assert.equal(got.personality,w.wild.personality);
 });

@@ -4176,8 +4176,9 @@ var ChampCore = (function(exports) {
 	/**
 	* 타이틀 매치 61개. 이름·계절·날짜·필요 랭크·등급·상금·인원·참가 제한은 원본 실행 코드의 표와 설명 글에서 읽었다
 	* (src/data/titles.txt, tools/extract_titles.py. 계절·날짜는 원작 편지와 대조해 확인, 랭크·등급·상금의 뜻은 추정).
-	* 임시 값: 상대 세대(설명에 홀더 세대가 없으면 필요 랭크로 정함), 상대 강도(등급별 배율),
-	*   랭크가 오르는 규칙. 상금은 원본 값 그대로다.
+	* 상대: 61개 모두 원본 홀더 팀(타이틀 표 +8 → 팀 표 0x020EC0B4 → NPC 표, battle.ts titleHolderFoes)으로 싸운다.
+	*   아래 stage·scale은 홀더 팀이 없을 때만 쓰는 예비 값(웹판)이며 지금 타이틀에서는 쓰이지 않는다(2026-12-24 확인).
+	* 랭크가 오르는 규칙 일부는 임시. 상금은 원본 값 그대로다.
 	* 참가 조건(인원·세대·종족·속성·성격·타입·디지에그화)은 원본 조건 표 값으로 검사한다 (entryProblems).
 	*   조건 표 +36은 시대 한정(1 초기·2 펜듀럼, arm9 0x02091A2C)이다.
 	* 참가비는 타이틀 표 +36 값이다 (overlay9_10 0x2115DE8 소지금 비교, 0x2115A08 차감).
@@ -6089,15 +6090,22 @@ var ChampCore = (function(exports) {
 		const f = ROPE_FAMILIES.find((x) => x.maxStage >= stage);
 		return f ? { name: f.name } : null;
 	}
-	/** 야생 디지몬의 체력 칸 수 (임시: 세대 1~5). 로프는 이 체력을 시간에 따라 깎고, 0이면 기절한다 */
-	function wildHp(speciesId) {
-		return Math.max(1, Math.min(5, getSpecies(speciesId).stage));
+	/**
+	* 야생 디지몬의 체력 = 그 개체의 HP 능력치 (원본, 형규 지정 2026-12-24 — 예전 웹판 임시 '세대 1~5칸'은 없앰).
+	*  - 원본 사냥 overlay9_0 0x211DD18~0x211DDE4: 출현 표에서 종을 고른 뒤 새 디지몬 생성(arm9 0x206159C, 성격 −1 = 무작위)과
+	*    사냥 개체 보정(0x20620D8)으로 개체 구조체(0x1C8바이트)를 만든다. HP는 0x2061818에서 +0x50(현재)·+0x58(최대)에 같이 넣는 첫 값.
+	*  - 야생 배우 초기화 0x210EEC4가 그 구조체를 +0x110에 물고 HP를 +0x4E8(+0x50)·+0x4EC(+0x58)로 복사한다.
+	*  - 잡으면 그 구조체가 그대로 사육장으로 온다. 웹판도 출현 때 newDigimon(…, wild)로 개체를 만들고 잡으면 그 개체를 넣는다.
+	* 로프·폭탄·독은 최대치 비율로 깎으므로 걸리는 시간은 그대로이고, 기절 회복(초당 12)만 실제 HP 단위가 된다.
+	*/
+	function wildHp(d) {
+		return Math.max(1, Math.round(d.stats.hp));
 	}
 	/**
 	* 기절한 야생 디지몬의 회복 (2026-12-16 원본 다시 확인, 형규 지정으로 원작에 맞춤).
 	*  - 몸 상태표 0x0212CE70(칸 = 판정·들어감·나감·매 프레임), 두뇌 상태표 0x0212CF48(11 = 기절).
 	*  - 회복량: 매 프레임 1/5 확률로 HP +1(평균 초당 12, 0x0210FD3C), 최대치의 8/10에 닿으면 회복을 끝낸다(0x0210FD8C).
-	*    원본 야생 체력은 그 개체의 HP 능력치(+0x110 구조체 +0x50/+0x58)라, 칸 비율은 종 표준 초기 HP로 환산한다.
+	*    원본 야생 체력은 그 개체의 HP 능력치(+0x110 구조체 +0x50/+0x58)이고 웹판도 같은 단위다(wildHp).
 	*  - 기절 두뇌는 150프레임(2.5초) 뒤 단계 0 → 1로 넘어간다(0x02115474). 단계 1이 무엇을 바꾸는지는 못 찾아,
 	*    웹판은 이 2.5초를 회복이 시작되기 전 기다림으로 쓴다(형규 지정 2026-12-16, 예전 웹판 5초).
 	*  - 깨어남: 기절 두뇌는 누르기(포획)가 없을 때마다 HP가 최대치의 50% 이상이면 보통 상태(두뇌 1)로 돌아간다(0x021153B8).
@@ -6108,13 +6116,14 @@ var ChampCore = (function(exports) {
 	var FAINT_RECOVER_DELAY = 2.5;
 	var WILD_WAKE_RATIO = .5;
 	var WILD_RUN_RATIO = .8;
-	function wildRegen(speciesId, hp, max, dt) {
+	/** 기절 회복 한 번: HP(실제 능력치 단위)가 초당 12씩, 최대치의 80%까지. speciesId는 예전 호출 호환용 */
+	function wildRegen(_speciesId, hp, max, dt) {
 		const cap = max * WILD_RUN_RATIO;
 		if (hp >= cap) return hp;
-		return Math.min(cap, hp + max * 12 * dt / typicalStats(speciesId).hp);
+		return Math.min(cap, hp + 12 * dt);
 	}
-	/** 기절한 뒤 그 비율(0.5 깨어남 · 0.8 회복 끝)에 닿기까지 걸리는 초 (2.5초 대기 포함) */
-	var faintWakeSeconds = (speciesId, ratio = WILD_WAKE_RATIO) => FAINT_RECOVER_DELAY + typicalStats(speciesId).hp * ratio / 12;
+	/** 기절한 뒤 그 비율(0.5 깨어남 · 0.8 회복 끝)에 닿기까지 걸리는 초 (2.5초 대기 포함). max = 그 개체의 최대 HP */
+	var faintWakeSeconds = (max, ratio = WILD_WAKE_RATIO) => FAINT_RECOVER_DELAY + max * ratio / 12;
 	/**
 	* 원본 로프 표 arm9.bin 0xC8DCC (40바이트 × 12, 디지α~알테마γ). overlay9_0에서 읽는 곳을 확인했다.
 	*  - +4 u8: 로프 게이지 초 (α 6 · β 12 · γ 17, ×60프레임). 0xA798에서 게이지 최대치로 쓴다.
@@ -9325,7 +9334,8 @@ var ChampCore = (function(exports) {
 				resistance: stored.resistance,
 				ap: stored.ap,
 				eggs: stored.eggs,
-				memory: stored.memory
+				memory: stored.memory,
+				...stored.potential ? { potential: stored.potential } : {}
 			}))
 		};
 	}
@@ -17420,6 +17430,7 @@ var ChampCore = (function(exports) {
 		if (r <= 4) return ORIGINAL_PERSONALITY[x[1]];
 		return ORIGINAL_PERSONALITY[x[2].includes(r % 8) ? 0 : r % 8];
 	}
+	/** 예비 상대(웹판): 원본 팀·프리 배틀 표가 없는 경기에만 쓴다. 타이틀·챔피언십·도전장·프리 배틀은 모두 원본 표를 쓴다 */
 	function makeEnemies(stage, count, scale, rng) {
 		const pool = speciesByStage(stage);
 		return Array.from({ length: count }, () => {

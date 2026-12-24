@@ -342,3 +342,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-24 Claude (0.36.1)
 - 필살기 확대 슬로우: 2배 유지 구간만 0.6배속(web/battle-presentation.js HOLD_SLOW, tick이 재생할 연출 시간을 돌려줌 → game.js가 그만큼만 컷인 동작·효과 진행). 확대·복귀는 원본 프레임 그대로.
 - 원본 확대 스크립트에서 속도 명령은 못 찾음 → design.md에 '웹판 임시'로 기록. 비율을 바꾸려면 HOLD_SLOW 한 곳만 고치면 된다.
+
+## 2026-12-24 Claude (0.36.2)
+- 사냥 야생 체력 = 출현 때 만든 개체(newDigimon wild)의 HP 능력치(원본 overlay9_0 0x211DDA0·arm9 0x206159C·0x210EEC4). game.js spawnWild가 w.wild를 만들고 captureFainted는 captureReleased로 그 개체를 그대로 넣는다(잠재력도 복사). wildHp(d), wildRegen은 초당 12 HP, faintWakeSeconds(max).
+- 타이틀 상대는 61개 모두 원본 홀더 팀(확인만). 사냥터 입장료·조건은 원본 표 0x020C8A78과 16곳 같음(주석 정정).
+- 다음 후보(별 2): 먹이 상함 단위, 웹판 상대 성격, 사냥 아이템 묶음 수 등.

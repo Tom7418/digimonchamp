@@ -478,6 +478,7 @@ export function foePersonality(speciesId: string, rng: Rng): Personality {
   return ORIGINAL_PERSONALITY[x[2].includes(r % 8) ? 0 : r % 8];
 }
 
+/** 예비 상대(웹판): 원본 팀·프리 배틀 표가 없는 경기에만 쓴다. 타이틀·챔피언십·도전장·프리 배틀은 모두 원본 표를 쓴다 */
 export function makeEnemies(stage: Stage, count: number, scale: number, rng: Rng): Entrant[] {
   const pool = speciesByStage(stage);
   return Array.from({ length: count }, () => {
