@@ -351,3 +351,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-24 Claude (0.36.4)
 - 먹이 상함: food.ts SPOIL_TICKS = 1440(사육 틱), SPOIL_MINUTES는 2880 환산(호환). 바닥 먹이는 age 대신 ticks, restoreFloorFood가 예전 age(분)를 ÷2로 옮긴다. game.js spoilFoods는 isCareTick(save.clock)일 때만.
 - 웹판 상대 성격: 확인 결과 원본 프리 배틀 규칙 그대로(바꾼 규칙 없음). makeEnemies 주석 정정, 추가 팀 테스트 추가.
+
+## 2026-12-24 Claude (문서·주석)
+- 원작 대조 점검 마무리: design.md 끝 '원작과 다른 부분 점검 결과' 절. 미확인 2가지(프로틴 하루 유지 — arm9 0x205EB74 흐름 상태·overlay18 0x2111D30 단서, 게으름 기상 20%)만 남음.

@@ -6409,7 +6409,7 @@ var ChampCore = (function(exports) {
 		minRank: f.minRank + i
 	})));
 	var shotOf = (id) => SHOTS.find((s) => s.id === id);
-	/** 한 번 살 때 들어오는 탄 수 (임시) */
+	/** 한 번 살 때 들어오는 탄 수 (웹판 편의 묶음. 값은 한 발 원본 값 × 10) */
 	var SHOT_PACK = 10;
 	/**
 	* 산탄(샷 건·스턴 샷): 한 번에 7발이 누른 곳 ±16px 사각형 안 아무 곳에 하나씩 떨어지고, 발마다 맞은 디지몬에게 멈춤을 더한다

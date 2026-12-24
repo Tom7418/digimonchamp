@@ -450,7 +450,7 @@ export const WIRE_PACK = { count: 10, price: 100 };
 
 // ---------- 사냥 장비: 샷·고기 ----------
 // 이름·위력·효과·'6발' 문구는 원작 글(txt_list 350~361, 368~369번과 설명 396~407, 414~415번).
-// 임시 값: 묶음 수(웹판 편의). 발사 간격·멈추는 시간·산탄 범위·고기 냄새 거리·고기 양(시간 제한 없음)은 원본.
+// 묶음 수만 웹판 편의(한 개 값은 원본 아이템 표 그대로 × 묶음 수). 발사 간격·멈추는 시간·산탄 범위·고기 냄새 거리·고기 양(시간 제한 없음)은 원본.
 //   샷은 맞은 디지몬에게 메시지 0x2E(위력, 효과, 샷 내성)를 보내 멈추게만 한다(0x2125ED8 → 0x2111CBC).
 export interface Shot {
   id: string;
@@ -477,7 +477,7 @@ export const SHOTS: Shot[] = SHOT_FAMILIES.flatMap((f) =>
   ['α', 'β'].map((g, i) => ({ id: `${f.key}${i + 1}`, name: f.name + g, power: 10 * (i + 1), effect: f.effect, spread: f.spread, rapid: f.rapid, price: f.price * (i + 1), minRank: f.minRank + i })),
 );
 export const shotOf = (id: string) => SHOTS.find((s) => s.id === id);
-/** 한 번 살 때 들어오는 탄 수 (임시) */
+/** 한 번 살 때 들어오는 탄 수 (웹판 편의 묶음. 값은 한 발 원본 값 × 10) */
 export const SHOT_PACK = 10;
 /**
  * 산탄(샷 건·스턴 샷): 한 번에 7발이 누른 곳 ±16px 사각형 안 아무 곳에 하나씩 떨어지고, 발마다 맞은 디지몬에게 멈춤을 더한다
@@ -506,7 +506,7 @@ export interface Bait {
   price: number;
   minRank: number;
 }
-// 냄새 거리는 원본 고기 표 +4 (일반 128, 큰 고기 256). 남아 있는 초는 임시
+// 냄새 거리는 원본 고기 표 +4 (일반 128, 큰 고기 256). 고기는 시간 제한 없이 다 먹힐 때까지 남는다(원본, game.js left: Infinity) — seconds는 쓰지 않는 칸
 export const BAITS: Bait[] = [
   { id: 'bait1', name: '일반 고기', range: 128, seconds: 12, price: 150, minRank: 1 },
   { id: 'bait2', name: '큰 고기', range: 256, seconds: 12, price: 400, minRank: 3 },
@@ -523,7 +523,8 @@ export function useGear<T extends { gear?: Record<string, number> }>(save: T, id
 
 // ---------- 사냥 장비: 와이어·특수 고기·미끼·라이트·폭탄·마인·함정 ----------
 // 이름·길이·위력·효과·'밤에만'은 원작 글(txt_list 362~383번, 설명 408~429번).
-// 임시 값: 묶음 수, 수면 지속 시간, 함정 범위, 마인이 터지는 거리, 남는 시간. 와이어 최대 길이(64·128px)·폭발 반경(96·256px)은 원본.
+// 동작 값은 원본(design.md '사냥 장비 동작'·'마인·함정' 줄: 마인 밟힘 상자 MINE_BOX, 함정 걸림 상자 TRAP_BOX, 라이트 81초, 미끼·함정 시간 제한 없음).
+// 아래 표의 range·seconds 중 함정·마인 값은 표시용 옛 칸이고 판정에는 쓰지 않는다. pack(묶음 수)만 웹판 편의. 와이어 최대 길이(64·128px)·폭발 반경(96·256px)은 원본.
 //   대미지·확률·끌리는 거리는 아래 '사냥 아이템의 원본 효과'(원본 표)를 쓴다. power·range 일부는 원작 글 값으로 표시용이다.
 export type GearKind = 'wire' | 'bait' | 'toy' | 'light' | 'bomb' | 'mine' | 'trap';
 export type GearEffect = '수면' | '마비' | '독' | '눈가리기';
