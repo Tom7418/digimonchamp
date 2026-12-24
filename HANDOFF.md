@@ -302,3 +302,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-24 Claude (0.29.0 HP 회복 원작 값)
 - care.ts HP_REGEN_EVERY 2→11, REST_HP_BOOST 5→1. 다음 날 아침 완전 회복은 그대로. 테스트 core.test.ts·training-preview.test.cjs 값 갱신.
 
+
+## 2026-12-24 Claude (0.30.0 튜토리얼·플레이 가이드)
+- web/tutorial.js 추가: ChampTutorial.create(hooks) → openGuide(장 id)·startTour·offerOnce·startForNewGame. 단계 표 STEPS(target 선택자·pane·wait), 가이드 CHAPTERS.
+- game.js: 예전 #help 한 장 도움말을 가이드북으로 교체, 타이틀의 시작하기/새 게임에서 안내 시작, 이어하기는 한 번만 묻기. 먹이를 놓으면 ChampTutorial.notePlaced().
+- 진행 기록 localStorage 'champion-tutorial-v1' {asked,state}. 저장 형식 변경 없음.
+- 규칙(시간·HP 회복·로스트·내성 배율 등)을 바꾸면 tutorial.js 글도 함께 고칠 것. tests/tutorial.test.cjs가 알 부화·HP 회복 수치를 core와 대조한다.

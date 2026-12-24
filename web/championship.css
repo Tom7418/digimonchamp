@@ -996,3 +996,33 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  body:not(.hunting):not(.cage-editing) .world-bottom .sound-controls{margin:0}
  body:not(.hunting):not(.cage-editing) .world-bottom button{width:100%;font-size:10px!important;padding:3px 4px!important;white-space:nowrap}
 }
+
+/* ---------- 플레이 가이드·단계별 안내 (tutorial.js, 2026-12-24) ---------- */
+.guide-book{display:grid;grid-template-columns:150px 1fr;gap:12px;min-height:min(56vh,440px)}
+.guide-nav{display:flex;flex-direction:column;gap:4px}
+.guide-nav button{text-align:left;padding:7px 10px;border:1px solid #3d6a8f;border-radius:6px;background:#0f2538;color:#cfe6ff;font-weight:700;font-size:13px;cursor:pointer}
+.guide-nav button[aria-pressed="true"]{background:linear-gradient(#ffe36a,#f2a915);color:#4a2a00;border-color:#7a4a00}
+.guide-page{max-height:min(60vh,520px);overflow:auto;padding-right:6px}
+.guide-page h3{margin-top:0;font-size:16px}
+.guide-page h4{margin:12px 0 4px;color:#9fe8ff;font-size:13px}
+.guide-page ul{margin:4px 0;padding-left:18px}
+.guide-page li{margin:5px 0;line-height:1.55}
+.guide-table{border-collapse:collapse;margin:6px 0;font-size:13px;color:#e3f2ff}
+.guide-table th,.guide-table td{border:1px solid #3d6a8f;padding:3px 10px;text-align:left}
+.guide-table th{color:#ffd36a;white-space:nowrap}
+.guide-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.guide-foot .tbtn{flex:none}
+.tour-layer{position:fixed;inset:0;z-index:900;pointer-events:none}
+.tour-spot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px #02081299,0 0 0 3px #ffd84a,0 0 18px 4px #ffd84aaa;transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
+.tour-bubble{position:fixed;width:min(340px,calc(100vw - 16px));pointer-events:auto;background:linear-gradient(145deg,#18334b,#0b1c30);border:3px solid #f2b13a;border-radius:8px;box-shadow:0 0 0 3px #0b1d4a,0 14px 40px #000a;padding:10px 14px;color:#e3f2ff}
+.tour-bubble h3{margin:2px 0 6px;color:#ffd36a;font-size:16px}
+.tour-bubble p{margin:4px 0;line-height:1.55;font-size:14px}
+.tour-count{font-size:11px;color:#9fe8ff;letter-spacing:.05em}
+.tour-wait{color:#9fe8ff;font-size:12px!important}
+.tour-buttons{display:flex;align-items:center;gap:6px;margin-top:8px}
+.tour-buttons span{flex:1}
+.tour-buttons .tbtn{flex:none}
+.tour-layer.tour-paused{visibility:hidden}
+@media (max-width:640px){.guide-book{grid-template-columns:1fr}.guide-nav{flex-direction:row;flex-wrap:wrap}.guide-nav button{font-size:12px;padding:5px 8px}}
+dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
+.guide-foot .tbtn.small{font-size:14px;padding:8px 14px}

@@ -1,0 +1,268 @@
+// 튜토리얼과 가이드북 (형규 지정 2026-12-24, 플레이어 피드백 '처음 하는 사람에게 불친절하다')
+// - 가이드북: '플레이 가이드' 단추로 언제든 장별로 읽는다. 글은 웹판 규칙을 새로 쓴 것(원작 안내 글을 옮기지 않음).
+// - 단계별 안내: 화면 요소를 강조하고 말풍선으로 설명한다. 원작 튜토리얼 흐름(부화 → 먹이 → 훈련 → 회복 → 배틀)에
+//   웹판에서 따로 알아야 할 것(케이지 편집에서 훈련 수치 보기, 타이틀 칸의 참가 체크·별, 도전 메일)을 더했다.
+// - 진행 기록은 저장 데이터와 따로 localStorage 'champion-tutorial-v1'에 둔다(저장 형식은 바꾸지 않음).
+(function (root) {
+  'use strict';
+  const STORE = 'champion-tutorial-v1';
+  const read = () => { try { return JSON.parse(root.localStorage?.getItem(STORE) || '{}') || {}; } catch { return {}; } };
+  let placed = 0; // 바닥에 놓은 먹이 수 (game.js가 notePlaced로 알린다 — '고기 주기' 단계 확인용)
+  const write = (patch) => { try { root.localStorage?.setItem(STORE, JSON.stringify({ ...read(), ...patch })); } catch { /* 이번 접속만 */ } };
+
+  // ---------- 가이드북 ----------
+  const CHAPTERS = [
+    { id: 'start', title: '시작하기', html: `
+<p>디지몬을 알에서부터 키워 타이틀 매치에서 이기고, 테이머 랭크를 올려 챔피언십 우승을 노리는 게임입니다.</p>
+<ul>
+<li><b>시간</b> — 현실 8초가 게임 10분입니다. 하루는 아침 7시에 시작해 밤 23시에 끝나고, 끝나면 달력을 보여 준 뒤 다음 날로 넘어갑니다. 계절은 봄·여름·가을·겨울이 8일씩입니다.</li>
+<li><b>다음 날</b> — 위쪽의 '⏭ 다음 날' 단추를 누르면 남은 시간을 한꺼번에 넘깁니다. 넘기는 동안에도 배고픔·훈련·진화는 그대로 진행됩니다.</li>
+<li><b>창을 닫으면</b> 게임 시간도 멈춥니다. 진행은 이 브라우저에 자동으로 저장되고, 로그인하면 계정에도 저장됩니다.</li>
+<li><b>디지에그</b> — 처음에는 알 하나로 시작합니다. 게임 시간 1시간이 지나거나, '선택'(손) 도구로 알을 세 번 두드리면 태어납니다.</li>
+</ul>
+<p class="hint">화면 오른쪽 패널의 탭: <b>디지몬</b>(상태·능력치) · <b>진화</b>(진화 조건표) · <b>타이틀</b>(다가오는 타이틀 매치) · <b>일지</b>(지금까지 있었던 일).</p>` },
+    { id: 'care', title: '사육 기본', html: `
+<p>아래 도구 줄에서 도구를 고른 뒤 사육장을 누릅니다. 숫자 키 1~9로도 고를 수 있습니다.</p>
+<ul>
+<li><b>고기</b> — 바닥을 누르면 놓입니다. 배가 고픈 디지몬이 걸어와 먹습니다. 오른쪽 '디지몬' 탭의 포만감이 줄었으면 주세요. 고기는 상점에서 삽니다.</li>
+<li><b>알약(프로틴)</b> — 먹으면 다음 배틀을 분노 상태(공격↑)로 시작합니다. 너무 많이 먹이면 부상 위험이 오릅니다.</li>
+<li><b>빗자루</b> — 똥과 남은 먹이를 치웁니다. 똥이나 상한 고기를 오래 두면 <b>병</b>에 걸립니다.</li>
+<li><b>약</b>은 병에 걸린 디지몬, <b>상처약</b>은 다친 디지몬을 눌러 씁니다.</li>
+<li><b>쓰다듬기</b> — '선택' 도구로 디지몬을 누르고 있으면 스트레스가 줄고 유대가 오릅니다. 디지몬을 끌어 옮길 수도 있습니다.</li>
+</ul>
+<h4>HP 회복</h4>
+<ul>
+<li>훈련과 배틀로 HP가 줄어듭니다. 그냥 두면 게임 11분마다 최대 HP의 1%씩 찹니다.</li>
+<li>미니 양호실·온천·양호실 같은 <b>쉬는 시설</b>에 넣으면 훨씬 빨리 찹니다. 배틀이나 사냥 뒤에는 쉬는 시설을 써 주세요.</li>
+<li>하루가 끝나고 다음 날 아침이 되면 HP가 가득 찹니다.</li>
+</ul>` },
+    { id: 'train', title: '훈련과 케이지 편집', html: `
+<p>능력치는 <b>시설(케이지)에서 훈련</b>해서 올립니다.</p>
+<ul>
+<li><b>케이지 편집</b> — 도구 줄 맨 끝의 '케이지'를 누르면 사육장 칸에 시설을 놓고 옮길 수 있습니다. 편집하는 동안에는 시간이 멈춥니다.</li>
+<li><b>훈련</b> — 디지몬을 끌어 시설 안에 넣으면 게임 시간 15분 동안 훈련하고 결과가 한 번 나옵니다. 다시 훈련하려면 다른 시설로 옮겨야 합니다.</li>
+<li><b>오르는 수치 보기</b> — 케이지 편집 화면에서 놓인 시설이나 아래 시설 목록에 포인터를 올리면, 한 번 훈련할 때 오르고 내리는 능력치의 범위가 나옵니다. 디지몬을 시설에 넣은 뒤에는 '디지몬' 탭의 <b>케이지 효과</b> 단추로 결과가 나올 확률까지 볼 수 있습니다.</li>
+<li>훈련 결과는 확률로 갈립니다. 같은 시설이라도 능력치가 오르는 대신 다른 수치가 내려갈 때가 있습니다. 여름에는 조금 더 오르고, 겨울에는 부상 위험이 커집니다.</li>
+<li>훈련하면 HP·포만감이 줄고 스트레스가 쌓입니다. 쉬는 시설과 번갈아 쓰세요.</li>
+<li>시설에 따라 능력치와 함께 <b>종족·속성 수치</b>(짐승·데이터 등)가 오릅니다. 이 수치가 진화 조건이 됩니다.</li>
+<li><b>케이지 레벨</b> — 랭크가 오르면 상점에서 시설 레벨을 올릴 수 있고, 훈련 효과가 2배·3배가 됩니다. 랭크가 오르면 잠긴 칸도 케이지 편집에서 골라 열 수 있습니다.</li>
+</ul>` },
+    { id: 'evo', title: '진화', html: `
+<ul>
+<li>진화는 저절로 일어납니다. 오른쪽 <b>진화</b> 탭의 조건표에서 <b>위에서부터</b> 먼저 채운 조건으로 진화합니다.</li>
+<li>조건에는 배틀 횟수, 종족·속성 수치(훈련으로 오름), 페널티(병·굶김 등을 겪은 횟수) 같은 것이 있습니다.</li>
+<li>아무 조건도 채우지 못하면 수명이 다할 때 '시간 경과' 진화를 합니다.</li>
+<li><b>랭크에 따라 진화할 수 있는 세대가 정해져 있습니다.</b> 그린·블루는 성장기까지, 레드·화이트는 성숙기, 브론즈·실버는 완전체, 골드부터 궁극체까지 진화합니다. 조건을 채워도 랭크가 모자라면 기다립니다.</li>
+<li>사육 용량(G)이 모자라도 진화가 막힙니다. 용량은 랭크가 오르면 늘어나고, '놓아주기'로 비울 수 있습니다.</li>
+</ul>` },
+    { id: 'title', title: '타이틀 매치와 랭크', html: `
+<ul>
+<li>타이틀 매치는 <b>매년 같은 계절, 같은 날</b>에 열리고 상대 팀도 정해져 있습니다. 그날 <b>7시~15시</b>에 '배틀 → 타이틀 매치'로 나갑니다.</li>
+<li>오른쪽 <b>타이틀</b> 탭에 다가오는 타이틀이 날짜 순서로 나옵니다. <b>참가</b>에 체크해 두면 그 경기 날 아침에 엔트리 안내 메일이 오고, 하루 결과 달력에도 체크로 표시됩니다. 타이틀을 따면 체크는 지워집니다.</li>
+<li><b>랭크</b>는 딴 타이틀 수로 오릅니다. 랭크가 오르면 나갈 수 있는 타이틀이 늘고, 사육 용량·케이지 칸·진화 세대도 늘어납니다.</li>
+<li>놓친 타이틀은 <b>다음 해 같은 날</b>에 다시 열립니다. 초반 봄 타이틀(봄 3·5·7·8일)을 놓치면 랭크가 늦게 오르니 미리 디지몬을 준비해 두세요.</li>
+<li><b>챔피언십</b>은 가을 5일에 열립니다. 브론즈 테이머부터 예선(3대3 세 경기 연속)에 나갈 수 있고, 예선에서 우승하면 4년마다 열리는 본선(다섯 경기 연속)에 나갑니다.</li>
+</ul>
+<h4>별(난이도)</h4>
+<p>타이틀과 프리 배틀 옆의 별은 상대 팀이 얼마나 센지를 보여 줍니다. 같은 별 개수면 비슷한 세기입니다. 대략 다음과 같습니다(1대1 경기는 같은 상대라도 별이 하나 더 붙음).</p>
+<table class="guide-table"><tr><th>별 1~2</th><td>유년기 상대</td></tr><tr><th>별 3~4</th><td>성장기 상대</td></tr><tr><th>별 5~6</th><td>성숙기 상대</td></tr><tr><th>별 7~8</th><td>완전체 상대</td></tr><tr><th>별 9~10</th><td>궁극체 상대</td></tr></table>` },
+    { id: 'battle', title: '배틀', html: `
+<ul>
+<li><b>프리 배틀</b> — 매일 8시~21시에 할 수 있고 상대는 날마다 바뀝니다. 1대1과 3대3이 있습니다. 배틀 횟수는 진화 조건이 되고, 이기면 상금을 받습니다.</li>
+<li><b>배틀은 자동</b>으로 진행됩니다. 출전 전 배틀 로비에서 디지몬마다 <b>작전</b>을 고를 수 있습니다.</li>
+<li>지거나 쓰러지면 <b>부상 위험</b>이 오릅니다. 병·부상·빈사이거나 HP가 모자란 디지몬은 나갈 수 없습니다.</li>
+<li><b>도전 메일</b> — 13시~18시에 라이벌에게서 배틀 신청 메일이 올 때가 있습니다. '받는다'를 고르면 바로 그 배틀 준비로 넘어갑니다. 배틀을 시작하지 않고 창을 닫으면 도전은 사라집니다.</li>
+<li><b>통신 대전</b> — 팀 코드를 친구와 주고받아 친선 경기를 할 수 있습니다(배틀 수·상금 변화 없음).</li>
+</ul>` },
+    { id: 'resist', title: '내성', html: `
+<ul>
+<li>디지몬에게는 <b>열·추위·천둥·빛·어둠</b> 다섯 가지 내성이 있습니다. '디지몬' 탭에서 볼 수 있습니다.</li>
+<li>배틀 맵에는 속성이 있습니다. 화산·사막은 열, 설원은 추위, 섬·사이버 공간은 천둥, 묘지는 어둠입니다.</li>
+<li>맵 지형이 불리한 디지몬은 받는 피해가 1.2배가 됩니다. 그 맵 속성 내성을 훈련해 두면 이 피해가 최대 1.1배까지 줄어듭니다. 배틀 로비에서 디지몬마다 지형이 유리한지 불리한지 보여 줍니다.</li>
+<li>내성은 신전(빛)·사막(열)·얼음(추위)·발전소(천둥)·동굴(어둠) 같은 <b>내성 시설</b>에서 훈련해 올립니다. 이 시설들은 해금 조건을 채우면 상점에 나옵니다. 종마다 올릴 수 있는 범위가 정해져 있습니다.</li>
+<li>사냥에서 쓰는 수면·마비 샷 같은 도구가 잘 듣는지는 야생 디지몬 종마다 정해진 '아이템 내성'으로 정해집니다. 키우는 디지몬의 내성과는 다릅니다.</li>
+</ul>` },
+    { id: 'hunt', title: '사냥', html: `
+<ul>
+<li>'사냥' 단추로 사냥터를 고르고 입장료를 내면 들어갑니다. 랭크가 오르면 갈 수 있는 사냥터가 늘어납니다.</li>
+<li><b>로프</b>로 야생 디지몬을 빙 둘러 감으면 HP가 깎이고, HP를 다 깎으면 잡습니다. 세대가 높은 디지몬은 그에 맞는 로프가 있어야 합니다.</li>
+<li><b>와이어</b>를 그어 도망가는 길을 막을 수 있습니다. 폭탄·미끼·샷 같은 장비는 상점에서 사서 장비 칸에 넣어 씁니다.</li>
+<li>사육 용량이 차면 놓아줄 디지몬을 골라야 잡을 수 있습니다.</li>
+</ul>` },
+    { id: 'lost', title: '빈사·로스트', html: `
+<ul>
+<li><b>빈사</b>가 되는 경우: HP가 최대의 1/10 이하일 때, 병이나 부상을 게임 시간 20시간 동안 그대로 둘 때, 깨어 있는 동안 20시간 넘게 굶을 때입니다. 빈사인 디지몬은 움직이지 못합니다.</li>
+<li>빈사를 <b>24시간 넘게</b> 두면 디지몬을 잃습니다(<b>로스트</b>).</li>
+<li>다만 <b>완전체 이상</b>이거나 <b>배틀을 10번 이상</b> 한 디지몬은 로스트 대신 디지에그로 다시 태어납니다.</li>
+<li>수명이 다했는데 진화하지 못할 때도 같은 규칙으로 디지에그가 되거나 로스트됩니다.</li>
+<li>마지막 한 마리는 디지에그로 남습니다.</li>
+</ul>
+<p class="hint">병은 약, 부상은 상처약으로 바로 고치고, HP는 쉬는 시설에서 채우면 빈사는 거의 생기지 않습니다.</p>` },
+    { id: 'account', title: '계정과 저장', html: `
+<ul>
+<li>진행은 이 브라우저에 자동으로 저장됩니다.</li>
+<li>타이틀 화면에서 <b>구글</b>이나 <b>이메일</b>로 로그인하면 계정에도 저장됩니다. 15분마다, 그리고 창을 닫을 때 저장되고, 다른 기기에서 로그인하면 이어서 할 수 있습니다.</li>
+<li>이메일로 가입하면 인증 메일의 링크를 눌러야 합니다. 링크에서 '만료되었거나 이미 사용됨'이 떠도 이미 인증됐을 수 있으니 게임으로 돌아와 '인증했어요'를 눌러 보세요.</li>
+<li>타이틀 화면의 '기록 백업'으로 진행을 파일로 저장하고 되돌릴 수 있습니다.</li>
+</ul>` },
+  ];
+
+  // ---------- 단계별 안내 ----------
+  // target: 강조할 요소(없거나 안 보이면 화면 가운데 말풍선) · pane: 먼저 열 오른쪽 탭 · wait: 직접 해 보면 다음으로 넘어가는 조건
+  const STEPS = [
+    { title: '어서 오세요, 테이머!', text: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, 위쪽 \'플레이 가이드\'에서 다시 볼 수 있습니다.' },
+    { target: '#band', title: '시간', text: '여기에 계절·날짜·시각이 나옵니다. 현실 8초가 게임 10분이고, 하루는 7시부터 23시까지입니다. 창을 닫으면 시간도 멈춥니다.' },
+    { target: '.canvas-wrap', title: '사육장', text: '디지몬이 사는 곳입니다. 처음에는 디지에그 하나가 있어요. 게임 시간 1시간이 지나거나, \'선택\'(손) 도구로 알을 세 번 두드리면 태어납니다.' },
+    { target: '[data-item="meat"]', title: '고기 주기', text: '고기를 고른 뒤 사육장 바닥을 눌러 놓아 보세요. 배가 고픈 디지몬이 걸어와 먹습니다. (디지몬이 태어나기 전에도 놓을 수 있어요)', wait: (h, base) => h.placedCount() > base },
+    { target: '[data-item="broom"]', title: '청소와 병', text: '똥이나 남은 먹이는 빗자루로 치웁니다. 오래 두면 병에 걸려요. 병은 \'약\', 부상은 \'상처약\'을 골라 디지몬을 눌러 고칩니다.' },
+    { target: '.pane-digimon', pane: 'digimon', title: '디지몬 상태', text: 'HP·포만감·스트레스와 능력치가 여기에 나옵니다. HP는 훈련·배틀로 줄고, 쉬는 시설(미니 양호실 등)에서 빨리 찹니다. 다음 날 아침에는 가득 찹니다.' },
+    { target: '[data-tool="cage"]', title: '훈련은 케이지에서', text: '여기를 누르면 케이지 편집 화면이 됩니다. 시설을 칸에 놓고, 디지몬을 끌어 시설에 넣으면 15분 동안 훈련해 능력치가 오릅니다. 다시 훈련하려면 다른 시설로 옮겨 주세요.' },
+    { target: '#training-info', pane: 'digimon', title: '오르는 수치 확인', text: '케이지 편집 화면에서 시설에 포인터를 올리면 한 번 훈련할 때 오르고 내리는 능력치 범위가 보입니다. 시설에 넣은 뒤에는 이 \'케이지 효과\' 단추로 결과 확률까지 볼 수 있어요.' },
+    { target: '#evo', pane: 'evo', title: '진화 조건', text: '진화는 저절로 일어납니다. 이 표에서 위에서부터 먼저 채운 조건으로 진화해요. 진화할 수 있는 세대는 테이머 랭크로 정해집니다(그린·블루는 성장기까지).' },
+    { target: '#schedule', pane: 'title', title: '타이틀 매치', text: '다가오는 타이틀이 날짜 순서로 나옵니다. 타이틀은 매년 같은 날 7~15시에 열리고, 따면 랭크가 오릅니다. \'참가\'에 체크하면 그날 아침 안내 메일이 와요. 별은 상대의 세기입니다.' },
+    { target: '[data-action="battle"]', title: '배틀', text: '타이틀 매치와 프리 배틀(8~21시)에 나갑니다. 배틀 횟수는 진화 조건이 되고, 이기면 상금을 받아요. 13~18시에는 라이벌의 도전 메일이 올 때도 있습니다.' },
+    { target: '[data-action="hunt"]', title: '사냥', text: '야생 디지몬을 로프로 둘러 잡습니다. 와이어로 도망가는 길을 막고, 상점에서 산 장비를 쓸 수 있어요.' },
+    { target: '[data-action="shop"]', title: '상점', text: '고기·알약·약·상처약·시설·사냥 장비를 삽니다. 랭크가 오르면 파는 물건이 늘어납니다.' },
+    { target: '#next-day', title: '다음 날', text: '할 일이 없으면 남은 시간을 한꺼번에 넘길 수 있습니다. 넘기는 동안에도 배고픔과 훈련은 그대로 진행돼요.' },
+    { target: '#help', title: '안내 끝!', text: '빈사·로스트 조건, 내성, 계정 저장 같은 자세한 내용은 \'플레이 가이드\'에 장별로 정리해 두었습니다. 즐거운 육성 되세요!' },
+  ];
+
+  function visibleRect(el) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || el.closest('[hidden]')) return null;
+    return r;
+  }
+
+  /**
+   * @param {{showModal:Function, $:Function, modalOpen:()=>boolean, placedCount?:()=>number}} hooks
+   */
+  function create(hooks) {
+    hooks = { placedCount: () => placed, ...hooks };
+    const doc = root.document;
+    let tour = null;
+
+    function guideHtml(id) {
+      const ch = CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
+      const nav = CHAPTERS.map((c) => `<button type="button" data-guide="${c.id}" aria-pressed="${c.id === ch.id}">${c.title}</button>`).join('');
+      return `<div class="guide-book"><nav class="guide-nav" aria-label="가이드 장">${nav}</nav>
+<article class="guide-page"><h3>${ch.title}</h3>${ch.html}</article></div>
+<p class="guide-foot"><button type="button" class="tbtn small blue" data-guide-tour>단계별 안내 다시 보기</button>
+<span class="hint">비공식 비영리 팬게임입니다.</span></p>`;
+    }
+    function openGuide(id) {
+      hooks.showModal('플레이 가이드', guideHtml(id), 'TAMER GUIDE', '닫기');
+      const dlg = hooks.$('#modal');
+      if (dlg?.classList && !dlg.classList.contains('guide-modal')) {
+        dlg.classList.add('guide-modal'); // 가이드북은 장 목록이 있어 창을 넓게 쓴다
+        dlg.addEventListener('close', () => dlg.classList.remove('guide-modal'), { once: true });
+      }
+      const body = hooks.$('#modal-body');
+      body.querySelectorAll('[data-guide]').forEach((b) => (b.onclick = () => { openGuide(b.dataset.guide); hooks.$('#modal-body').querySelector('.guide-page')?.scrollTo?.(0, 0); }));
+      const again = body.querySelector('[data-guide-tour]');
+      if (again) again.onclick = () => { hooks.$('#modal').close(); startTour(); };
+    }
+
+    // ----- 단계별 안내 화면 -----
+    function startTour() {
+      endTour(false);
+      const layer = doc.createElement('div');
+      layer.className = 'tour-layer';
+      layer.innerHTML = `<div class="tour-spot" aria-hidden="true"></div>
+<section class="tour-bubble" role="dialog" aria-live="polite" aria-labelledby="tour-title">
+<div class="tour-count"></div><h3 id="tour-title"></h3><p class="tour-text"></p><p class="tour-wait" hidden>직접 해 보면 다음으로 넘어갑니다.</p>
+<div class="tour-buttons"><button type="button" class="quiet" data-tour="skip">건너뛰기</button><span></span><button type="button" class="quiet" data-tour="prev">‹ 이전</button><button type="button" class="tbtn small yellow" data-tour="next">다음 ›</button></div></section>`;
+      doc.body.append(layer);
+      tour = { layer, index: 0, timer: 0 };
+      layer.querySelector('[data-tour="skip"]').onclick = () => endTour(true, 'skipped');
+      layer.querySelector('[data-tour="prev"]').onclick = () => go(tour.index - 1);
+      layer.querySelector('[data-tour="next"]').onclick = () => go(tour.index + 1);
+      tour.onKey = (e) => { if (e.key === 'Escape' && !hooks.modalOpen()) endTour(true, 'skipped'); };
+      doc.addEventListener('keydown', tour.onKey);
+      tour.timer = root.setInterval(follow, 400);
+      write({ state: 'started' });
+      go(0);
+    }
+    function go(i) {
+      if (!tour) return;
+      if (i >= STEPS.length) { endTour(true, 'done'); return; }
+      tour.index = Math.max(0, i);
+      const step = STEPS[tour.index], L = tour.layer;
+      if (step.pane) doc.querySelector(`.side-tabs [data-pane="${step.pane}"]`)?.click();
+      L.querySelector('.tour-count').textContent = `${tour.index + 1} / ${STEPS.length}`;
+      L.querySelector('#tour-title').textContent = step.title;
+      L.querySelector('.tour-text').textContent = step.text;
+      L.querySelector('.tour-wait').hidden = !step.wait;
+      L.querySelector('[data-tour="prev"]').disabled = tour.index === 0;
+      L.querySelector('[data-tour="next"]').textContent = tour.index === STEPS.length - 1 ? '끝내기' : '다음 ›';
+      tour.waitDone = false;
+      tour.base = hooks.placedCount?.() ?? 0;
+      root.requestAnimationFrame ? root.requestAnimationFrame(place) : place();
+    }
+    function place() {
+      if (!tour) return;
+      const step = STEPS[tour.index], L = tour.layer, spot = L.querySelector('.tour-spot'), bubble = L.querySelector('.tour-bubble');
+      const el = step.target ? doc.querySelector(step.target) : null;
+      const r = visibleRect(el);
+      const vw = root.innerWidth, vh = root.innerHeight, pad = 6;
+      if (r) {
+        el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        Object.assign(spot.style, { display: 'block', left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+      } else {
+        Object.assign(spot.style, { display: 'block', left: `${vw / 2}px`, top: `${vh / 2}px`, width: '0px', height: '0px' });
+      }
+      const bw = bubble.offsetWidth || 320, bh = bubble.offsetHeight || 160, gap = 14;
+      let left, top;
+      if (!r) { left = (vw - bw) / 2; top = (vh - bh) / 2; }
+      else {
+        left = r.left + r.width / 2 - bw / 2;
+        top = r.bottom + gap + bh <= vh ? r.bottom + gap : r.top - gap - bh >= 0 ? r.top - gap - bh : Math.max(8, Math.min(vh - bh - 8, r.top));
+        if (top === r.top && r.right + gap + bw <= vw) left = r.right + gap; // 위아래 자리가 없으면 옆으로
+        else if (top === r.top && r.left - gap - bw >= 0) left = r.left - gap - bw;
+      }
+      bubble.style.left = `${Math.max(8, Math.min(vw - bw - 8, left))}px`;
+      bubble.style.top = `${Math.max(8, Math.min(vh - bh - 8, top))}px`;
+    }
+    function follow() {
+      if (!tour) return;
+      // 다른 창(배틀·상점·메일 등)이 열려 있으면 말풍선을 잠시 숨긴다
+      tour.layer.classList.toggle('tour-paused', hooks.modalOpen());
+      const step = STEPS[tour.index];
+      if (step.wait && !tour.waitDone && step.wait(hooks, tour.base)) { tour.waitDone = true; root.setTimeout(() => tour && STEPS[tour.index] === step && go(tour.index + 1), 700); }
+      place();
+    }
+    function endTour(remember, state = 'done') {
+      if (!tour) return;
+      root.clearInterval(tour.timer);
+      doc.removeEventListener('keydown', tour.onKey);
+      tour.layer.remove();
+      tour = null;
+      if (remember) write({ state, asked: true });
+    }
+
+    /** 이어하기 때 한 번: 안내를 본 적 없는 기존 저장이면 볼지 묻는다 */
+    function offerOnce(tries = 0) {
+      const st = read();
+      if (st.asked || st.state === 'done' || st.state === 'skipped' || tour) return;
+      if (hooks.modalOpen()) { if (tries < 30) root.setTimeout(() => offerOnce(tries + 1), 2000); return; }
+      write({ asked: true });
+      hooks.showModal('튜토리얼이 생겼어요', `<p>처음 하시는 분을 위한 <b>단계별 안내</b>와 <b>플레이 가이드</b>를 새로 만들었습니다.</p>
+<p>화면을 하나씩 짚어 가며 안내를 볼까요? 플레이 가이드는 위쪽 '플레이 가이드' 단추로 언제든 볼 수 있습니다.</p>
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="tour">안내 보기</button><button type="button" class="tbtn small blue" data-offer="guide">가이드 읽기</button></div>`, 'TAMER GUIDE', '괜찮아요');
+      const body = hooks.$('#modal-body');
+      body.querySelector('[data-offer="tour"]').onclick = () => { hooks.$('#modal').close(); startTour(); };
+      body.querySelector('[data-offer="guide"]').onclick = () => openGuide('start');
+    }
+    /** 새 게임: 다른 창(패치 내역·메일 등)이 닫히면 바로 안내를 시작한다 */
+    function startForNewGame(tries = 0) {
+      write({ asked: true });
+      if (tour) return;
+      if (hooks.modalOpen() && tries < 60) { root.setTimeout(() => startForNewGame(tries + 1), 1000); return; }
+      startTour();
+    }
+
+    return { openGuide, startTour, endTour, offerOnce, startForNewGame, get active() { return !!tour; }, get index() { return tour?.index ?? -1; } };
+  }
+
+  root.ChampTutorial = { create, CHAPTERS, STEPS, STORE, notePlaced: () => { placed++; } };
+})(window);

@@ -1215,7 +1215,7 @@
       save = res.save;
       Object.assign(item, { kind: 'meat', gift: 'big' });
     }
-    board.attachFloorItem(item);view.foods.push(item);
+    board.attachFloorItem(item);view.foods.push(item);window.ChampTutorial?.notePlaced?.();
     globalThis.ChampSound?.play('foodDrop'); // 원작: 먹이 물체가 바닥에 생기면 UI_SE_026_2 (overlay9_18 0x0210EFDC)
     renderTray();
     persist();
@@ -4694,19 +4694,12 @@
     refreshPatchButtons();
   }
   if (patchPopupDue()) setTimeout(showPatchPopup, 0);
-  $('#help').onclick = () =>
-    showModal(
-      '디지몬 챔피언십 웹판',
-      `<ol>
-        <li>디지에그에서 시작합니다. 현실 8초마다 표시 시간이 10분씩 바뀌며, 아침 7시부터 23시까지가 하루입니다. 23시가 되면 달력을 보고 다음 날로 넘어갑니다.</li>
-        <li>고기를 선택한 뒤 사육장 바닥을 터치하면 배치됩니다. 배고픈 디지몬은 훈련을 멈추고 걸어와 먹습니다. 알약(프로틴)도 바닥에 놓으면 디지몬이 먹고 다음 배틀에서 공격이 오릅니다(과식하면 부상 위험). 병은 약(주사기), 부상은 상처약을 선택한 뒤 디지몬을 터치해 치료합니다. 선택 / 이동 버튼이나 Esc로 도구를 해제합니다. 바닥의 똥과 남은 고기·상한 고기·알약은 빗자루로 클릭하거나 드래그해 함께 치웁니다. 치운 먹이는 재고로 돌아가지 않고 폐기됩니다.</li>
-        <li>디지몬을 끌어 케이지에 넣으면 1시간마다 정해진 능력치와 종족·속성 수치가 오릅니다. 양호실은 피로와 부상을 회복합니다.</li>
-        <li>진화는 자동입니다. 오른쪽 진화 조건표의 위에서부터 먼저 채운 쪽으로 진화하고, 아무것도 채우지 못하면 수명이 다할 때 ‘시간 경과’ 진화를 합니다.</li>
-        <li>배고픔·똥 방치·썩은 고기는 병(페널티)이 됩니다. 병·부상을 이틀 방치하면 로스트됩니다(배틀을 10번 넘게 했거나 완전체 이상이면 디지에그로 다시 태어남).</li>
-        <li>타이틀 매치(엔트리 07:00~15:00)에서 이기면 테이머 랭크가 올라 사육 용량, 케이지 공간, 진화 가능 세대가 늘어납니다. 첫 타이틀은 봄 3일 ‘에이스 오브 링’입니다.</li>
-        <li>프리 배틀로 배틀 횟수와 비트를 모으고, 상점에서 고기·알약·약·상처약·케이지를 사세요.</li>
-      </ol><p class="hint">비공식 비영리 팬게임입니다. 진행은 이 브라우저에 자동 저장되며, 창을 닫아 둔 동안에는 게임 시간이 멈춥니다. 사냥은 아직 웹판에 옮기지 않았습니다.</p>`,
-    );
+  // 플레이 가이드·단계별 안내 (tutorial.js, 형규 지정 2026-12-24). 예전 한 장짜리 도움말을 대신한다
+  const tutorial = window.ChampTutorial?.create({
+    showModal, $,
+    modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden,
+  });
+  $('#help').onclick = () => tutorial?.openGuide('start');
   // ---------- 타이틀 화면 (원작 title_menu 그림) ----------
   // 페이지를 열면 먼저 보인다. 닫기 전에는 게임 시간이 흐르지 않는다.
   let titleOpen = true;
@@ -4737,7 +4730,11 @@
       $('#title-continue').innerHTML = '<span class="ico">▶</span>시작하기';
       $('#title-new').hidden = true;
     }
-    $('#title-continue').onclick = closeTitle;
+    $('#title-continue').onclick = () => {
+      const fresh = !hadSave;
+      closeTitle();
+      if (fresh) tutorial?.startForNewGame(); else tutorial?.offerOnce(); // 처음이면 안내 시작, 기존 저장이면 한 번만 묻는다
+    };
     $('#title-new').onclick = () => {
       menu.hidden = true;
       confirm.hidden = false;
@@ -4750,6 +4747,7 @@
     $('#title-yes').onclick = () => {
       startNewGame();
       closeTitle();
+      tutorial?.startForNewGame();
     };
     $('#title-help').onclick = () => $('#help').click();
     // 접속자 수(웹판 기능): 설정이 있을 때만 30분마다 접속 기록, 타이틀에 '최근 1시간 접속 n명'. 실패하면 표시만 숨긴다
