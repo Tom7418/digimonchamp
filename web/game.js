@@ -4699,7 +4699,15 @@
     showModal, $,
     modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden,
   });
-  $('#help').onclick = () => tutorial?.openGuide('start');
+  document.querySelectorAll('[data-open-guide]').forEach((b) => (b.onclick = () => tutorial?.openGuide('start')));
+  // 메일함 (웹판, 형규 지정 2026-12-24): 읽은 원작 메일을 종류별로 다시 본다 (core mailArchive, 화면 mailbox-view.js)
+  function openMailbox(kind = 'all') {
+    if (farmInputBlocked() && !$('#modal').open) return toast('지금은 메일함을 열 수 없어요.');
+    const html = window.mailboxHtml(C.mailArchive(save), { kind, dateOf: C.dateOf, totals: C.MAIL_KIND_TOTAL, esc });
+    showModal('메일함', html, 'MAIL BOX', '닫기');
+    $('#modal-body').querySelectorAll('[data-mail-kind]').forEach((b) => (b.onclick = () => openMailbox(b.dataset.mailKind)));
+  }
+  document.querySelectorAll('[data-open-mailbox]').forEach((b) => (b.onclick = () => openMailbox()));
   // ---------- 타이틀 화면 (원작 title_menu 그림) ----------
   // 페이지를 열면 먼저 보인다. 닫기 전에는 게임 시간이 흐르지 않는다.
   let titleOpen = true;

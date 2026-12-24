@@ -37,6 +37,8 @@ it('애니메이션 연동 모드에서는 게임 분으로 보상을 지급하�
  expect(completeTraining(done.save,new Set([1]),()=>.5).events).toEqual([]);
 });
 import { DEX_ORDER, dexEntries, dexCount, ORIGINAL_DEX, dexComplete } from '../src/core/dex';
+import { archiveMail, mailKind, seedMailLog, MAIL_LOG_MAX } from '../src/core/mailbox';
+import { mailArchive } from '../src/core/events';
 import { RANK_UP_MAIL, rankUpMails, queueMails, openMail, rollNpcOffer, answerNpcOffer, offerText, mailText, rollTutorialMail, rollRivalChallenge, RIVAL_HOURS, mailEvent, rollMorningMail, TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, rollBossMail, rivalBeaten, pickOfferCandidate, rollBattleOffer, sceneMail, sceneMailOf, SCENE_MAIL, WEB_MAIL } from '../src/core/events';
 import { PLUGINS, PLUGIN_SLOTS, pluginOf, pluginPrice, pluginSlots, equippedPlugins, togglePlugin, pluginView, shopPlugins } from '../src/core/plugins';
 import { canHuntNow, huntFields, huntPool, pickWild, SPAWN_TABLES, huntWildCount, huntSpawnTable, recordHuntCatch, rollHuntSpawns, HUNT_CATCH_MAX, startHuntSpawns, finishHunt, ropeDamage, ropeDrainSeconds, ropeHoldSeconds, ropeSnapDistance, ropeTick, boundRunSpeed, wildBaseSpeed, wildWanderStarts, planWildWander, ropeResistRoll, wildRegen, faintWakeSeconds, ropeFor, ROPES, wildHp, SHOTS, shotOf, shotStun, shotCooldown, paralysisSeconds, wildSleepMax, wildSleepSeconds, wildBellyStart, wildBellyMax, wildHungry, meatBite, MEAT_AMOUNT, MINE_BOX, TRAP_BOX, inBox, decoyPulse, lightPulse, LIGHT_SECONDS, DECOY_SPEED, SHOT_PELLETS, itemDamage as itemDmg, WIRE_UNIT, WIRE_MIN_LENGTH, wireEnd, BOMB_FUSE, useGear, gearCount, BAITS, GEARS, gearOf, itemResist, itemDamage, effectLands, magnetSticks, attracted, HUNT_ITEM_SLOTS, huntItems, toggleHuntItem } from '../src/core/hunt';
@@ -3336,6 +3338,53 @@ describe('사장 배틀 메일 (원본 overlay9_19 0x21120AC, overlay9_18 0x2121
     expect(rollBossMail({ ...seasonStart, clock: seasonStart.clock + day }).pendingMails).toEqual([]); // 2일
     expect(rollBossMail(rivalBeaten(seasonStart, 151)).pendingMails).toEqual([]);
     expect(rivalBeaten(seasonStart, 111).bossBeaten).toBeUndefined();
+  });
+});
+
+describe('메일함 (웹판 2026-12-24, 형규 지정)', () => {
+  const seq = (...v: number[]) => () => v.shift()!;
+  it('읽은 원작 메일을 번호로 남기고, 원작 글을 다시 만들어 최근 것부터 보여 준다', () => {
+    let s = freshEggSave(0);
+    expect(s.mailLog).toEqual([]);
+    s = rollMorningMail(s, 2, seq(0.01, 0)); // 도움말 3번
+    s = { ...openMail(s, 3).save, clock: s.clock + 30 };
+    s = queueMails(s, [0x75]);
+    s = openMail(s, 0x75).save;
+    const list = mailArchive(s);
+    expect(list.map((m) => m.id)).toEqual([0x75, 3]);
+    expect(list[1]).toMatchObject({ from: mailEvent(3)!.from, text: mailText(13), kind: 'tip', kindLabel: '테이머 도움말' });
+    expect(list[0].kind).toBe('gift');
+  });
+  it('[5] 디지몬 이름을 함께 남겨, 읽은 뒤 mailNames가 지워져도 같은 글이 나온다', () => {
+    const mon = ({ ...freshEggSave(0), digimon: [{ ...newDigimon(7, '아구몬'), isEgg: false }] });
+    const found = rollMorningMail(mon, 2, seq(0, 0.999, 0));
+    const text = mailEvent(0xc3, found)!.text;
+    const read = openMail(found, 0xc3).save;
+    expect(read.mailNames).toEqual({});
+    expect(mailArchive(read)[0].text).toBe(text);
+  });
+  it('같은 번호는 한 통만(가장 최근), 최대 통수를 넘지 않는다', () => {
+    let s = freshEggSave(0);
+    s = archiveMail(s, 0xaf); s = archiveMail({ ...s, clock: 99 }, 3); s = archiveMail({ ...s, clock: 120 }, 0xaf);
+    expect(s.mailLog).toEqual([{ id: 3, at: 99 }, { id: 0xaf, at: 120 }]);
+    for (let i = 0; i < MAIL_LOG_MAX + 5; i++) s = archiveMail(s, 1000 + i);
+    expect(s.mailLog!.length).toBe(MAIL_LOG_MAX);
+  });
+  it('메일 종류는 원본 이벤트 구간으로 나눈다', () => {
+    expect([3, 0x41, 0x42, 0x51, 0x52, 0x5d, 0x200, 0x75, 0x7b, 0xae, 0xaf, 0xc3].map(mailKind)).toEqual(['tip', 'tip', 'season', 'season', 'guide', 'guide', 'guide', 'gift', 'battle', 'battle', 'news', 'news']);
+  });
+  it('메일함이 없던 저장은 확실히 받은 도움말·계절·안내 메일로 채운다', () => {
+    const day = 1440;
+    const old = { ...freshEggSave(0), clock: 17 * day + 8 * 60, tipMail: 6, tutorialMails: [0x52, 0x57] } as SaveData;
+    delete (old as Partial<SaveData>).mailLog;
+    const ids = upgradeSave(old).mailLog!.map((e) => e.id);
+    expect(ids).toEqual([0x43, 0x44, 3, 4, 5, 0x52, 0x57]); // 여름·가을 계절 메일(첫 계절 봄은 아침이 없음), 도움말 3~5
+    expect(upgradeSave(old).mailLog!.every((e) => e.at === null)).toBe(true);
+    expect(seedMailLog({ clock: 0 })).toEqual([]);
+    expect(seedMailLog({ clock: 400 * day, tipMail: 0x99 }).filter((e) => mailKind(e.id) === 'tip').length).toBe(TIP_LAST - TIP_FIRST + 1);
+    expect(seedMailLog({ clock: 400 * day }).filter((e) => mailKind(e.id) === 'season').length).toBe(SEASON_TIP_LAST - SEASON_TIP_FIRST); // 0x42(1년차 봄)는 빼고
+    // 이미 메일함이 있으면 건드리지 않는다
+    expect(upgradeSave({ ...old, mailLog: [{ id: 9, at: 5 }] }).mailLog).toEqual([{ id: 9, at: 5 }]);
   });
 });
 

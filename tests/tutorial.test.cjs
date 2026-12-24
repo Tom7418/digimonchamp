@@ -38,7 +38,7 @@ test('먹이를 놓으면 game.js가 안내에 알린다',()=>{
 });
 test('도움말 단추와 타이틀 화면이 튜토리얼에 연결되고, tutorial.js는 game.js보다 먼저 읽힌다',()=>{
  assert.ok(html.indexOf('tutorial.js?v=')>0&&html.indexOf('tutorial.js?v=')<html.indexOf('game.js?v='));
- assert.match(game,/\$\('#help'\)\.onclick = \(\) => tutorial\?\.openGuide\('start'\)/);
+ assert.match(game,/\[data-open-guide\]'\)\.forEach\(\(b\) => \(b\.onclick = \(\) => tutorial\?\.openGuide\('start'\)\)\)/);
  assert.match(game,/tutorial\?\.startForNewGame\(\)/);assert.match(game,/tutorial\?\.offerOnce\(\)/);
 });
 function fakeHooks(open=false){

@@ -8,6 +8,7 @@ import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONE
 import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
+import { seedMailLog } from './mailbox';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1% (overlay9_18 0x21186BC).
  * 2026-11-22~12-24에는 형규 지시로 2분마다(원작의 5.5배)였고, 2026-12-24 형규 지정으로 원작 값으로 되돌림.
@@ -378,6 +379,8 @@ export function upgradeSave(save: SaveData): SaveData {
   delete s.challenge;
   // 타이틀 참가 체크(2026-12-21 추가): 옛 저장은 체크 없음으로 시작. 옛 타이틀 ID도 같은 표로 옮긴다
   s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
+  // 메일함(웹판 2026-12-24): 없던 저장은 이미 받은 것이 확실한 도움말·계절·안내 메일로 채운다
+  if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
   // 예전 임시 케이지 이름을 원작 이름으로 옮긴다
   const renamed = (id: string) => CAGE_RENAMES[id] ?? id;
   if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
@@ -442,6 +445,7 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
     }],
     titles: [],
     titleChecks: [],
+    mailLog: [],
     qualifiedYear: null,
     champion: false,
     nextUid: 2,

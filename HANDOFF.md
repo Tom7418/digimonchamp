@@ -308,3 +308,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - game.js: 예전 #help 한 장 도움말을 가이드북으로 교체, 타이틀의 시작하기/새 게임에서 안내 시작, 이어하기는 한 번만 묻기. 먹이를 놓으면 ChampTutorial.notePlaced().
 - 진행 기록 localStorage 'champion-tutorial-v1' {asked,state}. 저장 형식 변경 없음.
 - 규칙(시간·HP 회복·로스트·내성 배율 등)을 바꾸면 tutorial.js 글도 함께 고칠 것. tests/tutorial.test.cjs가 알 부화·HP 회복 수치를 core와 대조한다.
+
+## 2026-12-24 Claude (0.31.0 메일함)
+- src/core/mailbox.ts: archiveMail(openMail에서 호출)·mailKind·seedMailLog(upgradeSave가 mailLog 없을 때 채움)·MAIL_KIND_TOTAL. 이벤트 번호 구간 상수(TIP_FIRST 등)는 이제 mailbox.ts에 있고 events.ts가 다시 내보낸다.
+- events.ts mailArchive(save): 저장된 번호로 원작 글을 다시 만들어 최근 것부터. 저장 필드 SaveData.mailLog {id, at|null, name?}.
+- web/mailbox-view.js mailboxHtml, game.js openMailbox. 단추는 [data-open-mailbox]·[data-open-guide](머리말 + 가로 폰 world-bottom .phone-only).
+- 다음 날 아침 HP 완전 회복은 형규 지정으로 그대로 둔다(원작 1/30로 바꾸지 않음).

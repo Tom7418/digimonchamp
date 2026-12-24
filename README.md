@@ -42,6 +42,7 @@ web/index.html          화면 구조
 web/style.css           반응형 스타일 (championship.css: 추가 스타일)
 web/game.js             화면 그리기·입력·저장 (규칙은 core.js 호출)
 web/tutorial.js         단계별 안내와 플레이 가이드(가이드북)
+web/mailbox-view.js     메일함 화면 (읽은 원작 메일 다시 보기)
 web/core.js             src/core 규칙 엔진 빌드 결과 (npm run build:core, 직접 수정 금지)
 web/cage-layout.js      육각 케이지 배치·회전·정원·케이지 공간
 web/cage-editor.js      케이지 편집 입력과 그리기

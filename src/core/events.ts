@@ -16,7 +16,9 @@ import { MONEY_MAX, hasFreeTicket, tamerRank } from './titles';
 import { dexComplete } from './dex';
 import { addCareItem } from './care';
 import { farmHungry } from './farm-behavior';
+import { archiveMail, mailKind, MAIL_KIND_LABEL, SCENE_FIRST, SCENE_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, TIP_FIRST, TIP_LAST, TUTORIAL_FIRST, TUTORIAL_LAST, type MailKind } from './mailbox';
 import type { SaveData } from './types';
+export { TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, TUTORIAL_FIRST, TUTORIAL_LAST, SCENE_FIRST, SCENE_LAST };
 
 export type GiftFood = 'big' | 'cake';
 export interface MailEvent {
@@ -149,8 +151,6 @@ function morningEvent(id: number, name = '디지몬'): (MailEvent & { gift?: Mor
  * 계절 첫날에는 계절 메일(0x42 + 연차×4 + 계절, 0x51 = 4년차 겨울까지)을 보낸다. 웹판도 같은 순서·번호·원작 글
  * (2026-12-03 웹판 글로 시작, 2026-12-17 형규 결정으로 원작 글). 다 보낸 뒤에는 도움말이 오지 않는다.
  */
-export const TIP_FIRST = 0x03, TIP_LAST = 0x41, SEASON_TIP_FIRST = 0x42, SEASON_TIP_LAST = 0x51;
-export const TUTORIAL_FIRST = 0x52, TUTORIAL_LAST = 0x56;
 /**
  * 장면이 끝날 때 처음 한 번만 오는 안내 (원본 overlay9_18, 보낸 표시는 테이머 +0xF0~+0x108).
  * 메일함이 차 있으면 보내지 않고 다음에 같은 장면이 오면 다시 본다(원본 0x21298FC).
@@ -165,7 +165,6 @@ export const SCENE_MAIL = {
   /** 용량 오버로 진화 못 함 (0x2116584) */ capacity: 0x5c,
   /** 케이지에서 도망 (0x211A794, 원작에서도 쓰이지 않음) */ escaped: 0x5d,
 } as const;
-export const SCENE_FIRST = 0x57, SCENE_LAST = 0x5d;
 /** 글만 있는 메일: 도움말 0x03~0x41, 계절 0x42~0x51, 처음 한 번 안내 0x52~0x5D */
 function tipEvent(id: number): MailEvent | undefined {
   if (id < TIP_FIRST || id > SCENE_LAST) return undefined;
@@ -257,6 +256,8 @@ export function openMail(save: SaveData, id: number): { save: SaveData; event?: 
   if (at < 0) return { save };
   const event = mailEvent(id, save);
   const rest = queue.filter((_, i) => i !== at);
+  // 웹판 메일함: 읽은 원작 메일을 번호로 남긴다 (mailbox.ts). 글이 없는 번호는 남기지 않는다
+  if (event) save = archiveMail(save, id, save.mailNames?.[id]);
   if (save.mailNames?.[id] !== undefined) {
     const { [id]: _used, ...names } = save.mailNames;
     save = { ...save, mailNames: names };
@@ -268,6 +269,19 @@ export function openMail(save: SaveData, id: number): { save: SaveData; event?: 
   if (gift?.bits) next = { ...next, bits: Math.min(MONEY_MAX, next.bits + gift.bits) };
   if (gift?.item) next = addCareItem(next, gift.item.key, gift.item.count);
   return { save: next, event };
+}
+
+export interface ArchivedMail { id: number; from: string; text: string; at: number | null; kind: MailKind; kindLabel: string }
+/** 메일함 목록 (최근에 받은 것부터). 글은 원작 글을 번호로 다시 만든다 */
+export function mailArchive(save: SaveData): ArchivedMail[] {
+  const out: ArchivedMail[] = [];
+  for (const e of save.mailLog ?? []) {
+    const ev = mailEvent(e.id, e.name === undefined ? undefined : { ...save, mailNames: { [e.id]: e.name } });
+    if (!ev?.text) continue;
+    const kind = mailKind(e.id);
+    out.push({ id: e.id, from: ev.from, text: ev.text, at: e.at, kind, kindLabel: MAIL_KIND_LABEL[kind] });
+  }
+  return out.reverse();
 }
 
 // ---------- 라이벌 배틀 신청 (원본 overlay9_18 0x2129450) ----------

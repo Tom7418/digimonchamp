@@ -1026,3 +1026,27 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 @media (max-width:640px){.guide-book{grid-template-columns:1fr}.guide-nav{flex-direction:row;flex-wrap:wrap}.guide-nav button{font-size:12px;padding:5px 8px}}
 dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 .guide-foot .tbtn.small{font-size:14px;padding:8px 14px}
+
+/* ---------- 메일함 (mailbox-view.js, 2026-12-24) ---------- */
+.world-bottom .phone-only{display:none}
+@media (orientation:landscape) and (max-height:540px){.world-bottom .phone-only{display:block}}
+.mailbox-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
+.mailbox-tabs button{padding:5px 10px;border:1px solid #3d6a8f;border-radius:6px;background:#0f2538;color:#cfe6ff;font-weight:700;font-size:13px;cursor:pointer}
+.mailbox-tabs button small{margin-left:4px;opacity:.8;font-weight:400}
+.mailbox-tabs button[aria-pressed="true"]{background:linear-gradient(#ffe36a,#f2a915);color:#4a2a00;border-color:#7a4a00}
+.mailbox-list{list-style:none;margin:0;padding:0;max-height:min(58vh,520px);overflow:auto;display:grid;gap:4px}
+.mailbox-list details{border:1px solid #3d6a8f;border-radius:6px;background:#0f2538}
+.mailbox-list summary{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;font-size:13px;color:#e3f2ff;min-width:0}
+.mailbox-list summary b{white-space:nowrap}
+.mailbox-list summary time{font-size:11px;color:#9fe8ff;white-space:nowrap}
+.mailbox-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#adc4dc}
+.mailbox-list details[open] .mailbox-preview{visibility:hidden}
+.mailbox-kind{font-size:10px;padding:1px 6px;border-radius:8px;background:#2c4f6c;color:#cfe6ff;white-space:nowrap}
+.mailbox-tip{background:#2e6b4a}.mailbox-season{background:#6b4f2e}.mailbox-gift{background:#7a3d5a}.mailbox-battle{background:#7a2e2e}
+.mailbox-text{white-space:pre-line;margin:0!important;padding:4px 12px 10px;line-height:1.6;font-size:14px}
+@media (orientation:landscape) and (max-height:540px){
+ body:not(.hunting):not(.cage-editing) .dock .actions button{height:30px}
+ body:not(.hunting):not(.cage-editing) .world-bottom{display:grid!important;grid-template-columns:1fr 1fr;gap:3px}
+ body:not(.hunting):not(.cage-editing) .world-bottom button{font-size:9px!important;padding:3px 1px!important;letter-spacing:-.3px;overflow:hidden;text-overflow:clip}
+ body:not(.hunting):not(.cage-editing) .world-bottom #pause{letter-spacing:-.6px}
+}

@@ -72,6 +72,7 @@
 <li><b>배틀은 자동</b>으로 진행됩니다. 출전 전 배틀 로비에서 디지몬마다 <b>작전</b>을 고를 수 있습니다.</li>
 <li>지거나 쓰러지면 <b>부상 위험</b>이 오릅니다. 병·부상·빈사이거나 HP가 모자란 디지몬은 나갈 수 없습니다.</li>
 <li><b>도전 메일</b> — 13시~18시에 라이벌에게서 배틀 신청 메일이 올 때가 있습니다. '받는다'를 고르면 바로 그 배틀 준비로 넘어갑니다. 배틀을 시작하지 않고 창을 닫으면 도전은 사라집니다.</li>
+<li><b>메일함</b> — 위쪽 '✉ 메일함'(가로 폰은 사육장 아래)에서 읽은 메일을 다시 볼 수 있습니다. 베테랑 테이머 도움말과 계절 소식은 원작 차례대로 모아 볼 수 있습니다.</li>
 <li><b>통신 대전</b> — 팀 코드를 친구와 주고받아 친선 경기를 할 수 있습니다(배틀 수·상금 변화 없음).</li>
 </ul>` },
     { id: 'resist', title: '내성', html: `
@@ -110,7 +111,7 @@
   // ---------- 단계별 안내 ----------
   // target: 강조할 요소(없거나 안 보이면 화면 가운데 말풍선) · pane: 먼저 열 오른쪽 탭 · wait: 직접 해 보면 다음으로 넘어가는 조건
   const STEPS = [
-    { title: '어서 오세요, 테이머!', text: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, 위쪽 \'플레이 가이드\'에서 다시 볼 수 있습니다.' },
+    { title: '어서 오세요, 테이머!', text: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, \'플레이 가이드\'(가로 폰은 아래 \'? 가이드\')에서 다시 볼 수 있습니다.' },
     { target: '#band', title: '시간', text: '여기에 계절·날짜·시각이 나옵니다. 현실 8초가 게임 10분이고, 하루는 7시부터 23시까지입니다. 창을 닫으면 시간도 멈춥니다.' },
     { target: '.canvas-wrap', title: '사육장', text: '디지몬이 사는 곳입니다. 처음에는 디지에그 하나가 있어요. 게임 시간 1시간이 지나거나, \'선택\'(손) 도구로 알을 세 번 두드리면 태어납니다.' },
     { target: '[data-item="meat"]', title: '고기 주기', text: '고기를 고른 뒤 사육장 바닥을 눌러 놓아 보세요. 배가 고픈 디지몬이 걸어와 먹습니다. (디지몬이 태어나기 전에도 놓을 수 있어요)', wait: (h, base) => h.placedCount() > base },
@@ -124,7 +125,8 @@
     { target: '[data-action="hunt"]', title: '사냥', text: '야생 디지몬을 로프로 둘러 잡습니다. 와이어로 도망가는 길을 막고, 상점에서 산 장비를 쓸 수 있어요.' },
     { target: '[data-action="shop"]', title: '상점', text: '고기·알약·약·상처약·시설·사냥 장비를 삽니다. 랭크가 오르면 파는 물건이 늘어납니다.' },
     { target: '#next-day', title: '다음 날', text: '할 일이 없으면 남은 시간을 한꺼번에 넘길 수 있습니다. 넘기는 동안에도 배고픔과 훈련은 그대로 진행돼요.' },
-    { target: '#help', title: '안내 끝!', text: '빈사·로스트 조건, 내성, 계정 저장 같은 자세한 내용은 \'플레이 가이드\'에 장별로 정리해 두었습니다. 즐거운 육성 되세요!' },
+    { target: '#mailbox', alt: '[data-open-mailbox].phone-only', title: '메일함', text: '아침마다 베테랑 테이머의 도움말 같은 메일이 옵니다. 읽은 메일은 \'메일함\'에 남아서 언제든 다시 볼 수 있어요.' },
+    { target: '#help', alt: '[data-open-guide].phone-only', title: '안내 끝!', text: '빈사·로스트 조건, 내성, 계정 저장 같은 자세한 내용은 \'플레이 가이드\'에 장별로 정리해 두었습니다. 즐거운 육성 되세요!' },
   ];
 
   function visibleRect(el) {
@@ -202,7 +204,8 @@
     function place() {
       if (!tour) return;
       const step = STEPS[tour.index], L = tour.layer, spot = L.querySelector('.tour-spot'), bubble = L.querySelector('.tour-bubble');
-      const el = step.target ? doc.querySelector(step.target) : null;
+      let el = step.target ? doc.querySelector(step.target) : null;
+      if (!visibleRect(el) && step.alt) el = doc.querySelector(step.alt); // 가로 폰은 머리말이 없어 아래 단추를 가리킨다
       const r = visibleRect(el);
       const vw = root.innerWidth, vh = root.innerHeight, pad = 6;
       if (r) {
@@ -247,7 +250,7 @@
       if (hooks.modalOpen()) { if (tries < 30) root.setTimeout(() => offerOnce(tries + 1), 2000); return; }
       write({ asked: true });
       hooks.showModal('튜토리얼이 생겼어요', `<p>처음 하시는 분을 위한 <b>단계별 안내</b>와 <b>플레이 가이드</b>를 새로 만들었습니다.</p>
-<p>화면을 하나씩 짚어 가며 안내를 볼까요? 플레이 가이드는 위쪽 '플레이 가이드' 단추로 언제든 볼 수 있습니다.</p>
+<p>화면을 하나씩 짚어 가며 안내를 볼까요? 플레이 가이드는 '플레이 가이드'(가로 폰은 아래 '? 가이드') 단추로 언제든 볼 수 있습니다.</p>
 <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="tour">안내 보기</button><button type="button" class="tbtn small blue" data-offer="guide">가이드 읽기</button></div>`, 'TAMER GUIDE', '괜찮아요');
       const body = hooks.$('#modal-body');
       body.querySelector('[data-offer="tour"]').onclick = () => { hooks.$('#modal').close(); startTour(); };

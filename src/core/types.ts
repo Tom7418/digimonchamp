@@ -202,6 +202,8 @@ export interface SaveData {
   tipMail?: number;
   /** 처음 한 번만 오는 안내 메일(원본 0x52~0x56, 상태 +0xDC~+0xEC 플래그) 중 이미 보낸 번호. 없으면 [] */
   tutorialMails?: number[];
+  /** 웹판 메일함: 읽은 원작 메일 번호·받은 때(게임 분, 옛 저장에서 채운 것은 null)·[5] 이름. 번호마다 한 통 (mailbox.ts) */
+  mailLog?: MailLogEntry[];
   /** 메일의 [5] 자리에 넣을 디지몬 이름 (예약할 때 고름, 이벤트 번호 → 이름) */
   mailNames?: Record<number, string>;
   /** 받아들인 배틀 신청 (배틀 메뉴에 남는다) */
@@ -246,3 +248,6 @@ export interface SaveData {
 }
 
 export type AttackMode = '일반' | '지원' | '특수';
+
+/** 메일함 한 통 (웹판, src/core/mailbox.ts) */
+export interface MailLogEntry { id: number; at: number | null; name?: string }
