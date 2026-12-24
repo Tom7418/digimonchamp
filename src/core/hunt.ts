@@ -816,3 +816,20 @@ export function toggleHuntItem<T extends ItemSave>(save: T, id: string): T {
   if (now.length >= HUNT_ITEM_SLOTS || gearCount(save, id) <= 0) return { ...save, huntItems: now };
   return { ...save, huntItems: [...now, id] };
 }
+
+/**
+ * 넘어짐(야생 상태 10)에서 밀려나기 (원본 overlay9_0 진입 0x2114CB8·갱신 0x2114D74, 2026-12-24 확인).
+ *  - 진입: 속도 = 3 × (내 위치 − 기준점 +0x6C). 길이가 30px를 넘으면 방향만 남겨 5px/프레임으로.
+ *  - 기준점 +0x6C는 두뇌를 만들 때 0으로 채운 뒤(0x211083C) 다시 쓰는 곳이 없다 → 사냥 지도 원점(왼쪽 위)에서 멀어지는 쪽.
+ *    그래서 거의 언제나 지도 원점 반대 방향으로 5px/프레임에서 시작한다.
+ *  - 갱신: 매 프레임 그 속도만큼 옮기되 갈 수 있는 땅일 때만(0x207BD60), 속도는 절반(정수 나눗셈). 모두 합쳐 약 10px.
+ *  - 상태 10에 들어가는 길: 로프를 쥔 펜을 뗌(0x12), 로프 끊김(0x14), 묶인 채 체력 0(0x2114424, 다음 기절).
+ * x·y는 사냥 지도 좌표(px). 돌려주는 값은 첫 프레임 속도(px/프레임).
+ */
+export function tumbleKnock(x: number, y: number): { vx: number; vy: number } {
+  let vx = 3 * x, vy = 3 * y;
+  const len = Math.hypot(vx, vy);
+  if (len > 30) { vx = (vx / len) * 5; vy = (vy / len) * 5; }
+  return { vx, vy };
+}
+

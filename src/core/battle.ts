@@ -717,6 +717,14 @@ function tickStatus(s: BattleState, u: Unit, events: BattleEvent[], rng: Rng) {
 }
 
 /** 곡선에서 이 값이 놓인 칸 번호 (원본 배틀은 능력치 대신 곡선 번호를 읽는다) */
+/**
+ * 막혀서 공포가 걸리는가 (원본 overlay19 명중 0x2118170, 2026-12-24 확인). 피해가 0 이하일 때(0x2118454)
+ * 공격 값 + 3 ≤ 막는 값이면 상태 2(공포)를 건다(0x211851C~0x211853C). 비교하는 것은 곡선 번호가 아니라 곡선의 값이다
+ * (r1 = 공격 곡선 표 0x20C952C[공격 번호], r2 = 방어 0x20C952E 또는 내성 0x20C9534[막는 번호] — 같은 값으로 피해 식을 계산한다).
+ * 걸리는 쪽은 공격한 쪽(r0 = 공격 객체 +0xE4)이고, 이미 상태이상(+0x150)이면 걸지 않는다.
+ * 피해 0 이하는 막는 값이 공격의 2.5배 이상이라 사실상 막힐 때마다 걸린다. 예전 웹판 '곡선 번호 + 3'은 없앰.
+ */
+export const blockedFear = (attack: number, block: number) => attack + 3 <= block;
 export function curveIndexOf(value: number, column: number): number {
   let i = 0;
   while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
@@ -1256,8 +1264,8 @@ function strike(s: BattleState, u: Unit, near: Unit, skill: BattleSkill | null, 
     const atkIndex = curveIndexOf(attack, 2);
     const guardIndex = resistKey ? resistIndexOf(block) : curveIndexOf(block, 3);
     if (damage <= 0) {
-      // 막혔는데 공격 곡선 번호 + 3 ≤ 막는 번호면 공포 (0x211851C — 걸리는 쪽은 공격한 쪽으로 봄, 추정)
-      if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+      // 막히면(피해 0 이하) 공격한 쪽이 공포 (blockedFear, 원본 0x211851C)
+      if (blockedFear(attack, block) && !u.status) inflictStatus(u, 2, s.t, events);
     } else if (!hit.critical && near.hp > 0) {
       // 필살기의 상태이상 (0x2118AA8): 크리티컬이 아니고 대상이 살아 있을 때, 103분의 표 확률
       const effect = attackEffect(skill?.record);

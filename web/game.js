@@ -2362,6 +2362,10 @@
     // 경기장은 매 프레임 갱신한다. 상태창은 막대 길이·색·초상 동작·초가 같으면 그대로 쓴다.
     const H = window.BattleHud, seconds = C.TIME_LIMIT - battle.state.t;
     const teams = [[], []];
+    // 빨간 잔상(원본 막대): 60프레임 기준으로 흐른 프레임만큼 진행
+    const trails = battle.hpTrails ??= new Map();
+    const frames = battle.trailAt == null ? 0 : Math.max(0, Math.min(600, Math.round((now - battle.trailAt) * 60 / 1000)));
+    battle.trailAt = now;
     let key = split ? 'split' : String(Math.ceil(seconds));
     let ready = H.ready();
     for (const u of units) {
@@ -2371,8 +2375,10 @@
       // 로딩 중 임시 그림이 남지 않도록 일반·HD 시트가 준비될 때까지 다시 그린다.
       if (a && (!a.image.complete || (a.hdImage && !a.hdImage.complete))) ready = false;
       const tall = a ? (a.baseline ?? a.height) : 0;
-      teams[u.team].push({ hp, maxHp:u.maxHp, tp:u.tp, maxTp:u.maxTp, alive:u.alive, speciesId:u.speciesId, frame, tall });
-      key += `|${u.team},${u.speciesId},${frame},${u.alive},${H.fill(hp,u.maxHp)},${hp<=u.maxHp*H.LOW_HP},${H.fill(u.tp,u.maxTp)}`;
+      const tr = H.trailStep ? H.trailStep(trails.get(u.id), hp, u.maxHp, frames) : { trail: hp };
+      trails.set(u.id, tr);
+      teams[u.team].push({ hp, trail: tr.trail, maxHp:u.maxHp, tp:u.tp, maxTp:u.maxTp, alive:u.alive, speciesId:u.speciesId, frame, tall });
+      key += `|${u.team},${u.speciesId},${frame},${u.alive},${H.fill(hp,u.maxHp)},${H.fill(tr.trail,u.maxHp)},${H.fill(u.tp,u.maxTp)}`;
     }
     if (ready && battle.hudCanvas === el && battle.hudKey === key) return;
     battle.hudCanvas = el;
@@ -3489,6 +3495,17 @@
       w.drowsyProgress = 0;
       const oldX = w.x, oldY = w.y;
       w.flash = Math.max(0, w.flash - dt);
+      // 넘어지며 밀려나기 (원본 상태 10 갱신 0x2114D74): 60프레임 기준으로 속도만큼 옮기고 매 프레임 절반
+      if (w.knock) {
+        w.knockAcc = (w.knockAcc ?? 0) + dt;
+        while (w.knock && w.knockAcc >= 1 / 60) {
+          w.knockAcc -= 1 / 60;
+          const to = { x: w.x + w.knock.vx, y: w.y + w.knock.vy }, m = hunt.terrain ? huntGroundMove(w, to) : to;
+          if (Math.hypot(m.x - (w.x + w.knock.vx), m.y - (w.y + w.knock.vy)) < 0.01) { w.x = m.x; w.y = m.y; } // 갈 수 있는 땅일 때만 (0x207BD60)
+          w.knock.vx /= 2; w.knock.vy /= 2;
+          if (Math.hypot(w.knock.vx, w.knock.vy) < 1 / 4096) w.knock = null;
+        }
+      }
       if (w.ko) {
         // 기절(원본 두뇌 상태 11): 2.5초 뒤 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8).
         // 깨어난 뒤에도 80%까지는 회복이 이어진다(0x0210FD3C). core FAINT_RECOVER_DELAY·WILD_WAKE_RATIO 참고
@@ -3548,9 +3565,10 @@
           escapeWild(w);
           continue;
         }
-        if (w.hp <= 0) { faint(w); continue; }
+        if (w.hp <= 0) { knockWild(w); faint(w); continue; } // 묶인 채 체력 0도 넘어짐(상태 10)을 거친다 (0x2114424)
         if (w.bound <= 0) {
-          // 원작 도움말: 끊어져도 몇 번이고 다시 쓸 수 있다
+          // 원작 도움말: 끊어져도 몇 번이고 다시 쓸 수 있다. 끊기면 넘어지며 밀려난다(메시지 0x14 → 상태 10)
+          knockWild(w);
           globalThis.ChampSound?.play('snap');
           w.bound = 0;
           if (hunt.pull?.w === w) hunt.pull = null;
@@ -3859,9 +3877,14 @@
 
   // 원본(overlay0 로프 객체 상태 11~13, 0x02119128 등): 당기던 펜을 떼면 로프 객체가 끝나며 묶인 디지몬에 메시지 0x12를 보낸다.
   // 디지몬(상태 8 판정 0x02114388)은 상태 10으로 — 동작 15를 한 번 재생하며 넘어지고 HUNT_SE_002(0x02114CB8), 끝나면
-  // 체력이 남았으면 다시 묶인 상태 8로, 0이면 기절 0xB로 간다. 넘어질 때 밀려나는 양(+0x6C 기준점)은 미확인이라 웹판은 제자리.
+  // 체력이 남았으면 다시 묶인 상태 8로, 0이면 기절 0xB로 간다. 넘어질 때 약 10px 밀려난다(C.tumbleKnock — 원본 기준점이 지도 원점이라 왼쪽 위에서 멀어지는 쪽).
+  function knockWild(w) {
+    const p = huntMapPoint(w);
+    w.knock = C.tumbleKnock(p.x, p.y); w.knockAcc = 0;
+  }
   function ropeReleased(w) {
     if (!w || w.gone || w.ko || !(w.bound > 0)) return;
+    knockWild(w);
     const spriteId = SPRITE_BY_NAME[C.getSpecies(w.id).id];
     w.tumble = Math.max(0.2, animations.duration(spriteId, 'sleep2') || 0.6);
     w.tumbleSince = null;

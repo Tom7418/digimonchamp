@@ -23,8 +23,24 @@
   };
   /** 막대 칸 안에 채울 너비 (원작 띠 25px) */
   const fill = (v, max) => (max > 0 ? Math.max(0, Math.min(25, Math.round((25 * v) / max))) : 0);
-  /** HP가 이만큼 아래면 빨간 띠 (원작 막대 그림의 빨강 칸 — 바꾸는 기준은 미확인이라 웹판 1/4) */
-  const LOW_HP = 0.25;
+  /**
+   * 빨간 띠 = 깎인 HP의 잔상 (원본 overlay19 막대 0x2122E80~0x2122F68, 2026-12-24 확인 — 예전 웹판 'HP 1/4 아래면 빨강'은 없앰).
+   *  막대 셀 1(초록, 앞) = 지금 HP, 셀 2(빨강, 뒤) = 잔상. HP가 줄면 초록은 바로 줄고, 잔상은 150프레임(2.5초) 멈췄다가
+   *  매 프레임 최대 HP의 1/100씩 줄어 초록에 닿는다(이미 줄어드는 중이면 다시 멈추지 않는다). HP가 늘면 둘 다 바로 그 값.
+   *  비율이 8/4096 미만인 칸은 그리지 않는다(0x2122F44).
+   */
+  const TRAIL_DELAY = 150;
+  function trailStep(s, hp, max, frames) {
+    if (!s) return { cur: hp, trail: hp, delay: 0 };
+    if (hp < s.cur) { if (s.delay || s.trail === s.cur) s.delay = TRAIL_DELAY; s.cur = hp; }
+    else if (hp > s.cur) { s.delay = 0; s.cur = s.trail = hp; }
+    for (let f = 0; f < frames && s.trail !== s.cur; f++) {
+      if (s.delay > 0) s.delay -= 1;
+      else if (s.cur < s.trail) s.trail = Math.max(s.cur, s.trail - max / 100);
+      else s.trail = s.cur;
+    }
+    return s;
+  }
   /** n마리일 때 i번째 자리 (발판 가운데 기준) */
   const slotX = (center, i, n) => center + (i - (n - 1) / 2) * LAYOUT.slot;
   /** 막대 줄 — 3마리면 양옆 디지몬이 뒤로 올라간 만큼 막대도 같이 올린다(형규 지정) */
@@ -86,8 +102,10 @@
         const bx = Math.round(x - 16), by = barY(i, n);
         ctx.drawImage(bar, 0, 0, 32, 10, bx * k, by * k, 32 * k, 10 * k);
         const hp = fill(u.alive === false ? 0 : u.hp, u.maxHp), tp = fill(u.tp, u.maxTp);
-        const low = u.maxHp > 0 && u.hp <= u.maxHp * LOW_HP;
-        if (hp) ctx.drawImage(bar, 0, low ? 18 : 16, hp, 2, (bx + 2) * k, (by + 2) * k, hp * k, 2 * k);
+        // 잔상(빨강, 셀 2)을 먼저, 지금 HP(초록, 셀 1)를 앞에
+        const trail = fill(u.alive === false ? 0 : (u.trail ?? u.hp), u.maxHp);
+        if (trail > hp) ctx.drawImage(bar, 0, 18, trail, 2, (bx + 2) * k, (by + 2) * k, trail * k, 2 * k);
+        if (hp) ctx.drawImage(bar, 0, 16, hp, 2, (bx + 2) * k, (by + 2) * k, hp * k, 2 * k);
         if (tp) ctx.drawImage(bar, 0, 20, tp, 2, (bx + 2) * k, (by + 5) * k, tp * k, 2 * k);
       });
     });
@@ -96,5 +114,5 @@
 
   // 배경·숫자·막대가 아직 불러오는 중이면 이번 화면을 재사용하지 않는다.
   const ready = () => !!(image('bg') && image('digits') && image('bar'));
-  root.BattleHud = { ready, draw, LAYOUT, fill, slotX, barY, LOW_HP, SRC_W, SRC_H };
+  root.BattleHud = { ready, draw, LAYOUT, fill, slotX, barY, trailStep, TRAIL_DELAY, SRC_W, SRC_H };
 })(typeof window !== 'undefined' ? window : globalThis);

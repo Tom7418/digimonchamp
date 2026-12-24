@@ -63,7 +63,11 @@ test('원본처럼 로프로 묶은 동안에는 화면 어디를 눌러도 그 
  c.huntPointer('up',e(120,110));assert.equal(c.hunt.pull,null);
  // 원본: 당기던 펜을 떼면 디지몬이 넘어진다(메시지 0x12 → 상태 10, 동작 15) — 그동안 도망치지 않는다
  assert.equal(w.tumble,0.6);
- const x0=w.x,y0=w.y;c.huntTick(.1);assert.equal(w.x,x0);assert.equal(w.y,y0);assert.ok(Math.abs(w.tumble-.5)<1e-9);
+ // 넘어지며 약 10px 밀려난다 — 원본 기준점(+0x6C)이 지도 원점이라 원점에서 멀어지는 쪽 (0x2114CB8·0x2114D74). 도망치지는 않는다
+ const x0=w.x,y0=w.y;c.huntTick(.1);
+ const d=Math.hypot(w.x-x0,w.y-y0);assert.ok(d>9.5&&d<10.1,'약 10px');
+ assert.ok(Math.abs((w.x-x0)/d-350/Math.hypot(350,400))<1e-6,'원점에서 멀어지는 방향');
+ assert.ok(Math.abs(w.tumble-.5)<1e-9);
  // 묶인 디지몬이 없으면 보통처럼 고리를 그린다
  w.bound=0;c.huntPointer('down',e(100,100));assert.equal(c.hunt.pull,null);assert.equal(c.hunt.drawing,true);
 });

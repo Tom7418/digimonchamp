@@ -363,3 +363,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 육성: care.ts addAwakeTime(d, n) — food.ts biteFloorFood가 한 입마다(고기 1·알약 4) 부른다. pet() 일찍 깨움은 awakeLeft에서 ⌊계획 수면/10⌋×8을 뺀다.
 - 사냥: hunt.ts SLEEP_DROWSY_OFF_RATIO 0.5·DROWSY_WALK_DIVISOR 3. game.js w.drowsy(80% 켜짐·50% 꺼짐), 졸린 동안 걷기 1/3·눈 감은 그림 고정. WAKE_DROWSY_SPEED 없앰.
 - 남은 미확인 4가지는 design.md '원작과 다른 부분 점검 결과' 끝.
+
+## 2026-12-25 Claude (0.39.0)
+- 사냥: hunt.ts tumbleKnock, game.js knockWild(펜 뗌·끊김·묶인 채 체력 0)와 루프 앞쪽 w.knock 처리.
+- 배틀 HUD: battle-hud.js trailStep·TRAIL_DELAY, game.js drawBattleHud가 battle.hpTrails·trailAt으로 진행. LOW_HP 없앰.
+- 배틀: battle.ts blockedFear(attack, block) — 공격 값 + 3 ≤ 막는 값.
+- 사장 +0x120: 원작에 켜는 코드 없음. 웹판 bossBeaten 유지 — 원작처럼 계속 재도전 메일을 보낼지 형규 결정 대기.

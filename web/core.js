@@ -6984,6 +6984,27 @@ var ChampCore = (function(exports) {
 			huntItems: [...now, id]
 		};
 	}
+	/**
+	* 넘어짐(야생 상태 10)에서 밀려나기 (원본 overlay9_0 진입 0x2114CB8·갱신 0x2114D74, 2026-12-24 확인).
+	*  - 진입: 속도 = 3 × (내 위치 − 기준점 +0x6C). 길이가 30px를 넘으면 방향만 남겨 5px/프레임으로.
+	*  - 기준점 +0x6C는 두뇌를 만들 때 0으로 채운 뒤(0x211083C) 다시 쓰는 곳이 없다 → 사냥 지도 원점(왼쪽 위)에서 멀어지는 쪽.
+	*    그래서 거의 언제나 지도 원점 반대 방향으로 5px/프레임에서 시작한다.
+	*  - 갱신: 매 프레임 그 속도만큼 옮기되 갈 수 있는 땅일 때만(0x207BD60), 속도는 절반(정수 나눗셈). 모두 합쳐 약 10px.
+	*  - 상태 10에 들어가는 길: 로프를 쥔 펜을 뗌(0x12), 로프 끊김(0x14), 묶인 채 체력 0(0x2114424, 다음 기절).
+	* x·y는 사냥 지도 좌표(px). 돌려주는 값은 첫 프레임 속도(px/프레임).
+	*/
+	function tumbleKnock(x, y) {
+		let vx = 3 * x, vy = 3 * y;
+		const len = Math.hypot(vx, vy);
+		if (len > 30) {
+			vx = vx / len * 5;
+			vy = vy / len * 5;
+		}
+		return {
+			vx,
+			vy
+		};
+	}
 	// src/core/plugins.ts
 	/**
 	* 사냥 플러그인 30종 (원작 txt_list 278~307번 이름, 308~337번 설명).
@@ -17941,6 +17962,14 @@ var ChampCore = (function(exports) {
 		}
 	}
 	/** 곡선에서 이 값이 놓인 칸 번호 (원본 배틀은 능력치 대신 곡선 번호를 읽는다) */
+	/**
+	* 막혀서 공포가 걸리는가 (원본 overlay19 명중 0x2118170, 2026-12-24 확인). 피해가 0 이하일 때(0x2118454)
+	* 공격 값 + 3 ≤ 막는 값이면 상태 2(공포)를 건다(0x211851C~0x211853C). 비교하는 것은 곡선 번호가 아니라 곡선의 값이다
+	* (r1 = 공격 곡선 표 0x20C952C[공격 번호], r2 = 방어 0x20C952E 또는 내성 0x20C9534[막는 번호] — 같은 값으로 피해 식을 계산한다).
+	* 걸리는 쪽은 공격한 쪽(r0 = 공격 객체 +0xE4)이고, 이미 상태이상(+0x150)이면 걸지 않는다.
+	* 피해 0 이하는 막는 값이 공격의 2.5배 이상이라 사실상 막힐 때마다 걸린다. 예전 웹판 '곡선 번호 + 3'은 없앰.
+	*/
+	var blockedFear = (attack, block) => attack + 3 <= block;
 	function curveIndexOf(value, column) {
 		let i = 0;
 		while (i + 1 < STAT_CURVES.length && STAT_CURVES[i + 1][column] <= value) i++;
@@ -18577,7 +18606,7 @@ var ChampCore = (function(exports) {
 			const atkIndex = curveIndexOf(attack, 2);
 			const guardIndex = resistKey ? resistIndexOf(block) : curveIndexOf(block, 3);
 			if (damage <= 0) {
-				if (atkIndex + 3 <= guardIndex && !u.status) inflictStatus(u, 2, s.t, events);
+				if (blockedFear(attack, block) && !u.status) inflictStatus(u, 2, s.t, events);
 			} else if (!hit.critical && near.hp > 0) {
 				const effect = attackEffect(skill?.record);
 				const block = EFFECT_BLOCK[effect];
@@ -21247,6 +21276,7 @@ var ChampCore = (function(exports) {
 	exports.bestRope = bestRope;
 	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;
+	exports.blockedFear = blockedFear;
 	exports.bodyBox = bodyBox;
 	exports.boundRunSpeed = boundRunSpeed;
 	exports.buffMultiplier = buffMultiplier;
@@ -21561,6 +21591,7 @@ var ChampCore = (function(exports) {
 	exports.trainingSideDelta = trainingSideDelta;
 	exports.trainingSidePreview = trainingSidePreview;
 	exports.treat = treat;
+	exports.tumbleKnock = tumbleKnock;
 	exports.turnHeading = turnHeading;
 	exports.typicalStats = typicalStats;
 	exports.unlockLines = unlockLines;

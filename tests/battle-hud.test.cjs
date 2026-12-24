@@ -77,3 +77,18 @@ test('상태창 재사용은 막대·색·초상·기상·화면 방향·이미�
  draw();state.t++;draw();assert.equal(draws,before+3);
  split=false;draw();assert.equal(draws,before+4);
 });
+
+test('빨간 띠는 깎인 HP의 잔상: 2.5초(150프레임) 멈췄다가 매 프레임 최대 HP의 1/100씩 준다 (원본 overlay19 0x2122E80)', () => {
+  const H = load();
+  let s = H.trailStep(null, 100, 100, 0);
+  s = H.trailStep(s, 60, 100, 1);
+  assert.equal(s.cur, 60); assert.equal(s.trail, 100); assert.equal(s.delay, 149);
+  s = H.trailStep(s, 60, 100, 149); assert.equal(s.trail, 100); assert.equal(s.delay, 0);
+  s = H.trailStep(s, 60, 100, 10); assert.equal(s.trail, 90);
+  // 줄어드는 중에 또 맞으면 다시 멈추지 않는다
+  s = H.trailStep(s, 50, 100, 1); assert.equal(s.delay, 0); assert.equal(s.trail, 89);
+  s = H.trailStep(s, 50, 100, 100); assert.equal(s.trail, 50);
+  // 회복하면 둘 다 바로
+  s = H.trailStep(s, 80, 100, 0); assert.equal(s.trail, 80); assert.equal(s.cur, 80);
+});
+
