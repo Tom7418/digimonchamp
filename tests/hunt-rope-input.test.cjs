@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(){
  const noop=()=>{},notes=[],canvas={width:960,height:560,setPointerCapture:noop,getBoundingClientRect:()=>({left:100,top:50,width:480,height:280})};
- const ctx=vm.createContext({window:{},hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
+ const ctx=vm.createContext({window:{},ropeArt:null,ropeTrail:()=>null,ropeLook:()=>null,hunt:null,AREA:{x0:24,y0:24,x1:1000,y1:1000},HUNT_ZOOM:{min:1,max:3},ROPE_BODY_Y:15,BOUND_RUN_SPEED:38,
   canvas,document:{hidden:false},paused:false,mailOpen:false,dayEnding:false,performance:{now:()=>0},$:()=>({classList:{toggle:noop}}),refreshGear:noop,render:noop,persist:noop,log:noop,toast:noop,huntNote:s=>notes.push(s),
   wildRopePoint:w=>({x:w.x,y:w.y-15}),huntMinimapBox:()=>null,wireGear:()=>null,wireMode:()=>ctx.hunt.tool==='wire',wildSpriteHit:(w,p)=>Math.hypot(p.x-w.x,p.y-(w.y-15))<30,SPRITE_BY_NAME:{},animations:{duration:()=>0.6}});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);

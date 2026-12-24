@@ -319,3 +319,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - tutorial.js CHAPTERS 14장으로 확장(mood·egg·more·faq 추가). 글은 core 규칙과 대조(빈사 해제 조건, 쉬는 시설 부상 2시간, 프로틴 10/20/30초, BOND.extend 50, 스트레스 100 병, 메모리카드, 플러그인 칸 2~4).
 - [data-guide-open="장 id"] 단추를 어디에 두든 game.js 위임 클릭으로 그 장이 열린다(모달이 아닌 화면에서만). index.html 디지몬·진화·타이틀 패널에 둠.
 - champion-tutorial-v1에 chapter(마지막 본 장)·index(안내 진행)·resumeAsked 추가.
+
+## 2026-12-24 Claude (0.33.0 사냥 로프 원본 그림)
+- tools/extract_hunt_ropes.py <원본 root>: e002_hunt_{nomal,hard,digi}rope를 팔레트 줄 4개(세로)로 → web/assets/hunt/*rope.png, ropes.js. 근거 docs/hunt-rope-art-audit.json.
+- web/hunt-rope-art.js createHuntRopeArt: ropeLook(로프 id), createTrail, ring, drawTether, redFlash. game.js가 ropeArt·ropeTrail()·ropeLook()로 쓴다(테스트 하네스는 이 세 이름을 null 스텁으로 둠).
+- 로프 색 ROPE_COLORS도 원작 팔레트로(그림 없을 때 대체용). 원본 PC 경로: C:\Users\TEST OS\OneDrive\Desktop\root (common/, ftc/arm9.bin·overlay9_0).

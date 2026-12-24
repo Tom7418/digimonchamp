@@ -1,0 +1,24 @@
+{
+  "source": "common/e002_hunt_{nomal,hard,digi}rope",
+  "sha256": {
+    "nomalrope": {
+      ".ncer": "0d97cc269458dcc4700e72d41cb398eb034e2e4c996d7f08840a00c2aa2c701b",
+      ".ncbr": "da8d1a1014cc2497619b8c4f12d3d3752f4cfa9737a26dd845ba39d028e1b01a",
+      ".nclr": "329550be1c8d0c802b6dcd3c0165be7937dcfcb2c602cadc23c817b53cc26630",
+      ".nanr": "284774a7e35896588dde0ec4d81a4bd5266a65bd7081ac084be7b7767b323899"
+    },
+    "hardrope": {
+      ".ncer": "2fb9ceb185d857b6772c2591dbe99181563633307e25b307b681ece4cacbe9dc",
+      ".ncbr": "efc548440177fd91bcd471bfd8b7d02aa01122a9ee399d76eed5ea62dac96d14",
+      ".nclr": "329550be1c8d0c802b6dcd3c0165be7937dcfcb2c602cadc23c817b53cc26630",
+      ".nanr": "284774a7e35896588dde0ec4d81a4bd5266a65bd7081ac084be7b7767b323899"
+    },
+    "digirope": {
+      ".ncer": "7e273e9416e59807989c238a128f757d913099a41fe315c44e624432c9c5367e",
+      ".ncbr": "be6a10b3e438dd8aedc83a150afb34c4435b33cf6b7dd00a58e8dedb9b04af2a",
+      ".nclr": "329550be1c8d0c802b6dcd3c0165be7937dcfcb2c602cadc23c817b53cc26630",
+      ".nanr": "284774a7e35896588dde0ec4d81a4bd5266a65bd7081ac084be7b7767b323899"
+    }
+  },
+  "policy": "grade \u03b1/\u03b2/\u03b3 \u2192 nomal/hard/digi sheet (arm9 rope table 0x020C8DCC). palette row = rope index / 3 (overlay9_0 0x2118BB4, 0x2117B7C). trail: seq 0/1 random every 20px, 20 particles max (0x2117660~0x2117728). close: seq 2 at the bound digimon, trail cleared (0x2117F80, 0x2118000). tether while pen held: links seq 3 (seq 6 while red flag) from digimon toward pen, count min(5, dist/16+1), 16px apart, 5 links stretched to dist/5, y-scale = gauge ratio min 0.3, end dots seq 4 at both ends (0x2118810~0x2118B18). red flag: 40-80px 2 frames per 32, 80px+ 1 frame per 7 (0x21193BC, 0x2119548)."
+}

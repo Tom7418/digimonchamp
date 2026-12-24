@@ -23,6 +23,10 @@
   })();
   // 육성과 사냥의 게임 시계는 같은 엔진 배율을 사용한다.
   const huntEquipmentArt=window.createHuntEquipmentRenderer();
+  // 사냥 로프 원본 그림 (궤적 입자·고리 닫힘·줄 마디, web/hunt-rope-art.js). 없으면 예전 단색 선으로 그린다
+  const ropeArt=window.createHuntRopeArt?.();
+  const ropeLook=()=>ropeArt?.ropeLook(save?.rope||'digi1');
+  const ropeTrail=()=>(hunt.ropeTrail??=ropeArt?.createTrail());
   const MINUTES_PER_SECOND = C.MINUTES_PER_SECOND;
   const pad = (n) => String(n).padStart(2, '0');
   const clamp = (n, a = 0, b = 100) => Math.min(b, Math.max(a, n));
@@ -2890,11 +2894,13 @@
   /**
    * 로프 색: 디지 파랑·하드 노랑·클론 초록·알테마 빨강(형규 지정), α·β·γ로 갈수록 진하게.
    */
+  // 원본 로프 시트 팔레트 줄(디지 0 파랑·하드 1 초록·클론 2 노랑·알테마 3 빨강)의 밝은 칸. 그림이 없을 때만 쓰는 선 색
+  // (예전 웹판 '하드 노랑·클론 초록'은 원작과 반대였다 — 형규 확인 2026-12-24)
   const ROPE_COLORS = {
-    digi: ['#9fd3ff', '#5fb0ff', '#2f86e8'],
-    hard: ['#f5e6a8', '#f0d277', '#e8bb45'],
-    clone: ['#b8f0a8', '#71d965', '#36b43a'],
-    ultima: ['#ff9a8a', '#f2503c', '#c41e1e'],
+    digi: ['#4adeff', '#009cff', '#007bee'],
+    hard: ['#52ff9c', '#00cd00', '#008320'],
+    clone: ['#ffee00', '#eebd00', '#b48300'],
+    ultima: ['#ffb400', '#ff0000', '#de0000'],
   };
   function ropeColor() {
     const id = save?.rope || 'digi1';
@@ -3805,6 +3811,8 @@
       w.recovering = false;
       w.runAway = 0;
       w.anchor = { x: end.x, y: end.y };
+      // 원본(0x2117F80·0x2118000): 디지몬을 감으면 궤적 입자를 모두 지우고 그 자리에 고리 닫힘(시퀀스 2)
+      if (ropeArt) { ropeTrail()?.clear(); (hunt.ropeRings ??= []).push(ropeArt.ring(w.x, w.y, ropeLook())); }
       huntNote(`${name}에게 로프를 감았다! 화면을 누른 채 끌어 로프를 팽팽하게 당기세요 (너무 멀면 끊어져요)`);
     }
     if (!enclosed.size) huntNote('둘러싼 디지몬이 없습니다.');
@@ -4012,6 +4020,7 @@
       if (target) target.anchor = { x: p.x, y: p.y };
       hunt.drawing = !target;
       hunt.trail = target ? [] : [p];
+      if (!target && !wireMode()) ropeTrail()?.start(p);
       canvas.setPointerCapture?.(e.pointerId);
     } else if (type === 'move' && hunt.pull) {
       // 누르고 있는 동안 로프 끝이 포인터를 따라온다
@@ -4026,11 +4035,13 @@
     } else if (type === 'move' && hunt.drawing) {
       const last = hunt.trail[hunt.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) > 3) hunt.trail.push(p);
+      if (!wireMode()) ropeTrail()?.to(p, ropeLook());
       // 긴 선에서도 첫 점을 보존해 고리를 닫을 수 있게 한다.
       if (hunt.trail.length > 400) hunt.trail = hunt.trail.filter((_,i) => i % 2 === 0);
       if (wireMode() && hunt.trail.length > 2) hunt.trail = [hunt.trail[0], p];
     } else if (type === 'up' && hunt.drawing) {
       hunt.drawing = false;
+      ropeTrail()?.end();
       const t = hunt.trail;
       hunt.trail = [];
       if (wireMode()) {
@@ -4275,8 +4286,8 @@
       ctx.beginPath();
       ctx.ellipse(w.x, w.y + 1, rx, Math.max(5, rx * 0.3), 0, 0, 7);
       ctx.fill();
-      if (w.bound > 0) {
-        // 감긴 로프 (남은 시간만큼 고리가 줄어든다). 색은 쓰는 로프에 따라
+      if (w.bound > 0 && !ropeArt) {
+        // 그림이 없을 때만: 감긴 로프 (남은 시간만큼 고리가 줄어든다). 원작은 디지몬 그림의 묶인 자세가 로프를 보여 준다
         ctx.strokeStyle = ropeColor();
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -4323,8 +4334,15 @@
       ctx.globalAlpha = 1;
     }
     for (const w of hunt.wilds) {
-      // 묶인 디지몬과 로프 끝을 잇는 줄. 팽팽할수록 굵고, 끊기기 직전이면 깜빡인다
+      // 묶인 디지몬과 로프 끝을 잇는 줄
       if (w.gone || !(w.bound > 0) || !w.anchor) continue;
+      if (ropeArt) {
+        // 원본: 펜을 누르고 있는 동안(로프 객체가 있을 때)만 줄을 그린다. 마디 굵기 = 남은 게이지, 당기는 거리에 따라 빨간 깜빡임
+        if (hunt.pull?.w !== w) continue;
+        const frame = Math.floor(t * 60); // t는 초
+        ropeArt.drawTether(ctx, { x: w.x, y: w.y - ROPE_BODY_Y }, w.anchor, ropeLook(), w.bound / (w.boundMax || 1), ropeArt.redFlash(w.ropeZone, frame));
+        continue;
+      }
       const zone = w.ropeZone || 'safe';
       if (zone === 'pull' && w.bound < 2 && Math.floor(performance.now() / 120) % 2) continue;
       ctx.strokeStyle = ropeColor();
@@ -4341,6 +4359,11 @@
       // 그리는 중인 와이어: 최대 길이까지만, 놓을 수 있는 길이가 되기 전엔 흐리게(원본 반투명 8/31 → 23/31, 0x2127334)
       const a = hunt.trail[0], b = C.wireEnd(a, hunt.trail.at(-1), wireGear());
       huntEquipmentArt.drawWire(ctx, a, b, wireGear(), Math.hypot(b.x - a.x, b.y - a.y) > C.WIRE_MIN_LENGTH ? 23 / 31 : 8 / 31);
+    } else if (ropeArt) {
+      // 원본 궤적 입자(20px마다)와 고리 닫힘 연출
+      const trail = ropeTrail();
+      trail.update(dt); trail.draw(ctx);
+      hunt.ropeRings = (hunt.ropeRings ?? []).filter((r) => { r.age += dt; return r.age < r.left && (ropeArt.drawRing(ctx, r), true); });
     } else if (hunt.trail.length > 1) {
       ctx.strokeStyle = ropeColor();
       ctx.lineWidth = 3;

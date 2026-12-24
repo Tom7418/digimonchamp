@@ -23,7 +23,7 @@ test('화면 밖에서도 자세·HP 보간을 유지하고 카메라 안으로 
  const env=vm.createContext({hunt,dt:1/60,t:0,save:{},HUNT_SPRITE_SCALE:1,meta:new Map(),spriteFrames:new Map(),
   C:{getSpecies:id=>({id}),markMet:s=>{met++;return s},ropeDamage:()=>1},SPRITE_BY_NAME:{A:'a'},
   animations:{movement(){return {frame:++frames}}},wildPose:noop,huntObjectsFor:noop,footprint:()=>10,
-  ctx:new Proxy({},{get:()=>noop}),body(){draws++},ropeColor:noop,huntEquipmentArt:{drawTrap:noop}});
+  ctx:new Proxy({},{get:()=>noop}),body(){draws++},ropeColor:noop,ropeArt:null,ropeTrail:()=>null,ropeLook:()=>null,huntEquipmentArt:{drawTrap:noop}});
  vm.runInContext('function draw(){'+src.slice(begin,end)+'}',env);
  env.draw();
  assert.deepEqual([draws,samples,met,env.spriteFrames.get(w).frame],[0,1,0,1]);
