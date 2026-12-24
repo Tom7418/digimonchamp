@@ -6,13 +6,11 @@
     const firstRow = level < 3 ? level : Math.ceil(level / 2);
     const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
       `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
-    return `<span class="entry-free-rank" role="img" aria-label="상대 팀 레벨 ${level} (별 ${level}개)" title="상대 팀 레벨 Lv${level} (★${level}) — 내 팀과 비교한 값이 아닌 고정 눈금. 같은 상대는 언제나 같은 별">
+    return `<span class="entry-free-rank" role="img" aria-label="상대 팀 레벨 ${level} (별 ${level}개)" title="상대 팀 레벨 Lv${level}">
         <span aria-hidden="true">RANK</span>
         <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
       </span>`;
   };
-  // 별 설명 (형규 지정 2026-12-25: 별이 무엇을 뜻하는지 모르겠다는 피드백)
-  root.STAR_LEGEND = 'RANK ★ = 상대 팀의 레벨(★ 1개 = Lv1, 프리 배틀의 Lv 숫자와 같음). 내 디지몬과 비교한 값이 아니라 고정된 눈금이라, 같은 상대는 내 팀이 바뀌어도 언제나 같은 별입니다. 별이 많을수록 상대가 셉니다.';
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
@@ -134,7 +132,6 @@
       }).join('');
       return `<section class="battle-opponent-group entry-free">
         <h3 id="entry-free-heading">프리 배틀</h3>
-        <p class="star-legend">${esc(root.STAR_LEGEND)}</p>
         ${freeOpen(date) ? `<div class="entry-free-preview" aria-live="polite"></div>`
           : '<p class="hint">프리 배틀은 08:00~21:00에 신청할 수 있습니다.</p>'}
         <div class="entry-free-list entry-free-cards" role="region" aria-labelledby="entry-free-heading" tabindex="0">${cards}</div>
@@ -168,7 +165,7 @@
         if (!matches.length && group === '도전장') return '';
         const note = titleRoute && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' : '';
         const schedule = titleRoute && !matches.length ? C.upcoming(save)[0] : '';
-        return `<section class="battle-opponent-group">${titleRoute ? '' : `<h3>${group}</h3>`}${titleRoute && matches.length ? `<p class="star-legend">${esc(root.STAR_LEGEND)}</p>` : ''}${note ? `<p class="hint">${note}</p>` : ''}
+        return `<section class="battle-opponent-group">${titleRoute ? '' : `<h3>${group}</h3>`}${note ? `<p class="hint">${note}</p>` : ''}
           ${schedule ? `<p class="hint">다음 일정 · ${esc(schedule)}</p>` : ''}<div class="menu-list">${matches.join('')}</div></section>`;
       }).join('');
       const canPreview = !titleRoute && freeOpen(date);
