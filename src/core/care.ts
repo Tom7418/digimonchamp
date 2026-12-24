@@ -587,6 +587,31 @@ function lifespanEvolution(d: Digimon, evo: EvoResult, free: number, rng: Rng): 
   return { kind: 'evolve', to, memory: true, bonus };
 }
 
+/**
+ * 수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25). 원작 규칙은 그대로 두고 상태창에 미리 알려 준다.
+ * 이 세대 수명의 90%가 지났고, 지금 그대로 수명이 끝나면 진화도 연장도 디지에그화도 못 해 로스트될 때만 돌려준다.
+ *  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
+ *    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
+ *  - 마지막 한 마리는 디지에그로 남기므로(웹판) 경고하지 않는다.
+ * battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
+ */
+export const LIFE_WARN_RATIO = 0.9;
+export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: number; blocked: 'rank' | 'capacity' | null; ratio: number } | null {
+  const d = save.digimon.find((x) => x.uid === uid);
+  if (!d || d.isEgg) return null;
+  const sp = getSpecies(d.speciesId), life = lifespanOf(d), ratio = d.stageAge / Math.max(1, life);
+  if (ratio < LIFE_WARN_RATIO || endOfLife(d) === 'egg' || sp.stage >= 6) return null;
+  if (save.digimon.length <= 1) return null;
+  const free = capacityOf(save) - usedCapacity(save);
+  const atEnd = { ...d, stageAge: Math.max(d.stageAge, life) };
+  const evo = findEvolution(atEnd, tamerRank(save), free);
+  if (evo?.kind === 'evolve') return null;
+  const memory = memoryEvolution(atEnd, null, () => 0);
+  if (memory && getSpecies(memory).size - sp.size <= free) return null;
+  if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === 'rank')) return null;
+  return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
+}
+
 /** 시간/포만감 등을 진행하지 않고 조건만 평가한다. 한 번에 개체당 한 단계만 진화한다. */
 export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?: ReadonlySet<number>): { save: SaveData; events: FarmEvent[] } {
   const events: FarmEvent[] = [], seen = new Set(save.seen);

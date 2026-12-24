@@ -238,7 +238,7 @@ export interface SaveData {
   champion: boolean;
   /** 사장 배틀 신청(0xAD)을 받았는가. 원본 +0x11C. 없으면 false (이전 불필요) */
   bossIntro?: boolean;
-  /** 사장 팀(151)을 이겼는가. 원본 +0x120 — 원작 코드에는 켜는 곳이 없다(세이브 복원뿐, 2026-12-24 확인). 웹판은 이기면 켜서 재도전 메일을 멈춘다 */
+  /** 사장 팀(151)을 이겼는가(기록용). 원본 +0x120 — 원작 코드에는 켜는 곳이 없어 재도전 메일이 계속 온다. 웹판도 메일을 멈추지 않는다(형규 지정 2026-12-25) */
   bossBeaten?: boolean;
   nextUid: number;
   seen: string[];

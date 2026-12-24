@@ -1055,3 +1055,7 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 .guide-q{flex:none;width:20px;height:20px;margin-left:6px;padding:0;border:1px solid #6fa8cf;border-radius:50%;background:#123047;color:#cfe6ff;font-size:12px;font-weight:900;line-height:18px;text-align:center;cursor:pointer;vertical-align:middle}
 .guide-q:hover{background:#ffd84a;color:#4a2a00;border-color:#7a4a00}
 .objective .eyebrow{display:flex;align-items:center;justify-content:space-between}
+/* 수명 끝 경고·별 설명 (2026-12-25) */
+.life-warn{margin:4px 0 2px;padding:5px 8px;border-radius:6px;background:#fff1d6;border:1px solid #e0a23c;color:#7a3e00;font-size:12px;line-height:1.45}
+.star-legend{margin:2px 0 6px;font-size:11px;line-height:1.4;color:#5b6b85}
+

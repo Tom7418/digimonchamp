@@ -526,6 +526,14 @@
       setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
     }
     $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
+    // 수명 끝 경고 (형규 지정 2026-12-25): 수명 90%가 지났는데 이대로면 진화도 디지에그화도 못 하고 사라질 때
+    const warn = d.isEgg ? null : C.lifeEndWarning?.(save, d.uid);
+    const warnEl = $('#life-warn');
+    if (warnEl) {
+      const why = warn?.blocked === 'rank' ? '테이머 랭크가 낮아 다음 세대로 진화할 수 없고' : warn?.blocked === 'capacity' ? '사육 용량이 모자라 진화할 수 없고' : '진화할 곳이 없고';
+      warnEl.hidden = !warn;
+      if (warn) warnEl.textContent = `⚠ 수명이 얼마 남지 않았어요. ${why}, 이대로 수명이 다하면 사라집니다. 배틀을 ${warn.battlesNeeded}회 더 하면(배틀 10회) 디지에그로 돌아갑니다.`;
+    }
     $('#training-info').disabled=!!battle||!!hunt;
     const where = view.team[view.selected];
     const cageStatus = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';

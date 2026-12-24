@@ -8057,6 +8057,37 @@ var ChampCore = (function(exports) {
 			bonus
 		};
 	}
+	/**
+	* 수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25). 원작 규칙은 그대로 두고 상태창에 미리 알려 준다.
+	* 이 세대 수명의 90%가 지났고, 지금 그대로 수명이 끝나면 진화도 연장도 디지에그화도 못 해 로스트될 때만 돌려준다.
+	*  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
+	*    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
+	*  - 마지막 한 마리는 디지에그로 남기므로(웹판) 경고하지 않는다.
+	* battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
+	*/
+	var LIFE_WARN_RATIO = .9;
+	function lifeEndWarning(save, uid) {
+		const d = save.digimon.find((x) => x.uid === uid);
+		if (!d || d.isEgg) return null;
+		const sp = getSpecies(d.speciesId), life = lifespanOf(d), ratio = d.stageAge / Math.max(1, life);
+		if (ratio < .9 || endOfLife(d) === "egg" || sp.stage >= 6) return null;
+		if (save.digimon.length <= 1) return null;
+		const free = capacityOf(save) - usedCapacity(save);
+		const atEnd = {
+			...d,
+			stageAge: Math.max(d.stageAge, life)
+		};
+		const evo = findEvolution(atEnd, tamerRank(save), free);
+		if (evo?.kind === "evolve") return null;
+		const memory = memoryEvolution(atEnd, null, () => 0);
+		if (memory && getSpecies(memory).size - sp.size <= free) return null;
+		if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === "rank")) return null;
+		return {
+			battlesNeeded: Math.max(1, 10 - d.battles),
+			blocked: evo?.kind === "blocked" ? evo.reason : null,
+			ratio
+		};
+	}
 	/** 시간/포만감 등을 진행하지 않고 조건만 평가한다. 한 번에 개체당 한 단계만 진화한다. */
 	function evaluateEvolutions(save, rng = defaultRng, uids) {
 		const events = [], seen = new Set(save.seen);
@@ -19655,7 +19686,10 @@ var ChampCore = (function(exports) {
 	var BOSS_INTRO_MAIL = 173;
 	var BOSS_REMATCH_MAIL = 174;
 	var BOSS_TEAM = 151;
-	/** 매시 정각과 배틀이 끝난 뒤에 부른다. 챔피언이 되면 첫 신청, 그 뒤로 사장을 이기기 전까지 계절 첫날 12시마다 재도전 */
+	/**
+	* 매시 정각과 배틀이 끝난 뒤에 부른다. 챔피언이 되면 첫 신청, 그 뒤로 계절 첫날 12시마다 재도전.
+	* 원작처럼 사장을 이긴 뒤에도 계속 온다(형규 지정 2026-12-25): 원작 코드에는 +0x120을 켜는 곳이 없다(세이브 복원 arm9 0x206A360뿐).
+	*/
 	function rollBossMail(save) {
 		if (!save.champion) return save;
 		if ((save.pendingMails ?? []).length >= 4) return save;
@@ -19664,11 +19698,11 @@ var ChampCore = (function(exports) {
 			bossIntro: true
 		}, [173]);
 		const d = dateOf(save.clock);
-		if (save.bossBeaten || d.day !== 1 || d.hour !== 12 || d.minute !== 0) return save;
+		if (d.day !== 1 || d.hour !== 12 || d.minute !== 0) return save;
 		if ((save.pendingMails ?? []).includes(174) || save.challenge?.team === 151) return save;
 		return queueMails(save, [174]);
 	}
-	/** 배틀 신청 상대를 이겼을 때. 사장 팀이면 재도전 메일을 멈춘다 (웹판) */
+	/** 배틀 신청 상대를 이겼을 때. 사장 팀이면 이긴 기록만 남긴다(원작처럼 재도전 메일은 계속 온다) */
 	function rivalBeaten(save, team) {
 		return team === 151 ? {
 			...save,
@@ -21097,6 +21131,7 @@ var ChampCore = (function(exports) {
 	exports.JOGRESS_RESIST_EXTRA = JOGRESS_RESIST_EXTRA;
 	exports.LIFESPAN = LIFESPAN;
 	exports.LIFE_TICK_MINUTES = LIFE_TICK_MINUTES;
+	exports.LIFE_WARN_RATIO = LIFE_WARN_RATIO;
 	exports.LIGHT_REACH = LIGHT_REACH;
 	exports.LIGHT_SECONDS = LIGHT_SECONDS;
 	exports.LINK_CODE_PREFIX = LINK_CODE_PREFIX;
@@ -21432,6 +21467,7 @@ var ChampCore = (function(exports) {
 	exports.keepDistance = keepDistance;
 	exports.latchFarmLife = latchFarmLife;
 	exports.leaveFarmProtein = leaveFarmProtein;
+	exports.lifeEndWarning = lifeEndWarning;
 	exports.lifespanOf = lifespanOf;
 	exports.lightPulse = lightPulse;
 	exports.linkEntrants = linkEntrants;

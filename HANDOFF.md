@@ -369,3 +369,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 배틀 HUD: battle-hud.js trailStep·TRAIL_DELAY, game.js drawBattleHud가 battle.hpTrails·trailAt으로 진행. LOW_HP 없앰.
 - 배틀: battle.ts blockedFear(attack, block) — 공격 값 + 3 ≤ 막는 값.
 - 사장 +0x120: 원작에 켜는 코드 없음. 웹판 bossBeaten 유지 — 원작처럼 계속 재도전 메일을 보낼지 형규 결정 대기.
+
+## 2026-12-25 Claude (0.40.0)
+- 사장 메일: events.ts rollBossMail에서 bossBeaten 확인을 뺌(원작처럼 계속). rivalBeaten은 기록만.
+- 수명 끝 경고: care.ts lifeEndWarning(save, uid)·LIFE_WARN_RATIO 0.9, index.html #life-warn, game.js 상태창 렌더, championship.css .life-warn.
+- 별 설명: battle-entry.js STAR_LEGEND·title, index.html 타이틀 칸 .star-legend, 가이드 두 장.

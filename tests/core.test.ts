@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
@@ -3399,7 +3399,7 @@ describe('정식 명칭 표시', () => {
 
 describe('사장 배틀 메일 (원본 overlay9_19 0x21120AC, overlay9_18 0x21211B8)', () => {
   const day = 1440;
-  it('챔피언이 되면 0xAD 한 번, 이기기 전까지 계절 첫날 12시에 0xAE', () => {
+  it('챔피언이 되면 0xAD 한 번, 그 뒤 계절 첫날 12시마다 0xAE — 사장을 이겨도 계속 (원작, 형규 지정 2026-12-25)', () => {
     const s = { ...freshEggSave(0), clock: 3 * day + 9 * 60 };
     expect(rollBossMail(s)).toBe(s); // 챔피언 전
     const champ = rollBossMail({ ...s, champion: true });
@@ -3411,7 +3411,10 @@ describe('사장 배틀 메일 (원본 overlay9_19 0x21120AC, overlay9_18 0x2121
     expect(rollBossMail(seasonStart).pendingMails).toEqual([0xae]);
     expect(rollBossMail({ ...seasonStart, clock: seasonStart.clock + 60 }).pendingMails).toEqual([]);
     expect(rollBossMail({ ...seasonStart, clock: seasonStart.clock + day }).pendingMails).toEqual([]); // 2일
-    expect(rollBossMail(rivalBeaten(seasonStart, 151)).pendingMails).toEqual([]);
+    // 원작 코드에는 +0x120을 켜는 곳이 없어 이겨도 재도전 메일이 온다
+    const beaten = rivalBeaten(seasonStart, 151);
+    expect(beaten.bossBeaten).toBe(true);
+    expect(rollBossMail(beaten).pendingMails).toEqual([0xae]);
     expect(rivalBeaten(seasonStart, 111).bossBeaten).toBeUndefined();
   });
 });
@@ -5335,6 +5338,28 @@ describe('넘어짐 밀려나기 (원본 overlay9_0 0x2114CB8)', () => {
     expect(Math.hypot(v.vx, v.vy)).toBeCloseTo(5);
     expect(v.vx / v.vy).toBeCloseTo(300 / 400);
     expect(tumbleKnock(2, 0)).toEqual({ vx: 6, vy: 0 });
+  });
+});
+
+describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
+  const base = () => {
+    const s = freshEggSave(0);
+    const plot = { ...newDigimon(1, '플롯트몬', () => 0.5), uid: 1, battles: 8, bond: 0, lifeExtended: true };
+    const other = { ...newDigimon(2, '아구몬', () => 0.5), uid: 2 };
+    return { ...s, titles: [], digimon: [plot, other] };
+  };
+  it('수명 90%가 지났고 진화(랭크 막힘)·연장·디지에그화를 다 못 하면 남은 배틀 수를 알려 준다', () => {
+    const s = base();
+    const life = lifespanOf(s.digimon[0]);
+    expect(lifeEndWarning(s, 1)).toBeNull(); // 90% 전
+    const late = { ...s, digimon: [{ ...s.digimon[0], stageAge: Math.ceil(life * LIFE_WARN_RATIO) }, s.digimon[1]] };
+    expect(lifeEndWarning(late, 1)).toMatchObject({ battlesNeeded: 2, blocked: 'rank' });
+    // 배틀 10회면 디지에그가 되므로 경고 없음
+    expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], battles: 10 }, late.digimon[1]] }, 1)).toBeNull();
+    // 아직 연장할 수 있으면(유대 50 이상) 경고 없음
+    expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: false, bond: 50 }, late.digimon[1]] }, 1)).toBeNull();
+    // 마지막 한 마리는 디지에그로 남으므로 경고 없음
+    expect(lifeEndWarning({ ...late, digimon: [late.digimon[0]] }, 1)).toBeNull();
   });
 });
 

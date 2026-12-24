@@ -80,17 +80,20 @@ function battleEvent(id: number): MailEvent | undefined {
 export const BOSS_INTRO_MAIL = 0xad;
 export const BOSS_REMATCH_MAIL = 0xae;
 export const BOSS_TEAM = 151;
-/** 매시 정각과 배틀이 끝난 뒤에 부른다. 챔피언이 되면 첫 신청, 그 뒤로 사장을 이기기 전까지 계절 첫날 12시마다 재도전 */
+/**
+ * 매시 정각과 배틀이 끝난 뒤에 부른다. 챔피언이 되면 첫 신청, 그 뒤로 계절 첫날 12시마다 재도전.
+ * 원작처럼 사장을 이긴 뒤에도 계속 온다(형규 지정 2026-12-25): 원작 코드에는 +0x120을 켜는 곳이 없다(세이브 복원 arm9 0x206A360뿐).
+ */
 export function rollBossMail(save: SaveData): SaveData {
   if (!save.champion) return save;
   if ((save.pendingMails ?? []).length >= 4) return save;
   if (!save.bossIntro) return queueMails({ ...save, bossIntro: true }, [BOSS_INTRO_MAIL]);
   const d = dateOf(save.clock);
-  if (save.bossBeaten || d.day !== 1 || d.hour !== 12 || d.minute !== 0) return save;
+  if (d.day !== 1 || d.hour !== 12 || d.minute !== 0) return save;
   if ((save.pendingMails ?? []).includes(BOSS_REMATCH_MAIL) || save.challenge?.team === BOSS_TEAM) return save;
   return queueMails(save, [BOSS_REMATCH_MAIL]);
 }
-/** 배틀 신청 상대를 이겼을 때. 사장 팀이면 재도전 메일을 멈춘다 (웹판) */
+/** 배틀 신청 상대를 이겼을 때. 사장 팀이면 이긴 기록만 남긴다(원작처럼 재도전 메일은 계속 온다) */
 export function rivalBeaten(save: SaveData, team: number): SaveData {
   return team === BOSS_TEAM ? { ...save, bossBeaten: true } : save;
 }
