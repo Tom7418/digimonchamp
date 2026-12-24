@@ -403,3 +403,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 배속 단추: game.js 배틀 마크업에 .battle-hud-wrap + #battle-speed-hud(띠 높이 71% 지점 가운데). 가로 폰은 #battle-speed(조작 줄). showSpeed가 둘 다 갱신.
 - 키보드 이동: game.js farmKeys·farmPan(frame에서 호출), cage-editor.js panBy. 캔버스 contextmenu 항상 막음.
 - 타이틀 반복 상금: titles.ts TITLE_REPEAT_PRIZE_LIMIT=5·titleRepeatPrizesLeft, SaveData.titlePrizeLog {day:'연-계절-날', counts}. battle-entry 보상 글, 결과 기록 한 줄.
+
+## 2026-12-25 Claude (0.44.1)
+- 원작 확인만(코드 동작 그대로): 눈가림(상태 11) 배틀 영향 없음 — 0x2117DCC 11번 칸은 그림 모드 0x10만, 0x2118F8C·0x2116B08에서 상태 0과 같음. 아이템 내성 3번(+120)은 아무도 안 읽음. 케이지 호불호 = farm-behavior 시설 표 row[2]·row[3] 종족 마스크(행동 9 스트레스 −1, 행동 22 화남).
+- 타이틀 상금 문구: '처음 땄을 때 상금, 딴 뒤 반복 상금 하루 5회'로 가이드·패치 내역·주석 수정.

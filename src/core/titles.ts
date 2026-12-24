@@ -243,7 +243,7 @@ export const ENTRY_OPEN_HOUR = 7;
 export const ENTRY_CLOSE_HOUR = 15;
 
 // 타이틀 매치는 딴 뒤에도, 같은 날에도 몇 번이든 다시 도전할 수 있다(형규 지정).
-// 상금은 처음 딸 때까지 매번 주고, 딴 뒤의 반복 우승은 그날 TITLE_REPEAT_PRIZE_LIMIT번까지만 준다
+// 상금은 처음 땄을 때 주고, 딴 뒤의 반복 우승은 그날 TITLE_REPEAT_PRIZE_LIMIT번까지만 준다
 // (웹판 임시, 형규 지정 2026-12-25 — 외부 피드백 '같은 타이틀을 하루에 계속 이겨 돈을 불림'. 원작은 제한 없음)
 export const TITLE_REPEAT_PRIZE_LIMIT = 5;
 const prizeDay = (save: SaveData) => { const d = dateOf(save.clock); return `${d.year}-${d.season}-${d.day}`; };
