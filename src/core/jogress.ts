@@ -5,7 +5,7 @@
  * 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg).
  */
 import jogressRaw from '../data/jogress.txt?raw';
-import { baseResist, getCage, getSpecies, resistBounds, RESIST_ORDER, type ResistKey } from './data';
+import { baseResist, EGG_CAP, getCage, getSpecies, resistBounds, RESIST_ORDER, type ResistKey } from './data';
 import { maxStageForRank } from './evolution';
 import { digimonBounds, evolvedResistance, evolvedStats } from './stats';
 import { capacityOf, tamerRank } from './titles';
@@ -40,7 +40,7 @@ export function jogressPairs(save: SaveData): JogressPair[] {
   }
   const out: JogressPair[] = [];
   const rank = tamerRank(save);
-  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
+  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap), 0);
   for (const [cage, list] of groups) {
     if (list.length !== 2 || list.some((d) => d.isEgg || d.jogress)) continue;
     const [a, b] = list;

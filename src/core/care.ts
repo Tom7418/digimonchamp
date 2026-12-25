@@ -1,7 +1,7 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
 import { digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
-import { CARE_TICK_MINUTES, careTickIndex, isCareTick, hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
+import { EGG_CAP, CARE_TICK_MINUTES, careTickIndex, isCareTick, hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, roll103, type Rng } from './rng';
 import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONEY_MAX, PRELIM_MIN_RANK, tamerRank } from './titles';
@@ -500,8 +500,8 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
   };
 }
 
-/** 쓰고 있는 사육 용량 G (원본 종 표 +33). 알은 0 (웹판 — 원작은 알도 12G로 셈) */
-export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
+/** 쓰고 있는 사육 용량 G (원본 종 표 +33). 알은 원작처럼 12G(EGG_CAP) */
+export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s + (d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap), 0);
 
 export type FarmEvent =
   | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean }
@@ -1284,7 +1284,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     poops.set(dirtKey(d), (poops.get(dirtKey(d)) ?? 0) + (d.poop ?? 0));
   }
   save.digimon.forEach((d, i) => {
-    const before = d.isEgg ? 0 : getSpecies(d.speciesId).cap;
+    const before = d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap;
     const key = group(d), old = d.socialStress;
     const social = old?.day === socialDay ? {...old} : {day:socialDay,added:0};
     const sharing = !d.isEgg && key !== null && save.digimon.some(other => other.uid !== d.uid && !other.isEgg && other.personality === '제멋대로' && group(other) === key);
@@ -1305,7 +1305,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
       free += before;
       return;
     }
-    free -= (r.isEgg ? 0 : getSpecies(r.speciesId).cap) - before;
+    free -= (r.isEgg ? EGG_CAP : getSpecies(r.speciesId).cap) - before;
     seen.add(r.speciesId);
     if (r.pendingEgg) {
       // 조그레스 몸이 알로 돌아가면 짝의 알도 함께 나온다(웹판). 알은 용량을 차지하지 않는다

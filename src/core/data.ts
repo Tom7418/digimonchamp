@@ -90,6 +90,8 @@ for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
   ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, cap: s.cap, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
 }
+/** 알의 사육 용량 G: 원본 종 표의 알 칸(실행 코드 종 번호 0~7) +0x1D가 모두 12. 원작 용량 검사는 알도 빼지 않고 더한다 (형규 지정 2026-12-25) */
+export const EGG_CAP = 12;
 /** 원작 세대별 사육 용량 최대치 (원본 종 표 +33, 웹판 추가종 제외): 완전체·궁극체 32 */
 export const STAGE_CAP_MAX: Record<number, number> = {};
 for (const [name, o] of Object.entries(ORIGINAL)) if (!(name in ADDED_DIGIMON)) STAGE_CAP_MAX[o.stage] = Math.max(STAGE_CAP_MAX[o.stage] ?? 0, o.cap);

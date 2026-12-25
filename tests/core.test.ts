@@ -5448,11 +5448,11 @@ describe('타이틀이 열리는 랭크 (원작 arm9 0x02088698: 등급 ≤ 랭�
 });
 
 describe('사육 용량 G (원본 종 표 +33, 2026-12-25 확인)', () => {
-  it('배 크기(+32)와 사육 용량(+33)은 다른 칸, 알은 0, 조그레스 종은 jogressCap', () => {
+  it('배 크기(+32)와 사육 용량(+33)은 다른 칸, 알은 12G, 조그레스 종은 jogressCap', () => {
     expect(getSpecies('코로몬')).toMatchObject({ size: 8, cap: 12 });
     expect(getSpecies('워그레이몬')).toMatchObject({ size: 24, cap: 32 });
     const egg = { ...newDigimon(1, '코로몬'), isEgg: true };
-    expect(usedCapacity({ ...freshSave(0), digimon: [egg, newDigimon(2, '코로몬')] })).toBe(12);
+    expect(usedCapacity({ ...freshSave(0), digimon: [egg, newDigimon(2, '코로몬')] })).toBe(24); // 알도 12G (원본 알 칸 +0x1D)
     expect(STAGE_CAP_MAX[5]).toBe(32); expect(STAGE_CAP_MAX[6]).toBe(32);
     for (const r of JOGRESS) expect(getSpecies(r.result).cap).toBe(jogressCap(getSpecies(r.parts[0]).cap + getSpecies(r.parts[1]).cap, STAGE_CAP_MAX[getSpecies(r.result).stage]));
     expect([30, 32, 34, 36, 40, 44, 52, 64].map((n) => jogressCap(n, 32))).toEqual([30, 32, 32, 34, 36, 38, 42, 48]); // 34 → 33 → 최대 넘는 홀수 −1

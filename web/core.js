@@ -2579,6 +2579,8 @@ var ChampCore = (function(exports) {
 			...s.tops ? { tops: s.tops } : {}
 		};
 	}
+	/** 알의 사육 용량 G: 원본 종 표의 알 칸(실행 코드 종 번호 0~7) +0x1D가 모두 12. 원작 용량 검사는 알도 빼지 않고 더한다 (형규 지정 2026-12-25) */
+	var EGG_CAP = 12;
 	/** 원작 세대별 사육 용량 최대치 (원본 종 표 +33, 웹판 추가종 제외): 완전체·궁극체 32 */
 	var STAGE_CAP_MAX = {};
 	for (const [name, o] of Object.entries(ORIGINAL)) if (!(name in ADDED_DIGIMON)) STAGE_CAP_MAX[o.stage] = Math.max(STAGE_CAP_MAX[o.stage] ?? 0, o.cap);
@@ -7271,7 +7273,7 @@ var ChampCore = (function(exports) {
 		}
 		const out = [];
 		const rank = tamerRank(save);
-		const used = save.digimon.reduce((n, d) => n + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
+		const used = save.digimon.reduce((n, d) => n + (d.isEgg ? 12 : getSpecies(d.speciesId).cap), 0);
 		for (const [cage, list] of groups) {
 			if (list.length !== 2 || list.some((d) => d.isEgg || d.jogress)) continue;
 			const [a, b] = list;
@@ -8060,8 +8062,8 @@ var ChampCore = (function(exports) {
 			lastSavedAt: now
 		};
 	}
-	/** 쓰고 있는 사육 용량 G (원본 종 표 +33). 알은 0 (웹판 — 원작은 알도 12G로 셈) */
-	var usedCapacity = (save) => save.digimon.reduce((s, d) => s + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
+	/** 쓰고 있는 사육 용량 G (원본 종 표 +33). 알은 원작처럼 12G(EGG_CAP) */
+	var usedCapacity = (save) => save.digimon.reduce((s, d) => s + (d.isEgg ? 12 : getSpecies(d.speciesId).cap), 0);
 	/**
 	* 기억 기록 (원본 ARM9 0x2062E80~0x2062F2C): 진화·디지에그화로 모습이 바뀔 때마다 바뀌기 전 종을
 	* 그 세대 칸에 적는다. 이전 기억(first)은 second로 밀린다.
@@ -9049,7 +9051,7 @@ var ChampCore = (function(exports) {
 			poops.set(dirtKey(d), (poops.get(dirtKey(d)) ?? 0) + (d.poop ?? 0));
 		}
 		save.digimon.forEach((d, i) => {
-			const before = d.isEgg ? 0 : getSpecies(d.speciesId).cap;
+			const before = d.isEgg ? 12 : getSpecies(d.speciesId).cap;
 			const key = group(d), old = d.socialStress;
 			const social = old?.day === socialDay ? { ...old } : {
 				day: socialDay,
@@ -9092,7 +9094,7 @@ var ChampCore = (function(exports) {
 				free += before;
 				return;
 			}
-			free -= (r.isEgg ? 0 : getSpecies(r.speciesId).cap) - before;
+			free -= (r.isEgg ? 12 : getSpecies(r.speciesId).cap) - before;
 			seen.add(r.speciesId);
 			if (r.pendingEgg) {
 				const { pendingEgg, ...own } = r;
@@ -21180,6 +21182,7 @@ var ChampCore = (function(exports) {
 	exports.DYING_AFTER_MINUTES = DYING_AFTER_MINUTES;
 	exports.DYING_FAST_MINUTES = DYING_FAST_MINUTES;
 	exports.DYING_LOST_MINUTES = DYING_LOST_MINUTES;
+	exports.EGG_CAP = EGG_CAP;
 	exports.EGG_MINUTES = EGG_MINUTES;
 	exports.EGG_TAPS = EGG_TAPS;
 	exports.ENTRY_CLOSE_HOUR = ENTRY_CLOSE_HOUR;
