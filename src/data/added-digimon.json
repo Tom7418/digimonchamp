@@ -610,7 +610,7 @@
       "stage": 5,
       "english": "PAILDRAMON",
       "size": 18,
-      "cap": 24,
+      "cap": 32,
       "life": 24480,
       "stats": [
         14,
@@ -1167,7 +1167,7 @@
       "ropePower": 2,
       "ropeSize": 3,
       "size": 18,
-      "cap": 24,
+      "cap": 32,
       "sleep": [
         60,
         180
@@ -1225,7 +1225,7 @@
       "stage": 6,
       "english": "OMEGAMON",
       "size": 24,
-      "cap": 39,
+      "cap": 38,
       "life": 30240,
       "stats": [
         20,
@@ -1633,7 +1633,7 @@
       "stage": 5,
       "english": "SHAKKOUMON",
       "size": 18,
-      "cap": 23,
+      "cap": 30,
       "life": 24480,
       "stats": [
         14,

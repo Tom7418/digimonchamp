@@ -90,6 +90,18 @@ for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
   ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, cap: s.cap, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
 }
+/** 원작 세대별 사육 용량 최대치 (원본 종 표 +33, 웹판 추가종 제외): 완전체·궁극체 32 */
+export const STAGE_CAP_MAX: Record<number, number> = {};
+for (const [name, o] of Object.entries(ORIGINAL)) if (!(name in ADDED_DIGIMON)) STAGE_CAP_MAX[o.stage] = Math.max(STAGE_CAP_MAX[o.stage] ?? 0, o.cap);
+/**
+ * 조그레스 종의 사육 용량 (웹판, 형규 지정 2026-12-25). 두 재료 용량 합이 그 세대 원작 최대치 이하면 합 그대로,
+ * 넘으면 합 × 0.75(반올림). 홀수면 짝수로 맞추는데, 그래도 최대치를 넘으면 −1, 아니면 +1 (오메가몬 52 → 39 → 38)
+ */
+export function jogressCap(sum: number, stageMax: number): number {
+  if (sum <= stageMax) return sum;
+  const v = Math.round(sum * 0.75);
+  return v % 2 === 0 ? v : v > stageMax ? v - 1 : v + 1;
+}
 /** 웹판 추가 디지몬인지 (원작 값이 아님) */
 export const isAddedDigimon = (id: string) => id in ADDED_DIGIMON;
 export const originalSpecies = (id: string) => ORIGINAL[id];
