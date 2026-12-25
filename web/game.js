@@ -543,7 +543,11 @@
           : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
         setText('#xp-label', `${Math.min(d.stageAge, life) * tm}분 / ${life * tm}분`);
       } else {
-        setText('#mood', `성격: ${d.personality} · 배틀 ${d.battles}회 (승 ${d.wins}) · 페널티 ${d.penalties}${d.dying ? ' · 빈사' : ''}${d.sick ? ' · 병' : ''}${d.injured ? ' · 부상' : ''}`);
+        // 성격·배틀·페널티를 칸으로 나눠 잘 보이게 (형규 지정 2026-12-25). 빈사·병·부상은 빨간 칸
+        const moodChip = (label, value, cls = '') => `<span class="mood-chip${cls}"><small>${label}</small><b>${value}</b></span>`;
+        const flags = [d.dying && '빈사', d.sick && '병', d.injured && '부상'].filter(Boolean);
+        setHtml('#mood', moodChip('성격', esc(d.personality)) + moodChip('배틀', `${d.battles}회`) + moodChip('승리', `${d.wins}회`)
+          + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
         setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
       }
       $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
@@ -567,7 +571,7 @@
           // 디지에그화 보너스(웹판)가 있으면 최대 HP에 늘 더해 보이고 현재 HP도 같은 비율
           ['HP', d.isEgg ? 0 : Math.round(C.hpOf(d) * C.effectiveStats(d).hp / Math.max(1, d.stats.hp)), d.isEgg ? 0 : C.effectiveStats(d).hp],
           ['포만감', d.hunger, 100],
-          ['청결', 100 - d.poop * 20, 100],
+          // 청결 막대는 형규 지정(2026-12-25)으로 화면에서 뺐다. 똥 수와 병 규칙은 그대로
         ]
           .map(
             ([n, v, max]) =>
@@ -589,13 +593,15 @@
       };
       setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
       const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
+      // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
+      const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
       setHtml(
         '#ap',
-        (ap.length
-          ? ap.map(([k, v]) => `<span>${k} ${Math.floor(v)}</span>`).join('')
-          : '<span class="muted">종족·속성 수치 없음 — 훈련 케이지에 넣어 올리세요</span>') +
-          (d.isEgg ? '' : Object.entries(C.digimonResist(d))
-            .map(([k, v]) => `<span title="종 기본값 + 훈련으로 얻은 값. 이 속성의 필살기를 맞을 때 방어 대신 쓰입니다.">${esc(k)} 내성 ${v}</span>`).join('')),
+        `<div class="ap-block"><h4>종족·속성 수치</h4><div class="ap-chips">${ap.length
+          ? ap.map(([k, v]) => `<span>${esc(k)} <b>${Math.floor(v)}</b></span>`).join('')
+          : '<span class="muted">아직 없음 — 훈련 케이지에 넣어 올리세요</span>'}</div></div>`
+        + (d.isEgg ? '' : `<div class="resist-block"><h4>내성 <small>그 속성 필살기를 맞을 때 방어 대신 쓰임</small></h4><div class="resist-grid">${Object.entries(C.digimonResist(d))
+          .map(([k, v]) => `<div class="resist-cell resist-${RESIST_CLASS[k] ?? 'etc'}" title="${esc(k)} 내성: 종 기본값 + 훈련으로 얻은 값. ${esc(k)} 속성 필살기를 맞을 때 방어 대신 쓰입니다."><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div></div>`),
       );
 
       // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화

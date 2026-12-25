@@ -1093,3 +1093,27 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 /* 개체값 글자: 눌러서 최대치 보기 (0.51.3) */
 #stats .potential[data-potential-tip]{cursor:pointer}
 #stats .potential[data-potential-tip]:focus-visible{outline:2px solid #ffe399;outline-offset:1px}
+
+/* 디지몬 정보 정리 (0.52.0, 형규 지정): 성격·배틀·페널티 칸, 종족·속성 수치와 내성 칸 */
+#mood.personality{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px;margin:6px 0 12px;font-size:inherit;color:inherit}
+.mood-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border:1px solid #33515f;border-radius:8px;background:#132c3b;min-width:0}
+.mood-chip small{font-size:11px;color:#8fb0c4}
+.mood-chip b{font-size:15px;color:#f2f8fb;line-height:1.15;white-space:nowrap}
+.mood-chip.warn{border-color:#a8833b}.mood-chip.warn b{color:#ffd36a}
+.mood-chip.bad{grid-column:span 2;flex-direction:row;justify-content:center;border-color:#b4474f;background:#3a1820}.mood-chip.bad b{color:#ff9aa2;font-size:13px}
+#ap.ap{display:grid;gap:10px;margin:10px 0}
+.ap-block h4,.resist-block h4{margin:0 0 6px;font-size:12px;color:#a8c3d8;font-weight:700}
+.resist-block h4 small{margin-left:6px;font-size:10px;font-weight:400;color:#7f99ab}
+.ap-chips{display:flex;flex-wrap:wrap;gap:5px}
+.ap-chips span{font-size:12px;padding:2px 8px;border-radius:10px;background:#2c4a5a;color:#e6f2f5}
+.ap-chips span b{color:#fff}
+.ap-chips .muted{background:none;color:#8fa6b0;padding:0}
+.resist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:5px}
+.resist-cell{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 6px;border:1px solid #33515f;border-radius:8px;background:#10293d;border-top:3px solid var(--rc,#5b7d93)}
+.resist-cell span{font-size:11px;color:#a8c3d8}
+.resist-cell b{font-size:17px;color:#fff;line-height:1.1}
+.resist-heat{--rc:#ff7a4d}.resist-cold{--rc:#6fd3ff}.resist-light{--rc:#ffe36a}.resist-dark{--rc:#a77bff}.resist-thunder{--rc:#f7c234}
+/* HP 4자리(1600 / 1600)도 한 줄에 (0.52.0, 형규 지정): 숫자 칸을 글자 길이에 맞추고 게이지가 줄어든다 */
+.vital{grid-template-columns:50px minmax(0,1fr) max-content!important}
+.vital>span:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;min-width:58px}
+@media (max-width:1000px){.vital{grid-template-columns:38px minmax(0,1fr) max-content!important}.vital>span:last-child{min-width:45px}}

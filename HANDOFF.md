@@ -436,3 +436,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-25 Claude (0.51.2)
 - 가이드 'potential' 항목(개체값: 능력치별 S~D, 최대치 +0~10%, 진화·디지에그화에도 유지, 웹판 규칙). #training-info 단추를 어두운 테마 색으로.
+
+## 2026-12-25 Claude (0.52.0)
+- 디지몬 정보: #vitals에서 청결 제거(규칙 유지), #mood는 .mood-chip 칸(성격·배틀·승리·페널티, 빈사·병·부상 .bad), #ap는 .ap-block + .resist-block(.resist-grid 5칸). .vital 숫자 칸 max-content.
