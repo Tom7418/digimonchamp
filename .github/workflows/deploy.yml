@@ -36,11 +36,18 @@ jobs:
           node --check web/cage-layout.js
           node --check web/assets/sprites.js
           python tools/check_web.py
+      - name: Minify a copy for Pages (web/ stays unminified)
+        run: |
+          rm -rf _site
+          cp -r web _site
+          node tools/minify_web.mjs _site
+          node --check _site/game.js
+          node --check _site/core.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
 
   deploy:
     needs: build

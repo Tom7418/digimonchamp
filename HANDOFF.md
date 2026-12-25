@@ -451,3 +451,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - web/sw.js 추가, game.js 끝에서 http(s)일 때만 register('sw.js'). 테스트 tests/service-worker.test.cjs(vm으로 불러 strategyFor·sameFileOtherVersion 검사).
 - 주의: ?v= 없는 파일(그림 PNG 등)은 보관본이 먼저 나가므로 새 배포 뒤 두 번째 접속에 바뀐다. 즉시 바꿔야 하면 주소에 ?v=를 붙이거나 sw.js의 CACHE('champ-v1')를 올린다.
 
+## 2026-12-26 Claude (0.54.0 잡아 온 디지몬 이름 짓기·배포 축소)
+- game.js: renameMenu(target, {caught, left}) — 사냥 결과 이름 창. endHunt에서 hunt.caught 중 kind≠'released'이고 nick 없는 cardUid를 pendingNames에 넣고, frame()이 askCaughtName()으로 한가할 때(창·메일·하루 마감·진화 연출·케이지 편집 없음) 하나씩 연다. #modal이 열려 있으면 기존 규칙대로 시계 정지.
+- 배포: .github/workflows/deploy.yml이 web → _site 복사 후 node tools/minify_web.mjs _site (rolldown/experimental minifySync, lightningcss). 저장소 web/은 그대로이니 평소처럼 web/을 고치면 된다. _site/는 .gitignore.
+- 측정(로컬): 첫 화면까지 받는 스크립트·CSS 2.9MB → 2.1MB(gzip 705KB → 488KB). 스크립트 실행은 CPU 4배 느리게 해도 첫 화면까지 약 2초라 병목이 아님. 사육장 진입 때 추가로 받는 건 디지몬 그림 몇 장뿐.
+

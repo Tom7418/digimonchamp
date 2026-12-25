@@ -34,7 +34,7 @@ test('두 종의 실제 훈련 결과를 머리 위 표시까지 전달하며 �
 test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정지와 하루 마감(23:00)에는 멈춘다',()=>{
  const source=fs.readFileSync('web/game.js','utf8');
  const a=source.indexOf('  function frame(now)'),b=source.indexOf("  document.addEventListener('visibilitychange'",a);
- const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,
+ const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,pendingNames:[],askCaughtName(){},
    lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
    spoilFoods(){},checkSchedule(){},render(){},persist(){},poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},farmPan(){},drawPortrait(){},requestAnimationFrame(){}});

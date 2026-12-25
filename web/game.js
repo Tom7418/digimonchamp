@@ -12,6 +12,7 @@
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
   let capacityWarned = false; // 사육 용량 초과 토스트를 한 번만
+  const pendingNames = []; // 사냥에서 잡아 와 이름을 지을 디지몬 uid
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
   try { localStorage.removeItem('champion-battle-lob-files-v1'); } catch { /* 저장소를 쓸 수 없는 환경 */ }
   // 타이틀 화면의 '이어서'용: 페이지를 열 때 저장이 있었는가
@@ -3357,6 +3358,8 @@
     log(`${hunt.field.id} 사냥 종료${reason ? ` (${reason})` : ''}`);
     // 사냥을 마칠 때: 잡은 횟수 +1, 특별 출현을 잡았으면 칸 비우기, 놓아준 디지몬을 못 잡았으면 이 사냥터에 자리 잡기 (원본 0x0211C060~)
     save = C.finishHunt(save, hunt.field.id, hunt.caught ?? [], hunt.released ?? null);
+    // 이번 사냥에서 새로 잡은 디지몬(놓아줬다 다시 잡은 개체는 빼고)은 사육장으로 돌아와 이름을 짓는다
+    for (const c of hunt.caught ?? []) if (c.kind !== 'released' && save.digimon.some((d) => d.uid === c.cardUid && !d.nick)) pendingNames.push(c.cardUid);
     hunt = null;
     $('#hunt-analyzer').hidden = true;
     document.body.classList.remove('hunting');
@@ -4679,11 +4682,17 @@
   $('#training-info').onclick=()=>{if(!battle&&!hunt)trainingMenu();};
   document.querySelectorAll('[data-action]').forEach((b) => (b.onclick = () => act(b.dataset.action)));
   // 디지몬 이름 붙이기 (형규 지정 2026-12-25, 최대 C.DIGIMON_NAME_MAX글자 — 원작 이름 입력 자판 8글자). 빈 칸이면 종 이름으로
-  function renameMenu() {
-    const d = current();
+  // opts.caught: 사냥에서 막 잡아 온 디지몬 (형규 지정 2026-12-26). 창이 열린 동안 게임 시간은 멈춘다(#modal 열림 = 시계 정지)
+  function renameMenu(target, opts = {}) {
+    const d = target?.uid !== undefined ? target : current();
     if (!d || d.isEgg) return;
     const species = C.getSpecies(d.speciesId).name;
-    showModal('이름 붙이기', `<p class="hint">${esc(species)}에게 붙일 이름을 ${C.DIGIMON_NAME_MAX}글자까지 적어 주세요. 비워 두면 종 이름으로 돌아갑니다. 진화해도 이름은 그대로입니다.</p>
+    // 받침이 있으면 '을', 없으면 '를'
+    const obj = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
+    const intro = opts.caught
+      ? `사냥에서 ${esc(species)}${obj(species)} 데려왔습니다!${opts.left ? ` (이름 지을 디지몬 ${opts.left}마리 남음)` : ''} 이름을 ${C.DIGIMON_NAME_MAX}글자까지 적어 주세요. 그냥 닫거나 비워 두면 종 이름 그대로입니다. 이름 짓는 동안 시간은 멈춥니다.`
+      : `${esc(species)}에게 붙일 이름을 ${C.DIGIMON_NAME_MAX}글자까지 적어 주세요. 비워 두면 종 이름으로 돌아갑니다. 진화해도 이름은 그대로입니다.`;
+    showModal(opts.caught ? '새 디지몬 이름 짓기' : '이름 붙이기', `<p class="hint">${intro}</p>
       <label class="rename-field">이름 <input id="rename-input" maxlength="${C.DIGIMON_NAME_MAX * 2}" value="${esc(d.nick ?? '')}" placeholder="${esc(species)}" autocomplete="off" spellcheck="false"></label>
       <p id="rename-count" class="hint" role="status"></p>`, 'DIGIMON', '이름 정하기');
     const input = $('#rename-input'), count = $('#rename-count');
@@ -4698,7 +4707,19 @@
     $('#modal-ok').onclick = apply;
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
-  $('#rename')?.addEventListener('click', renameMenu);
+  $('#rename')?.addEventListener('click', () => renameMenu());
+  // 사냥에서 잡아 온 디지몬 이름 짓기 (형규 지정 2026-12-26): 사냥을 마치면 목록에 넣고, 사육장이 한가할 때(창·메일·하루 마감·
+  // 진화 연출·케이지 편집이 없을 때) 한 마리씩 이름 창을 띄운다. 창이 열린 동안만 게임 시간이 멈춘다
+  function askCaughtName() {
+    if (!pendingNames.length || titleOpen || battle || hunt || mailOpen || dayEnding || board.editing || $('#modal').open || window.evolutionScene?.busy) return;
+    while (pendingNames.length) {
+      const uid = pendingNames.shift();
+      const d = save.digimon.find((x) => x.uid === uid);
+      if (!d || d.isEgg || d.nick) continue;
+      renameMenu(d, { caught: true, left: pendingNames.length });
+      return;
+    }
+  }
   // 능력치 옆 개체값 글자를 누르면(PC 클릭·휴대폰 터치) 실제 최대치를 알림으로 보여 준다
   const potentialTip = (e) => {
     const tag = e.target.closest?.('[data-potential-tip]');
@@ -5159,6 +5180,7 @@
     // 기본 화면 곡: 타이틀 SEQ_N_00, 케이지 편집·육성 SEQ_U_06 (ARM9 장면 표 0x020BD710)
     globalThis.ChampSound?.setBase?.(globalThis.ChampSound.cues?.sceneBgm?.[titleOpen ? 'title' : board.editing ? 'cageEdit' : 'farm']);
     if (selectedItem && farmInputBlocked()) clearItemTool();
+    if (pendingNames.length) askCaughtName();
     // 화면이 느려도 게임 시계는 실제 경과 시간을 따른다. 움직임만 큰 프레임 간격을 제한한다.
     const elapsed = lastTime ? Math.min(C.OFFLINE_CAP_MINUTES / MINUTES_PER_SECOND, Math.max(0, (now - lastTime) / 1000)) : 0;
     const dt = Math.min(0.05, elapsed);
