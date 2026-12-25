@@ -5455,9 +5455,9 @@ describe('사육 용량 G (원본 종 표 +33, 2026-12-25 확인)', () => {
     expect(usedCapacity({ ...freshSave(0), digimon: [egg, newDigimon(2, '코로몬')] })).toBe(12);
     expect(STAGE_CAP_MAX[5]).toBe(32); expect(STAGE_CAP_MAX[6]).toBe(32);
     for (const r of JOGRESS) expect(getSpecies(r.result).cap).toBe(jogressCap(getSpecies(r.parts[0]).cap + getSpecies(r.parts[1]).cap, STAGE_CAP_MAX[getSpecies(r.result).stage]));
-    expect([30, 32, 34, 52, 64].map((n) => jogressCap(n, 32))).toEqual([30, 32, 26, 38, 48]); // 34 × 0.75 = 25.5 → 26, 52 → 39 → 최대 넘는 홀수 −1 = 38
-    expect(jogressCap(38, 32)).toBe(30); // 28.5 → 29 → 최대 안쪽 홀수 +1
-    expect(['파일드라몬', '실피드몬', '토우몬', '오메가몬', '엑자몬'].map((n) => getSpecies(n).cap)).toEqual([32, 32, 30, 38, 48]);
+    expect([30, 32, 34, 36, 40, 44, 52, 64].map((n) => jogressCap(n, 32))).toEqual([30, 32, 32, 34, 36, 38, 42, 48]); // 34 → 33 → 최대 넘는 홀수 −1
+    for (let n = 1; n < 80; n++) expect(jogressCap(n + 1, 32)).toBeGreaterThanOrEqual(jogressCap(n, 32)); // 경계에서 줄지 않는다
+    expect(['파일드라몬', '실피드몬', '토우몬', '오메가몬', '엑자몬'].map((n) => getSpecies(n).cap)).toEqual([32, 32, 30, 42, 48]);
   });
   it('타이틀 체중 조건도 사육 용량 G로 본다 (개체 +0x10 = 종 표 +34 = +33)', () => {
     const t = TITLES.find((x) => x.minWeight)!;

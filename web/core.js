@@ -2053,7 +2053,7 @@ var ChampCore = (function(exports) {
 				"stage": 6,
 				"english": "OMEGAMON",
 				"size": 24,
-				"cap": 38,
+				"cap": 42,
 				"life": 30240,
 				"stats": [
 					20,
@@ -2584,11 +2584,12 @@ var ChampCore = (function(exports) {
 	for (const [name, o] of Object.entries(ORIGINAL)) if (!(name in ADDED_DIGIMON)) STAGE_CAP_MAX[o.stage] = Math.max(STAGE_CAP_MAX[o.stage] ?? 0, o.cap);
 	/**
 	* 조그레스 종의 사육 용량 (웹판, 형규 지정 2026-12-25). 두 재료 용량 합이 그 세대 원작 최대치 이하면 합 그대로,
-	* 넘으면 합 × 0.75(반올림). 홀수면 짝수로 맞추는데, 그래도 최대치를 넘으면 −1, 아니면 +1 (오메가몬 52 → 39 → 38)
+	* 넘으면 최대치를 넘는 부분만 절반: 최대치 + (합 − 최대치) × 0.5 (반올림). 합이 커질수록 용량이 줄지 않는다.
+	* 홀수면 짝수로 맞추는데, 최대치를 넘으면 −1, 아니면 +1 (오메가몬 52 → 42, 엑자몬 64 → 48)
 	*/
 	function jogressCap(sum, stageMax) {
 		if (sum <= stageMax) return sum;
-		const v = Math.round(sum * .75);
+		const v = Math.round(stageMax + (sum - stageMax) * .5);
 		return v % 2 === 0 ? v : v > stageMax ? v - 1 : v + 1;
 	}
 	/** 웹판 추가 디지몬인지 (원작 값이 아님) */
