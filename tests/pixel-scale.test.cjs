@@ -82,3 +82,23 @@ test('매 프레임 바뀌는 캔버스(markDynamic)는 판(touch)이 바뀔 때
   const finals = calls.filter((c) => c.on === 'dest');
   assert.ok(finals.length === 3 && finals.every((c) => c.img === 'scratch' && c.q === 'low' && c.s === true));
 });
+test('HD 그림 축소 캐시: 같은 크기로 두 번 이어 요청되면 한 번만 고품질로 줄이고, 그 뒤로는 줄인 그림을 붙인다 (형규 지정 2026-12-26 최적화)', () => {
+  const calls = [];
+  const mkCtx = (name) => { const c = { name, imageSmoothingEnabled: false, imageSmoothingQuality: 'low', setTransform() {}, clearRect() {}, drawImage(img, ...a) { calls.push({ on: name, img: img.name ?? img, a, q: c.imageSmoothingQuality }); } }; return c; };
+  const sandbox = { window: {}, performance: { now: () => 0 }, OffscreenCanvas: class { constructor(w, h) { this.width = w; this.height = h; this.name = 'hdcache'; this.ctx = mkCtx('hdcache'); } getContext() { return this.ctx; } } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'pixel-scale.js'), 'utf8'), sandbox);
+  const PS = sandbox.window.PixelScale;
+  const dest = mkCtx('dest'); let k = 1; dest.getTransform = () => ({ a: k, b: 0, c: 0, d: k });
+  PS.install(dest);
+  const sheet = PS.markHD({ name: 'sheet', width: 1024, height: 180 });
+  const draw = () => dest.drawImage(sheet, 256, 0, 256, 180, 10, 10, 176, 124);
+  draw(); // 처음: 크기를 기억만 하고 바로 그린다
+  assert.equal(calls.at(-1).img, 'sheet');
+  draw(); draw(); draw(); // 두 번째에 한 번 줄여 두고, 그 뒤로는 줄인 그림
+  assert.equal(calls.filter((c) => c.on === 'hdcache').length, 1);
+  assert.equal(calls.filter((c) => c.on === 'hdcache')[0].q, 'high');
+  const finals = calls.filter((c) => c.on === 'dest');
+  assert.deepEqual(finals.slice(1).map((c) => c.img), ['hdcache', 'hdcache', 'hdcache']);
+  k = 1.3; draw(); // 확대가 바뀐 첫 프레임은 바로 그린다
+  assert.equal(calls.at(-1).img, 'sheet');
+});

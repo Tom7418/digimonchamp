@@ -464,3 +464,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - cage-editor.js drawBackdrop: 캐시 키를 JSON 대신 문자열 이어 붙이기.
 - frame()을 vm으로 돌리는 테스트(training-float)에 tickPersistAt·tickPersistDirty·TICK_PERSIST_MS 가짜 값 추가.
 
+## 2026-12-26 Claude (0.54.2 HD 시트 크기 맞춤 캐시)
+- pixel-scale.js draw()의 'smooth'(HD) 경로: downscaledHD(img,조각,W,H)로 실제 픽셀 크기 캔버스를 만들어 두고 imageSmoothingQuality 'low'로 붙임. 같은 이미지가 같은 크기로 두 번 이어 요청될 때만 생성(hdLastSize), 픽셀 합 상한 16e6, 1초에 40장 넘게 밀려나면 2초 동안 캐시 쉼. PixelScale.hdStats()로 상태 확인 가능.
+- 처음엔 줄일 때만 캐시했는데 화면 배율 2 이상에서는 HD도 키워 그려서 캐시가 0장이었음 → 줄이기·키우기 모두로 바꿈.
+- 검토했지만 하지 않은 것: 배틀 스프라이트 ImageBitmap 변환(측정상 이득 없음), 사냥 지도·물 붙이기(헤드리스 소프트웨어 합성 비용이 대부분, 실제 기기는 GPU).
+

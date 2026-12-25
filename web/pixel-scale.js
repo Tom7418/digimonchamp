@@ -35,6 +35,29 @@
   }
   return {canvas:s.canvas,w,h};
  }
+ // HD 그림 크기 맞춤 캐시 (형규 지정 2026-12-26 최적화): HD 시트(4배)를 프레임마다 고품질로 줄이면 디지몬 30마리에 프레임당 수십 ms가 든다
+ // (헤드리스·CPU 4배 제한 측정 23ms → 4ms). 화면에 보일 실제 픽셀 크기로 한 번 줄여 두고 그대로 붙인다.
+ // 확대·축소 중처럼 크기가 매 프레임 바뀌면 만들지 않는다 — 같은 그림이 같은 크기로 두 번 이어 요청될 때만 만든다
+ // 메모리 상한은 장 수가 아니라 픽셀 수(1600만 = 약 64MB). 밀려나는 일이 잦으면(1초에 40장 넘게) 2초 동안 캐시를 쉬고 바로 그린다
+ const HD_PIXEL_LIMIT=16e6,hdCache=new Map(),hdLastSize=new WeakMap();
+ let hdPixels=0,hdEvicted=0,hdWindow=0,hdPausedUntil=0;
+ function downscaledHD(img,sx,sy,sw,sh,W,H){
+  const key=`${idOf(img)}:${sx},${sy},${sw},${sh}>${W}x${H}`;
+  let c=hdCache.get(key);
+  if(c){hdCache.delete(key);hdCache.set(key,c);return c;}
+  const size=`${W}x${H}`,stable=hdLastSize.get(img)===size;hdLastSize.set(img,size);
+  const now=clock();
+  if(!stable||now<hdPausedUntil||W*H>HD_PIXEL_LIMIT/8)return null;
+  c=makeCanvas(W,H);if(!c)return null;
+  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+  hdCache.set(key,c);hdPixels+=W*H;
+  if(now-hdWindow>1000){hdWindow=now;hdEvicted=0;}
+  while(hdPixels>HD_PIXEL_LIMIT&&hdCache.size>1){
+   const [k,old]=hdCache.entries().next().value;hdCache.delete(k);hdPixels-=old.width*old.height;
+   if(++hdEvicted>40){hdPausedUntil=now+2000;hdEvicted=0;}
+  }
+  return c;
+ }
  function prescaled(img,sx,sy,sw,sh,n){
   const key=`${idOf(img)}:${sx},${sy},${sw},${sh}@${n}`;
   let c=cache.get(key);
@@ -124,7 +147,13 @@
    // 'high'는 화면 전체 크기 그림에서 아주 느리다(사냥터 물결: 0.52.1 최적화)
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=how==='smooth'?'high':'low';
    try{
-    if(how==='smooth')native(img,sx,sy,sw,sh,dx,dy,dw,dh);
+    if(how==='smooth'){
+     // 실제 픽셀 크기로 한 번 다시 그려 둔다(화면 배율이 높으면 HD 시트도 키워서 그리므로 줄일 때·키울 때 모두)
+     const {x:ax,y:ay}=axes||axesOf(ctx),W=Math.round(Math.abs(dw)*ax),H=Math.round(Math.abs(dh)*ay);
+     const c=W>0&&H>0?downscaledHD(img,sx,sy,sw,sh,W,H):null;
+     if(c){ctx.imageSmoothingQuality='low';native(c,0,0,W,H,dx,dy,dw,dh);}
+     else native(img,sx,sy,sw,sh,dx,dy,dw,dh);
+    }
     else{
      const d=dynamic.has(img)?prescaledDynamic(img,sx,sy,sw,sh,how):null;
      const c=d?d.canvas:dynamic.has(img)?null:prescaled(img,sx,sy,sw,sh,how);
@@ -147,5 +176,5 @@
   const n=Math.max(1,Math.round(s));
   return Math.abs(s-n)/s<=tolerance?n/k:scale;
  }
- root.PixelScale={fit,rect,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},markDynamic:img=>{if(img&&!dynamic.has(img))dynamic.set(img,0);return img;},touch:img=>{if(img&&dynamic.has(img))dynamic.set(img,dynamic.get(img)+1);},plan,MIN_SHARP,MAX_PRESCALE};
+ root.PixelScale={fit,rect,begin,hdStats:()=>({entries:hdCache.size,pixels:hdPixels,paused:hdPausedUntil>clock()}),install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},markDynamic:img=>{if(img&&!dynamic.has(img))dynamic.set(img,0);return img;},touch:img=>{if(img&&dynamic.has(img))dynamic.set(img,dynamic.get(img)+1);},plan,MIN_SHARP,MAX_PRESCALE};
 })(typeof window!=='undefined'?window:globalThis);
