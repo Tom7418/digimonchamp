@@ -63,3 +63,22 @@ test('사육장 30마리의 행렬은 한 번만 읽고 다음 프레임의 줌�
  assert.equal(ctx.imageSmoothingEnabled,false);
  assert.equal(reads,2);
 });
+test('매 프레임 바뀌는 캔버스(markDynamic)는 판(touch)이 바뀔 때만 다시 키우고, 키운 그림은 양선형(low)으로 늘린다 (0.52.1 최적화)', () => {
+  const calls = [];
+  const mkCtx = (name) => { const c = { name, imageSmoothingEnabled: false, imageSmoothingQuality: 'low', setTransform() {}, clearRect() {}, drawImage(img, ...a) { calls.push({ on: name, img: img.name ?? img, a, q: c.imageSmoothingQuality, s: c.imageSmoothingEnabled }); } }; return c; };
+  const sandbox = { window: {}, OffscreenCanvas: class { constructor(w, h) { this.width = w; this.height = h; this.name = 'scratch'; this.ctx = mkCtx('scratch'); } getContext() { return this.ctx; } } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'pixel-scale.js'), 'utf8'), sandbox);
+  const PS = sandbox.window.PixelScale;
+  const dest = mkCtx('dest'); dest.getTransform = () => ({ a: 2.4, b: 0, c: 0, d: 2.4 });
+  PS.install(dest);
+  const water = { name: 'water', width: 100, height: 50 };
+  PS.markDynamic(water);
+  dest.drawImage(water, 0, 0, 100, 50, 0, 0, 100, 50);
+  dest.drawImage(water, 0, 0, 100, 50, 0, 0, 100, 50); // 판이 같으면 다시 키우지 않음
+  assert.equal(calls.filter((c) => c.on === 'scratch').length, 1);
+  PS.touch(water);
+  dest.drawImage(water, 0, 0, 100, 50, 0, 0, 100, 50);
+  assert.equal(calls.filter((c) => c.on === 'scratch').length, 2);
+  const finals = calls.filter((c) => c.on === 'dest');
+  assert.ok(finals.length === 3 && finals.every((c) => c.img === 'scratch' && c.q === 'low' && c.s === true));
+});

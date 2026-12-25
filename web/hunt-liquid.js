@@ -82,9 +82,24 @@
     return m.points;
   }
 
-  let off = null, offCtx = null;
+  /** 원본 물 자리(첫 프레임의 불투명 픽셀)를 감싸는 사각형 + 물결 여유 2px. 화면 중 이 사각형만 그린다(0.52.1 최적화) */
+  function bounds(m) {
+    if (m.bounds !== undefined) return m.bounds;
+    try {
+      const w = m.frames[0].naturalWidth, h = m.frames[0].naturalHeight;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m.frames[0], 0, 0);
+      const a = x.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let i = y * w * 4 + 3, xx = 0; xx < w; xx++, i += 4) if (a[i]) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; y1 = y; }
+      m.bounds = x1 < 0 ? null : { x0: Math.max(0, x0 - 2), y0: Math.max(0, y0 - 2), x1: Math.min(w, x1 + 3), y1: Math.min(h, y1 + 3) };
+    } catch { m.bounds = false; }
+    return m.bounds;
+  }
+  let off = null, offCtx = null, lastSig = '', lastT = -1;
   function surface(w, h) {
-    if (!off) { off = document.createElement('canvas'); offCtx = off.getContext('2d'); }
+    // 매 프레임 그리는 작업 캔버스라 도트 배율 캐시를 쓰지 않게 표시한다 (pixel-scale.js markDynamic)
+    if (!off) { off = document.createElement('canvas'); offCtx = off.getContext('2d'); root.PixelScale?.markDynamic?.(off); }
     if (off.width < w || off.height < h) { off.width = Math.max(off.width, w); off.height = Math.max(off.height, h); }
     offCtx.setTransform(1, 0, 0, 1, 0, 0);
     offCtx.globalAlpha = 1;
@@ -105,17 +120,37 @@
     const { i, j, f } = frameAt(m.meta, o.t, smooth);
     const zoom = o.zoom || 1;
     // 화면에 보이는 사냥 좌표 범위(1px 여유) → 원본 지도 좌표
-    const hx = Math.max(0, Math.floor(o.cam?.x || 0) - 2), hy = Math.max(0, Math.floor(o.cam?.y || 0) - 2);
-    const vw = Math.min((o.size?.w ?? 960) - hx, Math.ceil(960 / zoom) + 4);
-    const vh = Math.min((o.size?.h ?? 560) - hy, Math.ceil(560 / zoom) + 4);
+    let hx = Math.max(0, Math.floor(o.cam?.x || 0) - 2), hy = Math.max(0, Math.floor(o.cam?.y || 0) - 2);
+    let vw = Math.min((o.size?.w ?? 960) - hx, Math.ceil(960 / zoom) + 4);
+    let vh = Math.min((o.size?.h ?? 560) - hy, Math.ceil(560 / zoom) + 4);
     if (vw <= 0 || vh <= 0) return;
-    const sx = (o.view?.x || 0) + hx, sy = (o.view?.y || 0) + hy;
+    let sx = (o.view?.x || 0) + hx, sy = (o.view?.y || 0) + hy;
+    // 보이는 범위를 물 자리 사각형으로 줄인다 (물이 없는 곳은 그리지 않음)
+    const b = bounds(m);
+    if (b === null) return;
+    if (b) {
+      const nx0 = Math.max(sx, b.x0), ny0 = Math.max(sy, b.y0), nx1 = Math.min(sx + vw, b.x1), ny1 = Math.min(sy + vh, b.y1);
+      if (nx1 <= nx0 || ny1 <= ny0) return;
+      hx += nx0 - sx; hy += ny0 - sy; vw = nx1 - nx0; vh = ny1 - ny0; sx = nx0; sy = ny0;
+    }
     if (classic || !look.amp) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(m.frames[i], sx, sy, vw, vh, hx, hy, vw, vh);
       if (f > 0) { ctx.globalAlpha = f; ctx.drawImage(m.frames[j], sx, sy, vw, vh, hx, hy, vw, vh); ctx.globalAlpha = 1; }
       return;
     }
+    // 물결 작업 그림은 초당 24번만 새로 만든다(0.52.1 최적화). 그 사이 프레임은 지난 그림을 그대로 붙인다.
+    // 카메라·확대·보이는 범위가 바뀌면 바로 새로 만든다
+    const sig = `${o.key}:${sx},${sy},${vw},${vh}:${hx},${hy}`;
+    const fresh = sig !== lastSig || Math.abs(o.t - lastT) >= 1 / 24 || o.t < lastT;
+    if (!fresh) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0, vw, vh, hx, hy, vw, vh);
+      if (look.embers) drawEmbers(ctx, m, o, hx, hy, vw, vh);
+      return;
+    }
+    lastSig = sig; lastT = o.t;
+    root.PixelScale?.touch?.(off);
     const c = surface(vw, vh);
     // 물결의 정수 이동량이 같은 연속 행은 한 번에 복사한다. 혼합 비율과 원본 좌표는 그대로 둔다.
     let start = 0, dx = waveOffset(sy, o.t, look);

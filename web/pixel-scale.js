@@ -11,7 +11,7 @@
 //  3) markHD: 고해상도(HD) 그림은 늘 부드럽게 줄여 그린다.
 (function(root){
  const MIN_SHARP=2,MAX_PRESCALE=4,CACHE_LIMIT=160,EPS=0.05;
- const cache=new Map(),ids=new WeakMap(),hd=new WeakSet();let nextId=1;
+ const cache=new Map(),ids=new WeakMap(),hd=new WeakSet(),dynamic=new WeakMap(),scratch=new WeakMap();let nextId=1;
  const idOf=img=>{let id=ids.get(img);if(!id){id=nextId++;ids.set(img,id);}return id;};
  const sizeOf=img=>({w:img.naturalWidth||img.videoWidth||img.width||0,h:img.naturalHeight||img.videoHeight||img.height||0});
  function makeCanvas(w,h){
@@ -20,6 +20,21 @@
   return null;
  }
  /** 원본의 (sx,sy,sw,sh) 조각을 n배(정수)로 또렷하게 키운 그림. 최근 것 CACHE_LIMIT개만 남긴다 */
+ // 매 프레임 내용이 바뀌는 캔버스(markDynamic, 예: 사냥터 물결)는 캐시하지 않고 그 그림 전용 작업 캔버스 하나를 다시 쓴다.
+ // 예전에는 같은 키로 캐시해 카메라가 멈추면 첫 프레임이 굳고, 움직이면 프레임마다 큰 캔버스를 새로 만들었다(0.52.1 최적화).
+ // 내용이 바뀌면 그 쪽에서 touch(img)로 판을 올린다. 판·조각·배율이 같으면 지난 결과를 그대로 쓴다.
+ function prescaledDynamic(img,sx,sy,sw,sh,n){
+  const w=Math.ceil(sw*n),h=Math.ceil(sh*n),version=dynamic.get(img),key=`${version}:${sx},${sy},${sw},${sh}@${n}`;
+  let s=scratch.get(img);
+  if(!s){const c=makeCanvas(w,h);if(!c)return null;s={canvas:c,key:null};scratch.set(img,s);}
+  if(s.key!==key){
+   const c=s.canvas;
+   if(c.width<w||c.height<h){c.width=Math.max(c.width,w);c.height=Math.max(c.height,h);}
+   const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;g.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+   s.key=key;
+  }
+  return {canvas:s.canvas,w,h};
+ }
  function prescaled(img,sx,sy,sw,sh,n){
   const key=`${idOf(img)}:${sx},${sy},${sw},${sh}@${n}`;
   let c=cache.get(key);
@@ -85,12 +100,15 @@
    }
    if(how==='native')return native(img,...a);
    const before=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   // HD 그림을 줄일 때만 'high'. 정수배로 키운 중간 그림의 남은 1~2배 확대(sharp-bilinear)는 'low'(양선형)이면 충분하고
+   // 'high'는 화면 전체 크기 그림에서 아주 느리다(사냥터 물결: 0.52.1 최적화)
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=how==='smooth'?'high':'low';
    try{
     if(how==='smooth')native(img,sx,sy,sw,sh,dx,dy,dw,dh);
     else{
-     const c=prescaled(img,sx,sy,sw,sh,how);
-     if(c)native(c,0,0,c.width,c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;native(img,...a);}
+     const d=dynamic.has(img)?prescaledDynamic(img,sx,sy,sw,sh,how):null;
+     const c=d?d.canvas:dynamic.has(img)?null:prescaled(img,sx,sy,sw,sh,how);
+     if(c)native(c,0,0,d?d.w:c.width,d?d.h:c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;native(img,...a);}
     }
    }finally{ctx.imageSmoothingEnabled=before;ctx.imageSmoothingQuality=quality;}
   }
@@ -109,5 +127,5 @@
   const n=Math.max(1,Math.round(s));
   return Math.abs(s-n)/s<=tolerance?n/k:scale;
  }
- root.PixelScale={fit,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},plan,MIN_SHARP,MAX_PRESCALE};
+ root.PixelScale={fit,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},markDynamic:img=>{if(img&&!dynamic.has(img))dynamic.set(img,0);return img;},touch:img=>{if(img&&dynamic.has(img))dynamic.set(img,dynamic.get(img)+1);},plan,MIN_SHARP,MAX_PRESCALE};
 })(typeof window!=='undefined'?window:globalThis);

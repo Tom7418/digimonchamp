@@ -439,3 +439,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-25 Claude (0.52.0)
 - 디지몬 정보: #vitals에서 청결 제거(규칙 유지), #mood는 .mood-chip 칸(성격·배틀·승리·페널티, 빈사·병·부상 .bad), #ap는 .ap-block + .resist-block(.resist-grid 5칸). .vital 숫자 칸 max-content.
+
+## 2026-12-25 Claude (0.52.1 최적화)
+- 측정(헤드리스 크롬, 소프트웨어 그리기): 배틀은 창 뒤 흐림(style.css dialog::backdrop blur 5px) 때문에 26fps → #modal.battle-modal·#evolution-dialog의 backdrop-filter 끔 → 60fps.
+- pixel-scale.js: sharp-bilinear의 마지막 확대는 imageSmoothingQuality 'low'(HD 줄이기만 'high'). markDynamic(img)/touch(img): 매 프레임 바뀌는 캔버스는 키 캐시 대신 판 번호로 작업 캔버스 재사용(예전엔 카메라가 멈추면 물결이 굳음).
+- hunt-liquid.js: 물결 작업 그림 초당 24번 갱신, 물 자리(첫 프레임 불투명 사각형)만 그림. 사냥 DPR2 24 → 40fps.
+- 측정 도구는 /tmp에만 있음(저장소 밖). 재측정하려면 playwright로 rAF 간격·CDP Performance.getMetrics를 보면 됨.

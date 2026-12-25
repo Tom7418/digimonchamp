@@ -1117,3 +1117,8 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 .vital{grid-template-columns:50px minmax(0,1fr) max-content!important}
 .vital>span:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;min-width:58px}
 @media (max-width:1000px){.vital{grid-template-columns:38px minmax(0,1fr) max-content!important}.vital>span:last-child{min-width:45px}}
+
+/* 성능(0.52.1): 배틀 창은 계속 움직여 창 뒤 흐림(backdrop-filter)을 프레임마다 다시 계산한다 → 배틀 프레임이 절반으로 떨어져
+   배틀 창만 흐림 대신 조금 더 어두운 덮개를 쓴다. 다른 창(멈춰 있는 창)은 그대로 흐림 */
+#modal.battle-modal::backdrop{backdrop-filter:none;background:#0a1a24cc}
+#evolution-dialog::backdrop{backdrop-filter:none}
