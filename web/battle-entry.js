@@ -18,9 +18,11 @@
   const platePart = (src, x, y, w, h) => `<img class="entry-plate-part" src="${PLATE}${src}.png?v=0.45.0" alt="" style="left:${((PCX + x) / PW * 100).toFixed(3)}%;top:${((PCY + y) / PH * 100).toFixed(3)}%;width:${(w / PW * 100).toFixed(3)}%">`;
   root.battlePlateHtml = function (band, level, prize) {
     const stars = Array.from({ length: Math.max(0, Math.min(10, level)) }, (_, i) => platePart(`star_${(i >> 1) + 1}`, -50 + 4 * (i + 1), i % 2 ? 6 : 1, 8, 8));
-    const money = String(Math.max(0, Math.min(99999, Math.round(prize ?? 0)))).padStart(5, ' ');
-    const digits = [...money].map((ch, i) => (ch === ' ' ? '' : platePart(`digit_${ch}`, 19 + 9 * i, -1, 16, 16)));
-    return `<img class="entry-plate-bg" src="${PLATE}plate_${band}.png?v=0.45.0" alt=""><span class="entry-plate-parts" aria-hidden="true">${platePart('rank', -78, 0, 32, 16)}${stars.join('')}${platePart('coin', 4, 0, 16, 16)}${digits.join('')}${platePart('bit', 65, -1, 24, 16)}</span>`;
+    // 원작 판은 다섯 자리. 타이틀 상금은 여섯 자리(최대 880,000)까지 있어 웹판은 한 칸 왼쪽으로 늘리고 동전을 붙여 옮긴다
+    const money = String(Math.max(0, Math.min(999999, Math.round(prize ?? 0)))).padStart(5, ' ');
+    const first = 55 - 9 * (money.length - 1), coinX = money.length > 5 ? -1 : 4;
+    const digits = [...money].map((ch, i) => (ch === ' ' ? '' : platePart(`digit_${ch}`, first + 9 * i, -1, 16, 16)));
+    return `<img class="entry-plate-bg" src="${PLATE}plate_${band}.png?v=0.45.0" alt=""><span class="entry-plate-parts" aria-hidden="true">${platePart('rank', -78, 0, 32, 16)}${stars.join('')}${platePart('coin', coinX, 0, 16, 16)}${digits.join('')}${platePart('bit', 65, -1, 24, 16)}</span>`;
   };
 
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
@@ -120,10 +122,12 @@
       return left > 0 ? `상금 ${bits(match.prize)} · 오늘 반복 상금 ${left}/${C.TITLE_REPEAT_PRIZE_LIMIT}회 남음` : `오늘 반복 상금 ${C.TITLE_REPEAT_PRIZE_LIMIT}회를 모두 받아 상금 없음`;
     }
 
-    // 타이틀 매치 난이도: 프리 배틀과 같은 별 개수·색 (core titleDifficulty, 웹판 표시). 참가 체크는 육성 화면 오른쪽 '타이틀' 칸에서 한다
-    function titleStarsHtml(match) {
-      const level = C.titleDifficulty?.(match.id, match.format) ?? 0;
-      return level ? `<span class="entry-title-stars">${difficultyStars(level)}</span>` : '';
+    // 타이틀 매치 판: 프리 배틀과 같은 원작 판 그림 (별 개수 = core titleDifficulty, 웹판 표시 — 형규 지정 2026-12-25).
+    // 판의 돈 = 이기면 받는 상금(예선·본선은 우승 상금, 오늘 반복 상금을 다 받았으면 0). 참가 체크는 육성 화면 오른쪽 '타이틀' 칸에서 한다
+    function titlePlatePrize(save, match) {
+      if (match.id === 'prelim') return C.PRELIM_PRIZE;
+      if (match.id === 'final') return C.CHAMP_PRIZE;
+      return C.titleRepeatPrizesLeft?.(save, match.id) === 0 ? 0 : match.prize;
     }
 
     function offerProblem(choice) {
@@ -175,17 +179,18 @@
         if (group === '프리 배틀') return freeOpponentGroup(choices, date);
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
-          const { setup } = choice;
-          const card = `<button type="button" data-opponent="${i}"${choice.closed ? ' disabled' : ''}><b>${esc(choice.name)}</b>
-            <small>${[`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
-              setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ')}</small></button>`;
-          return [setup.match ? `<div class="entry-title-row">${card}${titleStarsHtml(setup.match)}</div>` : card];
+          const { setup } = choice, level = Math.max(1, Math.min(10, C.titleDifficulty?.(setup.match.id, setup.match.format) ?? 1));
+          const meta = [`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
+            setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ');
+          return [`<div class="entry-title-item"><button type="button" class="entry-plate" data-opponent="${i}" data-rank-band="${Math.ceil(level / 2)}"${choice.closed ? ' disabled' : ''}
+            aria-label="${esc(`${choice.name} · 난이도 별 ${level}개 · ${reward(choice)}`)}">${root.battlePlateHtml(Math.ceil(level / 2), level, titlePlatePrize(getSave(), setup.match))}<b class="entry-plate-name">${esc(choice.name)}</b></button>
+            <small class="entry-title-meta">${meta}</small></div>`];
         });
         if (!matches.length && group === '도전장') return '';
         const note = titleRoute && !matches.length ? '현재 신청할 수 있는 타이틀 매치가 없습니다. (07:00~15:00)' : '';
         const schedule = titleRoute && !matches.length ? C.upcoming(save)[0] : '';
         return `<section class="battle-opponent-group">${titleRoute ? '' : `<h3>${group}</h3>`}${note ? `<p class="hint">${note}</p>` : ''}
-          ${schedule ? `<p class="hint">다음 일정 · ${esc(schedule)}</p>` : ''}<div class="menu-list">${matches.join('')}</div></section>`;
+          ${schedule ? `<p class="hint">다음 일정 · ${esc(schedule)}</p>` : ''}<div class="entry-title-plates">${matches.join('')}</div></section>`;
       }).join('');
       const canPreview = !titleRoute && freeOpen(date);
       let selectedFree = canPreview ? choices.find(choice => choice.setup.free && choice.key === offer?.key) : undefined;

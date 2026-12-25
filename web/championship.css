@@ -41,8 +41,9 @@
 .menu-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;border:1px solid #33515f;border-radius:6px;background:#132c3b;color:#eef6f8}
 .menu-list button:hover:not(:disabled){border-color:#ffd36a}
 .menu-list small{color:#9fb5bf}
-.entry-title-row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
-.entry-title-stars{display:flex;align-items:center;padding:0 4px}
+.entry-title-plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 8px}
+.entry-title-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+.entry-title-meta{color:#b9cbd2;font-size:.78rem;line-height:1.35;padding:0 4px}
 .schedule .title-sched{display:flex;align-items:center;gap:8px;list-style:none;margin:0 0 6px -18px;padding:6px 8px;border:1px solid #33515f;border-radius:6px;background:#132c3b}
 .schedule .title-sched.today{border-color:#ffd36a}
 .schedule .title-sched.won{opacity:.7}
@@ -529,16 +530,16 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
   overflow-wrap: anywhere;
 }
 /* 프리 배틀 상대 판: 원작 목록 판 그림 (형규 지정 2026-12-25, battle-entry.js battlePlateHtml) */
-.entry-free-cards button.entry-plate {position: relative; display: block; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; aspect-ratio: 200 / 48; container-type: inline-size; overflow: visible; cursor: pointer}
+:is(.entry-free-cards, .entry-title-plates) button.entry-plate {position: relative; display: block; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; aspect-ratio: 200 / 48; container-type: inline-size; overflow: visible; cursor: pointer}
 .entry-plate .entry-plate-bg, .entry-plate .entry-plate-part {position: absolute; image-rendering: pixelated; pointer-events: none; user-select: none}
 .entry-plate .entry-plate-bg {inset: 0; width: 100%; height: 100%}
 .entry-plate .entry-plate-part {height: auto}
 .entry-plate .entry-plate-name {position: absolute; left: 12%; right: 12%; top: 13%; height: 30%; display: flex; align-items: center; justify-content: center; color: #fff; font: 400 6.2cqw/1 'Championship HD', system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-shadow: -1px 0 #1b2a1b, 1px 0 #1b2a1b, 0 -1px #1b2a1b, 0 1px #1b2a1b, 1px 1px #1b2a1b}
-.entry-free-cards button.entry-plate:not(:disabled):hover {filter: brightness(1.12); background: none}
-.entry-free-cards button.entry-plate[aria-pressed="true"] {filter: brightness(1.18) drop-shadow(0 0 3px #fff6b0) drop-shadow(0 0 1px #fff); box-shadow: none; background: none}
-.entry-free-cards button.entry-plate:disabled {filter: grayscale(.85) brightness(.75); cursor: not-allowed}
-.entry-free-cards button.entry-plate:focus-visible {outline: 2px solid #ffe399; outline-offset: 2px}
+:is(.entry-free-cards, .entry-title-plates) button.entry-plate:not(:disabled):hover {filter: brightness(1.12); background: none}
+:is(.entry-free-cards, .entry-title-plates) button.entry-plate[aria-pressed="true"] {filter: brightness(1.18) drop-shadow(0 0 3px #fff6b0) drop-shadow(0 0 1px #fff); box-shadow: none; background: none}
+:is(.entry-free-cards, .entry-title-plates) button.entry-plate:disabled {filter: grayscale(.85) brightness(.75); cursor: not-allowed}
+:is(.entry-free-cards, .entry-title-plates) button.entry-plate:focus-visible {outline: 2px solid #ffe399; outline-offset: 2px}
 .entry-free-card-meta {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 10px}
 .entry-free-card-meta small {white-space: nowrap; color: #e6edf4; font-size: 11px}
 .entry-free-rank {display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 700 9px/1.1 system-ui, sans-serif}

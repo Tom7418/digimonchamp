@@ -18,3 +18,17 @@ test('별은 둘씩 같은 색, 지그재그 자리, 돈은 앞 0 없이 다섯 
  assert.deepEqual(digits.map(d=>d[0]),['1','6','4','0']);
  assert.ok(Math.abs(digits[0][1]-(99+28)/2)<1e-3); // 네 자리면 두 번째 칸(x 28)부터
 });
+test('타이틀 상금처럼 여섯 자리면 한 칸 왼쪽으로 늘리고 동전도 옮긴다',()=>{
+ const ctx={};vm.createContext(ctx);ctx.window=ctx;vm.runInContext(fs.readFileSync('web/battle-entry.js','utf8'),ctx);
+ const html=ctx.battlePlateHtml(5,10,880000);
+ const digits=[...html.matchAll(/digit_(\d)\.png[^>]*left:([\d.]+)%/g)].map(m=>[m[1],+m[2]]);
+ assert.deepEqual(digits.map(d=>d[0]),['8','8','0','0','0','0']);
+ assert.ok(Math.abs(digits[0][1]-(99+10)/2)<1e-3);
+ assert.match(html,new RegExp(`coin\\.png[^>]*left:${((99-1)/2).toFixed(3)}%`));
+});
+test('타이틀 매치 목록도 같은 판을 쓴다',()=>{
+ const src=fs.readFileSync('web/battle-entry.js','utf8');
+ assert.match(src,/class="entry-title-plates"/);
+ assert.match(src,/entry-title-item"><button type="button" class="entry-plate"/);
+ assert.doesNotMatch(src,/entry-title-row/);
+});

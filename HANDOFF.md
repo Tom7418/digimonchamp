@@ -411,3 +411,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-25 Claude (0.45.0)
 - 프리 배틀 판: tools/extract_battle_plate.py(원본 root/training/schedule_obj_main.*, team_list_plate_scene.nxr) → web/assets/ui/battle-plate/(plate_1~5, star_1~5, digit_0~9, rank, bit, coin, layout.json). battle-entry.js battlePlateHtml(band, level, prize). CSS .entry-plate(container-type, cqw 글자).
 - 육성 화면 타이틀 칸 등 difficultyStarsHtml의 별 색(1~5번째 별마다)은 그대로 — 원작 판 규칙(둘씩)과 다름. 필요하면 맞출 것.
+
+## 2026-12-25 Claude (0.46.0)
+- 타이틀 매치 목록: battle-entry.js opponentStep 타이틀 쪽이 .entry-title-plates > .entry-title-item(판 단추 + .entry-title-meta). titlePlatePrize(). 예전 titleStarsHtml·.entry-title-row 삭제.
+- battlePlateHtml: 돈이 여섯 자리면 첫 숫자 x 10, 동전 x −1 (웹판 확장).
