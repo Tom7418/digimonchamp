@@ -1089,3 +1089,7 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 .rename-field input{flex:1;min-width:0;font:inherit;font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1520;color:var(--ink)}
 .partner-name:has(.rename-btn){justify-content:flex-start}
 .partner-name:has(.rename-btn) #level{margin-left:auto}
+
+/* 개체값 글자: 눌러서 최대치 보기 (0.51.3) */
+#stats .potential[data-potential-tip]{cursor:pointer}
+#stats .potential[data-potential-tip]:focus-visible{outline:2px solid #ffe399;outline-offset:1px}

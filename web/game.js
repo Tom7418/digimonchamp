@@ -583,7 +583,9 @@
       const potentialTag = (k) => {
         if (d.isEgg || d.potential?.[k] === undefined) return '';
         const g = C.potentialGrade(d.potential[k]), cap = C.digimonBounds(d, d.speciesId, k).max, base = C.statBounds(d.speciesId, k).max;
-        return `<em class="potential potential-${g}" title="잠재력 ${g} — 최대 ${cap}${cap > base ? ` (보통 ${base}보다 +${cap - base})` : ''}">${g}</em>`;
+        const tip = `${C.STAT_LABEL[k]} 개체값 ${g} — 최대 ${cap}${cap > base ? ` (보통 ${base}보다 +${cap - base})` : ''}`;
+        // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
+        return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
       };
       setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
       const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
@@ -4679,6 +4681,15 @@
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
   $('#rename')?.addEventListener('click', renameMenu);
+  // 능력치 옆 개체값 글자를 누르면(PC 클릭·휴대폰 터치) 실제 최대치를 알림으로 보여 준다
+  const potentialTip = (e) => {
+    const tag = e.target.closest?.('[data-potential-tip]');
+    if (!tag || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    toast(tag.dataset.potentialTip);
+  };
+  $('#stats')?.addEventListener('click', potentialTip);
+  $('#stats')?.addEventListener('keydown', potentialTip);
   // 육성 화면 오른쪽 '타이틀' 칸의 참가 체크 (형규 지정 2026-12-21: 배틀 메뉴가 아니라 여기서 체크)
   $('#schedule').addEventListener('click', (e) => {
     const b = e.target.closest('[data-title-check]');
