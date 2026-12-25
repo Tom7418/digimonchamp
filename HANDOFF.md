@@ -433,3 +433,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.51.0: Digimon.nick(선택 칸, 옛 저장은 없음) · core renameDigimon/cleanDigimonName/DIGIMON_NAME_MAX 8(0.51.1) · game.js nameOf가 nick 우선 · Entrant.name → 배틀 유닛 이름.
 - 0.50.0: 3대3도 1~3마리 출전. battle-entry.js exactTeam()(통신 대전만 꽉 채움), game.js startBattle은 team.length < format 거부를 없애고 고른 디지몬이 사라졌을 때만 거부.
 - hasFreeTicket은 champion 필요. 챔피언십 체크는 처음 우승 때만 지움. FAINT_RECOVER_DELAY는 0.49.1에서 2.5로 되돌림(원작 플레이 확인).
+
+## 2026-12-25 Claude (0.51.2)
+- 가이드 'potential' 항목(개체값: 능력치별 S~D, 최대치 +0~10%, 진화·디지에그화에도 유지, 웹판 규칙). #training-info 단추를 어두운 테마 색으로.
