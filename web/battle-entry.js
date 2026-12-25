@@ -251,7 +251,7 @@
           <small>${esc(detail)}</small>${sp ? `<small>SP · ${esc(sp)}</small>` : ''}</button>`;
       }).join('');
       step('출전 디지몬 선택', `<p class="entry-match">${esc(offer.name)}</p>
-        <p class="hint">디지몬 ${format}마리를 골라 주세요.${format === 3 ? ' 선택한 순서대로 출전합니다.' : ''}</p>
+        <p class="hint">${format === 1 || exactTeam() ? `디지몬 ${format}마리를 골라 주세요.${format === 3 ? ' 선택한 순서대로 출전합니다.' : ''}` : `디지몬을 ${format}마리까지 골라 주세요. 다 채우지 않아도 출전할 수 있고, 선택한 순서대로 출전합니다.`}</p>
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
         <p id="entry-roster-status" class="hint" role="status"></p>`,
@@ -265,7 +265,7 @@
           b.setAttribute('aria-pressed', String(order >= 0));
           b.querySelector('.roster-order').textContent = order >= 0 ? `${order + 1}. ` : '';
         }
-        primary().disabled = roster.length !== format;
+        primary().disabled = exactTeam() ? roster.length !== format : roster.length === 0; // 원작처럼 3:3도 1~3마리로 출전 (형규 확인 2026-12-25)
         const names = team().filter(Boolean).map(nameOf).join(' → ');
         body().querySelector('#entry-roster-status').textContent = `선택 ${roster.length}/${format}${names ? ' · ' + names : ''}`;
       }
@@ -292,8 +292,11 @@
       return `<span class="dex-portrait" aria-hidden="true" style="${size}background-position:-${x}px -${y}px"></span>`;
     }
 
+    // 통신 대전 팀 코드는 1마리 또는 3마리 형식이라 그대로 꽉 채운다. 프리 배틀·타이틀·도전장은 1마리부터 출전할 수 있다(원작)
+    function exactTeam() { return !!(offer?.setup?.link || offer?.setup?.exportCode); }
     function teamProblem() {
-      return roster.length !== format ? `디지몬 ${format}마리를 선택해 주세요.` : team().map(eligibility).find(Boolean) || '';
+      if (exactTeam() && roster.length !== format) return `디지몬 ${format}마리를 선택해 주세요.`;
+      return !roster.length ? '디지몬을 1마리 이상 선택해 주세요.' : roster.length > format ? `디지몬은 ${format}마리까지 출전할 수 있어요.` : team().map(eligibility).find(Boolean) || '';
     }
 
     // 도전을 받아 들어온 창에서 도전이 사라졌으면 프리 배틀 목록으로 빠지지 않고 알리고 끝낸다
@@ -325,7 +328,7 @@
         const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}${fieldTag(f, false)}</li>`;
       }).join('');
-      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${format} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${roster.length} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         <div class="entry-teams"><section><h3>내 팀</h3><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);

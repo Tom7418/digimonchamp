@@ -430,4 +430,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 추가종 cap은 added-digimon.json species.cap. 새 디지몬을 추가할 때 cap도 넣을 것(조그레스 결과 = data.ts jogressCap(재료 합, STAGE_CAP_MAX[세대]), 테스트가 검사).
 - 알은 EGG_CAP 12G(0.49.4).
 - 로프 끊기는 거리 ROPE_SNAP_DISTANCE 160 고정(0.49.5, 원본). Rope.durability는 상점 설명 글용.
+- 0.50.0: 3대3도 1~3마리 출전. battle-entry.js exactTeam()(통신 대전만 꽉 채움), game.js startBattle은 team.length < format 거부를 없애고 고른 디지몬이 사라졌을 때만 거부.
 - hasFreeTicket은 champion 필요. 챔피언십 체크는 처음 우승 때만 지움. FAINT_RECOVER_DELAY는 0.49.1에서 2.5로 되돌림(원작 플레이 확인).

@@ -1770,7 +1770,8 @@
   function startBattle(setup, selection, prepared) {
     const team = members(setup.format,selection);
     if (!team.length || team.some(d=>!canFight(d))) return toast('출전할 수 있는 디지몬이 없어요. (알·병·부상은 출전 불가)');
-    if (team.length < setup.format) return toast(`${setup.format}:${setup.format}에는 건강한 디지몬 ${setup.format}마리가 필요해요.`);
+    // 원작처럼 3:3도 1~3마리로 출전할 수 있다(형규 확인 2026-12-25). 고른 디지몬이 사라졌으면 다른 디지몬으로 채우지 않고 거부한다
+    if (Array.isArray(selection) && team.length !== Math.min(selection.length, setup.format)) return toast('고른 디지몬을 찾을 수 없어요. 다시 골라 주세요.');
     if(new Set(team.map(d=>d.uid)).size!==team.length)return toast('같은 디지몬을 중복 출전시킬 수 없어요.');
     if(setup.match){const problems=C.entryProblems(setup.match,team);if(problems.length)return toast(problems.join(', '));}
     // 원본: 타이틀 참가비는 출전을 정할 때 내고, 모자라면 출전할 수 없다 (overlay9_10 0x2115DE8)
