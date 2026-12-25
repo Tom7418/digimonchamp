@@ -974,9 +974,9 @@ describe('hunting', () => {
     expect(wildRegen('즈루몬', 0, 220, 1)).toBeCloseTo(12);
     expect(wildRegen('즈루몬', 110, 220, 100)).toBe(176);
     expect(wildRegen('즈루몬', 200, 220, 1)).toBe(200);
-    // 원본 0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝). 회복은 기절하자마자 시작(0x02115474의 2.5초 단계는 아무 데서도 안 읽음, 2026-12-25)
-    expect(faintWakeSeconds(220)).toBeCloseTo(220 * 0.5 / 12);
-    expect(faintWakeSeconds(220, 0.8)).toBeCloseTo(220 * 0.8 / 12);
+    // 원본 0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝), 회복 전 2.5초(0x02115474 단계 150프레임 — 원작 플레이 확인, 형규 2026-12-25)
+    expect(faintWakeSeconds(220)).toBeCloseTo(2.5 + 220 * 0.5 / 12);
+    expect(faintWakeSeconds(220, 0.8)).toBeCloseTo(2.5 + 220 * 0.8 / 12);
   });
   it('rope follows the original rope table (gauge, drain, distance zones)', () => {
     // 원본 0xC8DCC: α 6초 · β 12초 · γ 17초

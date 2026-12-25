@@ -428,4 +428,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-25 Claude (0.49.0)
 - Species.size = 배 크기(+32, 배고픔·먹이), Species.cap = 사육 용량·체중 G(+33). 용량 계산(usedCapacity·진화·조그레스·포획·메모리카드·체중 조건·화면 G 표시)은 cap만 쓴다. species.txt 맨 끝 칸이 cap(tools/extract_species.py).
 - 추가종 cap은 added-digimon.json species.cap. 새 디지몬을 추가할 때 cap도 넣을 것(조그레스 결과 = round((재료A + 재료B) × 0.75), 테스트가 검사).
-- hasFreeTicket은 champion 필요. 챔피언십 체크는 처음 우승 때만 지움. FAINT_RECOVER_DELAY = 0.
+- hasFreeTicket은 champion 필요. 챔피언십 체크는 처음 우승 때만 지움. FAINT_RECOVER_DELAY는 0.49.1에서 2.5로 되돌림(원작 플레이 확인).
