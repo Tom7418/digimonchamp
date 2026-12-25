@@ -47,6 +47,8 @@ export type Personality = (typeof PERSONALITIES)[number];
 export interface Digimon {
   uid: number;
   speciesId: string;
+  /** 테이머가 붙인 이름 (없으면 종 이름). 진화해도 그대로 (웹판 0.51.0, 원작도 이름 입력 칸이 있음) */
+  nick?: string;
   isEgg: boolean;
   /** 디지에그화 후 다시 태어날 유년기I */
   originBaby: string;

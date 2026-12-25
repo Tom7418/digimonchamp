@@ -1423,6 +1423,28 @@ const update = (save: SaveData, uid: number, fn: (d: Digimon) => Digimon): SaveD
 });
 const find = (save: SaveData, uid: number) => save.digimon.find((d) => d.uid === uid);
 
+/**
+ * 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 5글자: 원작 이름 입력 창(ui/hunt/result/name_edit.nxr 입력 칸 폭 5)과
+ * 원작 NPC 디지몬 이름의 최대 길이(5글자)를 따른다. 빈 이름이면 종 이름으로 돌아간다.
+ */
+export const DIGIMON_NAME_MAX = 5;
+export function cleanDigimonName(name: string): string {
+  return [...String(name ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, DIGIMON_NAME_MAX).join('');
+}
+export function renameDigimon(save: SaveData, uid: number, name: string): ActionResult {
+  const d = save.digimon.find((x) => x.uid === uid);
+  if (!d) return fail(save, '디지몬을 찾을 수 없습니다.');
+  if (d.isEgg) return fail(save, '디지에그에는 이름을 붙일 수 없어요. 부화한 뒤에 붙여 주세요.');
+  if ([...String(name ?? '').trim()].length > DIGIMON_NAME_MAX) return fail(save, `이름은 ${DIGIMON_NAME_MAX}글자까지 붙일 수 있어요.`);
+  const nick = cleanDigimonName(name);
+  const species = getSpecies(d.speciesId).name;
+  const next = update(save, uid, (x) => {
+    const { nick: _old, ...rest } = x;
+    return nick && nick !== species ? { ...rest, nick } : rest;
+  });
+  return { ok: true, message: nick && nick !== species ? `이름을 「${nick}」(으)로 바꿨습니다.` : `이름을 ${species}(으)로 되돌렸습니다.`, save: next };
+}
+
 export function feed(save: SaveData, uid: number): ActionResult {
   const d = find(save, uid);
   if (!d || d.isEgg || isSleeping(d)) return fail(save, '먹이를 줄 수 없어요.');

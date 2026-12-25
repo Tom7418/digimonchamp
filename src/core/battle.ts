@@ -434,6 +434,8 @@ export interface Entrant {
   resist?: Record<ResistKey, number>;
   /** 배틀을 분노(상태 1)로 시작하는 초. 프로틴을 먹고 나가면 생긴다 */
   rageSeconds?: number;
+  /** 화면에 보일 이름 (테이머가 붙인 이름). 없으면 종 이름 */
+  name?: string;
 }
 
 /**
@@ -448,6 +450,7 @@ export const proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max
 export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): Entrant => ({
   uid: d.uid,
   speciesId: d.speciesId,
+  ...(d.nick ? { name: d.nick } : {}),
   stats: effectiveStats(d),
   personality: d.personality,
   mode,
@@ -504,7 +507,7 @@ export function createBattle(mine: Entrant[], foes: Entrant[], field = 0, rng?: 
         id: units.length,
         team,
         uid: e.uid,
-        name: sp.name,
+        name: e.name || sp.name,
         speciesId: sp.id,
         attr: sp.attr,
         stats: e.stats,

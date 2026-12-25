@@ -194,7 +194,8 @@
   }
 
   // ---------- 상태 도우미 ----------
-  const nameOf = (d) => (d.isEgg ? '디지에그' : C.getSpecies(d.speciesId).name);
+  // 테이머가 붙인 이름이 있으면 그 이름 (0.51.0), 없으면 종 이름
+  const nameOf = (d) => (d.isEgg ? '디지에그' : d.nick || C.getSpecies(d.speciesId).name);
   // 디지에그 그림: 원본처럼 디지에그화 횟수에 따라 e000(처음 흰 알)~e007
   const eggName = (d) => { const i = C.eggSpriteIndex(d.eggs); return i ? '디지에그' + i : '디지에그'; };
   // 위치만 기억하고 개체는 매번 최신 저장에서 읽는다. 진화·부화·팀 재정렬 후에도 UID를 확인한다.
@@ -510,6 +511,7 @@
     // 디지몬이 한 마리도 없을 때 (원작처럼 마지막 한 마리도 로스트 — 형규 지정 2026-12-25): 사냥에서 다시 잡아 이어 간다
     if (!d) {
       setText('#name', '디지몬 없음');
+      const renameBtn = $('#rename'); if (renameBtn) renameBtn.hidden = true;
       setText('#level', '');
       setText('#stage', '');
       setText('#xp-heading', '');
@@ -527,7 +529,8 @@
     } else {
       const sp = C.getSpecies(d.speciesId);
       setText('#name', nameOf(d));
-      setText('#level', d.isEgg ? '부화 대기' : C.STAGE_LABEL[sp.stage]);
+      setText('#level', d.isEgg ? '부화 대기' : d.nick ? `${sp.name} · ${C.STAGE_LABEL[sp.stage]}` : C.STAGE_LABEL[sp.stage]);
+      const renameBtn = $('#rename'); if (renameBtn) renameBtn.hidden = !!d.isEgg;
       setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.cap}G`);
       const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
       setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
@@ -4655,6 +4658,27 @@
 
   $('#training-info').onclick=()=>{if(!battle&&!hunt)trainingMenu();};
   document.querySelectorAll('[data-action]').forEach((b) => (b.onclick = () => act(b.dataset.action)));
+  // 디지몬 이름 붙이기 (형규 지정 2026-12-25, 최대 C.DIGIMON_NAME_MAX글자 — 원작 이름 입력 칸 폭 5). 빈 칸이면 종 이름으로
+  function renameMenu() {
+    const d = current();
+    if (!d || d.isEgg) return;
+    const species = C.getSpecies(d.speciesId).name;
+    showModal('이름 붙이기', `<p class="hint">${esc(species)}에게 붙일 이름을 ${C.DIGIMON_NAME_MAX}글자까지 적어 주세요. 비워 두면 종 이름으로 돌아갑니다. 진화해도 이름은 그대로입니다.</p>
+      <label class="rename-field">이름 <input id="rename-input" maxlength="${C.DIGIMON_NAME_MAX * 2}" value="${esc(d.nick ?? '')}" placeholder="${esc(species)}" autocomplete="off" spellcheck="false"></label>
+      <p id="rename-count" class="hint" role="status"></p>`, 'DIGIMON', '이름 정하기');
+    const input = $('#rename-input'), count = $('#rename-count');
+    const show = () => { const n = [...input.value.trim()].length; count.textContent = `${n}/${C.DIGIMON_NAME_MAX}글자${n > C.DIGIMON_NAME_MAX ? ' · 너무 깁니다' : ''}`; $('#modal-ok').disabled = n > C.DIGIMON_NAME_MAX; };
+    input.oninput = show; show();
+    const apply = () => {
+      const r = C.renameDigimon(save, d.uid, input.value);
+      if (!r.ok) { toast(r.message); return; }
+      save = r.save; persist(); log(r.message); closeModal(); render();
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!$('#modal-ok').disabled) apply(); } };
+    $('#modal-ok').onclick = apply;
+    setTimeout(() => { input.focus(); input.select(); }, 0);
+  }
+  $('#rename')?.addEventListener('click', renameMenu);
   // 육성 화면 오른쪽 '타이틀' 칸의 참가 체크 (형규 지정 2026-12-21: 배틀 메뉴가 아니라 여기서 체크)
   $('#schedule').addEventListener('click', (e) => {
     const b = e.target.closest('[data-title-check]');

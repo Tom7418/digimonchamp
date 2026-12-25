@@ -1080,3 +1080,10 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 /* 수명 끝 경고 (2026-12-25) */
 .life-warn{margin:4px 0 2px;padding:5px 8px;border-radius:6px;background:#fff1d6;border:1px solid #e0a23c;color:#7a3e00;font-size:12px;line-height:1.45}
 
+/* 디지몬 이름 붙이기 (0.51.0) */
+.partner-name .rename-btn{min-width:0;padding:0 6px;margin-left:4px;font-size:14px;line-height:1.4;border-radius:6px;vertical-align:middle}
+.partner-name .rename-btn[hidden]{display:none}
+.rename-field{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+.rename-field input{flex:1;min-width:0;font:inherit;font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1520;color:var(--ink)}
+.partner-name:has(.rename-btn){justify-content:flex-start}
+.partner-name:has(.rename-btn) #level{margin-left:auto}

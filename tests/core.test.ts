@@ -5467,3 +5467,23 @@ describe('사육 용량 G (원본 종 표 +33, 2026-12-25 확인)', () => {
     expect(entryProblems(t, [light]).some((p) => p.includes('체중'))).toBe(true);
   });
 });
+
+describe('디지몬 이름 붙이기 (0.51.0, 형규 지정)', () => {
+  it('5글자까지, 비우면 종 이름, 알은 안 됨, 진화해도 유지, 배틀 이름에 쓰임', async () => {
+    const { renameDigimon, DIGIMON_NAME_MAX, cleanDigimonName } = await import('../src/core/care');
+    expect(DIGIMON_NAME_MAX).toBe(5);
+    let s: SaveData = { ...freshSave(0), digimon: [newDigimon(1, '코로몬'), { ...newDigimon(2, '코로몬'), isEgg: true }] };
+    let r = renameDigimon(s, 1, '  꼬마  용 ');
+    expect(r.ok).toBe(true); s = r.save;
+    expect(s.digimon[0].nick).toBe('꼬마 용');
+    expect(renameDigimon(s, 1, '여섯글자이름').ok).toBe(false);
+    expect(renameDigimon(s, 2, '알').ok).toBe(false);
+    expect(cleanDigimonName('<b>x</b>')).toBe('bx/b');
+    expect(entrantOf(s.digimon[0]).name).toBe('꼬마 용');
+    const evolved = { ...s.digimon[0], speciesId: '아구몬' };
+    expect(createBattle([entrantOf(evolved)], [entrantOf(newDigimon(9, '아구몬'))]).units[0].name).toBe('꼬마 용');
+    r = renameDigimon(s, 1, '');
+    expect(r.save.digimon[0].nick).toBeUndefined();
+    expect(renameDigimon(s, 1, '코로몬').save.digimon[0].nick).toBeUndefined();
+  });
+});

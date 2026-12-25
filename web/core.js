@@ -9226,6 +9226,34 @@ var ChampCore = (function(exports) {
 		digimon: save.digimon.map((d) => d.uid === uid ? fn(d) : d)
 	});
 	var find = (save, uid) => save.digimon.find((d) => d.uid === uid);
+	/**
+	* 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 5글자: 원작 이름 입력 창(ui/hunt/result/name_edit.nxr 입력 칸 폭 5)과
+	* 원작 NPC 디지몬 이름의 최대 길이(5글자)를 따른다. 빈 이름이면 종 이름으로 돌아간다.
+	*/
+	var DIGIMON_NAME_MAX = 5;
+	function cleanDigimonName(name) {
+		return [...String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim()].slice(0, 5).join("");
+	}
+	function renameDigimon(save, uid, name) {
+		const d = save.digimon.find((x) => x.uid === uid);
+		if (!d) return fail(save, "디지몬을 찾을 수 없습니다.");
+		if (d.isEgg) return fail(save, "디지에그에는 이름을 붙일 수 없어요. 부화한 뒤에 붙여 주세요.");
+		if ([...String(name ?? "").trim()].length > 5) return fail(save, `이름은 5글자까지 붙일 수 있어요.`);
+		const nick = cleanDigimonName(name);
+		const species = getSpecies(d.speciesId).name;
+		const next = update(save, uid, (x) => {
+			const { nick: _old, ...rest } = x;
+			return nick && nick !== species ? {
+				...rest,
+				nick
+			} : rest;
+		});
+		return {
+			ok: true,
+			message: nick && nick !== species ? `이름을 「${nick}」(으)로 바꿨습니다.` : `이름을 ${species}(으)로 되돌렸습니다.`,
+			save: next
+		};
+	}
 	function feed(save, uid) {
 		const d = find(save, uid);
 		if (!d || d.isEgg || isSleeping(d)) return fail(save, "먹이를 줄 수 없어요.");
@@ -17613,6 +17641,7 @@ var ChampCore = (function(exports) {
 	var entrantOf = (d, mode = d.tactic ?? "일반") => ({
 		uid: d.uid,
 		speciesId: d.speciesId,
+		...d.nick ? { name: d.nick } : {},
 		stats: effectiveStats(d),
 		personality: d.personality,
 		mode,
@@ -17690,7 +17719,7 @@ var ChampCore = (function(exports) {
 				id: units.length,
 				team,
 				uid: e.uid,
-				name: sp.name,
+				name: e.name || sp.name,
 				speciesId: sp.id,
 				attr: sp.attr,
 				stats: e.stats,
@@ -21179,6 +21208,7 @@ var ChampCore = (function(exports) {
 	exports.DECOY_IDLE = DECOY_IDLE;
 	exports.DECOY_SPEED = DECOY_SPEED;
 	exports.DEX_ORDER = DEX_ORDER;
+	exports.DIGIMON_NAME_MAX = DIGIMON_NAME_MAX;
 	exports.DISABLED_CAGES = DISABLED_CAGES;
 	exports.DROWSY_WALK_DIVISOR = DROWSY_WALK_DIVISOR;
 	exports.DYING_AFTER_MINUTES = DYING_AFTER_MINUTES;
@@ -21447,6 +21477,7 @@ var ChampCore = (function(exports) {
 	exports.chooseAction = chooseAction;
 	exports.chooseTarget = chooseTarget;
 	exports.clean = clean;
+	exports.cleanDigimonName = cleanDigimonName;
 	exports.cleanOne = cleanOne;
 	exports.cleanRelief = cleanRelief;
 	exports.completeTraining = completeTraining;
@@ -21658,6 +21689,7 @@ var ChampCore = (function(exports) {
 	exports.releaseFromCard = releaseFromCard;
 	exports.relocate = relocate;
 	exports.remember = remember;
+	exports.renameDigimon = renameDigimon;
 	exports.reqScale = reqScale;
 	exports.resistBounds = resistBounds;
 	exports.resistTrainedRatio = resistTrainedRatio;
