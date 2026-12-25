@@ -528,7 +528,7 @@
       const sp = C.getSpecies(d.speciesId);
       setText('#name', nameOf(d));
       setText('#level', d.isEgg ? '부화 대기' : C.STAGE_LABEL[sp.stage]);
-      setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.size}G`);
+      setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.cap}G`);
       const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
       setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
       if (d.isEgg) {
@@ -3304,7 +3304,7 @@
     hunt.released = roll.released;
     hunt.caught = [];
     // 데려간 디지몬은 사냥 동안 메모리 카드 용량을 차지한다(원본 포획 때 카드 목록 용량을 합침, 0x02114F84~)
-    if (taken) hunt.carried += C.getSpecies(taken.speciesId).size;
+    if (taken) hunt.carried += C.getSpecies(taken.speciesId).cap;
     for (const d of roll.released) {
       const w = spawnWild(field, d.speciesId);
       if (w) { w.released = d; w.taken = d === taken; w.personality = d.personality; w.hp = w.max = C.wildHp(d); hunt.wilds.push(w); }
@@ -3570,7 +3570,7 @@
         }
       }
       if (w.ko) {
-        // 기절(원본 두뇌 상태 11): 2.5초 뒤 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8).
+        // 기절(원본 두뇌 상태 11): 바로 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8, 2.5초 기다림 없음).
         // 깨어난 뒤에도 80%까지는 회복이 이어진다(0x0210FD3C). core FAINT_RECOVER_DELAY·WILD_WAKE_RATIO 참고
         w.koTime = (w.koTime || 0) + dt;
         if (w.koTime >= C.FAINT_RECOVER_DELAY) {
@@ -3968,7 +3968,7 @@
   }
   function captureFainted(w) {
     // 데려간 개체는 이미 카드 용량을 차지하고 있으니 다시 잡아도 더하지 않는다
-    const own = w.taken ? C.getSpecies(w.id).size : 0;
+    const own = w.taken ? C.getSpecies(w.id).cap : 0;
     // 메모리 카드에서 놓아준 개체(w.stored)는 다시 잡으면 같은 디지몬으로 돌아온다(원작은 같은 배우를 다시 야생으로 돌림)
     const stored = w.stored ?? w.released ?? w.wild;
     const r = stored ? C.captureReleased(save, stored, Math.random, hunt.carried - own) : C.capture(save, w.id, Math.random, hunt.carried, w.personality);
@@ -4022,7 +4022,7 @@
     const list = huntCardList();
     const items = list.map((c, i) => {
       const d = digi(c.cardUid), sp = C.getSpecies(d.speciesId);
-      return `<li class="hunt-card-mon" data-card="${i}" title="끌어서 사냥터에 놓으면 풀어 줍니다">${window.dexPortraitHtml?.(d.speciesId, { fit: [48, 40, 1] }) ?? ''}<span><b>${esc(nameOf(d))}</b><small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.size}G</small></span></li>`;
+      return `<li class="hunt-card-mon" data-card="${i}" title="끌어서 사냥터에 놓으면 풀어 줍니다">${window.dexPortraitHtml?.(d.speciesId, { fit: [48, 40, 1] }) ?? ''}<span><b>${esc(nameOf(d))}</b><small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.cap}G</small></span></li>`;
     }).join('');
     el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${save.memoryCard}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
     el.hidden = false;

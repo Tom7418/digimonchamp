@@ -34,8 +34,10 @@ export interface Species {
   stage: Stage;
   family: Family;
   attr: SpeciesAttr;
-  /** 용량(G) */
+  /** 배 크기(포만감 칸 수, 원본 종 표 +32 — overlay18 0x211A3C8). 사육 용량이 아님 */
   size: number;
+  /** 사육 용량·체중 G (원본 종 표 +33 = +34 — 진화·받기·포획 용량 검사, 타이틀 체중 조건). 조그레스 종은 두 재료 합 × 0.75(웹판) */
+  cap: number;
   evos: Evo[];
 }
 

@@ -15,7 +15,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
-import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
+import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
@@ -687,7 +687,8 @@ describe('evolution', () => {
     expect(findEvolution(agu, 1, 100)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'rank' });
     expect(findEvolution(agu, 2, 100)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'rank' });
     expect(findEvolution(agu, 3, 100)).toEqual({ kind: 'evolve', to: '그레이몬' }); // 레드 테이머부터 성숙기
-    expect(findEvolution(agu, 3, 2)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'capacity' });
+    expect(findEvolution(agu, 3, 2)).toEqual({ kind: 'evolve', to: '그레이몬' }); // 사육 용량 아구몬 14G → 그레이몬 16G (원본 종 표 +33)
+    expect(findEvolution(agu, 3, 1)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'capacity' });
     expect(maxStageForRank(7)).toBe(6);
   });
   it('코로몬의 세 번째 배틀 직후 성장 대기나 시간 진행 없이 아구몬으로 진화한다', () => {
@@ -715,13 +716,13 @@ describe('evolution', () => {
   });
   it('동시 진화는 남은 용량을 순서대로 사용하고 비출전 개체·알은 그대로 둔다', () => {
     const digimon = ['코로몬', '코로몬', '코로몬', '깜몬'].map((name, i) => ({ ...newDigimon(i + 1, name), battles: i < 2 ? 3 : 0 }));
-    // 그린 테이머 용량 64G(원본 랭크 표): 진화 못 하는 큰 디지몬으로 채워 남은 용량을 2G로 맞춘다
-    const filler = [{ ...newDigimon(5, '그레이몬'), battles: 0 }, { ...newDigimon(6, '메탈그레이몬'), battles: 0 }];
+    // 그린 테이머 용량 64G: 코로몬 12G×3 + 깜몬 12G + 랭크에 막힌 아구몬 14G = 62G → 남은 2G(코로몬→아구몬 한 마리분)
+    const filler = [{ ...newDigimon(5, '아구몬'), battles: 0 }];
     const s = { ...freshSave(0), digimon: [...digimon, ...filler] };
-    expect(s.digimon.reduce((sum,d)=>sum+getSpecies(d.speciesId).size,0)).toBe(62);
+    expect(s.digimon.reduce((sum,d)=>sum+getSpecies(d.speciesId).cap,0)).toBe(62);
     const r = evaluateEvolutions(s, () => 0.5, new Set([1, 2]));
     expect(r.events.filter(e=>e.type==='evolved')).toHaveLength(1);
-    expect(r.save.digimon.map(d=>d.speciesId)).toEqual(['아구몬', '코로몬', '코로몬', '깜몬', '그레이몬', '메탈그레이몬']);
+    expect(r.save.digimon.map(d=>d.speciesId)).toEqual(['아구몬', '코로몬', '코로몬', '깜몬', '아구몬']);
     const egg = { ...digimon[0], isEgg: true };
     expect(evaluateEvolutions({ ...s, digimon: [egg] }).events).toHaveLength(0);
     expect(evaluateEvolutions(s, () => 0.5, new Set([4])).events).toHaveLength(0);
@@ -746,7 +747,7 @@ describe('evolution', () => {
   });
   it('용량과 랭크 제한이 풀린 즉시 시간 진행 없이 다시 진화한다', () => {
     const d = newDigimon(1, '코로몬');d.ap.물 = 20;
-    const filler = [newDigimon(5, '그레이몬'), newDigimon(6, '메탈그레이몬')]; // 32G + 32G = 64G 가득
+    const filler = [newDigimon(5, '그레이몬')]; // 코로몬 12G×4 + 그레이몬 16G = 64G 가득
     const full = { ...freshSave(0), digimon: [d, ...[2,3,4].map(uid=>newDigimon(uid, '코로몬')), ...filler] };
     expect(evaluateEvolutions(full).events).toHaveLength(0);
     const freed = { ...full, digimon: full.digimon.filter(x=>x.uid!==4) }, r = evaluateEvolutions(freed, () => .5);
@@ -973,9 +974,9 @@ describe('hunting', () => {
     expect(wildRegen('즈루몬', 0, 220, 1)).toBeCloseTo(12);
     expect(wildRegen('즈루몬', 110, 220, 100)).toBe(176);
     expect(wildRegen('즈루몬', 200, 220, 1)).toBe(200);
-    // 원본 0x02115474(2.5초)·0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝), 형규 지정 2026-12-16
-    expect(faintWakeSeconds(220)).toBeCloseTo(2.5 + 220 * 0.5 / 12);
-    expect(faintWakeSeconds(220, 0.8)).toBeCloseTo(2.5 + 220 * 0.8 / 12);
+    // 원본 0x021153B8(50% 깨어남)·0x0210FD8C(80% 회복 끝). 회복은 기절하자마자 시작(0x02115474의 2.5초 단계는 아무 데서도 안 읽음, 2026-12-25)
+    expect(faintWakeSeconds(220)).toBeCloseTo(220 * 0.5 / 12);
+    expect(faintWakeSeconds(220, 0.8)).toBeCloseTo(220 * 0.8 / 12);
   });
   it('rope follows the original rope table (gauge, drain, distance zones)', () => {
     // 원본 0xC8DCC: α 6초 · β 12초 · γ 17초
@@ -3628,8 +3629,9 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
   });
   it('프리 티켓(전 타이틀 제패): 사냥 입장료 0, 안내 0x5A. 디지몬 컴플리트(원본 216종 등록 + 골드 이상): 안내 0x5B', () => {
     const s = freshEggSave(0);
-    const all = { ...s, titles: TITLES.map((t) => t.id) };
+    const all = { ...s, titles: TITLES.map((t) => t.id), champion: true }; // 챔프 + 타이틀 전부 = 마스터 (overlay9_8 0x2110958)
     expect(hasFreeTicket(s)).toBe(false); expect(hasFreeTicket(all)).toBe(true);
+    expect(hasFreeTicket({ ...all, champion: false })).toBe(false);
     expect(huntFields(all).every((f) => f.fee === 0)).toBe(true);
     expect(huntFields(s).some((f) => f.fee > 0)).toBe(true);
     expect(rollTutorialMail(all).pendingMails).toEqual([0x5a]);
@@ -5172,7 +5174,7 @@ describe('웹판 추가 디지몬 상대 (원작 NPC 규칙, 형규 지정 2026-
   });
 });
 
-import { takeToHunt, takeToHuntReason } from '../src/core/care';
+import { takeToHunt, takeToHuntReason, usedCapacity } from '../src/core/care';
 describe('사냥에 데려가 놓아주기 (원작 arm9 0x02057F78·overlay9_0 0x0211DC1C, 형규 지정 2026-12-16)',()=>{
   it('1마리를 데려가면 사육장에서 빠지고 그 사냥터에 놓이며, 사육장에서 놓아준 디지몬과 함께 나온다. 못 잡으면 특별 출현 칸',()=>{
     const fld=huntFields(freshSave(0)).find((x)=>x.id==='다이나 초원')!;
@@ -5442,5 +5444,22 @@ describe('타이틀이 열리는 랭크 (원작 arm9 0x02088698: 등급 ≤ 랭�
     expect(tamerRank(plat)).toBe(8);
     expect(todaysMatches(plat).some((m) => m.id === big.id)).toBe(false);
     expect(todaysMatches({ ...plat, champion: true }).some((m) => m.id === big.id)).toBe(true);
+  });
+});
+
+describe('사육 용량 G (원본 종 표 +33, 2026-12-25 확인)', () => {
+  it('배 크기(+32)와 사육 용량(+33)은 다른 칸, 알은 0, 조그레스 종은 두 재료 합 × 0.75', () => {
+    expect(getSpecies('코로몬')).toMatchObject({ size: 8, cap: 12 });
+    expect(getSpecies('워그레이몬')).toMatchObject({ size: 24, cap: 32 });
+    const egg = { ...newDigimon(1, '코로몬'), isEgg: true };
+    expect(usedCapacity({ ...freshSave(0), digimon: [egg, newDigimon(2, '코로몬')] })).toBe(12);
+    for (const r of JOGRESS) expect(getSpecies(r.result).cap).toBe(Math.round((getSpecies(r.parts[0]).cap + getSpecies(r.parts[1]).cap) * 0.75));
+  });
+  it('타이틀 체중 조건도 사육 용량 G로 본다 (개체 +0x10 = 종 표 +34 = +33)', () => {
+    const t = TITLES.find((x) => x.minWeight)!;
+    expect(t.minWeight).toBe(24);
+    const heavy = { ...newDigimon(1, '워그레이몬') }, light = { ...newDigimon(2, '그레이몬') };
+    expect(entryProblems(t, [heavy]).some((p) => p.includes('체중'))).toBe(false);
+    expect(entryProblems(t, [light]).some((p) => p.includes('체중'))).toBe(true);
   });
 });

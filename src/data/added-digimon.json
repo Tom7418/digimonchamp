@@ -12,6 +12,7 @@
       "stage": 4,
       "english": "XVMON",
       "size": 14,
+      "cap": 16,
       "life": 17280,
       "stats": [
         9,
@@ -114,6 +115,7 @@
       "stage": 1,
       "english": "LEAFMON",
       "size": 6,
+      "cap": 12,
       "life": 1440,
       "stats": [
         0,
@@ -198,6 +200,7 @@
       "stage": 2,
       "english": "MINOMON",
       "size": 8,
+      "cap": 12,
       "life": 5760,
       "stats": [
         1,
@@ -292,6 +295,7 @@
       "stage": 3,
       "english": "WORMMON",
       "size": 10,
+      "cap": 14,
       "life": 11520,
       "stats": [
         4,
@@ -396,6 +400,7 @@
       "stage": 4,
       "english": "STINGMON",
       "size": 14,
+      "cap": 16,
       "life": 17280,
       "stats": [
         8,
@@ -500,6 +505,7 @@
       "stage": 5,
       "english": "JEWELBEEMON",
       "size": 18,
+      "cap": 24,
       "life": 24480,
       "stats": [
         12,
@@ -604,6 +610,7 @@
       "stage": 5,
       "english": "PAILDRAMON",
       "size": 18,
+      "cap": 24,
       "life": 24480,
       "stats": [
         14,
@@ -750,6 +757,7 @@
       "ropePower": 1,
       "ropeSize": 1,
       "size": 6,
+      "cap": 12,
       "sleep": [
         30,
         60
@@ -844,6 +852,7 @@
       "ropePower": 1,
       "ropeSize": 1,
       "size": 8,
+      "cap": 12,
       "sleep": [
         30,
         60
@@ -948,6 +957,7 @@
       "ropePower": 1,
       "ropeSize": 1,
       "size": 10,
+      "cap": 14,
       "sleep": [
         60,
         120
@@ -1052,6 +1062,7 @@
       "ropePower": 2,
       "ropeSize": 2,
       "size": 14,
+      "cap": 16,
       "sleep": [
         60,
         180
@@ -1156,6 +1167,7 @@
       "ropePower": 2,
       "ropeSize": 3,
       "size": 18,
+      "cap": 24,
       "sleep": [
         60,
         180
@@ -1213,6 +1225,7 @@
       "stage": 6,
       "english": "OMEGAMON",
       "size": 24,
+      "cap": 39,
       "life": 30240,
       "stats": [
         20,
@@ -1325,6 +1338,7 @@
       "stage": 6,
       "english": "EXAMON",
       "size": 24,
+      "cap": 48,
       "life": 30240,
       "stats": [
         21,
@@ -1436,6 +1450,7 @@
       "stage": 1,
       "english": "DODOMON",
       "size": 6,
+      "cap": 12,
       "life": 1440,
       "stats": [
         0,
@@ -1520,6 +1535,7 @@
       "stage": 2,
       "english": "DORIMON",
       "size": 8,
+      "cap": 12,
       "life": 5760,
       "stats": [
         2,
@@ -1617,6 +1633,7 @@
       "stage": 5,
       "english": "SHAKKOUMON",
       "size": 18,
+      "cap": 23,
       "life": 24480,
       "stats": [
         14,

@@ -65,11 +65,11 @@ function hash(s: string) {
 }
 
 /** 원본 표의 속성·종족 (이름 → 값) */
-const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] }> = {};
+const ORIGINAL: Record<string, { attr: SpeciesAttr; family: string; stage: number; size: number; cap: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] }> = {};
 for (const line of speciesRaw.split(/\r?\n/)) {
   if (!line.trim() || line.startsWith('#')) continue;
-  const [name, attr, family, stage, , size, life, stats, speed, awake, sleep, kind, ropeSize, ropePower, resist, era, price, itemResist] = line.split('|');
-  ORIGINAL[name] = { attr: attr as SpeciesAttr, family, stage: Number(stage), size: Number(size), life: Number(life), stats: stats.split(',').map(Number), speed: Number(speed), awake: awake.split(',').map(Number), sleep: sleep.split(',').map(Number), kind: Number(kind), ropeSize: Number(ropeSize ?? 0), ropePower: Number(ropePower ?? 0), resist: (resist ?? '0,0,0,0,0').split(',').map(Number), era: Number(era ?? 0), price: Number(price ?? 0), itemResist: (itemResist ?? '').split(',').filter(Boolean).map(Number) };
+  const [name, attr, family, stage, , size, life, stats, speed, awake, sleep, kind, ropeSize, ropePower, resist, era, price, itemResist, cap] = line.split('|');
+  ORIGINAL[name] = { attr: attr as SpeciesAttr, family, stage: Number(stage), size: Number(size), cap: Number(cap), life: Number(life), stats: stats.split(',').map(Number), speed: Number(speed), awake: awake.split(',').map(Number), sleep: sleep.split(',').map(Number), kind: Number(kind), ropeSize: Number(ropeSize ?? 0), ropePower: Number(ropePower ?? 0), resist: (resist ?? '0,0,0,0,0').split(',').map(Number), era: Number(era ?? 0), price: Number(price ?? 0), itemResist: (itemResist ?? '').split(',').filter(Boolean).map(Number) };
 }
 /**
  * 원작에 없는 웹판 추가 디지몬 (src/data/added-digimon.json, AGENTS.md '새 디지몬 추가 분담').
@@ -77,7 +77,7 @@ for (const line of speciesRaw.split(/\r?\n/)) {
  */
 export interface AddedDigimon {
   sources: string[];
-  species: { attr: string; family: string; stage: number; english: string; size: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] };
+  species: { attr: string; family: string; stage: number; english: string; size: number; cap: number; life: number; stats: number[]; speed: number; awake: number[]; sleep: number[]; kind: number; ropeSize: number; ropePower: number; resist: number[]; era: number; price: number; itemResist: number[]; span?: number; tops?: number[] };
   skills: { basicRecord: number | null; skills: { record: number; name: string; englishName: string; dbTextIndex: number; sequence: number; tpCost: number; rangeClass: number }[] };
   support: { personalities: string[]; pairs: number[][] };
   habitat: number;
@@ -88,7 +88,7 @@ export const ADDED_DIGIMON: Readonly<Record<string, AddedDigimon>> = Object.from
 ) as Record<string, AddedDigimon>;
 for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
-  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
+  ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, cap: s.cap, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
 }
 /** 웹판 추가 디지몬인지 (원작 값이 아님) */
 export const isAddedDigimon = (id: string) => id in ADDED_DIGIMON;
@@ -132,7 +132,7 @@ function build(): Record<string, Species> {
   const attrVotes: Record<string, Partial<Record<Attr, number>>> = {};
   const parent: Record<string, string> = {};
   const ensure = (name: string, stage: Stage) =>
-    (out[name] ??= { id: name, name: OFFICIAL_NAMES[name] ?? name, stage, family: '짐승', attr: '데이터', size: 0, evos: [] });
+    (out[name] ??= { id: name, name: OFFICIAL_NAMES[name] ?? name, stage, family: '짐승', attr: '데이터', size: 0, cap: 0, evos: [] });
   const vote = (name: string, cond: Cond, w: number) => {
     for (const [k, v] of Object.entries(cond.ap ?? {}) as [ApKey, number][]) {
       if (isFamily(k)) (famVotes[name] ??= {})[k] = (famVotes[name]![k] ?? 0) + v * w;
@@ -175,8 +175,9 @@ function build(): Record<string, Species> {
     // 원본이 프리·없음일 때만 디지몬 API 값으로 보완한다
     if ((sp.attr === '프리' || sp.attr === '없음') && API_ATTR[sp.id]) sp.attr = API_ATTR[sp.id];
     const dragon = sp.family === '용';
-    // 용량은 원본 표(+32) 값. 표에 없는 종만 예전 임시 값
+    // 배 크기는 원본 표 +32, 사육 용량 G는 +33 (2026-12-25 확인 — 예전엔 +32를 용량으로 잘못 씀). 표에 없는 종만 예전 임시 값
     sp.size = real ? real.size : { 1: 4, 2: 6, 3: 10, 4: 16, 5: dragon ? 24 : 20, 6: dragon ? 32 : 24 }[sp.stage];
+    sp.cap = real ? real.cap : { 1: 12, 2: 12, 3: 14, 4: 16, 5: 18, 6: 20 }[sp.stage];
   }
   return out;
 }

@@ -33,7 +33,7 @@ export interface Match {
   limitKind?: number;
   /** 한정 내용 표시 (원작 설명 글의 낱말) */
   limitNote?: string;
-  /** 체중(G) 이상 한정 (원본 조건 표 +20의 둘째 바이트, 디지몬 +0x10과 비교). 웹판 체중 = 종 용량 G (형규 지정) */
+  /** 체중(G) 이상 한정 (원본 조건 표 +20의 둘째 바이트, 디지몬 +0x10과 비교). 개체 +0x10 = 종 표 +34(arm9 0x02061638) = 사육 용량 G(+33)와 같은 값 (2026-12-25 확인) */
   minWeight?: number;
   /** 시대 한정 (원본 조건 표 +36): 1 초기에 발견된 디지몬, 2 펜듀럼 시절. 종의 시대가 같거나 3(둘 다)이면 통과 */
   limitEra?: 1 | 2;
@@ -116,7 +116,7 @@ export function entryProblems(m: Match, team: Digimon[]): string[] {
   if (m.limitKind && !all((d) => originalSpecies(d.speciesId)?.kind === m.limitKind)) out.push(m.limitNote ?? '타입 한정');
   if (m.limitEra && !all((d) => [m.limitEra, 3].includes(originalSpecies(d.speciesId)?.era ?? 0))) out.push(ERA_NAME[m.limitEra]);
   if (m.needEggs && !all((d) => d.eggs >= m.needEggs!)) out.push(`디지에그화 ${m.needEggs}회 이상`);
-  if (m.minWeight && !all((d) => sp(d).size >= m.minWeight!)) out.push(`체중 ${m.minWeight}G 이상`);
+  if (m.minWeight && !all((d) => sp(d).cap >= m.minWeight!)) out.push(`체중 ${m.minWeight}G 이상`);
   return out;
 }
 /** 참가 조건 한 줄 요약 (표시용) */
@@ -167,9 +167,9 @@ export const RANK_UP: readonly [grade: number, need: number][] = [[0, 2], [0, 4]
 export const CAPACITY_BY_RANK = [0, 64, 74, 96, 128, 160, 172, 192, 216, 240, 300];
 export const CAGE_SPACE_BY_RANK = [0, 14, 16, 18, 20, 22, 24, 26, 28, 28, 28];
 /** 프리 티켓 (원본 테이머 +0xEE0, 사냥 출발 ov12 0x2112F30: 켜져 있으면 입장료를 내지 않는다).
- *  켜지는 조건은 원작 안내 메일 0x5A 글('전 타이틀 매치 제패를 축하합니다! 프리 티켓을 입수했습니다')대로 모든 타이틀 매치 승리.
- *  플래그를 켜는 코드 자리는 아직 못 찾음 */
-export const hasFreeTicket = (save: Pick<SaveData, 'titles'>) => TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
+ *  켜는 코드(2026-12-25 확인): 결과 화면 overlay9_8 0x2110900~0x2110958 — 타이틀을 이긴 뒤 랭크 번호가 8(챔프)이고 61개를 모두 땄으면
+ *  랭크를 9(마스터)로 올리고 +0xEE0 = 1. 그래서 챔프 + 타이틀 전부 = 마스터 = 프리 티켓 (안내 메일 0x5A) */
+export const hasFreeTicket = (save: Pick<SaveData, 'titles' | 'champion'>) => !!save.champion && TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
 export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAPACITY_BY_RANK[tamerRank(save)] ?? 300;
 export const cageSpaceOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 
@@ -388,8 +388,10 @@ export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
     const rounds = m.id === 'prelim' ? PRELIM_ROUNDS : FINAL_ROUNDS;
     const next = champRound(save) + 1;
     if (next < rounds.length) return { ...save, finalRound: next, champYear: year };
-    // 웹판: 예선·본선을 다 이기면 그 체크를 지운다(타이틀을 따면 체크를 지우는 원본 overlay9_8 0x21107F0과 같게)
-    const done = { ...uncheck(save, m.id), finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
+    // 체크 지우기 (원본 overlay9_8 0x2110998~0x21109DC, 2026-12-25 확인): 예선은 참가권(+0x4CC)이 2 미만일 때 2로 올리며 예선 체크(+0x4D0)를,
+    // 본선은 3 미만일 때 3으로 올리며 본선 체크(+0x4D4)를 지운다. 이미 본선 참가권·우승이 있으면 다시 이겨도 체크는 남는다
+    const first = m.id === 'prelim' ? !hasFinalTicket(save) : !save.champion;
+    const done = { ...(first ? uncheck(save, m.id) : save), finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
     return m.id === 'prelim' ? { ...done, qualifiedYear: year } : { ...done, champion: true };
   }
   if (!won) return save;

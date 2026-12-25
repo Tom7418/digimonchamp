@@ -67,7 +67,7 @@ export function findEvolution(d: Digimon, rank: number, freeCapacity: number): E
     if (!meets(d, evo.cond)) continue;
     const to = getSpecies(evo.to);
     if (to.stage > maxStageForRank(rank)) return { kind: 'blocked', to: evo.to, reason: 'rank' };
-    if (to.size - sp.size > freeCapacity) return { kind: 'blocked', to: evo.to, reason: 'capacity' };
+    if (to.cap - sp.cap > freeCapacity) return { kind: 'blocked', to: evo.to, reason: 'capacity' };
     return { kind: 'evolve', to: evo.to };
   }
   return null;

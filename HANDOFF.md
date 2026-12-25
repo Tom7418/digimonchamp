@@ -424,3 +424,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-25 Claude (0.48.0)
 - 타이틀이 열리는 랭크: core titleOpenRank(t) = 2×등급+1. Match.minRank는 이름과 달리 원작 목록 별 수일 뿐(참가 조건 아님). 새 코드에서 참가 조건으로 minRank를 쓰지 말 것.
 - titles.txt 머리줄 '필요 랭크' → '별 수(목록 표시, 참가 조건 아님)' (tools/extract_titles.py로 다시 만듦).
+
+## 2026-12-25 Claude (0.49.0)
+- Species.size = 배 크기(+32, 배고픔·먹이), Species.cap = 사육 용량·체중 G(+33). 용량 계산(usedCapacity·진화·조그레스·포획·메모리카드·체중 조건·화면 G 표시)은 cap만 쓴다. species.txt 맨 끝 칸이 cap(tools/extract_species.py).
+- 추가종 cap은 added-digimon.json species.cap. 새 디지몬을 추가할 때 cap도 넣을 것(조그레스 결과 = round((재료A + 재료B) × 0.75), 테스트가 검사).
+- hasFreeTicket은 champion 필요. 챔피언십 체크는 처음 우승 때만 지움. FAINT_RECOVER_DELAY = 0.

@@ -40,13 +40,13 @@ export function jogressPairs(save: SaveData): JogressPair[] {
   }
   const out: JogressPair[] = [];
   const rank = tamerRank(save);
-  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? 0 : getSpecies(d.speciesId).size), 0);
+  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
   for (const [cage, list] of groups) {
     if (list.length !== 2 || list.some((d) => d.isEgg || d.jogress)) continue;
     const [a, b] = list;
     const result = jogressResult(a.speciesId, b.speciesId);
     if (!result) continue;
-    const after = used - getSpecies(a.speciesId).size - getSpecies(b.speciesId).size + getSpecies(result).size;
+    const after = used - getSpecies(a.speciesId).cap - getSpecies(b.speciesId).cap + getSpecies(result).cap;
     const blocked = getSpecies(result).stage > maxStageForRank(rank) ? 'rank' : after > capacityOf(save) ? 'capacity' : undefined;
     out.push({ cage, uids: [a.uid, b.uid], result, ...(blocked ? { blocked } : {}) });
   }

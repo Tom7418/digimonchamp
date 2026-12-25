@@ -500,7 +500,8 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
   };
 }
 
-export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s + (d.isEgg ? 0 : getSpecies(d.speciesId).size), 0);
+/** 쓰고 있는 사육 용량 G (원본 종 표 +33). 알은 0 (웹판 — 원작은 알도 12G로 셈) */
+export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s + (d.isEgg ? 0 : getSpecies(d.speciesId).cap), 0);
 
 export type FarmEvent =
   | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean }
@@ -582,7 +583,7 @@ function lifespanEvolution(d: Digimon, evo: EvoResult, free: number, rng: Rng): 
   if (d.stageAge < lifespanOf(d) || sp.stage >= 6) return plain;
   const to = memoryEvolution(d, evo?.kind === 'evolve' ? evo.to : null, rng);
   if (!to || (evo?.kind === 'evolve' && to === evo.to)) return plain;
-  if (getSpecies(to).size - sp.size > free) return plain;
+  if (getSpecies(to).cap - sp.cap > free) return plain;
   // 기억 진화도 고른 후보 번호는 원래 후보의 것이라 보너스는 같다. 후보가 없을 때의 기억 진화는 보너스 없음(0x21168BC)
   return { kind: 'evolve', to, memory: true, bonus };
 }
@@ -607,7 +608,7 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   const evo = findEvolution(atEnd, tamerRank(save), free);
   if (evo?.kind === 'evolve') return null;
   const memory = memoryEvolution(atEnd, null, () => 0);
-  if (memory && getSpecies(memory).size - sp.size <= free) return null;
+  if (memory && getSpecies(memory).cap - sp.cap <= free) return null;
   if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === 'rank')) return null;
   if (rankBlockedEgg(d, evo)) return null; // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌린다
   return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
@@ -627,7 +628,7 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
       if ((uids && !uids.has(d.uid)) || evolved.has(d.uid)) return;
       const evo = lifespanEvolution(d, findEvolution(d, rank, free), free, rng);
       if (evo?.kind !== 'evolve') return;
-      free -= getSpecies(evo.to).size - getSpecies(d.speciesId).size;
+      free -= getSpecies(evo.to).cap - getSpecies(d.speciesId).cap;
       events.push({ type: 'evolved', uid: d.uid, from: d.speciesId, to: evo.to, ...(evo.memory ? { memory: true } : {}) });
       seen.add(evo.to);evolved.add(d.uid);changed = true;
       digimon[i] = evolveDigimon(d, evo.to, rng, evo.bonus);
@@ -1283,7 +1284,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     poops.set(dirtKey(d), (poops.get(dirtKey(d)) ?? 0) + (d.poop ?? 0));
   }
   save.digimon.forEach((d, i) => {
-    const before = d.isEgg ? 0 : getSpecies(d.speciesId).size;
+    const before = d.isEgg ? 0 : getSpecies(d.speciesId).cap;
     const key = group(d), old = d.socialStress;
     const social = old?.day === socialDay ? {...old} : {day:socialDay,added:0};
     const sharing = !d.isEgg && key !== null && save.digimon.some(other => other.uid !== d.uid && !other.isEgg && other.personality === '제멋대로' && group(other) === key);
@@ -1304,7 +1305,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
       free += before;
       return;
     }
-    free -= (r.isEgg ? 0 : getSpecies(r.speciesId).size) - before;
+    free -= (r.isEgg ? 0 : getSpecies(r.speciesId).cap) - before;
     seen.add(r.speciesId);
     if (r.pendingEgg) {
       // 조그레스 몸이 알로 돌아가면 짝의 알도 함께 나온다(웹판). 알은 용량을 차지하지 않는다
@@ -1600,7 +1601,7 @@ export function takeToHuntReason(save: SaveData, d: Digimon | undefined): string
   if (getSpecies(d.speciesId).stage === 6) return '궁극체는 가져갈 수 없습니다.';
   if (d.jogress?.partner) return '조그레스한 디지몬은 데려갈 수 없습니다.';
   if (save.digimon.length <= 1) return '마지막 디지몬은 데려갈 수 없어요.';
-  if (getSpecies(d.speciesId).size > save.memoryCard) return '메모리카드 용량이 부족합니다.';
+  if (getSpecies(d.speciesId).cap > save.memoryCard) return '메모리카드 용량이 부족합니다.';
   return null;
 }
 export function takeToHunt(save: SaveData, uid: number): ActionResult & { taken?: Digimon } {
@@ -1629,7 +1630,7 @@ export function releaseFromCard(save: SaveData, uid: number): { ok: boolean; sav
 /** 사냥에서 잡기. carried = 이번 사냥에서 이미 메모리카드에 넣은 용량(G) */
 /** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 export function capture(save: SaveData, speciesId: string, rng: Rng = defaultRng, carried = 0, personality?: Digimon['personality']): ActionResult {
-  const size = getSpecies(speciesId).size;
+  const size = getSpecies(speciesId).cap; // 원본 포획 검사도 +33 (overlay0 0x21105C0)
   if (carried + size > save.memoryCard) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${save.memoryCard}G)`);
   if (usedCapacity(save) + size > capacityOf(save)) return fail(save, '용량이 가득 찼습니다. 디지몬을 줄여 주세요.');
   const d = newDigimon(save.nextUid, speciesId, rng, true);

@@ -35,7 +35,7 @@ export function dexEntries(save: Pick<SaveData, 'seen' | 'met'>): DexEntry[] {
     const sp = getSpecies(id), o = originalSpecies(id);
     return {
       no: i + 1, id, registered: seen.has(id), met: !seen.has(id) && met.has(id), name: sp.name, stage: STAGE_LABEL[sp.stage as Stage],
-      attr: sp.attr, family: o?.family ?? sp.family, size: o?.size ?? sp.size, skills: battleSkills(id).map((s) => s.name),
+      attr: sp.attr, family: o?.family ?? sp.family, size: o?.cap ?? sp.cap, skills: battleSkills(id).map((s) => s.name),
     };
   });
 }
