@@ -407,3 +407,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-25 Claude (0.44.1)
 - 원작 확인만(코드 동작 그대로): 눈가림(상태 11) 배틀 영향 없음 — 0x2117DCC 11번 칸은 그림 모드 0x10만, 0x2118F8C·0x2116B08에서 상태 0과 같음. 아이템 내성 3번(+120)은 아무도 안 읽음. 케이지 호불호 = farm-behavior 시설 표 row[2]·row[3] 종족 마스크(행동 9 스트레스 −1, 행동 22 화남).
 - 타이틀 상금 문구: '처음 땄을 때 상금, 딴 뒤 반복 상금 하루 5회'로 가이드·패치 내역·주석 수정.
+
+## 2026-12-25 Claude (0.45.0)
+- 프리 배틀 판: tools/extract_battle_plate.py(원본 root/training/schedule_obj_main.*, team_list_plate_scene.nxr) → web/assets/ui/battle-plate/(plate_1~5, star_1~5, digit_0~9, rank, bit, coin, layout.json). battle-entry.js battlePlateHtml(band, level, prize). CSS .entry-plate(container-type, cqw 글자).
+- 육성 화면 타이틀 칸 등 difficultyStarsHtml의 별 색(1~5번째 별마다)은 그대로 — 원작 판 규칙(둘씩)과 다름. 필요하면 맞출 것.

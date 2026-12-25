@@ -11,6 +11,18 @@
         <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
       </span>`;
   };
+  // 프리 배틀 상대 판 (원작 training/schedule_obj_main 셀 + team_list_plate_scene.nxr 배치, tools/extract_battle_plate.py — 형규 지정 2026-12-25).
+  // 판 200×48의 가운데(99, 24) 기준 좌표. 별 n번째 x = −50 + 4n, 홀수 y 1·짝수 y 6, 색 = (n−1)÷2 (arm9 0x02088380),
+  // 판 색 = (별 수 − 1)÷2 (초록·파랑·보라·빨강·금색), 돈은 다섯 자리에 앞 0 없이
+  const PLATE = 'assets/ui/battle-plate/', PW = 200, PH = 48, PCX = 99, PCY = 24;
+  const platePart = (src, x, y, w, h) => `<img class="entry-plate-part" src="${PLATE}${src}.png?v=0.45.0" alt="" style="left:${((PCX + x) / PW * 100).toFixed(3)}%;top:${((PCY + y) / PH * 100).toFixed(3)}%;width:${(w / PW * 100).toFixed(3)}%">`;
+  root.battlePlateHtml = function (band, level, prize) {
+    const stars = Array.from({ length: Math.max(0, Math.min(10, level)) }, (_, i) => platePart(`star_${(i >> 1) + 1}`, -50 + 4 * (i + 1), i % 2 ? 6 : 1, 8, 8));
+    const money = String(Math.max(0, Math.min(99999, Math.round(prize ?? 0)))).padStart(5, ' ');
+    const digits = [...money].map((ch, i) => (ch === ' ' ? '' : platePart(`digit_${ch}`, 19 + 9 * i, -1, 16, 16)));
+    return `<img class="entry-plate-bg" src="${PLATE}plate_${band}.png?v=0.45.0" alt=""><span class="entry-plate-parts" aria-hidden="true">${platePart('rank', -78, 0, 32, 16)}${stars.join('')}${platePart('coin', 4, 0, 16, 16)}${digits.join('')}${platePart('bit', 65, -1, 24, 16)}</span>`;
+  };
+
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
@@ -133,9 +145,9 @@
         const free = choice.setup.free;
         if (!free) return [];
         const rankBand = Math.min(5, Math.ceil(free.level / 2));
-        return [`<button type="button" data-opponent="${index}" data-rank-band="${rankBand}" aria-pressed="false"${choice.closed ? ' disabled' : ''}>
-          <b>${esc(choice.name)}</b>
-          <span class="entry-free-card-meta">${difficultyStars(free.level)}<small>${esc(reward(choice))}</small></span></button>`];
+        return [`<button type="button" class="entry-plate" data-opponent="${index}" data-rank-band="${rankBand}" aria-pressed="false"${choice.closed ? ' disabled' : ''}
+          aria-label="${esc(`${choice.name} · 상대 팀 레벨 ${free.level} (별 ${free.level}개) · ${reward(choice)}`)}" title="상대 팀 레벨 Lv${free.level}">
+          ${root.battlePlateHtml(rankBand, free.level, choice.setup.prize)}<b class="entry-plate-name">${esc(choice.name)}</b></button>`];
       }).join('');
       return `<section class="battle-opponent-group entry-free">
         <h3 id="entry-free-heading">프리 배틀</h3>
