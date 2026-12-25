@@ -4586,6 +4586,27 @@ var ChampCore = (function(exports) {
 	* 새 게임은 모두 꺼짐(arm9 0x02066DE4). 그 타이틀을 따면 체크를 지운다(overlay9_8 0x21107F0).
 	* 챔피언십은 +0x4D0(예선)·+0x4D4(본선)를 체크로 본다 — 원작에서 이 칸을 켜는 코드는 찾지 못했고, 웹판은 타이틀과 같은 체크 칸으로 켠다.
 	*/
+	/**
+	* 원작 배틀 → 타이틀 매치 목록 칸(training/schedule_item, arm9 0x02088B94)에 보이는 값 (2026-12-25 원본 확인, 형규 지정).
+	* 별 수 = 타이틀 표 +0x1C + 1(= minRank), 바탕 색 = 4 + 등급(+0x10), 날짜 숫자 = +0x18 + 1, 돈 = 상금(+0x20).
+	* 챔피언십은 표 61번째 칸(arm9 0x020CC524 + 40×61)을 그대로 쓴다: 별 1·등급 0·날짜 숫자 1·돈 2,500 (실제 상금 PRELIM_PRIZE·CHAMP_PRIZE와 다름 — 원작 그대로)
+	*/
+	var CHAMP_LIST_ENTRY = {
+		stars: 1,
+		grade: 0,
+		day: 1,
+		prize: 2500
+	};
+	function titleListEntry(id) {
+		if (id === "prelim" || id === "final") return { ...CHAMP_LIST_ENTRY };
+		const t = TITLES.find((x) => x.id === id);
+		return t && {
+			stars: t.minRank,
+			grade: t.grade ?? 0,
+			day: t.day,
+			prize: t.prize
+		};
+	}
 	var isTitleChecked = (save, id) => (save.titleChecks ?? []).includes(id);
 	function toggleTitleCheck(save, id) {
 		const list = save.titleChecks ?? [];
@@ -21089,6 +21110,7 @@ var ChampCore = (function(exports) {
 	exports.CARE_TICK_MINUTES = CARE_TICK_MINUTES;
 	exports.CEILING_BONUS = CEILING_BONUS;
 	exports.CHAMP_DAY = CHAMP_DAY;
+	exports.CHAMP_LIST_ENTRY = CHAMP_LIST_ENTRY;
 	exports.CHAMP_PRIZE = CHAMP_PRIZE;
 	exports.CHAMP_SEASON = CHAMP_SEASON;
 	exports.CHAMP_TEAMS = CHAMP_TEAMS;
@@ -21643,6 +21665,7 @@ var ChampCore = (function(exports) {
 	exports.titleDifficulty = titleDifficulty;
 	exports.titleHolder = titleHolder;
 	exports.titleHolderFoes = titleHolderFoes;
+	exports.titleListEntry = titleListEntry;
 	exports.titleRepeatPrizesLeft = titleRepeatPrizesLeft;
 	exports.todaysMatches = todaysMatches;
 	exports.toggleHuntItem = toggleHuntItem;

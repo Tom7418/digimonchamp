@@ -1,31 +1,36 @@
 'use strict';
 
 (function (root) {
-  // 난이도 별: 레벨 수만큼 별을 그리고, 별이 많으면 두 줄로 나눈다(색은 1~5번째 별마다, 6번째부터 빨강). 육성 화면 타이틀 칸도 같이 쓴다
-  root.difficultyStarsHtml = function (level) {
-    const firstRow = level < 3 ? level : Math.ceil(level / 2);
-    const stars = n => `<span class="entry-free-star-row">${Array.from({ length: n }, (_, i) =>
-      `<span data-star-color="${Math.min(i + 1, 5)}">★</span>`).join('')}</span>`;
-    return `<span class="entry-free-rank" role="img" aria-label="상대 팀 레벨 ${level} (별 ${level}개)" title="상대 팀 레벨 Lv${level}">
-        <span aria-hidden="true">RANK</span>
-        <span class="entry-free-stars" aria-hidden="true">${stars(firstRow)}${level > firstRow ? stars(level - firstRow) : ''}</span>
-      </span>`;
-  };
-  // 프리 배틀 상대 판 (원작 training/schedule_obj_main 셀 + team_list_plate_scene.nxr 배치, tools/extract_battle_plate.py — 형규 지정 2026-12-25).
-  // 판 200×48의 가운데(99, 24) 기준 좌표. 별 n번째 x = −50 + 4n, 홀수 y 1·짝수 y 6, 색 = (n−1)÷2 (arm9 0x02088380),
-  // 판 색 = (별 수 − 1)÷2 (초록·파랑·보라·빨강·금색), 돈은 다섯 자리에 앞 0 없이
-  const PLATE = 'assets/ui/battle-plate/', PW = 200, PH = 48, PCX = 99, PCY = 24;
-  const platePart = (src, x, y, w, h) => `<img class="entry-plate-part" src="${PLATE}${src}.png?v=0.45.0" alt="" style="left:${((PCX + x) / PW * 100).toFixed(3)}%;top:${((PCY + y) / PH * 100).toFixed(3)}%;width:${(w / PW * 100).toFixed(3)}%">`;
-  root.battlePlateHtml = function (band, level, prize) {
-    const stars = Array.from({ length: Math.max(0, Math.min(10, level)) }, (_, i) => platePart(`star_${(i >> 1) + 1}`, -50 + 4 * (i + 1), i % 2 ? 6 : 1, 8, 8));
-    // 원작 판은 다섯 자리. 타이틀 상금은 여섯 자리(최대 880,000)까지 있어 웹판은 한 칸 왼쪽으로 늘리고 동전을 붙여 옮긴다
-    const money = String(Math.max(0, Math.min(999999, Math.round(prize ?? 0)))).padStart(5, ' ');
-    const first = 55 - 9 * (money.length - 1), coinX = money.length > 5 ? -1 : 4;
-    const digits = [...money].map((ch, i) => (ch === ' ' ? '' : platePart(`digit_${ch}`, first + 9 * i, -1, 16, 16)));
-    return `<img class="entry-plate-bg" src="${PLATE}plate_${band}.png?v=0.45.0" alt=""><span class="entry-plate-parts" aria-hidden="true">${platePart('rank', -78, 0, 32, 16)}${stars.join('')}${platePart('coin', coinX, 0, 16, 16)}${digits.join('')}${platePart('bit', 65, -1, 24, 16)}</span>`;
+  // 원작 목록 판 그림 (training/schedule_obj_main 셀, tools/extract_battle_plate.py — 형규 지정 2026-12-25).
+  // 별 n번째는 홀수 y 1·짝수 y 6으로 지그재그, 색 = (n−1)÷2 (파랑·하늘·연두·노랑·빨강 둘씩, arm9 0x020884B8·0x02088E34)
+  const PLATE = 'assets/ui/battle-plate/', PV = '?v=0.47.0';
+  const part = (g, src, x, y, w, h, cls = 'entry-plate-part') => `<img class="${cls}" src="${PLATE}${src}.png${PV}" alt="" style="left:${((g.cx + x) / g.w * 100).toFixed(3)}%;top:${((g.cy + y) / g.h * 100).toFixed(3)}%;width:${(w / g.w * 100).toFixed(3)}%">`;
+  const starParts = (g, count, x0) => Array.from({ length: Math.max(0, Math.min(10, count)) }, (_, i) => part(g, `star_${(i >> 1) + 1}`, x0 + 4 * (i + 1), i % 2 ? 6 : 1, 8, 8));
+  const moneyParts = (g, prize, slots) => [...String(Math.max(0, Math.min(10 ** slots - 1, Math.round(prize ?? 0)))).padStart(slots, ' ')]
+    .map((ch, i) => (ch === ' ' ? '' : part(g, `digit_${ch}`, 55 - 9 * (slots - 1 - i), -1, 16, 16)));
+
+  // RANK 글자와 별 (원작 판과 같은 그림·자리). 프리 배틀 미리보기와 육성 화면 '타이틀' 칸이 쓴다
+  root.difficultyStarsHtml = function (level, label = `상대 팀 레벨 ${level} (별 ${level}개)`, tip = `상대 팀 레벨 Lv${level}`) {
+    const n = Math.max(1, Math.min(10, level)), w = 36 + 4 * n, g = { w, h: 16, cx: 78, cy: 0 };
+    return `<span class="entry-free-rank" role="img" aria-label="${label}" title="${tip}"><span class="rank-stars" aria-hidden="true" style="aspect-ratio:${w} / 16">${part(g, 'rank', -78, 0, 32, 16, 'rank-part')}${starParts(g, n, -50).join('').replaceAll('entry-plate-part', 'rank-part')}</span></span>`;
   };
 
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, challengeOnly = false }) {
+  // 프리 배틀 상대 판 (team_list_plate_scene.nxr): 200×48, 가운데(99, 24) 기준. 별 x = −50 + 4n, 판 색 = (별 수 − 1)÷2, 돈 다섯 자리 앞 0 없이 (arm9 0x02088380)
+  const TEAM = { w: 200, h: 48, cx: 99, cy: 24 };
+  root.battlePlateHtml = function (band, level, prize) {
+    return `<img class="entry-plate-bg" src="${PLATE}plate_${band}.png${PV}" alt=""><span class="entry-plate-parts" aria-hidden="true">${part(TEAM, 'rank', -78, 0, 32, 16)}${starParts(TEAM, level, -50).join('')}${part(TEAM, 'coin', 4, 0, 16, 16)}${moneyParts(TEAM, prize, 5).join('')}${part(TEAM, 'bit', 65, -1, 24, 16)}</span>`;
+  };
+
+  // 타이틀 매치 목록 칸 (schedule_item.nxr): 256×40, (128, 19) 기준. 왼쪽 달력에 날짜 숫자·'일', 별 x = −56 + 4n, 동전 −4, 돈 여섯 자리,
+  // 바탕 색 = 4 + 등급, 오른쪽 체크(딴 타이틀은 메달) (arm9 0x02088B94). entry = core titleListEntry
+  const TITLE = { w: 256, h: 40, cx: 128, cy: 19 };
+  root.titlePlateHtml = function (entry) {
+    const band = Math.max(0, Math.min(4, entry.grade)) + 1;
+    return `<img class="entry-plate-bg" src="${PLATE}title_${band}.png${PV}" alt=""><span class="entry-plate-parts" aria-hidden="true">${part(TITLE, `digit_${entry.day % 10}`, -109, -6, 16, 16)}${part(TITLE, 'day', -99, -5, 16, 16)}${part(TITLE, 'rank', -82, 0, 32, 16)}${starParts(TITLE, entry.stars, -56).join('')}${part(TITLE, 'coin', -4, 0, 16, 16)}${moneyParts(TITLE, entry.prize, 6).join('')}${part(TITLE, 'bit', 65, -1, 24, 16)}</span>`;
+  };
+  root.titleCheckStyle = `left:${((TITLE.cx + 99 - 12) / TITLE.w * 100).toFixed(3)}%;top:${((TITLE.cy - 12) / TITLE.h * 100).toFixed(3)}%;width:${(24 / TITLE.w * 100).toFixed(3)}%`;
+
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, challengeOnly = false }) {
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -122,14 +127,6 @@
       return left > 0 ? `상금 ${bits(match.prize)} · 오늘 반복 상금 ${left}/${C.TITLE_REPEAT_PRIZE_LIMIT}회 남음` : `오늘 반복 상금 ${C.TITLE_REPEAT_PRIZE_LIMIT}회를 모두 받아 상금 없음`;
     }
 
-    // 타이틀 매치 판: 프리 배틀과 같은 원작 판 그림 (별 개수 = core titleDifficulty, 웹판 표시 — 형규 지정 2026-12-25).
-    // 판의 돈 = 이기면 받는 상금(예선·본선은 우승 상금, 오늘 반복 상금을 다 받았으면 0). 참가 체크는 육성 화면 오른쪽 '타이틀' 칸에서 한다
-    function titlePlatePrize(save, match) {
-      if (match.id === 'prelim') return C.PRELIM_PRIZE;
-      if (match.id === 'final') return C.CHAMP_PRIZE;
-      return C.titleRepeatPrizesLeft?.(save, match.id) === 0 ? 0 : match.prize;
-    }
-
     function offerProblem(choice) {
       const save = getSave(), date = C.dateOf(save.clock), setup = choice.setup;
       if ((choice.day && choice.day !== dateKey(date)) ||
@@ -177,13 +174,17 @@
         return formatStep('오늘은 타이틀매치가 열리지 않는 날 입니다.');
       const sections = (titleRoute ? ['타이틀 매치'] : ['프리 배틀']).map(group => {
         if (group === '프리 배틀') return freeOpponentGroup(choices, date);
+        const save = getSave();
         const matches = choices.flatMap((choice, i) => {
           if (choice.group !== group) return [];
-          const { setup } = choice, level = Math.max(1, Math.min(10, C.titleDifficulty?.(setup.match.id, setup.match.format) ?? 1));
+          const { setup } = choice, id = setup.match.id, entry = C.titleListEntry(id) ?? { stars: 1, grade: 0, day: 1, prize: setup.prize };
+          const won = id !== 'prelim' && id !== 'final' && save.titles.includes(id), checked = C.isTitleChecked(save, id);
           const meta = [`${setup.format} vs ${choice.members?.length ?? setup.foes ?? setup.format}`, choice.opponent, speciesList(choice.members) || '상대 편성은 로비에서 공개', reward(choice),
             setup.match?.fee ? `참가비 ${bits(setup.match.fee)}` : '', choice.limits].filter(Boolean).map(esc).join(' · ');
-          return [`<div class="entry-title-item"><button type="button" class="entry-plate" data-opponent="${i}" data-rank-band="${Math.ceil(level / 2)}"${choice.closed ? ' disabled' : ''}
-            aria-label="${esc(`${choice.name} · 난이도 별 ${level}개 · ${reward(choice)}`)}">${root.battlePlateHtml(Math.ceil(level / 2), level, titlePlatePrize(getSave(), setup.match))}<b class="entry-plate-name">${esc(choice.name)}</b></button>
+          const mark = won ? `<img class="entry-title-medal" src="${PLATE}medal.png${PV}" alt="획득" title="이미 딴 타이틀" style="${root.titleCheckStyle}">`
+            : `<button type="button" class="entry-title-check" data-title-check="${esc(id)}" aria-pressed="${checked}" aria-label="${esc(choice.name)} 참가 체크" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다" style="${root.titleCheckStyle}"><img src="${PLATE}${checked ? 'check_on' : 'check_off'}.png${PV}" alt=""></button>`;
+          return [`<div class="entry-title-item"><div class="entry-title-plate"><button type="button" class="entry-plate" data-opponent="${i}"${choice.closed ? ' disabled' : ''}
+            aria-label="${esc(`${choice.name} · 별 ${entry.stars}개 · ${reward(choice)}`)}">${root.titlePlateHtml(entry)}<b class="entry-plate-name">${esc(choice.name)}</b></button>${mark}</div>
             <small class="entry-title-meta">${meta}</small></div>`];
         });
         if (!matches.length && group === '도전장') return '';
@@ -210,6 +211,9 @@
           button.setAttribute('aria-pressed', String(choices[Number(button.dataset.opponent)] === selectedFree));
       }
       if (canPreview) showSelection();
+      // 원작처럼 목록 칸의 체크를 눌러 참가 체크를 켜고 끈다 (arm9 0x020889F0, 형규 지정 2026-12-25 — 육성 화면 '타이틀' 칸과 같은 저장 값)
+      for (const button of body().querySelectorAll('[data-title-check]'))
+        button.onclick = () => { toggleTitleCheck?.(button.dataset.titleCheck); opponentStep(); };
       for (const button of body().querySelectorAll('[data-opponent]')) {
         button.onclick = () => {
           const choice = choices[Number(button.dataset.opponent)];

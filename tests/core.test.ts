@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -5414,3 +5414,13 @@ describe('시설 상시 효과의 케이지 레벨 배율 (원본 overlay18 0x21
   });
 });
 
+describe('타이틀 매치 목록 칸 값 (원작 schedule_item, arm9 0x02088B94)', () => {
+  it('별 = 표 +0x1C + 1, 등급·날짜·상금은 표 그대로, 챔피언십은 61번째 칸', () => {
+    const t = TITLES.find((x) => x.name === '봄의 시작')!;
+    expect(titleListEntry(t.id)).toEqual({ stars: 1, grade: 0, day: 3, prize: 5300 });
+    expect(titleListEntry(TITLES.find((x) => x.name === '무한의 영혼')!.id)).toEqual({ stars: 8, grade: 4, day: 2, prize: 880000 });
+    expect(titleListEntry('prelim')).toEqual(CHAMP_LIST_ENTRY);
+    expect(titleListEntry('nope')).toBeUndefined();
+    for (const x of TITLES) expect(titleListEntry(x.id)!.stars).toBeGreaterThanOrEqual(1);
+  });
+});

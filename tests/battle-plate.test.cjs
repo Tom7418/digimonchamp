@@ -18,17 +18,29 @@ test('별은 둘씩 같은 색, 지그재그 자리, 돈은 앞 0 없이 다섯 
  assert.deepEqual(digits.map(d=>d[0]),['1','6','4','0']);
  assert.ok(Math.abs(digits[0][1]-(99+28)/2)<1e-3); // 네 자리면 두 번째 칸(x 28)부터
 });
-test('타이틀 상금처럼 여섯 자리면 한 칸 왼쪽으로 늘리고 동전도 옮긴다',()=>{
+test('타이틀 목록 칸: 원작 schedule_item 배치 (256×40, 날짜 숫자, 여섯 자리 돈, 동전 −4, 별 x −56 + 4n, 바탕 = 등급)',()=>{
  const ctx={};vm.createContext(ctx);ctx.window=ctx;vm.runInContext(fs.readFileSync('web/battle-entry.js','utf8'),ctx);
- const html=ctx.battlePlateHtml(5,10,880000);
- const digits=[...html.matchAll(/digit_(\d)\.png[^>]*left:([\d.]+)%/g)].map(m=>[m[1],+m[2]]);
- assert.deepEqual(digits.map(d=>d[0]),['8','8','0','0','0','0']);
- assert.ok(Math.abs(digits[0][1]-(99+10)/2)<1e-3);
- assert.match(html,new RegExp(`coin\\.png[^>]*left:${((99-1)/2).toFixed(3)}%`));
+ const html=ctx.titlePlateHtml({stars:8,grade:4,day:2,prize:880000});
+ assert.match(html,/title_5\.png/);
+ const pct=(x,w)=>((128+x)/w*100).toFixed(3);
+ const digits=[...html.matchAll(/digit_(\d)\.png[^>]*left:([\d.]+)%/g)].map(m=>[m[1],m[2]]);
+ assert.deepEqual(digits.map(d=>d[0]),['2','8','8','0','0','0','0']); // 날짜 2 + 상금 880000
+ assert.equal(digits[1][1],pct(10,256));
+ assert.match(html,new RegExp(`coin\\.png[^>]*left:${pct(-4,256)}%`));
+ const stars=[...html.matchAll(/star_(\d)\.png[^>]*left:([\d.]+)%/g)].map(m=>[+m[1],m[2]]);
+ assert.deepEqual(stars.map(s=>s[0]),[1,1,2,2,3,3,4,4]);
+ assert.equal(stars[0][1],pct(-52,256));
+ for(const f of ['title_1','title_5','check_on','check_off','medal','day'])assert.ok(fs.existsSync(`web/assets/ui/battle-plate/${f}.png`));
 });
-test('타이틀 매치 목록도 같은 판을 쓴다',()=>{
+test('타이틀 매치 목록은 원작 칸 + 체크(딴 타이틀은 메달), 별 그림은 원작 그림',()=>{
  const src=fs.readFileSync('web/battle-entry.js','utf8');
- assert.match(src,/class="entry-title-plates"/);
- assert.match(src,/entry-title-item"><button type="button" class="entry-plate"/);
- assert.doesNotMatch(src,/entry-title-row/);
+ assert.match(src,/class="entry-title-plate"/);
+ assert.match(src,/C\.titleListEntry\(id\)/);
+ assert.match(src,/data-title-check="\$\{esc\(id\)\}"/);
+ assert.match(src,/medal\.png/);
+ const ctx={};vm.createContext(ctx);ctx.window=ctx;vm.runInContext(src,ctx);
+ const stars=ctx.difficultyStarsHtml(5);
+ assert.match(stars,/rank\.png/);
+ assert.deepEqual([...stars.matchAll(/star_(\d)\.png/g)].map(m=>+m[1]),[1,1,2,2,3]);
+ assert.doesNotMatch(stars,/★/);
 });

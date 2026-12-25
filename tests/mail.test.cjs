@@ -189,7 +189,7 @@ test('도전을 받은 직후 배틀 준비는 형식·상대 고르기 없이 �
   assert.notEqual(shown.at(-1).title, '출전 디지몬 선택'); // 평소 배틀 메뉴는 형식 고르기부터
   // 평소 배틀 메뉴의 상대 목록(opponents)은 도전장을 넣지 않는다 — 도전장은 받는다로 연 창에서만
   const src = fs.readFileSync(path.join(__dirname, '../web/battle-entry.js'), 'utf8');
-  const opp = src.slice(src.indexOf('    function opponents(save, date) {'), src.indexOf('    // 타이틀 매치 판'));
+  const opp = src.slice(src.indexOf('    function opponents(save, date) {'), src.indexOf('    // 이미 딴 타이틀의 반복 상금'));
   assert.doesNotMatch(opp, /challengeChoice/);
   assert.match(src, /\['프리 배틀'\]\)\.map\(group/);
 });

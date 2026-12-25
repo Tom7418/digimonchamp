@@ -624,17 +624,17 @@
     }
 
     setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
-    // 다가오는 타이틀 매치: 난이도 별(프리 배틀과 같은 눈금)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
+    // 다가오는 타이틀 매치: 원작 타이틀 표의 별(목록 칸과 같은 그림)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
     const next = C.upcomingMatches(save);
     const first = next.find((m) => !m.won) ?? next[0];
     setText('#milestone', first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!');
     setHtml('#schedule', next.map((m) => {
       const when = `${m.year ? `${m.year}년차 ` : ''}${['봄', '여름', '가을', '겨울'][m.season]} ${m.day}일${m.today ? ' (오늘)' : ''}`;
       const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits].filter(Boolean).join(' · ');
-      const level = C.titleDifficulty(m.id, m.format);
+      const level = C.titleListEntry(m.id)?.stars ?? 0; // 원작 타이틀 표의 별 (배틀 → 타이틀 매치 목록과 같은 값)
       const check = m.won ? '<span class="title-owned">획득</span>'
         : m.checkable ? `<button type="button" class="title-check" data-title-check="${esc(m.id)}" aria-pressed="${C.isTitleChecked(save, m.id)}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다"><img src="assets/day-result/${C.isTitleChecked(save, m.id) ? 'checked' : 'unchecked'}.png" alt="">참가</button>` : '';
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.checkable ? window.difficultyStarsHtml?.(level) ?? '' : ''}</div>${check}</li>`;
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.checkable ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
     }).join(''));
 
     renderJournal(view.logs);
@@ -1758,7 +1758,7 @@
   }
   function battleMenu(challengeOnly = false) {
     leaveFarm();
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다

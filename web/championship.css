@@ -41,7 +41,13 @@
 .menu-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;border:1px solid #33515f;border-radius:6px;background:#132c3b;color:#eef6f8}
 .menu-list button:hover:not(:disabled){border-color:#ffd36a}
 .menu-list small{color:#9fb5bf}
-.entry-title-plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 8px}
+.entry-title-plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 8px}
+.entry-title-plate{position:relative;aspect-ratio:256/40;container-type:inline-size}
+.entry-title-plate>button.entry-plate{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.entry-title-plate .entry-plate .entry-plate-name{left:19%;right:15%;top:10%;height:30%;justify-content:flex-start;font-size:4.3cqw}
+.entry-title-check,.entry-title-medal{position:absolute;aspect-ratio:1;padding:0;border:0;background:none;image-rendering:pixelated}
+.entry-title-check{cursor:pointer}.entry-title-check img{display:block;width:100%;image-rendering:pixelated}
+.entry-title-check:hover{filter:brightness(1.15)}.entry-title-check:focus-visible{outline:2px solid #ffe399;outline-offset:1px}
 .entry-title-item{display:flex;flex-direction:column;gap:4px;min-width:0}
 .entry-title-meta{color:#b9cbd2;font-size:.78rem;line-height:1.35;padding:0 4px}
 .schedule .title-sched{display:flex;align-items:center;gap:8px;list-style:none;margin:0 0 6px -18px;padding:6px 8px;border:1px solid #33515f;border-radius:6px;background:#132c3b}
@@ -534,7 +540,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .entry-plate .entry-plate-bg, .entry-plate .entry-plate-part {position: absolute; image-rendering: pixelated; pointer-events: none; user-select: none}
 .entry-plate .entry-plate-bg {inset: 0; width: 100%; height: 100%}
 .entry-plate .entry-plate-part {height: auto}
-.entry-plate .entry-plate-name {position: absolute; left: 12%; right: 12%; top: 13%; height: 30%; display: flex; align-items: center; justify-content: center; color: #fff; font: 400 6.2cqw/1 'Championship HD', system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.entry-plate .entry-plate-name {position: absolute; left: 12%; right: 12%; top: 19.8%; height: 22.9%; display: flex; align-items: center; justify-content: center; color: #fff; font: 400 4.6cqw/1 'Championship HD', system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-shadow: -1px 0 #1b2a1b, 1px 0 #1b2a1b, 0 -1px #1b2a1b, 0 1px #1b2a1b, 1px 1px #1b2a1b}
 :is(.entry-free-cards, .entry-title-plates) button.entry-plate:not(:disabled):hover {filter: brightness(1.12); background: none}
 :is(.entry-free-cards, .entry-title-plates) button.entry-plate[aria-pressed="true"] {filter: brightness(1.18) drop-shadow(0 0 3px #fff6b0) drop-shadow(0 0 1px #fff); box-shadow: none; background: none}
@@ -542,15 +548,10 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 :is(.entry-free-cards, .entry-title-plates) button.entry-plate:focus-visible {outline: 2px solid #ffe399; outline-offset: 2px}
 .entry-free-card-meta {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 10px}
 .entry-free-card-meta small {white-space: nowrap; color: #e6edf4; font-size: 11px}
-.entry-free-rank {display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 700 9px/1.1 system-ui, sans-serif}
-.entry-free-stars {display: grid; justify-items: center; font: 13px/.85 'Segoe UI Symbol', system-ui, sans-serif}
-.entry-free-star-row {display: flex; white-space: nowrap}
-.entry-free-stars [data-star-color] {font: inherit; text-shadow: 0 0 1px #102032, 0 1px 1px #102032}
-.entry-free-stars [data-star-color="1"] {color: #518dee}
-.entry-free-stars [data-star-color="2"] {color: #61def4}
-.entry-free-stars [data-star-color="3"] {color: #b5ed53}
-.entry-free-stars [data-star-color="4"] {color: #ffd554}
-.entry-free-stars [data-star-color="5"] {color: #ff6572}
+.entry-free-rank {display: inline-flex; align-items: center; white-space: nowrap}
+/* 원작 RANK 글자·별 그림 (schedule_obj_main, 1배 16px 높이를 1.5배로) */
+.rank-stars {position: relative; display: inline-block; height: 24px; image-rendering: pixelated}
+.rank-stars .rank-part {position: absolute; height: auto; image-rendering: pixelated; pointer-events: none}
 .entry-free-cards button:not(:disabled):hover,
 .entry-free-cards button[aria-pressed="true"] {border-color: var(--rank-ink); background: color-mix(in srgb, var(--rank-ink) 15%, var(--rank-bg))}
 .entry-free-cards button[aria-pressed="true"] {box-shadow: inset 3px 0 var(--rank-ink)}

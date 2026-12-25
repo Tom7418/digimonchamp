@@ -415,3 +415,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-25 Claude (0.46.0)
 - 타이틀 매치 목록: battle-entry.js opponentStep 타이틀 쪽이 .entry-title-plates > .entry-title-item(판 단추 + .entry-title-meta). titlePlatePrize(). 예전 titleStarsHtml·.entry-title-row 삭제.
 - battlePlateHtml: 돈이 여섯 자리면 첫 숫자 x 10, 동전 x −1 (웹판 확장).
+
+## 2026-12-25 Claude (0.47.0)
+- 타이틀 목록: battle-entry.js titlePlateHtml(entry) + .entry-title-plate(판 단추 + 체크 단추/메달). 체크는 openBattleEntry의 toggleTitleCheck(game.js에서 넘김). core titleListEntry(id) → {stars, grade, day, prize}.
+- difficultyStarsHtml(level, label, tip)은 이제 원작 그림(.rank-stars). 육성 화면 '타이틀' 칸은 titleListEntry 별을 씀. core titleDifficulty는 화면에서 안 씀(테스트·기록용으로 남김).
+- conference_list_item.nxr은 실행 코드 어디에서도 안 쓰는 파일이었음(0.46.0 설명 정정).
+- 미확인: 타이틀 목록 노출 조건(등급 ≤ 테이머 +0xAE8 ÷ 2) — roadmap 166.
