@@ -445,3 +445,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - pixel-scale.js: sharp-bilinear의 마지막 확대는 imageSmoothingQuality 'low'(HD 줄이기만 'high'). markDynamic(img)/touch(img): 매 프레임 바뀌는 캔버스는 키 캐시 대신 판 번호로 작업 캔버스 재사용(예전엔 카메라가 멈추면 물결이 굳음).
 - hunt-liquid.js: 물결 작업 그림 초당 24번 갱신, 물 자리(첫 프레임 불투명 사각형)만 그림. 사냥 DPR2 24 → 40fps.
 - 측정 도구는 /tmp에만 있음(저장소 밖). 재측정하려면 playwright로 rAF 간격·CDP Performance.getMetrics를 보면 됨.
+
+## 2026-12-26 Claude (0.53.0 용량 초과 안내·서비스 워커)
+- game.js render: usedCapacity > capacity면 #capacity-warning 띠(배틀·사냥·케이지 편집 중엔 숨김) + 용량 칸 .cap-over + 토스트 1회(capacityWarned). 띠의 놓아주기 단추 → releaseMenu.
+- web/sw.js 추가, game.js 끝에서 http(s)일 때만 register('sw.js'). 테스트 tests/service-worker.test.cjs(vm으로 불러 strategyFor·sameFileOtherVersion 검사).
+- 주의: ?v= 없는 파일(그림 PNG 등)은 보관본이 먼저 나가므로 새 배포 뒤 두 번째 접속에 바뀐다. 즉시 바꿔야 하면 주소에 ?v=를 붙이거나 sw.js의 CACHE('champ-v1')를 올린다.
+

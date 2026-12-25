@@ -1122,3 +1122,12 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
    배틀 창만 흐림 대신 조금 더 어두운 덮개를 쓴다. 다른 창(멈춰 있는 창)은 그대로 흐림 */
 #modal.battle-modal::backdrop{backdrop-filter:none;background:#0a1a24cc}
 #evolution-dialog::backdrop{backdrop-filter:none}
+
+/* 사육 용량 초과 안내 (0.53.0) */
+.capacity-warning{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 8px 7px 12px;border:1px solid #d0575f;border-radius:10px;background:#3a1820ee;color:#ffd9dc;font-size:13px;line-height:1.4;box-shadow:0 4px 14px #0007}
+.capacity-warning[hidden]{display:none}
+.capacity-warning span{min-width:0}
+.capacity-warning button{flex:none;padding:4px 10px;border:1px solid #ff9aa2;border-radius:7px;background:#5a2129;color:#fff;font-weight:700;cursor:pointer}
+.capacity-warning button:hover,.capacity-warning button:focus-visible{background:#7a2c36}
+.band .cap-over{color:#ff9aa2}
+@media (max-width:1000px){.capacity-warning{font-size:11px;top:4px;padding:5px 6px 5px 9px}}

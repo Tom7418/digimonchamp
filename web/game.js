@@ -11,6 +11,7 @@
   const KEY = window.SaveBackup.slot;
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
+  let capacityWarned = false; // 사육 용량 초과 토스트를 한 번만
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
   try { localStorage.removeItem('champion-battle-lob-files-v1'); } catch { /* 저장소를 쓸 수 없는 환경 */ }
   // 타이틀 화면의 '이어서'용: 페이지를 열 때 저장이 있었는가
@@ -469,6 +470,7 @@
     huntPrep?.refresh(date);
     const rank = C.tamerRank(save);
     const capacity = C.capacityOf(save);
+    const usedCap = C.usedCapacity(save), overCap = usedCap - capacity;
     setText('#coins', save.bits.toLocaleString('ko-KR'));
     setHtml(
       '#band',
@@ -479,13 +481,22 @@
         `<b>${battle ? '배틀' : hunt ? '사냥' : '육성'}</b>`,
         `${pad(date.hour)}:${pad(date.minute - date.minute % 10)}`,
         `${esc(C.rankName(rank))}`,
-        `용량 ${C.usedCapacity(save)} / ${capacity}G`,
+        overCap > 0 ? `<b class="cap-over" title="사육 용량 초과">용량 ${usedCap} / ${capacity}G ⚠</b>` : `용량 ${usedCap} / ${capacity}G`,
         `케이지 ${usedCells()} / ${C.cageSpaceOf(save)}칸`,
       ]
         .map((x) => `<span>${x}</span>`)
         .join(''),
     );
     setText('#scene-title', battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장');
+    // 사육 용량 초과 안내 (형규 지정 2026-12-26). 0.49에서 용량이 원작 값(+33, 알 12G)으로 바뀌어 옛 저장이 넘칠 수 있다.
+    // 넘친 디지몬은 그대로 두고 진화·사냥 포획·조그레스만 막히므로, 사육장에서 눈에 띄게 알리고 한 번 토스트로도 알린다
+    const capWarn = $('#capacity-warning');
+    if (capWarn) {
+      capWarn.hidden = !(overCap > 0) || !!battle || !!hunt || cageEditing;
+      if (overCap > 0) setText('#capacity-warning-text', `사육 용량을 ${overCap}G 넘었습니다 (${usedCap} / ${capacity}G). 넘친 만큼 비울 때까지 진화·사냥 포획·조그레스가 막힙니다.`);
+    }
+    if (overCap > 0 && !capacityWarned) { capacityWarned = true; toast(`사육 용량 ${overCap}G 초과 · 진화·포획이 막혀요`); }
+    if (overCap <= 0) capacityWarned = false;
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
     if (lastUnlockCredits !== null && unlockCredits > lastUnlockCredits) {
@@ -1735,6 +1746,7 @@
     wireBuy();
   }
 
+  $('#capacity-release')?.addEventListener('click', () => releaseMenu());
   function releaseMenu() {
     leaveFarm();
     const d = current();
@@ -5244,4 +5256,8 @@
   checkSchedule();
   persist();
   requestAnimationFrame(frame);
+  // 서비스 워커(sw.js): 받은 파일을 보관해 다음 접속을 빠르게, 오프라인에서도 열리게 (형규 지정 2026-12-26). http(s)에서만
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* 막힌 브라우저는 그냥 인터넷으로 */ }), { once: true });
+  }
 })();
