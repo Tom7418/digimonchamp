@@ -4658,7 +4658,7 @@
 
   $('#training-info').onclick=()=>{if(!battle&&!hunt)trainingMenu();};
   document.querySelectorAll('[data-action]').forEach((b) => (b.onclick = () => act(b.dataset.action)));
-  // 디지몬 이름 붙이기 (형규 지정 2026-12-25, 최대 C.DIGIMON_NAME_MAX글자 — 원작 이름 입력 칸 폭 5). 빈 칸이면 종 이름으로
+  // 디지몬 이름 붙이기 (형규 지정 2026-12-25, 최대 C.DIGIMON_NAME_MAX글자 — 원작 이름 입력 자판 8글자). 빈 칸이면 종 이름으로
   function renameMenu() {
     const d = current();
     if (!d || d.isEgg) return;

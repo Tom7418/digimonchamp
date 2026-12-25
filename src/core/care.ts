@@ -1424,10 +1424,11 @@ const update = (save: SaveData, uid: number, fn: (d: Digimon) => Digimon): SaveD
 const find = (save: SaveData, uid: number) => save.digimon.find((d) => d.uid === uid);
 
 /**
- * 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 5글자: 원작 이름 입력 창(ui/hunt/result/name_edit.nxr 입력 칸 폭 5)과
- * 원작 NPC 디지몬 이름의 최대 길이(5글자)를 따른다. 빈 이름이면 종 이름으로 돌아간다.
+ * 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 8글자: 원작 이름 입력 자판(arm9 0x0205B0E8)이 글자 칸 9개(+0x3A90, u16 × 9 =
+ * 8글자 + 끝 표시)를 비우고 시작하며, 원작 자동 이름도 '브레이크드라야'처럼 7글자까지 나온다(형규 기억). 0.51.0의 5글자는
+ * 입력 창 그림 폭으로 잘못 짐작한 값. 빈 이름이면 종 이름으로 돌아간다.
  */
-export const DIGIMON_NAME_MAX = 5;
+export const DIGIMON_NAME_MAX = 8;
 export function cleanDigimonName(name: string): string {
   return [...String(name ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, DIGIMON_NAME_MAX).join('');
 }

@@ -9227,18 +9227,19 @@ var ChampCore = (function(exports) {
 	});
 	var find = (save, uid) => save.digimon.find((d) => d.uid === uid);
 	/**
-	* 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 5글자: 원작 이름 입력 창(ui/hunt/result/name_edit.nxr 입력 칸 폭 5)과
-	* 원작 NPC 디지몬 이름의 최대 길이(5글자)를 따른다. 빈 이름이면 종 이름으로 돌아간다.
+	* 디지몬 이름 붙이기 (형규 지정 2026-12-25). 최대 8글자: 원작 이름 입력 자판(arm9 0x0205B0E8)이 글자 칸 9개(+0x3A90, u16 × 9 =
+	* 8글자 + 끝 표시)를 비우고 시작하며, 원작 자동 이름도 '브레이크드라야'처럼 7글자까지 나온다(형규 기억). 0.51.0의 5글자는
+	* 입력 창 그림 폭으로 잘못 짐작한 값. 빈 이름이면 종 이름으로 돌아간다.
 	*/
-	var DIGIMON_NAME_MAX = 5;
+	var DIGIMON_NAME_MAX = 8;
 	function cleanDigimonName(name) {
-		return [...String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim()].slice(0, 5).join("");
+		return [...String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim()].slice(0, 8).join("");
 	}
 	function renameDigimon(save, uid, name) {
 		const d = save.digimon.find((x) => x.uid === uid);
 		if (!d) return fail(save, "디지몬을 찾을 수 없습니다.");
 		if (d.isEgg) return fail(save, "디지에그에는 이름을 붙일 수 없어요. 부화한 뒤에 붙여 주세요.");
-		if ([...String(name ?? "").trim()].length > 5) return fail(save, `이름은 5글자까지 붙일 수 있어요.`);
+		if ([...String(name ?? "").trim()].length > 8) return fail(save, `이름은 8글자까지 붙일 수 있어요.`);
 		const nick = cleanDigimonName(name);
 		const species = getSpecies(d.speciesId).name;
 		const next = update(save, uid, (x) => {
