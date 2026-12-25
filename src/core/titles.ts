@@ -6,6 +6,7 @@ import type { Digimon, SaveData, Stage } from './types';
 export interface Match {
   id: string;
   name: string;
+  /** 타이틀 표 +0x1C + 1. 원작 목록 칸의 별 수(arm9 0x02088E0C)로만 쓰이고 참가 조건이 아니다 — 참가 조건은 titleOpenRank(등급) */
   minRank: number;
   season: number;
   day: number;
@@ -87,6 +88,12 @@ export const TITLES: Match[] = titlesRaw
     return m;
   })
   .sort((a, b) => a.minRank - b.minRank || a.season - b.season || a.day - b.day);
+/**
+ * 이 랭크부터 타이틀이 열린다 (원본 확인 2026-12-25, 형규 지정). 원작은 오늘 타이틀 목록(arm9 0x02088698)·달력(0x0208871C)에서
+ * 타이틀 표 +0x10(등급) ≤ 테이머 +0xAE8 ÷ 2만 보인다. +0xAE8은 랭크 번호(새 게임 0 = 그린, arm9 0x02066E44, 결과 화면 overlay9_8 0x21119FC에서
+ * 랭크 표 0x020E2138로 올림)라 웹판 랭크 = +0xAE8 + 1. 그래서 등급 g는 2g + 1(그린·레드·브론즈·골드·챔프)부터 열린다. 등급 4는 챔프(챔피언십 우승)부터
+ */
+export const titleOpenRank = (t: Pick<Match, 'grade'>) => 2 * (t.grade ?? 0) + 1;
 const ERA_NAME = { 1: '초기 디지몬 한정', 2: '펜듀럼 디지몬 한정' } as const;
 /** 소지금 상한. 원본은 9,999,999(결과 화면 overlay9_8 0x2112058)지만 웹판은 999,999,999 (형규 지정) */
 export const MONEY_MAX = 999_999_999;
@@ -264,7 +271,7 @@ export function todaysMatches(save: SaveData, { ignoreEntryHours = false } = {})
     return champ ? [champ] : [];
   }
   const rank = tamerRank(save);
-  const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= t.minRank);
+  const out = TITLES.filter((t) => t.season === d.season && t.day === d.day && rank >= titleOpenRank(t));
   const champ = championshipToday(save);
   if (champ) out.push(champ);
   return out;
@@ -277,7 +284,7 @@ export function upcomingMatches(save: SaveData, count = 6): UpcomingMatch[] {
   const rank = tamerRank(save);
   const today = dateOf(save.clock);
   const ahead = (t: Match) => ((t.season - today.season + 4) % 4) * 8 + (t.day - today.day) + (t.season === today.season && t.day < today.day ? 32 : 0);
-  const out: UpcomingMatch[] = TITLES.filter((t) => rank >= t.minRank)
+  const out: UpcomingMatch[] = TITLES.filter((t) => rank >= titleOpenRank(t))
     .sort((a, b) => ahead(a) - ahead(b))
     .slice(0, count)
     .map((t) => ({ id: t.id, name: t.name, season: t.season, day: t.day, format: t.format, foes: t.foes, limits: entryLimits(t), won: save.titles.includes(t.id),
@@ -297,7 +304,7 @@ export function upcoming(save: SaveData): string[] {
   // 61개를 다 늘어놓지 않고, 오늘부터 가까운 순서로 6개만
   const today = dateOf(save.clock);
   const ahead = (t: Match) => ((t.season - today.season + 4) % 4) * 8 + (t.day - today.day) + (t.season === today.season && t.day < today.day ? 32 : 0);
-  const lines = TITLES.filter((t) => rank >= t.minRank)
+  const lines = TITLES.filter((t) => rank >= titleOpenRank(t))
     .sort((a, b) => ahead(a) - ahead(b))
     .slice(0, 6)
     .map((t) => `${t.name}: ${['봄', '여름', '가을', '겨울'][t.season]} ${t.day}일 (${t.format} VS ${t.foes ?? t.format}${entryLimits(t) ? ` · ${entryLimits(t)}` : ''})`);
@@ -361,7 +368,7 @@ export function calendarMarks(save: SaveData, season: number, year: number): Rec
   const rank = tamerRank(save);
   const marks: Record<number, { name: string; checked: boolean }[]> = {};
   for (const t of TITLES) {
-    if (t.season !== season || rank < t.minRank || save.titles.includes(t.id)) continue;
+    if (t.season !== season || rank < titleOpenRank(t) || save.titles.includes(t.id)) continue;
     (marks[t.day] ??= []).push({ name: t.name, checked: isTitleChecked(save, t.id) });
   }
   const ticket = rank >= PRELIM_MIN_RANK || hasFinalTicket(save);

@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -1732,7 +1732,7 @@ describe('day flow', () => {
     expect(matchEntryNotice({ ...win, clock: win.clock + 32 * 1440 })).toBeNull();
   });
   it('calendar counts checked and unchecked unwon titles and drops won ones (원본 overlay9_1 0x210F1C4)', () => {
-    const spring = TITLES.filter((t) => t.season === 0 && t.minRank <= 1);
+    const spring = TITLES.filter((t) => t.season === 0 && titleOpenRank(t) <= 1);
     const [a, b] = spring;
     let s: SaveData = { ...freshSave(0), titleChecks: [a.id] };
     let marks = calendarMarks(s, 0, 1);
@@ -5422,5 +5422,25 @@ describe('타이틀 매치 목록 칸 값 (원작 schedule_item, arm9 0x02088B94
     expect(titleListEntry('prelim')).toEqual(CHAMP_LIST_ENTRY);
     expect(titleListEntry('nope')).toBeUndefined();
     for (const x of TITLES) expect(titleListEntry(x.id)!.stars).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('타이틀이 열리는 랭크 (원작 arm9 0x02088698: 등급 ≤ 랭크 번호 ÷ 2)', () => {
+  it('등급 g는 웹판 랭크 2g + 1부터, 별 수(minRank)와 상관없다', () => {
+    const by = (n: string) => TITLES.find((t) => t.name === n)!;
+    expect(titleOpenRank(by('물의 제왕'))).toBe(1); // 등급 0, 별 2 — 그린부터
+    expect(titleOpenRank(by('곤충의 왕'))).toBe(3); // 등급 1, 별 2 — 레드부터
+    expect(titleOpenRank(by('무한의 영혼'))).toBe(9); // 등급 4 — 챔프부터
+    const at = (rank: number) => TITLES.filter((t) => rank >= titleOpenRank(t)).length;
+    expect(at(8)).toBe(TITLES.filter((t) => (t.grade ?? 0) <= 3).length);
+    expect(at(9)).toBe(TITLES.length);
+  });
+  it('플래티넘(8)은 등급 4 타이틀 날에도 목록에 없고, 챔프가 되면 나온다', () => {
+    const big = TITLES.find((t) => t.name === '무한의 영혼')!;
+    const day = (big.season * 8 + big.day - 1) * 1440 + 8 * 60;
+    const plat: SaveData = { ...freshSave(0), clock: day, titles: rankUp(8) };
+    expect(tamerRank(plat)).toBe(8);
+    expect(todaysMatches(plat).some((m) => m.id === big.id)).toBe(false);
+    expect(todaysMatches({ ...plat, champion: true }).some((m) => m.id === big.id)).toBe(true);
   });
 });

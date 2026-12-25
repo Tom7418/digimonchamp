@@ -420,4 +420,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 타이틀 목록: battle-entry.js titlePlateHtml(entry) + .entry-title-plate(판 단추 + 체크 단추/메달). 체크는 openBattleEntry의 toggleTitleCheck(game.js에서 넘김). core titleListEntry(id) → {stars, grade, day, prize}.
 - difficultyStarsHtml(level, label, tip)은 이제 원작 그림(.rank-stars). 육성 화면 '타이틀' 칸은 titleListEntry 별을 씀. core titleDifficulty는 화면에서 안 씀(테스트·기록용으로 남김).
 - conference_list_item.nxr은 실행 코드 어디에서도 안 쓰는 파일이었음(0.46.0 설명 정정).
-- 미확인: 타이틀 목록 노출 조건(등급 ≤ 테이머 +0xAE8 ÷ 2) — roadmap 166.
+
+## 2026-12-25 Claude (0.48.0)
+- 타이틀이 열리는 랭크: core titleOpenRank(t) = 2×등급+1. Match.minRank는 이름과 달리 원작 목록 별 수일 뿐(참가 조건 아님). 새 코드에서 참가 조건으로 minRank를 쓰지 말 것.
+- titles.txt 머리줄 '필요 랭크' → '별 수(목록 표시, 참가 조건 아님)' (tools/extract_titles.py로 다시 만듦).

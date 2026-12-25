@@ -36,7 +36,7 @@ parts = (ROOT / 'ui/txt/txt_list_txt.dat').read_bytes().split(b'<>\n')
 text = [p.decode('utf-16-le', 'replace').rstrip('\0') for p in parts[2:]]
 
 lines = ['# 원본 실행 코드의 타이틀 매치 표 (tools/extract_titles.py). 손으로 고치지 말 것',
-         '# 번호|이름|계절(0봄)|날짜|필요 랭크|등급|상금|참가비|내 인원|상대 인원|참가 세대 제한|디지에그화 조건|홀더 세대|한정 표시(설명 글)|종족 한정|속성 한정|성격 번호|타입 번호|시대 한정(1 초기, 2 펜듀럼)|체중 조건(G 이상)']
+         '# 번호|이름|계절(0봄)|날짜|별 수(목록 표시, 참가 조건 아님)|등급(열리는 랭크 = 2×등급+1)|상금|참가비|내 인원|상대 인원|참가 세대 제한|디지에그화 조건|홀더 세대|한정 표시(설명 글)|종족 한정|속성 한정|성격 번호|타입 번호|시대 한정(1 초기, 2 펜듀럼)|체중 조건(G 이상)']
 for i in range(COUNT):
     name, desc, number, ref, grade, season, day, rank, prize, extra = struct.unpack_from('<2I8i', arm9, TABLE + i*SIZE)
     d = re.sub(r'[^0-9A-Za-z가-힣 \n]', ' ', text[desc].replace('\\n', ' '))
