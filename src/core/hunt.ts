@@ -225,7 +225,7 @@ export function finishHunt(save: SaveData, fieldId: string, caught: readonly Hun
  * 로프 12종 (원작 텍스트 txt_list #338~349 이름, #384~395 '○○용의 로프. 내구력 N').
  * 원작 도움말(help #89): 로프는 묶어서 대미지를 주고, 끊어져도 몇 번이고 다시 쓸 수 있으며
  * 내구력이 높을수록 끊어질 위험이 적다. 랭크가 오르면 상점에 열린다(형규 확인, 최대 완전체).
- * 가격·열리는 조건은 원본 상점 표, 게이지·체력 감소는 원본 로프 표(아래). 끊기는 거리 식만 임시.
+ * 가격·열리는 조건은 원본 상점 표, 게이지·체력 감소는 원본 로프 표(아래). 내구력 숫자는 설명 글에만 있고 코드는 읽지 않는다(2026-12-25 확인).
  */
 export interface Rope {
   id: string;
@@ -324,13 +324,15 @@ const ROPE_DRAIN: Record<string, number[][]> = {
  *  - 40px 미만: 게이지 프레임당 +10 (최대치까지)
  *  - 40~80px: 게이지 −1 (힘 등급 2면 −2), 체력 감소
  *  - 80px 이상: 게이지 −1 (힘 2면 −3), 체력 2배 감소, 디지몬이 로프 끝 쪽으로 프레임당 3.5px 끌려온다
- *  - 원본은 160px 넘으면 즉시 끊긴다. 이 저장소는 형규 지시로 끊기는 거리를 내구력으로 정한다(임시 식).
+ *  - 160px 넘으면 게이지를 0으로 만들어 바로 끊는다(0x021187C0, 거리² > 160²). 모든 로프가 같다 — 원본 로프 표(0x020C8DCC)에
+ *    내구력 칸이 없고 'α·β·γ 차이'는 게이지 길이(6·12·17초)다. 예전 웹판 '100 + 내구력'은 0.49.5에서 없앰(형규 지정 2026-12-25).
  */
 export const ROPE_SAFE_DISTANCE = 40;
 export const ROPE_PULL_DISTANCE = 80;
 export const ROPE_DRAG_SPEED = 3.5 * 60;
-/** 끊기는 거리 = 100 + 내구력 (임시, 원본 고정값 160 대신 내구력 10~250을 거리로 쓴다) */
-export const ropeSnapDistance = (save: Pick<SaveData, 'rope'>) => 100 + ropeOf(save.rope).durability;
+/** 로프가 끊기는 거리 (원본 160px 고정, overlay9_0 0x021187C0) */
+export const ROPE_SNAP_DISTANCE = 160;
+export const ropeSnapDistance = (_save?: Pick<SaveData, 'rope'>) => ROPE_SNAP_DISTANCE;
 export const ropeHoldSeconds = (save: Pick<SaveData, 'rope'>) => ROPE_HOLD_SECONDS[(Number(ropeOf(save.rope).id.slice(-1)) || 1) - 1];
 
 /** 이 로프로 체력을 다 깎는 데 걸리는 초 (중간 거리 기준). 0이면 감을 수 없다 */

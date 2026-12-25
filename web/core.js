@@ -6294,13 +6294,15 @@ var ChampCore = (function(exports) {
 	*  - 40px 미만: 게이지 프레임당 +10 (최대치까지)
 	*  - 40~80px: 게이지 −1 (힘 등급 2면 −2), 체력 감소
 	*  - 80px 이상: 게이지 −1 (힘 2면 −3), 체력 2배 감소, 디지몬이 로프 끝 쪽으로 프레임당 3.5px 끌려온다
-	*  - 원본은 160px 넘으면 즉시 끊긴다. 이 저장소는 형규 지시로 끊기는 거리를 내구력으로 정한다(임시 식).
+	*  - 160px 넘으면 게이지를 0으로 만들어 바로 끊는다(0x021187C0, 거리² > 160²). 모든 로프가 같다 — 원본 로프 표(0x020C8DCC)에
+	*    내구력 칸이 없고 'α·β·γ 차이'는 게이지 길이(6·12·17초)다. 예전 웹판 '100 + 내구력'은 0.49.5에서 없앰(형규 지정 2026-12-25).
 	*/
 	var ROPE_SAFE_DISTANCE = 40;
 	var ROPE_PULL_DISTANCE = 80;
 	var ROPE_DRAG_SPEED = 210;
-	/** 끊기는 거리 = 100 + 내구력 (임시, 원본 고정값 160 대신 내구력 10~250을 거리로 쓴다) */
-	var ropeSnapDistance = (save) => 100 + ropeOf(save.rope).durability;
+	/** 로프가 끊기는 거리 (원본 160px 고정, overlay9_0 0x021187C0) */
+	var ROPE_SNAP_DISTANCE = 160;
+	var ropeSnapDistance = (_save) => 160;
 	var ropeHoldSeconds = (save) => ROPE_HOLD_SECONDS[(Number(ropeOf(save.rope).id.slice(-1)) || 1) - 1];
 	/** 이 로프로 체력을 다 깎는 데 걸리는 초 (중간 거리 기준). 0이면 감을 수 없다 */
 	function ropeDrainSeconds(save, speciesId) {
@@ -21305,6 +21307,7 @@ var ChampCore = (function(exports) {
 	exports.ROPE_PULL_DISTANCE = ROPE_PULL_DISTANCE;
 	exports.ROPE_RESIST_CHANCE = ROPE_RESIST_CHANCE;
 	exports.ROPE_SAFE_DISTANCE = ROPE_SAFE_DISTANCE;
+	exports.ROPE_SNAP_DISTANCE = ROPE_SNAP_DISTANCE;
 	exports.SCENE_FIRST = SCENE_FIRST;
 	exports.SCENE_LAST = SCENE_LAST;
 	exports.SCENE_MAIL = SCENE_MAIL;

@@ -988,15 +988,15 @@ describe('hunting', () => {
     expect(ropeDrainSeconds({ rope: 'digi3' }, '아구몬')).toBe(0);
     expect(ropeDrainSeconds({ rope: 'ultima3' }, '바이킹몬')).toBe(0); // 궁극체
     expect(ropeDrainSeconds({ rope: 'ultima1' }, '고래몬')).toBe(25); // 완전체 크기 3: 250 × 6
-    // 내구력이 높을수록 멀리 당겨도 끊기지 않는다
-    expect(ropeSnapDistance({ rope: 'digi1' })).toBeLessThan(ropeSnapDistance({ rope: 'digi3' }));
+    // 끊기는 거리는 모든 로프가 160px (원본 0x021187C0: 거리² > 160²)
+    expect(ropeSnapDistance({ rope: 'digi1' })).toBe(160); expect(ropeSnapDistance({ rope: 'ultima3' })).toBe(160);
     const st = { gauge: 6, hp: 1, max: 1 };
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 20, 1).zone).toBe('safe');
     const tense = ropeTick({ rope: 'digi1' }, '즈루몬', st, 60, 1);
     expect(tense).toMatchObject({ zone: 'tense', gauge: 5, hp: 0.75 });
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 100, 1)).toMatchObject({ zone: 'pull', hp: 0.5 });
-    expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 115, 1)).toMatchObject({ zone: 'snap', gauge: 0 });
-    expect(ropeTick({ rope: 'digi3' }, '즈루몬', st, 115, 1).zone).toBe('pull');
+    expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 160, 1).zone).toBe('pull');
+    expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 161, 1)).toMatchObject({ zone: 'snap', gauge: 0 });
     // 버티기(원본 0x021186C4): 80px 넘게 당겨도 끌려오지 않고 게이지가 1 더 준다. 40~80px에는 효과 없음
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', st, 100, 1)).toMatchObject({ drag: true, gauge: 5 });
     expect(ropeTick({ rope: 'digi1' }, '즈루몬', { ...st, resisting: true }, 100, 1)).toMatchObject({ drag: false, gauge: 4 });
