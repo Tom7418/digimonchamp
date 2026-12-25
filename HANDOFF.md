@@ -456,3 +456,11 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 배포: .github/workflows/deploy.yml이 web → _site 복사 후 node tools/minify_web.mjs _site (rolldown/experimental minifySync, lightningcss). 저장소 web/은 그대로이니 평소처럼 web/을 고치면 된다. _site/는 .gitignore.
 - 측정(로컬): 첫 화면까지 받는 스크립트·CSS 2.9MB → 2.1MB(gzip 705KB → 488KB). 스크립트 실행은 CPU 4배 느리게 해도 첫 화면까지 약 2초라 병목이 아님. 사육장 진입 때 추가로 받는 건 디지몬 그림 몇 장뿐.
 
+## 2026-12-26 Claude (0.54.1 30마리 사육장 최적화)
+- 측정 방법: /tmp 헤드리스 도구(저장소 밖) — 30마리 저장 주입, CPU 4배 제한(CDP Emulation.setCPUThrottlingRate), 먹이 8개를 놓아 모이게 한 뒤 CPU 프로파일.
+- pixel-scale.js rect(el): getBoundingClientRect 캐시(ResizeObserver·resize·scroll·visualViewport 때 무효, 0.25초 만료). fit()과 hd-text textBounds·부모 위치가 사용. hd-text는 clientLeft·scrollLeft도 위치가 바뀔 때만 읽음.
+- hd-text.js: font() 결과 Map 기억, fillText 기록 때 배열 없이 스타일 복사, end()에서 앞 글자와 같은 스타일·글꼴이면 다시 넣지 않음.
+- game.js: sprite()는 save/restore 대신 translate/scale 되돌리기. $('#id')는 요소를 기억(문서에서 빠지면 다시 찾음). 시간 흐름 persist는 5초에 한 번(TICK_PERSIST_MS), visibilitychange 숨김·pagehide 때 즉시.
+- cage-editor.js drawBackdrop: 캐시 키를 JSON 대신 문자열 이어 붙이기.
+- frame()을 vm으로 돌리는 테스트(training-float)에 tickPersistAt·tickPersistDirty·TICK_PERSIST_MS 가짜 값 추가.
+

@@ -45,9 +45,29 @@
   if(cache.size>CACHE_LIMIT)cache.delete(cache.keys().next().value);
   return c;
  }
+ // 화면 위치·크기 캐시 (형규 지정 2026-12-26 최적화, 30마리 기준): 매 프레임 getBoundingClientRect를 부르면 그 프레임에 바뀐
+ // 글자(시계·상태 칸) 때문에 브라우저가 레이아웃을 그 자리에서 다시 계산한다. 창 크기·스크롤·요소 크기가 바뀌면 바로,
+ // 그 밖에는 0.25초마다 다시 잰다(위쪽 요소 높이가 바뀌어 위치만 밀린 경우)
+ const rects=new Map(),RECT_TTL=250;let rectEpoch=0;
+ const bump=()=>{rectEpoch++;};
+ const resizeObs=typeof ResizeObserver!=='undefined'?new ResizeObserver(bump):null;
+ if(root.addEventListener){
+  root.addEventListener('resize',bump);root.addEventListener('orientationchange',bump);
+  root.addEventListener('scroll',bump,{capture:true,passive:true});
+  root.visualViewport?.addEventListener?.('resize',bump);
+ }
+ const clock=()=>(root.performance?.now?.()??Date.now());
+ function rect(el){
+  if(!el?.getBoundingClientRect)return null;
+  const now=clock();let e=rects.get(el);
+  if(e&&e.epoch===rectEpoch&&now-e.at<RECT_TTL)return e.r;
+  if(!e){e={};rects.set(el,e);try{resizeObs?.observe(el);}catch{}}
+  e.r=el.getBoundingClientRect();e.at=now;e.epoch=rectEpoch;
+  return e.r;
+ }
  /** 캔버스 실제 픽셀을 보이는 크기 × DPR로 맞추고 논리 → 실제 배율 k를 돌려준다 */
  function fit(canvas,w,h){
-  const r=canvas.getBoundingClientRect?.();
+  const r=rect(canvas);
   if(!r||!(r.width>0))return canvas.width/w;
   const dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));
   const k=Math.max(0.25,Math.round(r.width*dpr)/w),W=Math.round(w*k),H=Math.round(h*k);
@@ -127,5 +147,5 @@
   const n=Math.max(1,Math.round(s));
   return Math.abs(s-n)/s<=tolerance?n/k:scale;
  }
- root.PixelScale={fit,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},markDynamic:img=>{if(img&&!dynamic.has(img))dynamic.set(img,0);return img;},touch:img=>{if(img&&dynamic.has(img))dynamic.set(img,dynamic.get(img)+1);},plan,MIN_SHARP,MAX_PRESCALE};
+ root.PixelScale={fit,rect,begin,install,snapScale,spriteBatch,markHD:img=>{if(img)hd.add(img);return img;},markDynamic:img=>{if(img&&!dynamic.has(img))dynamic.set(img,0);return img;},touch:img=>{if(img&&dynamic.has(img))dynamic.set(img,dynamic.get(img)+1);},plan,MIN_SHARP,MAX_PRESCALE};
 })(typeof window!=='undefined'?window:globalThis);

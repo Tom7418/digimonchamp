@@ -3,7 +3,9 @@
 (function(root){
  const layers=new WeakMap(),family='"Championship HD","Malgun Gothic",sans-serif';
  const properties=['textAlign','textBaseline','direction','fillStyle','strokeStyle','lineWidth','lineJoin','miterLimit','globalAlpha','shadowColor','shadowBlur','shadowOffsetX','shadowOffsetY'];
- function font(value){return value.replace(/(\d+(?:\.\d+)?)px.*/,`$1px ${family}`);}
+ // 같은 글꼴 문자열을 프레임마다 정규식으로 바꾸지 않는다(형규 지정 2026-12-26 최적화)
+ const fonts=new Map();
+ function font(value){let f=fonts.get(value);if(f===undefined){f=value.replace(/(\d+(?:\.\d+)?)px.*/,`$1px ${family}`);if(fonts.size>200)fonts.clear();fonts.set(value,f);}return f;}
  function create(ctx){
   const canvas=ctx.canvas,parent=canvas?.parentElement;
   if(!parent||!ctx.getTransform||typeof document==='undefined')return null;
@@ -16,7 +18,7 @@
    const native=ctx[method].bind(ctx);
    ctx[method]=function(...args){
     if(!layer.active)return native(...args);
-    const styles=Object.fromEntries(properties.map(p=>[p,ctx[p]]));
+    const styles={};for(const p of properties)styles[p]=ctx[p];
     layer.commands.push({method,args,styles,font:font(ctx.font),matrix:ctx.getTransform()});
    };
   }
@@ -45,9 +47,13 @@
   layer.commands.push({matrix:matrix??ctx.getTransform(),font:cssFont&&font(cssFont),paint});
   return true;
  }
+ // 위치는 PixelScale.rect 캐시(0.25초·크기 변화 때 갱신)를 쓰고, 테두리 두께는 위치를 새로 잴 때만 읽는다(형규 지정 2026-12-26 최적화)
+ const borders=new WeakMap();
+ const rectOf=(el)=>root.PixelScale?.rect?.(el)??el.getBoundingClientRect();
  function textBounds(canvas){
-  const r=canvas.getBoundingClientRect(),css=getComputedStyle(canvas);
-  const left=parseFloat(css.borderLeftWidth)||0,right=parseFloat(css.borderRightWidth)||0,top=parseFloat(css.borderTopWidth)||0,bottom=parseFloat(css.borderBottomWidth)||0;
+  const r=rectOf(canvas);let b=borders.get(canvas);
+  if(!b||b.r!==r){const css=getComputedStyle(canvas);b={r,left:parseFloat(css.borderLeftWidth)||0,right:parseFloat(css.borderRightWidth)||0,top:parseFloat(css.borderTopWidth)||0,bottom:parseFloat(css.borderBottomWidth)||0};borders.set(canvas,b);}
+  const {left,right,top,bottom}=b;
   const width=r.width-left-right,height=r.height-top-bottom,dpr=Math.min(3,Math.max(1,root.devicePixelRatio||1));
   return {r,left,top,width,height,dpr};
  }
@@ -82,11 +88,16 @@
   }
   layer.hasText=true;
   const {canvas,parent,overlay}=layer,{r,left,top,width,height,dpr}=textBounds(canvas);
-  const pr=parent.getBoundingClientRect();
+  const pr=rectOf(parent);
   if(width<=0||height<=0){overlay.hidden=true;return;}
   // 숨긴 레이어를 다시 보이기 전에 좌표를 모두 읽어 첫 프레임의 추가 레이아웃 계산을 피한다.
-  const x=r.left-pr.left-parent.clientLeft+parent.scrollLeft+left;
-  const y=r.top-pr.top-parent.clientTop+parent.scrollTop+top;
+  // clientLeft·scrollLeft를 읽어도 레이아웃이 강제되므로 위치를 새로 잰 때만 다시 계산한다
+  if(layer.posR!==r||layer.posPr!==pr){
+   layer.posR=r;layer.posPr=pr;
+   layer.posX=r.left-pr.left-parent.clientLeft+parent.scrollLeft+left;
+   layer.posY=r.top-pr.top-parent.clientTop+parent.scrollTop+top;
+  }
+  const x=layer.posX,y=layer.posY;
   if(overlay.hidden)overlay.hidden=false;
   if(layer.x!==x||layer.y!==y||layer.width!==width||layer.height!==height){
    Object.assign(overlay.style,{left:`${x}px`,top:`${y}px`,width:`${width}px`,height:`${height}px`});
@@ -98,6 +109,8 @@
   dst.setTransform(1,0,0,1,0,0);dst.clearRect(0,0,w,h);
   // 연속한 훈련 문구가 같은 카메라 행렬을 공유할 때만 중복 설정을 건너뛴다.
   let previous;
+  // 앞 글자와 같은 스타일·글꼴은 다시 넣지 않는다(글꼴 설정은 매번 글꼴 문자열을 해석해 무겁다). 프레임마다 처음부터 센다
+  const last={};let lastFont;
   for(const command of layer.commands){
    const m=command.matrix;
    if(m!==previous)dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
@@ -107,9 +120,13 @@
     if(command.font)dst.font=command.font;
     command.paint(dst);
     dst.restore();
+    for(const p in last)delete last[p];lastFont=undefined;
     continue;
    }
-   if(command.styles){for(const p of properties)dst[p]=command.styles[p];dst.font=command.font;}
+   if(command.styles){
+    for(const p of properties){const v=command.styles[p];if(last[p]!==v){dst[p]=v;last[p]=v;}}
+    if(lastFont!==command.font){dst.font=command.font;lastFont=command.font;}
+   }
    dst[command.method](...command.args);
   }
  }

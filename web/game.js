@@ -7,7 +7,19 @@
   const animations = window.createAnimationPlayer(window.DIGIMON_ANIMATIONS);
   const battleBackdrop = window.createBattleMapRenderer();
   const L = window.CageLayout;
-  const $ = (s) => document.querySelector(s);
+  // '#id' 하나로 찾는 요소는 기억해 둔다(형규 지정 2026-12-26 최적화: 프레임마다 #modal 등을 수십 번 찾았다).
+  // 다시 그려져 문서에서 빠진 요소면 새로 찾는다
+  const byId = new Map();
+  const $ = (s) => {
+    if (s.charCodeAt(0) === 35 && /^#[\w-]+$/.test(s)) {
+      const hit = byId.get(s);
+      if (hit?.isConnected) return hit;
+      const el = document.querySelector(s);
+      if (el) byId.set(s, el); else byId.delete(s);
+      return el;
+    }
+    return document.querySelector(s);
+  };
   const KEY = window.SaveBackup.slot;
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
@@ -157,7 +169,9 @@
   }
   let hunt = null;
   let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
-  function persist() { return writeLocal(false); }
+  const TICK_PERSIST_MS = 5000;
+  let tickPersistAt = 0, tickPersistDirty = false;
+  function persist() { tickPersistDirty = false; return writeLocal(false); }
   function writeLocal(manual) {
     // 로그인 전 타이틀의 임시 알을 새 계정의 실제 기록으로 만들지 않는다.
     if (skipPersist || (!hadSave && titleOpen)) return false;
@@ -2468,8 +2482,9 @@
   function sprite(context, id, x, y, scale, frame, flip, batch) {
     const a = asset(id);
     if (!a || !a.image.complete || !a.image.naturalWidth) return false;
-    context.save();
-    context.translate(Math.round(x), Math.round(y));
+    // save/restore 대신 옮긴 만큼 되돌린다(바꾸는 것은 변환뿐이고, 정수 이동·±1 반전이라 정확히 돌아온다). 30마리면 프레임마다 30번 줄어든다 (형규 지정 2026-12-26 최적화)
+    const X = Math.round(x), Y = Math.round(y);
+    context.translate(X, Y);
     if (flip) context.scale(-1, 1);
     // 실제 배율이 정수에 가까우면(12% 안) 정수로 맞춰 점이 고르게 찍히게 한다. 원점이 발끝이라 위치는 그대로
     if (window.PixelScale && !a.hdOnly && !(a.hdImage?.complete && a.hdImage.naturalWidth)) scale = batch ? batch.snapScale(scale) : window.PixelScale.snapScale(context, scale);
@@ -2489,7 +2504,8 @@
       a.width * scale,
       a.height * scale,
     );
-    context.restore();
+    if (flip) context.scale(-1, 1);
+    context.translate(-X, -Y);
     return true;
   }
   // 원본 그림이 아예 없는 종만 종족 색 원과 이름 첫 글자로 표시한다.
@@ -5218,7 +5234,9 @@
         if(dayEnding)clock=0;
         if (changed) {
           render();
-          persist();
+          // 시간이 흘러 바뀐 값은 5초에 한 번만 저장한다(30마리면 저장 한 번이 무겁다). 손으로 한 행동은 그 자리에서 저장하고,
+          // 창을 숨기거나 닫을 때(pagehide·visibilitychange)도 바로 저장한다 (형규 지정 2026-12-26 최적화)
+          if (now - tickPersistAt >= TICK_PERSIST_MS) { tickPersistAt = now; persist(); } else tickPersistDirty = true;
         }
       }
       // 안전장치: 진화 연출이 기다리는데 케이지 편집이 켜져 있으면 연출이 끝나지 않으므로 편집을 끝낸다
@@ -5253,6 +5271,7 @@
     persist();
   });
   window.addEventListener('pagehide', persist);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && tickPersistDirty) persist(); });
   // 계정 저장(account-view.js)용: 지금 저장, 계정 기록으로 바꾸기 전 덮어쓰기 막기, 페이지를 열 때 기록이 있었는지, 타이틀이 열려 있는지
   window.ChampSaveHooks = { persist, beginReplace: () => { skipPersist = true; }, hadSave, get titleOpen() { return titleOpen; } };
   // 브라우저 콘솔·자동 테스트에서 상태를 확인할 수 있게 열어 둔다 (읽기용)

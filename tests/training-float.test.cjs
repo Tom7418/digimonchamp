@@ -37,7 +37,7 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,pendingNames:[],askCaughtName(){},
    lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
-   spoilFoods(){},checkSchedule(){},render(){},persist(){},poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},farmPan(){},drawPortrait(){},requestAnimationFrame(){}});
+   spoilFoods(){},checkSchedule(){},render(){},persist(){},tickPersistAt:0,tickPersistDirty:false,TICK_PERSIST_MS:5000,poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},farmPan(){},drawPortrait(){},requestAnimationFrame(){}});
  ctx.$=id=>({open:id==='#options-dialog'?!!ctx.optionsOpen:!!ctx.menuOpen});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('const C=ChampCore;globalThis.save={...C.freshSave(0),clock:510};const MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;'+source.slice(a,b),ctx);

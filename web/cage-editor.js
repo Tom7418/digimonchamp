@@ -447,8 +447,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const {width:w,height:h}=canvas;
    const m=!editing&&w>0&&h>0&&w*h<=4194304&&ctx.getTransform?.();
    // 끌기·확대 중에는 직접 그린다. 같은 위치가 두 프레임 이어질 때만 배경을 만든다.
-   const key=m?JSON.stringify([w,h,m.a,m.b,m.c,m.d,m.e,m.f,mask,artVersion,selected,
-     s.layout.map(c=>[c.id,c.kind,c.q,c.r,c.rotation])]):null;
+   // 매 프레임 JSON으로 바꾸지 않고 문자열을 이어 붙인다(형규 지정 2026-12-26 최적화)
+   let key=null;
+   if(m){key=`${w},${h},${m.a},${m.b},${m.c},${m.d},${m.e},${m.f},${mask},${artVersion},${selected}`;for(const c of s.layout)key+=`|${c.id},${c.kind},${c.q},${c.r},${c.rotation}`;}
    if(key&&key===previousKey){
      if(!terrainLayer){
        terrainLayer=document.createElement('canvas');
