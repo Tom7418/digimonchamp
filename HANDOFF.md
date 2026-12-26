@@ -476,3 +476,10 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-26 Claude (0.55.1 연구소 훈련 1회)
 - 형규 지정: 연구소도 한 번만. animation.js ONCE_FACILITIES(시설 번호 6)를 runOnce와 함께 repeats=1로. 6.1초 → 1.83초. 미리보기·튜토리얼·design.md 문구에 연구소 추가.
+
+## 2026-12-26 Claude (0.55.2 배틀 효과 그림 조각 캐시)
+- 측정: 배틀 캔버스(#arena 416×272) 메서드를 감싸 시간 측정 → translate 2240회에 380ms, 큰 값은 전부 fx3d.png drawImage 직후. fx3d.png 2048×4973(약 41MB 해독)이 해독 캐시·휴대폰 GPU 한계(한 변 4096)를 넘음. effects.png도 7552×55.
+- battle-effects.js: slice(img,sx,sy,sw,sh)로 칸을 작은 캔버스에 한 번 잘라 WeakMap(그림)→Map(좌표) 캐시, drawCell이 사용(cell()·타격광). document 없으면 기존 원본 그리기(테스트 좌표 검사 유지). sliceStats()로 칸 수 확인(배틀 중 고리 256칸에서 멈춤).
+- game.js: mediaMatches(q) — matchMedia 조건 객체 기억. 배틀 HUD split만 바꿈(빈사 표식은 드물어 그대로). tests/battle-hud.test.cjs의 matchMedia 흉내를 값이 갱신되는 객체로.
+- 검토만: 배틀 디지몬 그림은 캔버스가 작아(416×272) 그리기 자체가 프레임당 0.1ms 미만, 손댈 필요 없음.
+

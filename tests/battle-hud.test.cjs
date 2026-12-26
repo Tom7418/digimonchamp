@@ -59,7 +59,7 @@ test('상태창 재사용은 막대·색·초상·기상·화면 방향·이미�
  const sheet={image:{complete:true},hdImage:{complete:false},height:32};
  const unit={team:0,id:1,speciesId:'test',maxHp:100,maxTp:100,tp:80,alive:true};
  const state={t:0},hp=new Map([[1,26]]);
- const env=vm.createContext({window:{matchMedia:()=>({matches:split})},Image:function(){images.push(this);},
+ const env=vm.createContext({window:{matchMedia:()=>({get matches(){return split;}})},Image:function(){images.push(this);},
   $:id=>id==='#battle-hud'?el:half,battle:{state},C:{TIME_LIMIT:90,getSpecies:id=>({id})},
   SPRITE_BY_NAME:{test:'test'},animations:{sample:()=>frame},asset:()=>sheet,body(){draws++;}});
  vm.runInContext(fs.readFileSync('web/battle-hud.js','utf8'),env);

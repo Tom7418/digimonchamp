@@ -34,11 +34,31 @@
   // 능력 강화 표시(0x02117FB0): 강화 번호 1 공격 atkup, 2 방어 defup, 3 민첩 speedup, 4 명중 hitup, 5~9 속성 내성 toleup
   const BUFF_FX={atk:'atkup',def:'defup',spd:'speedup',int:'hitup','열':'toleup','추위':'toleup','천둥':'toleup','빛':'toleup','어둠':'toleup'};
   const ready=()=>fxImage?.complete&&fxImage.naturalWidth>0;
+  // 큰 그림 묶음에서 칸을 그때그때 잘라 그리지 않는다(형규 지정 2026-12-26 최적화). fx3d.png는 2048×4973(해독하면 약 41MB),
+  // effects.png는 가로 7552라 브라우저 해독 캐시·휴대폰 GPU 한계(한 변 4096)를 넘어, 발밑 고리처럼 매 프레임 그리는 칸마다
+  // 큰 그림을 다시 다뤘다(배틀 캔버스 호출 시간의 대부분). 쓰는 칸만 작은 캔버스로 한 번 잘라 기억해 두고 그 조각을 그린다.
+  // 화면 없는 테스트(document 없음)에서는 예전처럼 원본에서 바로 그린다
+  const slices=new WeakMap(),SLICE_LIMIT=600;
+  function slice(img,sx,sy,sw,sh){
+   if(typeof document==='undefined'||!document.createElement||!(sw>0&&sh>0))return null;
+   let m=slices.get(img);if(!m){m=new Map();slices.set(img,m);}
+   const key=sx+','+sy+','+sw+','+sh;let c=m.get(key);
+   if(c)return c;
+   c=document.createElement('canvas');c.width=sw;c.height=sh;
+   const g=c.getContext('2d');if(!g)return null;
+   g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+   m.set(key,c);if(m.size>SLICE_LIMIT)m.delete(m.keys().next().value);
+   return c;
+  }
+  function drawCell(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh){
+   const c=slice(img,sx,sy,sw,sh);
+   if(c)ctx.drawImage(c,0,0,sw,sh,dx,dy,dw,dh);else ctx.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
+  }
   function cell(ctx,name,i,x,y,k,part){
    const m=fx.effects[name];if(!m)return;i=m.loop?((i%m.frames)+m.frames)%m.frames:i;if(i<0||i>=m.frames)return;
    // part: 'back' 위 절반(디지몬 뒤), 'front' 아래 절반(디지몬 앞)
    const top=part==='front'?Math.round(m.h/2):0,h=part==='back'?Math.round(m.h/2):m.h-top;
-   ctx.drawImage(fxImage,(i%m.cols)*m.w,m.y+Math.floor(i/m.cols)*m.h+top,m.w,h,x-m.ox*k,y+(top-m.oy)*k,m.w*k,h*k);
+   drawCell(ctx,fxImage,(i%m.cols)*m.w,m.y+Math.floor(i/m.cols)*m.h+top,m.w,h,x-m.ox*k,y+(top-m.oy)*k,m.w*k,h*k);
   }
   // 발밑 고리(0x02112274): 모든 디지몬 밑에 늘 돌아간다. 우리 편 circle_my(파랑), 상대 circle(빨강)
   function drawRing(ctx,u,scale,time){
@@ -165,14 +185,14 @@
     if(e.kind==='hit'){
      let t=e.age*data.tickRate,cell=data.hit.frames[0][0];
      for(const f of data.hit.frames){cell=f[0];if(t<f[1])break;t-=f[1];}
-     if(hitImage.complete&&hitImage.naturalWidth)ctx.drawImage(hitImage,cell*data.width,0,data.width,data.height,e.x-data.width*scale/2,e.y-data.height*scale/2,data.width*scale,data.height*scale);
+     if(hitImage.complete&&hitImage.naturalWidth)drawCell(ctx,hitImage,cell*data.width,0,data.width,data.height,e.x-data.width*scale/2,e.y-data.height*scale/2,data.width*scale,data.height*scale);
     }else{
      const image=healImages[Math.min(5,Math.floor(e.age*6))];
      if(image.complete&&image.naturalWidth)ctx.drawImage(image,e.x-16*scale,e.y-16*scale,32*scale,32*scale);
     }
    }
   }
-  return {add,tick,draw,drawGround,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+labels.length+(skills?.count||0);}};
+  return {sliceStats:()=>[...[fxImage,hitImage]].map(i=>slices.get(i)?.size??0),add,tick,draw,drawGround,drawRing,drawBuff,cancelFrom,drain:()=>arrivals.splice(0),visualUnit,get busy(){return effects.some(e=>e.pending)||skills?.busy||false;},get ready(){return skills?.ready??true;},get count(){return effects.length+fx3d.length+labels.length+(skills?.count||0);}};
  }
  root.createBattleEffects=createBattleEffects;
  if(typeof module!=='undefined')module.exports={createBattleEffects};

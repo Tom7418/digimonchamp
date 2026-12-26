@@ -2430,12 +2430,15 @@
   // 배틀 윗화면: 원작 발판 위에 팀 디지몬(쓰러지면 누운 동작 15)과 HP/TP 막대 (battle-hud.js)
   /** 가로 폰 배치 조건 — championship.css의 '가로 폰' 블록과 같아야 한다 */
   const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 540px)';
+  // 화면 조건 객체는 한 번 만들어 두고 .matches만 읽는다(매 프레임 matchMedia를 새로 부르지 않게, 형규 지정 2026-12-26 최적화)
+  const mediaLists = new Map();
+  const mediaMatches = (q) => { let m = mediaLists.get(q); if (m === undefined) { m = window.matchMedia?.(q) ?? null; mediaLists.set(q, m); } return !!m?.matches; };
   function drawBattleHud(units, shownHp, now) {
     const el = $('#battle-hud');
     if (!el?.getContext || !window.BattleHud || !battle) return;
     const hud = el.getContext('2d');
     // 가로 폰(높이 540px 이하)은 띠를 반으로 나눠 배틀 화면 양옆에 둔다 — 배틀 화면을 화면 높이만큼 크게 (형규 지정 2026-12-04)
-    const split = !!window.matchMedia?.(LANDSCAPE_PHONE).matches;
+    const split = mediaMatches(LANDSCAPE_PHONE);
     // 경기장은 매 프레임 갱신한다. 상태창은 막대 길이·색·초상 동작·초가 같으면 그대로 쓴다.
     const H = window.BattleHud, seconds = C.TIME_LIMIT - battle.state.t;
     const teams = [[], []];
