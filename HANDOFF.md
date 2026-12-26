@@ -474,3 +474,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 형규 결정: 달리기 시설만 1회. animation.js trainingClip에서 phases가 '고정 시간이 있는 이동 동작 하나'(runOnce)면 repeats=1, 아니면 3. 고산 계열은 기존 mountainTrainingClip(3회) 그대로.
 - 측정 후: 네 곳 모두 2.9초에 trainDone. tests/animation.test.cjs 달리기 시설 기대값 수정.
 
+## 2026-12-26 Claude (0.55.1 연구소 훈련 1회)
+- 형규 지정: 연구소도 한 번만. animation.js ONCE_FACILITIES(시설 번호 6)를 runOnce와 함께 repeats=1로. 6.1초 → 1.83초. 미리보기·튜토리얼·design.md 문구에 연구소 추가.

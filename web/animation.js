@@ -78,15 +78,17 @@
     // 달리기 시설(운동장·경기장·초원·해변: 원작 명령1 = 3번 자세로 180프레임 달리기)은 한 번만 달린다.
     // 세 번 반복하면 9.6초로 다른 시설(2~4초)의 3배가 걸렸다(형규 지정 2026-12-26, 피드백 '초원만 훈련이 오래 걸림')
     const runOnce=(phases)=>phases.length===1&&phases[0].moving&&phases[0].seconds!=null;
+    // 연구소(명령29: 31번 60프레임 → 0번 50프레임, 한 번에 1.83초)도 한 번만 한다. 세 번이면 6.1초였다(형규 지정 2026-12-26)
+    const ONCE_FACILITIES=new Set([6]);
     function trainingClip(id, cageNo, elapsed, running) {
       if(cageNo===10||cageNo===37)return mountainTrainingClip(id,elapsed,running);
       const phases=facilities.get(Number(cageNo))??defaultPhases;
       let action=0;
       for (const phase of phases) action+=phase.seconds??duration(id,phase.state);
-      // 대기 자세를 사이에 넣어 정지 셀로 된 동작도 세 번 구분되어 보이게 한다(달리기 시설은 한 번).
+      // 대기 자세를 사이에 넣어 정지 셀로 된 동작도 세 번 구분되어 보이게 한다(달리기 시설·연구소는 한 번).
       const rest = running ? 0.55 : 0.28;
       const cycle = action + rest;
-      const repeats = runOnce(phases) ? 1 : 3;
+      const repeats = runOnce(phases) || ONCE_FACILITIES.has(Number(cageNo)) ? 1 : 3;
       if (elapsed + 1e-8 >= (repeats - 1) * cycle + action) return { done: true };
       let time = elapsed % cycle;
       for (const {state,seconds,moving} of phases) {
