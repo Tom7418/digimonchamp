@@ -88,7 +88,9 @@ test('시설의 복합 자세, 달리는 시설과 두 미니 시설의 원본 �
  assert.equal(player.trainingClip(id,6,1.01,false).frame,player.sample(id,'seq_0',.01));
  for(const no of [2,3,8,9]){
   assert.equal(player.trainingClip(id,no,2,false).moving,true);
-  assert.equal(player.trainingClip(id,no,3.01,false).moving,false);
+  // 달리기 시설은 3초(180프레임) 한 번 달리면 끝 (형규 지정 2026-12-26)
+  assert.equal(player.trainingClip(id,no,3-.01,false).done,undefined);
+  assert.equal(player.trainingClip(id,no,3,false).done,true);
  }
  for(const [mini,normal] of [[33,11],[38,15]]){
   for(const t of [.1,.7,1.5])assert.deepEqual(player.trainingClip(id,mini,t,false),player.trainingClip(id,normal,t,false));
