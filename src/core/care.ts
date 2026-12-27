@@ -1385,7 +1385,7 @@ export function advanceOffline(save: SaveData, minutes: number, rng: Rng = defau
   return { save: cur, events, elapsedMinutes: cur.clock - save.clock };
 }
 
-/** 하루 마감: 다음 날 아침 7시까지 잠잔다 (수명·병은 흐르고, 배고픔·똥·훈련은 멈춘다) */
+/** 하루 마감: 다음 날 아침 7시까지 잠잔다. 원작처럼 밤에는 사육 틱이 없어 수명(나이)·배고픔·똥·병 시간 모두 멈춘다 (0.35.0부터) */
 /** crowded는 예전 하루 단위 정원 초과용(지금은 tickFarm에서 1시간마다 처리, 인자는 호환용으로만 남김) */
 export function endDay(save: SaveData, rng: Rng = defaultRng, crowded: number[] = []) {
   const morning = nextMorningClock(save);
