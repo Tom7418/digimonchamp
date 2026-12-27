@@ -27,7 +27,8 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const html=c.window.dexViewHtml(C,save,row.no,String);
  assert.match(c.window.dexViewHtml(C,save,row.no,String,'skill'),/X 레이저/);assert.match(html,/assets\/hd\/x001_xvmon\.png/);
  // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 3배, 목록 칸 2배 (형규 지정 2026-12-03)
- assert.match(html,/width:26px;height:27px;[^"]*zoom:3"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
+ assert.match(html,/width:26px;height:27px;[^"]*zoom:4.5"/);// 위 큰 화면 4.5배(2026-12-28)
+assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
  const fitted=c.window.addedPortraitStyle('엑스브이몬',true);
  assert.match(fitted,/^width:26px;height:27px;/);
@@ -107,7 +108,7 @@ test('도감 그림 배율: 모든 종 같은 배율(세대 크기 차이 유지
  const s=setup(),f=s.c.window.dexFitScale;
  assert.equal(f(16,16,[96,80,2]),2);assert.equal(f(40,40,[96,80,2]),2);assert.equal(f(80,64,[96,80,2]),1.2);assert.equal(f(24,24,[236,122,3]),3);assert.equal(f(40,61,[236,122,3]),2);
  for(const [id,m] of Object.entries(s.c.window.DEX_ART.entries)){const [x,y,w,h]=m.box;assert.ok(w>0&&h>0&&x+w<=96&&y+h<=80,id);}
- s.save.seen=s.C.dexEntries(s.save).map(e=>e.id);assert.match(s.render(150),/class="dex-fit" style="width:236px;height:122px"/);
+ s.save.seen=s.C.dexEntries(s.save).map(e=>e.id);assert.match(s.render(150),/class="dex-fit" style="width:354px;height:183px"/);
 });
 
 test('도감 상세는 원작처럼 스테이터스·프로필·필살기·진화형태 네 쪽, 원작에 적힌 것만 (형규 지적 2026-12-28)',()=>{
@@ -130,7 +131,7 @@ test('진화형태: 모르는 종은 ???, 조그레스 종은 재료 두 종이 
  const {c,C,save}=setup();save.seen=['오메가몬'];save.met=[];
  const no=C.dexEntries(save).find(e=>e.id==='오메가몬').no;
  const evo=c.window.dexViewHtml(C,save,no,String,'evo');
- assert.match(evo,/\?\?\?/);assert.equal((evo.match(/<li>/g)||[]).length,2);
- assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);
+ assert.match(evo,/\?\?\?/);assert.match(evo,/data-dex-unknown/);assert.equal((evo.match(/<li>/g)||[]).length,2);
+ assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-unknown/);
  assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);
 });

@@ -1202,3 +1202,13 @@ button.dex-evo-card{cursor:pointer}button.dex-evo-card:hover,button.dex-evo-card
 .dex-tree-branches>li:only-child::after{display:none}
 .dex-evo-card.root{border-color:#ffe17b;background:#2c655c}
 .dex-tab-body:has(.dex-tree){max-height:none}
+/* 도감 위 큰 화면: 이름·번호 칸을 없애고 그림 칸을 1.5배로 (형규 지정 2026-12-28) */
+.dex-browser .dex-detail.dex-detail-tabs{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel";justify-items:stretch}
+.dex-detail-tabs .dex-original-stage{justify-self:center;width:384px;height:288px}
+.dex-detail-tabs .dex-stage-title{top:36px;left:18px;right:18px;font-size:21px}
+.dex-detail-tabs .dex-stage-title small{color:#0c4930;font-size:15px;opacity:.85;margin-right:4px}
+.dex-detail-tabs .dex-original-stage>.dex-fit{left:15px;bottom:12px}
+@media(max-width:650px){.dex-detail-tabs .dex-original-stage{zoom:.72}}
+button.dex-evo-card:not(.unknown){position:relative}
+button.dex-evo-card:not(.unknown):hover::after,button.dex-evo-card:not(.unknown):focus-visible::after{content:"눌러서 이동";position:absolute;left:50%;top:-8px;transform:translate(-50%,-100%);white-space:nowrap;font-size:11px;padding:2px 6px;border-radius:4px;background:#ffe17b;color:#1a1200;z-index:2}
+button.dex-evo-card.unknown{cursor:help}

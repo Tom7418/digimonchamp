@@ -1633,6 +1633,7 @@
     body.querySelectorAll('[data-dex-tab]').forEach(b=>b.onclick=()=>{globalThis.ChampSound?.play('menu');dexMenu(selectedNo,b.dataset.dexTab);$('#modal-body').querySelector(`[data-dex-tab="${b.dataset.dexTab}"]`)?.focus({preventScroll:true});});
     // 진화형태 쪽에서 등록한 디지몬을 누르면 그 디지몬으로 넘어가고 목록에서도 보이게 한다
     body.querySelectorAll('[data-dex-go]').forEach(b=>b.onclick=()=>{const no=+b.dataset.dexGo;dexMenu(no);$('#modal-body').querySelector(`[data-dex="${no}"]`)?.scrollIntoView({block:'nearest'});});
+    body.querySelectorAll('[data-dex-unknown]').forEach(b=>b.onclick=()=>toast('아직 도감에 등록하지 않은 디지몬입니다.'));
   }
   function showModal(title, body, kicker = 'TAMER GUIDE', ok = '사육장으로 돌아가기') {
     if (huntPrep && kicker !== 'HUNT') {

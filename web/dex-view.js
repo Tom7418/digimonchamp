@@ -52,7 +52,9 @@
    const card=(id,root_=false)=>{const e=byId.get(id);let sp;try{sp=C.getSpecies(id);}catch{return '';}
     const known=root_||e?.registered,name=known||e?.met?esc(sp.name):'???';
     const art=root.dexPortraitHtml(id,known?{fit:[72,60,2]}:e?.met?{met:true,fit:[72,60,2]}:{silhouette:true,fit:[72,60,2]});
-    return !root_&&known&&e?`<button type="button" class="dex-evo-card" data-dex-go="${e.no}">${art}<span>${name}</span></button>`:`<div class="dex-evo-card${known?'':' unknown'}${root_?' root':''}">${art}<span>${name}</span></div>`;};
+    // 등록한 종은 눌러서 그 종으로 넘어간다. 등록하지 않은 종은 누르면 안내만 (형규 지정 2026-12-28)
+    if(root_)return `<div class="dex-evo-card root">${art}<span>${name}</span></div>`;
+    return known&&e?`<button type="button" class="dex-evo-card" data-dex-go="${e.no}" title="눌러서 ${name}(으)로 이동">${art}<span>${name}</span></button>`:`<button type="button" class="dex-evo-card unknown" data-dex-unknown title="아직 등록하지 않은 디지몬">${art}<span>${name}</span></button>`;};
    const from=info.jogressFrom?[...info.jogressFrom]:info.pre;
    const branches=from.length?`<ul class="dex-tree-branches">${from.map(id=>`<li>${card(id)}</li>`).join('')}</ul>`:'';
    return `<div class="dex-tree${from.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${from.length?'':'<p class="hint">진화해서 태어나는 디지몬이 아닙니다.</p>'}`;
@@ -63,12 +65,14 @@
  root.dexViewHtml=function(C,save,selectedNo,esc,tab='status'){
   const entries=C.dexEntries(save),pick=entries.find(e=>e.no===selectedNo&&e.registered)||(!selectedNo?entries.find(e=>e.registered):null);
   // 목록 칸은 96×80 안 2배, 위 큰 화면은 제목 띠 아래 236×122 안 3배 (예전 원본 배치는 1배·2배)
-  const GRID=[96,80,2],STAGE=[236,122,3];
+  // 위 큰 화면은 원작 배경 256×192를 1.5배(384×288)로 키우고 그림은 이름 띠 아래 354×183 안 최대 4.5배 (형규 지정 2026-12-28)
+  const GRID=[96,80,2],STAGE=[354,183,4.5];
   const portrait=(e,large=false)=>root.dexPortraitHtml(e.id,{fit:large?STAGE:GRID});
   if(!root.DEX_TABS.some(([k])=>k===tab))tab='status';
   const tabs=`<div class="dex-tabs" role="tablist">${root.DEX_TABS.map(([k,l])=>`<button type="button" role="tab" data-dex-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>`;
   // 위: 원작 그림 칸 + 번호·이름·짧은 정보, 아래: 네 쪽 탭과 내용(전체 폭)
-  const detail=pick?`<div class="dex-detail dex-detail-tabs"><div class="dex-original-stage"><b class="dex-stage-title">${esc(pick.name)}</b>${portrait(pick,true)}</div><div class="dex-head"><small>No.${String(pick.no).padStart(3,'0')}</small><h3>${esc(pick.name)}</h3></div><div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tabBody(C,save,pick,tab,esc,entries)}</div></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
+  // 번호와 이름은 그림 위 이름 띠에 함께 (따로 있던 이름·번호 칸은 없앰, 형규 지정 2026-12-28)
+  const detail=pick?`<div class="dex-detail dex-detail-tabs"><div class="dex-original-stage"><b class="dex-stage-title"><small>No.${String(pick.no).padStart(3,'0')}</small> ${esc(pick.name)}</b>${portrait(pick,true)}</div><div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tabBody(C,save,pick,tab,esc,entries)}</div></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
   return `<section class="dex-browser"><p class="dex-count">등록 ${C.dexCount(save)} / ${entries.length}</p>${detail}<div class="dex-grid">${entries.map(e=>`<button type="button" data-dex="${e.no}" class="${pick?.no===e.no?'active':''}"${e.registered?'':' disabled'} aria-pressed="${pick?.no===e.no}"><small>No.${String(e.no).padStart(3,'0')}</small>${e.registered?portrait(e):root.dexPortraitHtml(e.id,e.met?{met:true,fit:GRID}:{silhouette:true,fit:GRID})}<span>${e.registered||e.met?esc(e.name):'???'}</span></button>`).join('')}</div></section>`;
  };
 })(typeof window!=='undefined'?window:globalThis);

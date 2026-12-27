@@ -496,3 +496,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - web/dex-view.js tabBody(status/profile/skill/evo), game.js dexMenu(selectedNo, tab=dexTab) — 탭 단추 data-dex-tab, 진화형태 카드 data-dex-go.
 - 아직 보관 중: 케이지 효과 창 개선(git stash 'cage-effect-window (형규 검토 대기)').
 
+## 2026-12-28 Claude (0.57.1 도감 그림 칸 키우기)
+- dex-view.js STAGE=[354,183,4.5], 이름 띠에 No.번호. CSS .dex-detail-tabs 한 줄 배치(그림 칸 384×288, 좁은 화면 zoom .72). 진화형태 미등록 카드 data-dex-unknown → game.js 토스트. 이동(data-dex-go)은 0.57.0부터 있었고 헤드리스로 메탈그레이몬→그레이몬→아구몬 이동 확인.
+
