@@ -489,3 +489,10 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - core care.ts shopMaxBuy(save,item)·buyMany(save,item,count). shop-view.js shopBuyLabel·shopDetailHtml(…, qty) — .shop-qty 단추/입력. game.js wireBuy에서 setQty로 최대에 맞추고 Enter로 구매. 상점을 새로 열거나 다른 상품을 고르면 개수 1.
 - 케이지 효과 창 개선(로드맵 79)은 형규 답을 못 받아 이번 배포에서 뺐다: Claude 작업 환경의 git stash 'cage-effect-window (형규 검토 대기)'. 승인되면 pop 후 배포.
 
+## 2026-12-28 Claude (0.57.0 도감 네 쪽)
+- 형규 지적: 원작 도감은 스테이터스·프로필·필살기·진화형태인데 웹판은 스테이터스·필살기 이름뿐. overlay9_16을 읽어 쪽마다 내용을 확인(docs/design.md '도감 네 쪽').
+- 형규 결정: 원작판(원작 글 사용), 원작에 적히지 않은 것(기술 위력·TP, 사냥 지역, 능력치, 용량·시대)은 빼기, 진화형태는 나무 모양.
+- tools/extract_dex_text.py(원본 root에서 db_txt_list 뽑기) → web/assets/dex-text.js(window.DEX_TEXT), index.html에서 dex-view.js 앞에 불러옴. 원본을 다시 뽑을 때만 도구를 돌린다.
+- web/dex-view.js tabBody(status/profile/skill/evo), game.js dexMenu(selectedNo, tab=dexTab) — 탭 단추 data-dex-tab, 진화형태 카드 data-dex-go.
+- 아직 보관 중: 케이지 효과 창 개선(git stash 'cage-effect-window (형규 검토 대기)').
+

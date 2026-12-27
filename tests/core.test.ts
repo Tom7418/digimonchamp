@@ -5524,3 +5524,18 @@ describe('상점 개수 조절 (형규 지정 2026-12-27)', () => {
   });
 });
 
+
+describe('도감 상세 자료 (원작 도감 네 쪽, 형규 지적 2026-12-28)', () => {
+  it('진화 전·후, 조그레스, 기술 수치, 사냥 등장 지역', async () => {
+    const { dexDetail } = await import('../src/core/dex-detail');
+    const a = dexDetail('아구몬');
+    expect(a.pre).toEqual(['코로몬']);
+    expect(a.next).toContain('그레이몬');
+    expect(a.skills[0]).toMatchObject({ name: '헤비 플레임', power: 300, tp: 6, range: '원거리', element: '열' });
+    expect(a.skills[0].dbTextIndex).toBe(446);
+    expect(a.hunt.map((h) => h.field)).toContain('대초원');
+    const o = dexDetail('오메가몬');
+    expect(o.jogressFrom).toEqual(['워그레이몬', '메탈가루몬']);
+    expect(dexDetail('엑스브이몬').jogressAs).toEqual([{ partner: '스팅몬', result: '파일드라몬' }]);
+  });
+});

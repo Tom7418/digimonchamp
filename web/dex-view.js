@@ -26,12 +26,49 @@
   const k=root.dexFitScale(w,h,fit);
   return `<span class="dex-fit" style="width:${fit[0]}px;height:${fit[1]}px" aria-hidden="true"><span class="${cls}" style="${style};zoom:${+k.toFixed(3)}"></span></span>`;
  }
- root.dexViewHtml=function(C,save,selectedNo,esc){
+ // 도감 상세 4쪽 (원작 도감 overlay9_16과 같은 구성: 스테이터스·프로필·필살기·진화형태 — 형규 지적 2026-12-28)
+ // 원작 프로필·기술 설명 글은 window.DEX_TEXT(tools/extract_dex_text.py)가 있을 때만 보인다. 없으면 게임 자료에서 뽑은 정보만
+ root.DEX_TABS=[['status','스테이터스'],['profile','프로필'],['skill','필살기'],['evo','진화형태']];
+ // 원작 글은 DS 화면 폭에 맞춘 줄바꿈이 박혀 있어 띄어쓰기로 바꿔 화면 폭대로 흐르게 한다
+ const lines=(t,esc)=>esc(t.replace(/\s*\n\s*/g,' ').trim());
+ // 원작 도감 overlay9_16 확인(2026-12-28): 탭 0 진화형태 · 1 필살기 · 2 프로필 · 3 스테이터스. 원작에 적힌 것만 보인다(형규 지정 '원작판')
+ //  스테이터스 = 이름·속성·세대·종족(0x2112880~0x2112B10, 글 1154+속성·1168+세대·1159+종족)
+ //  프로필 = 종 설명 글(db 216+종, 0x2112444) · 필살기 = 기술 이름(db 432~)과 설명(db 793~, 0x21120D0)
+ //  진화형태 = 고른 종(왼쪽 가운데)과 그 종으로 진화해 오는 종들(진화 전 목록 표 arm9 0x20DF528, 0x2112634~0x21126B8). 진화 후는 원작 도감에 없다
+ function tabBody(C,save,pick,tab,esc,entries){
+  const T=root.DEX_TEXT,info=C.dexDetail(pick.id);
+  if(tab==='profile'){
+   const text=T?.profile?.[pick.id];
+   return text?`<p class="dex-profile-text">${lines(text,esc)}</p>`:'<p class="hint">웹판에 새로 더한 디지몬이라 원작 설명이 없습니다.</p>';
+  }
+  if(tab==='skill'){
+   if(!info.skills.length)return '<p class="hint">필살기가 없습니다.</p>';
+   return info.skills.map(s=>{const d=s.dbTextIndex>=0?T?.skill?.[s.dbTextIndex]:null;
+    return `<div class="dex-skill"><b>${esc(s.name)}</b>${d?`<p>${lines(d,esc)}</p>`:''}</div>`;}).join('');
+  }
+  if(tab==='evo'){
+   const byId=new Map(entries.map(e=>[e.id,e]));
+   // 원작은 그 길로 진화시켜 본 진화 전 종만 그림을 보이고 나머지는 실루엣(테이머 +0x5C6). 웹판은 그 종을 등록했으면 보인다
+   const card=(id,root_=false)=>{const e=byId.get(id);let sp;try{sp=C.getSpecies(id);}catch{return '';}
+    const known=root_||e?.registered,name=known||e?.met?esc(sp.name):'???';
+    const art=root.dexPortraitHtml(id,known?{fit:[72,60,2]}:e?.met?{met:true,fit:[72,60,2]}:{silhouette:true,fit:[72,60,2]});
+    return !root_&&known&&e?`<button type="button" class="dex-evo-card" data-dex-go="${e.no}">${art}<span>${name}</span></button>`:`<div class="dex-evo-card${known?'':' unknown'}${root_?' root':''}">${art}<span>${name}</span></div>`;};
+   const from=info.jogressFrom?[...info.jogressFrom]:info.pre;
+   const branches=from.length?`<ul class="dex-tree-branches">${from.map(id=>`<li>${card(id)}</li>`).join('')}</ul>`:'';
+   return `<div class="dex-tree${from.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${from.length?'':'<p class="hint">진화해서 태어나는 디지몬이 아닙니다.</p>'}`;
+  }
+  // 스테이터스: 원작과 같은 네 줄
+  return `<dl class="dex-stats"><dt>이름</dt><dd>${esc(pick.name)}</dd><dt>속성</dt><dd>${esc(pick.attr)}</dd><dt>세대</dt><dd>${esc(pick.stage)}</dd><dt>종족</dt><dd>${esc(pick.family)}</dd></dl>`;
+ }
+ root.dexViewHtml=function(C,save,selectedNo,esc,tab='status'){
   const entries=C.dexEntries(save),pick=entries.find(e=>e.no===selectedNo&&e.registered)||(!selectedNo?entries.find(e=>e.registered):null);
   // 목록 칸은 96×80 안 2배, 위 큰 화면은 제목 띠 아래 236×122 안 3배 (예전 원본 배치는 1배·2배)
   const GRID=[96,80,2],STAGE=[236,122,3];
   const portrait=(e,large=false)=>root.dexPortraitHtml(e.id,{fit:large?STAGE:GRID});
-  const detail=pick?`<div class="dex-detail"><div class="dex-original-stage"><b class="dex-stage-title">${esc(pick.name)}</b>${portrait(pick,true)}</div><div><small>No.${String(pick.no).padStart(3,'0')}</small><h3>${esc(pick.name)}</h3><p>${esc(pick.stage)} · ${esc(pick.attr)} · ${esc(pick.family)}</p><p>용량 ${pick.size}G${C.eraLabel(pick.id)?' · '+esc(C.eraLabel(pick.id)):''}</p><h4>필살기</h4><p>${pick.skills.map(esc).join(' · ')||'없음'}</p></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
+  if(!root.DEX_TABS.some(([k])=>k===tab))tab='status';
+  const tabs=`<div class="dex-tabs" role="tablist">${root.DEX_TABS.map(([k,l])=>`<button type="button" role="tab" data-dex-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>`;
+  // 위: 원작 그림 칸 + 번호·이름·짧은 정보, 아래: 네 쪽 탭과 내용(전체 폭)
+  const detail=pick?`<div class="dex-detail dex-detail-tabs"><div class="dex-original-stage"><b class="dex-stage-title">${esc(pick.name)}</b>${portrait(pick,true)}</div><div class="dex-head"><small>No.${String(pick.no).padStart(3,'0')}</small><h3>${esc(pick.name)}</h3></div><div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tabBody(C,save,pick,tab,esc,entries)}</div></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
   return `<section class="dex-browser"><p class="dex-count">등록 ${C.dexCount(save)} / ${entries.length}</p>${detail}<div class="dex-grid">${entries.map(e=>`<button type="button" data-dex="${e.no}" class="${pick?.no===e.no?'active':''}"${e.registered?'':' disabled'} aria-pressed="${pick?.no===e.no}"><small>No.${String(e.no).padStart(3,'0')}</small>${e.registered?portrait(e):root.dexPortraitHtml(e.id,e.met?{met:true,fit:GRID}:{silhouette:true,fit:GRID})}<span>${e.registered||e.met?esc(e.name):'???'}</span></button>`).join('')}</div></section>`;
  };
 })(typeof window!=='undefined'?window:globalThis);

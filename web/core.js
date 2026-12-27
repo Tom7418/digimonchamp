@@ -17908,7 +17908,7 @@ var ChampCore = (function(exports) {
 		다운: "(은)는 다운되었다!"
 	};
 	/** 공격 기록 +0x5C 효과 1~13 → 상태 번호 (0x2118B94) */
-	var EFFECT_STATUS = {
+	var EFFECT_STATUS$1 = {
 		1: 5,
 		2: 7,
 		3: 10,
@@ -18101,7 +18101,7 @@ var ChampCore = (function(exports) {
 	var STATUS_MIN_CHANCE = 10;
 	/** 상태이상이 걸릴 확률(103분의, 원작 난수 rng.ts roll103): 표[clamp(공격 곡선 번호 − 막는 곡선 번호, −4, 4) + 4] */
 	function statusChance(effect, atkIndex, blockIndex) {
-		if (!EFFECT_STATUS[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
+		if (!EFFECT_STATUS$1[effect] || EFFECT_BLOCK[effect] === null || blockIndex == null) return 0;
 		const k = Math.max(-4, Math.min(4, atkIndex - blockIndex)) + 4;
 		if (effect === 13) return FORMULA.downChance[k];
 		return Math.max(10, FORMULA.statusChance[k]);
@@ -18472,7 +18472,7 @@ var ChampCore = (function(exports) {
 	/** 이 기술로 상태이상이 걸릴 확률(0~1). 실제 판정(resolveBattleHit)과 같은 식에서 크리티컬만 뺐다 */
 	function statusOdds(s, u, near, k) {
 		const effect = attackEffect(k.record), block = EFFECT_BLOCK[effect];
-		if (!EFFECT_STATUS[effect] || block === void 0 || block === null) return 0;
+		if (!EFFECT_STATUS$1[effect] || block === void 0 || block === null) return 0;
 		const { attack, block: guardValue, resistKey } = strikeNumbers(s, u, near, k);
 		const guardIndex = resistKey ? resistIndexOf(guardValue) : curveIndexOf(guardValue, 3);
 		const blockIndex = block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
@@ -18484,7 +18484,7 @@ var ChampCore = (function(exports) {
 		const statused = !!near.status && near.status.until > s.t;
 		const score = (k) => {
 			const dmg = estimateDamage(s, u, near, k);
-			if (!EFFECT_STATUS[attackEffect(k.record)]) return dmg;
+			if (!EFFECT_STATUS$1[attackEffect(k.record)]) return dmg;
 			return statused ? dmg * .9 : dmg * (1 + STATUS_WORTH * statusOdds(s, u, near, k));
 		};
 		const kills = list.filter((k) => estimateDamage(s, u, near, k) >= near.hp);
@@ -18806,7 +18806,7 @@ var ChampCore = (function(exports) {
 				const effect = attackEffect(skill?.record);
 				const block = EFFECT_BLOCK[effect];
 				const blockIndex = block === void 0 || block === null ? null : block === "guard" ? guardIndex : resistIndexOf(near.resist[block]);
-				if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS[effect], s.t, events);
+				if (roll103(rng) < statusChance(effect, atkIndex, blockIndex)) inflictStatus(near, EFFECT_STATUS$1[effect], s.t, events);
 			}
 			if (near.hp <= 0) {
 				near.alive = false;
@@ -18898,7 +18898,8 @@ var ChampCore = (function(exports) {
 	* 도감 (원본 도감 화면 overlay9_16, 순서 표 arm9 0x020EDE78 → src/data/dex.txt).
 	* 등록: 원본은 진화하거나 포획한 종의 칸에 1을 쓴다(육성 overlay9_18 0x211A0FC, 사냥 overlay9_14 0x210F63C).
 	* 웹판은 기존 save.seen(손에 넣거나 진화한 종)을 등록으로 쓴다.
-	* 원작 도감 설명 글(db_txt_list)은 저장소에 옮기지 않는다. 이름·세대·속성·종족·용량·필살기 이름만 보여 준다.
+	* 원작 도감 설명 글(db_txt_list 216~431 프로필·793~1153 기술 설명)은 형규 결정(2026-12-28 '원작판')으로 tools/extract_dex_text.py가
+	* web/assets/dex-text.js에 넣는다(메일 글과 같은 방식). 상세 네 쪽은 web/dex-view.js, 자료는 dex-detail.ts.
 	*/
 	/** 원본 도감 216종 (웹판 추가 디지몬 제외) */
 	var ORIGINAL_DEX = "# 원본 도감 순서 (tools/extract_dex.py, arm9 0x020EDE78). 한 줄에 한 종, 줄 번호 = 도감 번호\n즈루몬\n뽈뽈몬\n새싹몬\n뽀글몬\n피치몬\n푸치몬\n푸니몬\n깜몬\n포요몬\n모크몬\n하얀몬\n유라몬\n카프리몬\n코로몬\n산몬\n시드몬\n뿔몬\n토코몬\n야옹몬\n퍼그몬\n어니몬\n둥실몬\n쁘띠메라몬\n베비도몬\n문몬\n모티몬\n아구몬\n아르마몬\n오로라몬\n에렉몬\n올챙몬\n가오몬\n가지몬\n파피몬\n거북몬\n기자몬\n캔들몬\n길몬\n쿠네몬\n크로아구몬\n울퉁몬\n고부리몬\n쉬라몬\n코로나몬\n사이케몬\n츄카이몬\n테리어몬\n텐타몬\n토이아구몬\n드라코몬\n테이파몬\n톱니몬\n파닥몬\n팔몬\n피코데블몬\n피요몬\n팔코몬\n브이몬\n플롯트몬\n플로라몬\n머슈몬\n스노우아구몬\n루나몬\n레나몬\n아이스데블몬\n아이스몬\n레드꼬끼몬\n황금아르마몬\n원뿔몬\n위자몬\n우드몬\n에어드라몬\n엔젤몬\n우가몬\n가오가몬\n캅테리몬\n가드로몬\n가르고몬\n가루몬\n가루몬(흑)\n키위몬\n구미호몬\n그라우몬\n구루몬\n그레이몬\n타임몬\n쿠가몬\n개굴몬\n연체몬\n옐로우워매몬\n켄터스몬\n코어드라몬(청)\n코어드라몬(녹)\n꼬끼몬\n번개콩알몬\n쉘몬\n시드라몬\n지오그레이몬\n스카몬\n스타몬\n블랙버드라몬\n화이트위자몬\n다크티라노몬\n다르크몬\n티라노몬\n가트몬\n데블드라몬\n데블몬\n토타몬\n니드몬\n워매몬\n버드라몬\n고스몬\n파이라몬\n브이드라몬\n베지몬\n페크몬\n메라몬\n모털몬\n모노크로몬\n프리지몬\n유니몬\n블랙구미호몬\n링스몬\n레어몬\n레오몬\n레키스몬\n레드베지몬\n아트라캅테리몬\n스콜피온몬\n안드로몬\n윙드라몬\n에테몬\n엔젤우몬\n오쿠와몬\n가비지몬\n가루다몬\n그라운드라몬\n크레세몬\n사이버드라몬\n쥬레이몬\n스컬그레이몬\n쥬드몬\n슈퍼스타몬\n드라고몬\n데드메라몬\n뿌띠몬\n왕개굴몬\n트리세라몬\n나이트몬\n패롯몬\n다이버몬\n팬더몬\n왕콩알몬\n피콜몬\n팬텀몬\n블랙래비드몬\n블루메라몬\n플레어몬\n베이더몬\n홀리엔젤몬\n고래몬\n마하가오가몬\n콩알몬\n맘모스몬\n메가시드라몬\n메가드라몬\n메탈그레이몬(청)\n메탈그레이몬\n메탈티라노몬\n퍼펫몬\n야타가라몬\n라이즈그레이몬\n래비드몬\n릴리몬\n레이디데블몬\n워가루몬\n워가루몬(흑)\n나쁜퍼펫몬\n아폴로몬\n황제드라몬\n바이킹몬\n발키리몬\n워그레이몬\n기가시드라몬\n그랜쿠가몬\n그리폰몬\n이글몬\n샤벨레오몬\n샤잉레이몬\n지드가루몬\n스컬맘모스몬\n슬레이어드라몬\n세인트가르고몬\n다이아나몬\n듀크몬\n하이안드로몬\n반쵸레오몬\n피에몬\n빅토리그레이몬\n피노키몬\n파라오몬\n푸쿠몬\n블랙워그레이몬\n프린스콩알몬\n브레이크드라몬\n프레시오몬\n헤라크레스캅테리몬\n페닉스몬\n미러지가오몬\n파워드라몬\n메탈에테몬\n메탈가루몬\n메탈가루몬(흑)\n메탈시드라몬\n로제몬\n".split(/\r?\n/).filter((l) => l && !l.startsWith("#"));
@@ -20302,6 +20303,95 @@ var ChampCore = (function(exports) {
 			bits: Math.min(MONEY_MAX, save.bits + o.price)
 		};
 	}
+	// src/core/dex-detail.ts
+	/**
+	* 도감 상세 4쪽 (원작 도감 overlay9_16의 '스테이터스·프로필·필살기·진화형태', 형규 지적 2026-12-28).
+	* 원작 프로필·기술 설명 글(db_txt_list 216~431·793~1153)은 저작물이라 이 파일은 글을 담지 않는다.
+	* 화면이 글을 쓸지(원작 문장 / 정보만)는 web/dex-view.js가 정한다 — 이 파일은 게임 자료에서 뽑을 수 있는 사실만 돌려준다.
+	*/
+	/** 공격 효과 번호 → 상태이상 번호 (battle.ts EFFECT_STATUS와 같은 원본 표 0x2118AB8) */
+	var EFFECT_STATUS = {
+		1: 5,
+		2: 7,
+		3: 10,
+		4: 9,
+		5: 11,
+		6: 8,
+		7: 6,
+		8: 12,
+		9: 13,
+		10: 2,
+		11: 1,
+		12: 4,
+		13: 14
+	};
+	var SEASONS$1 = [
+		"봄",
+		"여름",
+		"가을",
+		"겨울"
+	];
+	var SEASON_CODE$1 = {
+		봄: "봄",
+		여: "여름",
+		가: "가을",
+		겨: "겨울"
+	};
+	/** 사냥터에 나오는 곳: 원본 출현 표(hunt-spawns.txt) + 웹판 추가 디지몬은 habitats.txt */
+	function huntPlacesOf(id) {
+		const out = [];
+		for (const f of FIELDS) {
+			const t = SPAWN_TABLES[f.id];
+			const seen = {
+				day: /* @__PURE__ */ new Set(),
+				night: /* @__PURE__ */ new Set()
+			};
+			if (t) [0, 1].forEach((night) => SEASONS$1.forEach((s, i) => {
+				if (t[night]?.[i]?.entries.some((e) => e.name === id && e.weight > 0)) seen[night ? "night" : "day"].add(s);
+			}));
+			if (!t || isAddedDigimon(id)) for (const [name, w] of f.spawns) {
+				if (name !== id) continue;
+				for (const [c, s] of Object.entries(SEASON_CODE$1)) if (w.includes(c)) {
+					if (!w.includes("밤")) seen.day.add(s);
+					if (!w.includes("낮")) seen.night.add(s);
+				}
+			}
+			const all = /* @__PURE__ */ new Set([...seen.day, ...seen.night]);
+			if (!all.size) continue;
+			const time = seen.day.size && seen.night.size ? "낮·밤" : seen.night.size ? "밤" : "낮";
+			out.push({
+				field: f.id,
+				seasons: SEASONS$1.filter((s) => all.has(s)),
+				time
+			});
+		}
+		return out;
+	}
+	function dexDetail(id) {
+		const sp = getSpecies(id);
+		const next = [...new Set(sp.evos.map((e) => e.to))];
+		const from = JOGRESS.find((r) => r.result === sp.id);
+		return {
+			pre: preEvolutions(sp.id),
+			next,
+			jogressAs: jogressPartnersOf(sp.id),
+			jogressFrom: from ? [from.parts[0], from.parts[1]] : null,
+			skills: battleSkills(sp.id).map((s) => {
+				const status = EFFECT_STATUS[attackEffect(s.record)];
+				return {
+					name: s.name,
+					dbTextIndex: s.dbTextIndex,
+					power: attackPower(s.record),
+					tp: s.tpCost,
+					range: s.rangeType === "ranged" ? "원거리" : "근접",
+					...battleElement(s.record) ? { element: battleElement(s.record) } : {},
+					...status ? { status: STATUS_NAMES[status] } : {}
+				};
+			}),
+			hunt: huntPlacesOf(sp.id)
+		};
+	}
+	var dexStageLabel = (id) => STAGE_LABEL[getSpecies(id).stage];
 	var battle_maps_default = {
 		maps: [
 			{
@@ -21530,8 +21620,10 @@ var ChampCore = (function(exports) {
 	exports.defaultRng = defaultRng;
 	exports.dexComplete = dexComplete;
 	exports.dexCount = dexCount;
+	exports.dexDetail = dexDetail;
 	exports.dexEntries = dexEntries;
 	exports.dexKnown = dexKnown;
+	exports.dexStageLabel = dexStageLabel;
 	exports.digimonBounds = digimonBounds;
 	exports.digimonResist = digimonResist;
 	exports.dirtKey = dirtKey;
@@ -21607,6 +21699,7 @@ var ChampCore = (function(exports) {
 	exports.huntFields = huntFields;
 	exports.huntItems = huntItems;
 	exports.huntNightAt = huntNightAt;
+	exports.huntPlacesOf = huntPlacesOf;
 	exports.huntPool = huntPool;
 	exports.huntSpawnPoints = huntSpawnPoints;
 	exports.huntSpawnTable = huntSpawnTable;

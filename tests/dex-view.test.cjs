@@ -6,7 +6,8 @@ test('원본216종 전용도감그림이실제도감의각종ID와맞고범위�
  for(const e of s.C.dexEntries(s.save).filter(e=>!s.C.isAddedDigimon(e.id))){const m=art.entries[e.id];assert.ok(m,e.id);assert.ok(m.index>=0&&m.index<216);assert.ok(m.width<=96&&m.height<=80);}
 });
 test('등록한종만원본도트·이름·기술을표시하고미등록정보를숨긴다',()=>{
- const s=setup();s.save.seen=['아구몬'];const html=s.render(null);assert.match(html,/아구몬/);assert.match(html,/헤비 플레임/);assert.doesNotMatch(html,/토이아구몬/);
+ const s=setup();s.save.seen=['아구몬'];const html=s.render(null);assert.match(html,/아구몬/);assert.match(s.c.window.dexViewHtml(s.C,s.save,null,String,'skill'),/헤비 플레임/);// 기술 이름은 필살기 쪽(2026-12-28)
+assert.doesNotMatch(html,/토이아구몬/);
  const total=s.C.DEX_ORDER.length;assert.equal((html.match(/data-dex=/g)||[]).length,total);assert.equal((html.match(/ disabled/g)||[]).length,total-1);// (이 시험은 웹판 추가 그림 목록을 읽지 않아 추가 6종은 대체 모양으로 나온다)
  const added=s.C.dexEntries(s.save).filter(e=>s.C.isAddedDigimon(e.id)).length;
  assert.equal((html.match(/class="dex-portrait silhouette"/g)||[]).length,total-1-added);
@@ -15,7 +16,7 @@ test('등록한종만원본도트·이름·기술을표시하고미등록정보�
 });
 test('등록종선택으로상세정보를바꾸며열람은등록상태를변경하지않는다',()=>{
  const s=setup();s.save.seen=['아구몬','가루다몬'];const row=s.C.dexEntries(s.save).find(e=>e.id==='가루다몬'),before=JSON.stringify(s.save),html=s.render(row.no);
- assert.match(html,/쉐도우 윙/);assert.match(html,/dex-original-stage/);assert.equal(JSON.stringify(s.save),before);
+ assert.match(s.c.window.dexViewHtml(s.C,s.save,row.no,String,'skill'),/쉐도우 윙/);assert.match(html,/dex-original-stage/);assert.equal(JSON.stringify(s.save),before);
 });
 
 test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트 대기 칸을 초상으로 쓴다',()=>{
@@ -24,7 +25,7 @@ test('웹판 추가 디지몬은 도감에 원본 뒤 번호로 나오고 도트
  const C=c.ChampCore,save=C.freshSave(0);save.seen=['엑스브이몬'];
  const row=C.dexEntries(save).find(e=>e.id==='엑스브이몬');assert.equal(row.no,217);
  const html=c.window.dexViewHtml(C,save,row.no,String);
- assert.match(html,/X 레이저/);assert.match(html,/assets\/hd\/x001_xvmon\.png/);
+ assert.match(c.window.dexViewHtml(C,save,row.no,String,'skill'),/X 레이저/);assert.match(html,/assets\/hd\/x001_xvmon\.png/);
  // 도감 화면은 그림 영역(26×27)만 키운다: 위 큰 화면 3배, 목록 칸 2배 (형규 지정 2026-12-03)
  assert.match(html,/width:26px;height:27px;[^"]*zoom:3"/);assert.match(html,/width:26px;height:27px;[^"]*zoom:2"/);
  assert.match(html,/background-origin:content-box;background-clip:content-box/);
@@ -107,4 +108,29 @@ test('도감 그림 배율: 모든 종 같은 배율(세대 크기 차이 유지
  assert.equal(f(16,16,[96,80,2]),2);assert.equal(f(40,40,[96,80,2]),2);assert.equal(f(80,64,[96,80,2]),1.2);assert.equal(f(24,24,[236,122,3]),3);assert.equal(f(40,61,[236,122,3]),2);
  for(const [id,m] of Object.entries(s.c.window.DEX_ART.entries)){const [x,y,w,h]=m.box;assert.ok(w>0&&h>0&&x+w<=96&&y+h<=80,id);}
  s.save.seen=s.C.dexEntries(s.save).map(e=>e.id);assert.match(s.render(150),/class="dex-fit" style="width:236px;height:122px"/);
+});
+
+test('도감 상세는 원작처럼 스테이터스·프로필·필살기·진화형태 네 쪽, 원작에 적힌 것만 (형규 지적 2026-12-28)',()=>{
+ const {c,C,save}=setup();save.seen=[...C.ORIGINAL_DEX];
+ const no=C.dexEntries(save).find(e=>e.id==='그레이몬').no,view=tab=>{const h=c.window.dexViewHtml(C,save,no,String,tab);return h.slice(h.indexOf('dex-panel'),h.indexOf('dex-grid'));}; // 탭 부분만
+ const status=view('status');
+ for(const t of ['스테이터스','프로필','필살기','진화형태'])assert.match(status,new RegExp(`data-dex-tab="\\w+" aria-selected="(true|false)">${t}<`));
+ // 스테이터스: 원작과 같은 네 줄(이름·속성·세대·종족). 용량·시대·능력치는 원작 도감에 없다
+ assert.match(status,/<dt>이름<\/dt><dd>그레이몬<\/dd><dt>속성<\/dt><dd>백신<\/dd><dt>세대<\/dt><dd>성숙기<\/dd><dt>종족<\/dt><dd>용<\/dd>/);
+ assert.doesNotMatch(status,/용량|시대|능력치/);
+ // 원작 글 파일이 있으면 프로필·기술 설명(줄바꿈은 띄어쓰기로)
+ for(const f of ['assets/dex-text.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
+ const profile=view('profile');assert.match(profile,/dex-profile-text/);assert.doesNotMatch(profile,/\\n|사냥/);
+ const skill=view('skill');assert.match(skill,/메가 프레임/);assert.match(skill,/<p>[^<]+<\/p>/);assert.doesNotMatch(skill,/위력|TP /);
+ // 진화형태: 고른 종(뿌리)에서 진화 전 종들로 가지. 진화 후는 원작 도감에 없다
+ const evo=view('evo');assert.match(evo,/dex-tree-root/);assert.match(evo,/dex-tree-branches/);assert.match(evo,/아구몬/);assert.doesNotMatch(evo,/메탈그레이몬/);
+ assert.match(evo,/data-dex-go="\d+"/);
+});
+test('진화형태: 모르는 종은 ???, 조그레스 종은 재료 두 종이 가지',()=>{
+ const {c,C,save}=setup();save.seen=['오메가몬'];save.met=[];
+ const no=C.dexEntries(save).find(e=>e.id==='오메가몬').no;
+ const evo=c.window.dexViewHtml(C,save,no,String,'evo');
+ assert.match(evo,/\?\?\?/);assert.equal((evo.match(/<li>/g)||[]).length,2);
+ assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);
+ assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);
 });

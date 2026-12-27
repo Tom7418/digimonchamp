@@ -2,7 +2,8 @@
  * 도감 (원본 도감 화면 overlay9_16, 순서 표 arm9 0x020EDE78 → src/data/dex.txt).
  * 등록: 원본은 진화하거나 포획한 종의 칸에 1을 쓴다(육성 overlay9_18 0x211A0FC, 사냥 overlay9_14 0x210F63C).
  * 웹판은 기존 save.seen(손에 넣거나 진화한 종)을 등록으로 쓴다.
- * 원작 도감 설명 글(db_txt_list)은 저장소에 옮기지 않는다. 이름·세대·속성·종족·용량·필살기 이름만 보여 준다.
+ * 원작 도감 설명 글(db_txt_list 216~431 프로필·793~1153 기술 설명)은 형규 결정(2026-12-28 '원작판')으로 tools/extract_dex_text.py가
+ * web/assets/dex-text.js에 넣는다(메일 글과 같은 방식). 상세 네 쪽은 web/dex-view.js, 자료는 dex-detail.ts.
  */
 import dexRaw from '../data/dex.txt?raw';
 import { battleSkills } from './battle-skills';

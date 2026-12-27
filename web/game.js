@@ -1621,12 +1621,18 @@
     $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
   // 도감: 원작 도감 순서(arm9 0x020EDE78). 손에 넣거나 진화한 종만 내용이 보인다. 원작 설명 글은 옮기지 않는다
-  function dexMenu(selectedNo = null) {
+  // 도감 상세 쪽(스테이터스·프로필·필살기·진화형태)은 다른 디지몬을 골라도 유지한다 (형규 지적 2026-12-28)
+  let dexTab = 'status';
+  function dexMenu(selectedNo = null, tab = dexTab) {
     leaveFarm();
+    dexTab = tab;
     const oldGrid=$('#modal-body').querySelector('.dex-grid'),scroll=oldGrid?.scrollTop||0;
-    showModal('디지몬 도감',window.dexViewHtml(C,save,selectedNo,esc),'DIGIMON DEX');
-    const grid=$('#modal-body').querySelector('.dex-grid');if(grid)grid.scrollTop=scroll;
-    $('#modal-body').querySelectorAll('[data-dex]').forEach(b=>b.onclick=()=>{dexMenu(+b.dataset.dex);$('#modal-body').querySelector(`[data-dex="${b.dataset.dex}"]`)?.focus({preventScroll:true});});
+    showModal('디지몬 도감',window.dexViewHtml(C,save,selectedNo,esc,dexTab),'DIGIMON DEX');
+    const body=$('#modal-body'),grid=body.querySelector('.dex-grid');if(grid)grid.scrollTop=scroll;
+    body.querySelectorAll('[data-dex]').forEach(b=>b.onclick=()=>{dexMenu(+b.dataset.dex);$('#modal-body').querySelector(`[data-dex="${b.dataset.dex}"]`)?.focus({preventScroll:true});});
+    body.querySelectorAll('[data-dex-tab]').forEach(b=>b.onclick=()=>{globalThis.ChampSound?.play('menu');dexMenu(selectedNo,b.dataset.dexTab);$('#modal-body').querySelector(`[data-dex-tab="${b.dataset.dexTab}"]`)?.focus({preventScroll:true});});
+    // 진화형태 쪽에서 등록한 디지몬을 누르면 그 디지몬으로 넘어가고 목록에서도 보이게 한다
+    body.querySelectorAll('[data-dex-go]').forEach(b=>b.onclick=()=>{const no=+b.dataset.dexGo;dexMenu(no);$('#modal-body').querySelector(`[data-dex="${no}"]`)?.scrollIntoView({block:'nearest'});});
   }
   function showModal(title, body, kicker = 'TAMER GUIDE', ok = '사육장으로 돌아가기') {
     if (huntPrep && kicker !== 'HUNT') {
