@@ -128,11 +128,16 @@ test('도감 상세는 원작처럼 스테이터스·프로필·필살기·진�
  assert.match(evo,/data-dex-go="\d+"/);
 });
 test('진화형태: 모르는 종은 ???, 웹판 조그레스는 재료 종의 가지 끝에 결과와 짝 표시, 궁극체는 더 진화하지 않음',()=>{
- const {c,C,save}=setup();save.seen=['엑스브이몬','오메가몬'];save.met=[];
+ const {c,C,save}=setup();save.seen=['엑스브이몬','오메가몬','파일드라몬'];save.met=[];
  const ev=id=>{const h=c.window.dexViewHtml(C,save,C.dexEntries(save).find(e=>e.id===id).no,String,'evo');return h.slice(h.indexOf('dex-panel'),h.indexOf('dex-grid'));};
  const xv=ev('엑스브이몬');
- assert.match(xv,/\?\?\?/);assert.match(xv,/data-dex-unknown/);assert.match(xv,/조그레스<\/small>/);
- assert.equal((xv.match(/<li>/g)||[]).length,C.dexDetail('엑스브이몬').next.length+1);
+ assert.match(xv,/\?\?\?/);assert.match(xv,/data-dex-unknown/);assert.match(xv,/조그레스 · 함께 필요<\/small>/);
+ // 조그레스 가지에는 짝(스팅몬) 카드가 작게 붙는다 (형규 지정 2026-12-28)
+ assert.match(xv,/dex-jog-need[\s\S]*dex-evo-card mini/);
+ assert.equal((xv.match(/<li[ >]/g)||[]).length,C.dexDetail('엑스브이몬').next.length+1);
+ // 조그레스 디지몬은 재료 두 마리 + → 결과 칸을 위에 보인다. 재료가 아닌 종엔 없다
+ const pd=ev('파일드라몬');assert.match(pd,/조그레스 재료/);assert.match(pd,/dex-jog-from[\s\S]*<b>\+<\/b>[\s\S]*<b>→<\/b>/);
+ assert.doesNotMatch(xv,/dex-jog-from/);
  assert.match(ev('오메가몬'),/더 이상 진화하지 않습니다/);
  assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-unknown/);
  assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);

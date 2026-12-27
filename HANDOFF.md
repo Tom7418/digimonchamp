@@ -503,3 +503,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 정정: arm9 0x20DF528은 '진화 후' 목록이다(0x2097EC4가 롬 기록 0x20A1378~를 종마다 12바이트로 복사, 목록 항목 60바이트의 첫 4바이트 = 진화할 종 코드). 즈루몬 → 카프리몬·퍼그몬·모티몬으로 확인. care.ts preEvolutions 주석이 '진화 전 목록'이라고 잘못 적혀 있었다(함수 동작은 역방향이라 맞음).
 - dex-view.js 진화형태: info.next + 조그레스 결과(.dex-jog-tag). 테스트 갱신.
 
+## 2026-12-28 Claude (0.57.3 도감 조그레스 재료 표시)
+- dex-view.js card(id,root,mini) 작은 카드 추가. 진화 가지 li.jog에 .dex-jog-need(짝 카드), info.jogressFrom이 있으면 .dex-jog-from(재료+재료→결과). 테스트 dex-view.test.cjs 갱신.
+

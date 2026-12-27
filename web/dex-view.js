@@ -50,17 +50,21 @@
   if(tab==='evo'){
    const byId=new Map(entries.map(e=>[e.id,e]));
    // 원작은 그 길로 진화시켜 본 종만 그림을 보이고 나머지는 실루엣(테이머 +0x5C6). 웹판은 그 종을 등록했으면 보인다
-   const card=(id,root_=false)=>{const e=byId.get(id);let sp;try{sp=C.getSpecies(id);}catch{return '';}
-    const known=root_||e?.registered,name=known||e?.met?esc(sp.name):'???';
-    const art=root.dexPortraitHtml(id,known?{fit:[72,60,2]}:e?.met?{met:true,fit:[72,60,2]}:{silhouette:true,fit:[72,60,2]});
+   const card=(id,root_=false,mini=false)=>{const e=byId.get(id);let sp;try{sp=C.getSpecies(id);}catch{return '';}
+    const known=root_||e?.registered,name=known||e?.met?esc(sp.name):'???',fit=mini?[44,38,1.5]:[72,60,2];
+    const art=root.dexPortraitHtml(id,known?{fit}:e?.met?{met:true,fit}:{silhouette:true,fit});
+    if(mini)return known&&e&&!root_?`<button type="button" class="dex-evo-card mini" data-dex-go="${e.no}" title="눌러서 ${name}(으)로 이동">${art}<span>${name}</span></button>`:`<button type="button" class="dex-evo-card mini${known?'':' unknown'}"${known?'':' data-dex-unknown'}>${art}<span>${name}</span></button>`;
     // 등록한 종은 눌러서 그 종으로 넘어간다. 등록하지 않은 종은 누르면 안내만 (형규 지정 2026-12-28)
     if(root_)return `<div class="dex-evo-card root">${art}<span>${name}</span></div>`;
     return known&&e?`<button type="button" class="dex-evo-card" data-dex-go="${e.no}" title="눌러서 ${name}(으)로 이동">${art}<span>${name}</span></button>`:`<button type="button" class="dex-evo-card unknown" data-dex-unknown title="아직 등록하지 않은 디지몬">${art}<span>${name}</span></button>`;};
    // 가지: 진화 후 종들. 웹판 조그레스(원작에 없음)는 결과 종을 '짝 이름 + 조그레스' 표시와 함께 가지 끝에 덧붙인다
    const items=[...info.next.map(id=>({id})),...info.jogressAs.map(j=>({id:j.result,jog:j.partner}))];
-   const jogTag=it=>{if(!it.jog)return '';let m;try{m=C.getSpecies(it.jog).name;}catch{m=it.jog;}const k=byId.get(it.jog);return `<small class="dex-jog-tag">${k?.registered||k?.met?esc(m):'???'} 조그레스</small>`;};
-   const branches=items.length?`<ul class="dex-tree-branches">${items.map(it=>`<li>${card(it.id)}${jogTag(it)}</li>`).join('')}</ul>`:'';
-   return `<div class="dex-tree${items.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${items.length?'':'<p class="hint">더 이상 진화하지 않습니다.</p>'}`;
+   // 조그레스 가지: 이 디지몬 혼자서는 안 되고 짝이 같은 조그레스 케이지에 함께 있어야 한다는 것을 짝 카드로 보인다 (형규 지정 2026-12-28)
+   const jogTag=it=>it.jog?`<div class="dex-jog-need"><small>조그레스 · 함께 필요</small><div class="pair"><b>+</b>${card(it.jog,false,true)}</div></div>`:'';
+   const branches=items.length?`<ul class="dex-tree-branches">${items.map(it=>`<li${it.jog?' class="jog"':''}>${card(it.id)}${jogTag(it)}</li>`).join('')}</ul>`:'';
+   // 조그레스로 태어나는 디지몬: 재료 두 마리가 모두 있어야 함을 위에 따로 보인다
+   const from=info.jogressFrom?`<div class="dex-jog-from"><h4>조그레스 재료 <small>두 마리가 조그레스 케이지에 함께 있어야 합니다</small></h4><div class="row">${card(info.jogressFrom[0],false,true)}<b>+</b>${card(info.jogressFrom[1],false,true)}<b>→</b>${card(pick.id,true,true)}</div></div>`:'';
+   return `${from}<div class="dex-tree${items.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${items.length?'':'<p class="hint">더 이상 진화하지 않습니다.</p>'}`;
   }
   // 스테이터스: 원작과 같은 네 줄
   return `<dl class="dex-stats"><dt>이름</dt><dd>${esc(pick.name)}</dd><dt>속성</dt><dd>${esc(pick.attr)}</dd><dt>세대</dt><dd>${esc(pick.stage)}</dd><dt>종족</dt><dd>${esc(pick.family)}</dd></dl>`;
