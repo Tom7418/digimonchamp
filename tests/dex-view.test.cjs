@@ -123,15 +123,17 @@ test('도감 상세는 원작처럼 스테이터스·프로필·필살기·진�
  for(const f of ['assets/dex-text.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
  const profile=view('profile');assert.match(profile,/dex-profile-text/);assert.doesNotMatch(profile,/\\n|사냥/);
  const skill=view('skill');assert.match(skill,/메가 프레임/);assert.match(skill,/<p>[^<]+<\/p>/);assert.doesNotMatch(skill,/위력|TP /);
- // 진화형태: 고른 종(뿌리)에서 진화 전 종들로 가지. 진화 후는 원작 도감에 없다
- const evo=view('evo');assert.match(evo,/dex-tree-root/);assert.match(evo,/dex-tree-branches/);assert.match(evo,/아구몬/);assert.doesNotMatch(evo,/메탈그레이몬/);
+ // 진화형태: 원작처럼 고른 종(뿌리)에서 진화 후 종들로 가지(arm9 0x20DF528 = 진화 후 목록). 진화 전(아구몬)은 나오지 않는다
+ const evo=view('evo');assert.match(evo,/dex-tree-root/);assert.match(evo,/dex-tree-branches/);assert.match(evo,/메탈그레이몬/);assert.match(evo,/스컬그레이몬/);assert.doesNotMatch(evo,/아구몬/);
  assert.match(evo,/data-dex-go="\d+"/);
 });
-test('진화형태: 모르는 종은 ???, 조그레스 종은 재료 두 종이 가지',()=>{
- const {c,C,save}=setup();save.seen=['오메가몬'];save.met=[];
- const no=C.dexEntries(save).find(e=>e.id==='오메가몬').no;
- const evo=c.window.dexViewHtml(C,save,no,String,'evo');
- assert.match(evo,/\?\?\?/);assert.match(evo,/data-dex-unknown/);assert.equal((evo.match(/<li>/g)||[]).length,2);
+test('진화형태: 모르는 종은 ???, 웹판 조그레스는 재료 종의 가지 끝에 결과와 짝 표시, 궁극체는 더 진화하지 않음',()=>{
+ const {c,C,save}=setup();save.seen=['엑스브이몬','오메가몬'];save.met=[];
+ const ev=id=>{const h=c.window.dexViewHtml(C,save,C.dexEntries(save).find(e=>e.id===id).no,String,'evo');return h.slice(h.indexOf('dex-panel'),h.indexOf('dex-grid'));};
+ const xv=ev('엑스브이몬');
+ assert.match(xv,/\?\?\?/);assert.match(xv,/data-dex-unknown/);assert.match(xv,/조그레스<\/small>/);
+ assert.equal((xv.match(/<li>/g)||[]).length,C.dexDetail('엑스브이몬').next.length+1);
+ assert.match(ev('오메가몬'),/더 이상 진화하지 않습니다/);
  assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-unknown/);
  assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);
 });

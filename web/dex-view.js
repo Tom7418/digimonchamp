@@ -34,7 +34,8 @@
  // 원작 도감 overlay9_16 확인(2026-12-28): 탭 0 진화형태 · 1 필살기 · 2 프로필 · 3 스테이터스. 원작에 적힌 것만 보인다(형규 지정 '원작판')
  //  스테이터스 = 이름·속성·세대·종족(0x2112880~0x2112B10, 글 1154+속성·1168+세대·1159+종족)
  //  프로필 = 종 설명 글(db 216+종, 0x2112444) · 필살기 = 기술 이름(db 432~)과 설명(db 793~, 0x21120D0)
- //  진화형태 = 고른 종(왼쪽 가운데)과 그 종으로 진화해 오는 종들(진화 전 목록 표 arm9 0x20DF528, 0x2112634~0x21126B8). 진화 후는 원작 도감에 없다
+ //  진화형태 = 고른 종(왼쪽 가운데)과 그 종이 진화해 가는 종들(진화 후 목록 표 arm9 0x20DF528 — 롬 기록 0x20A1378~를 복사, 종마다 개수·60바이트 진화 항목, 0x2112634~0x21126B8)
+ //  처음에 '진화 전'으로 잘못 읽었다가 형규 지적으로 표를 직접 읽어 바로잡음(2026-12-28)
  function tabBody(C,save,pick,tab,esc,entries){
   const T=root.DEX_TEXT,info=C.dexDetail(pick.id);
   if(tab==='profile'){
@@ -48,16 +49,18 @@
   }
   if(tab==='evo'){
    const byId=new Map(entries.map(e=>[e.id,e]));
-   // 원작은 그 길로 진화시켜 본 진화 전 종만 그림을 보이고 나머지는 실루엣(테이머 +0x5C6). 웹판은 그 종을 등록했으면 보인다
+   // 원작은 그 길로 진화시켜 본 종만 그림을 보이고 나머지는 실루엣(테이머 +0x5C6). 웹판은 그 종을 등록했으면 보인다
    const card=(id,root_=false)=>{const e=byId.get(id);let sp;try{sp=C.getSpecies(id);}catch{return '';}
     const known=root_||e?.registered,name=known||e?.met?esc(sp.name):'???';
     const art=root.dexPortraitHtml(id,known?{fit:[72,60,2]}:e?.met?{met:true,fit:[72,60,2]}:{silhouette:true,fit:[72,60,2]});
     // 등록한 종은 눌러서 그 종으로 넘어간다. 등록하지 않은 종은 누르면 안내만 (형규 지정 2026-12-28)
     if(root_)return `<div class="dex-evo-card root">${art}<span>${name}</span></div>`;
     return known&&e?`<button type="button" class="dex-evo-card" data-dex-go="${e.no}" title="눌러서 ${name}(으)로 이동">${art}<span>${name}</span></button>`:`<button type="button" class="dex-evo-card unknown" data-dex-unknown title="아직 등록하지 않은 디지몬">${art}<span>${name}</span></button>`;};
-   const from=info.jogressFrom?[...info.jogressFrom]:info.pre;
-   const branches=from.length?`<ul class="dex-tree-branches">${from.map(id=>`<li>${card(id)}</li>`).join('')}</ul>`:'';
-   return `<div class="dex-tree${from.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${from.length?'':'<p class="hint">진화해서 태어나는 디지몬이 아닙니다.</p>'}`;
+   // 가지: 진화 후 종들. 웹판 조그레스(원작에 없음)는 결과 종을 '짝 이름 + 조그레스' 표시와 함께 가지 끝에 덧붙인다
+   const items=[...info.next.map(id=>({id})),...info.jogressAs.map(j=>({id:j.result,jog:j.partner}))];
+   const jogTag=it=>{if(!it.jog)return '';let m;try{m=C.getSpecies(it.jog).name;}catch{m=it.jog;}const k=byId.get(it.jog);return `<small class="dex-jog-tag">${k?.registered||k?.met?esc(m):'???'} 조그레스</small>`;};
+   const branches=items.length?`<ul class="dex-tree-branches">${items.map(it=>`<li>${card(it.id)}${jogTag(it)}</li>`).join('')}</ul>`:'';
+   return `<div class="dex-tree${items.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${items.length?'':'<p class="hint">더 이상 진화하지 않습니다.</p>'}`;
   }
   // 스테이터스: 원작과 같은 네 줄
   return `<dl class="dex-stats"><dt>이름</dt><dd>${esc(pick.name)}</dd><dt>속성</dt><dd>${esc(pick.attr)}</dd><dt>세대</dt><dd>${esc(pick.stage)}</dd><dt>종족</dt><dd>${esc(pick.family)}</dd></dl>`;

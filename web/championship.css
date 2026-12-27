@@ -1212,3 +1212,5 @@ button.dex-evo-card{cursor:pointer}button.dex-evo-card:hover,button.dex-evo-card
 button.dex-evo-card:not(.unknown){position:relative}
 button.dex-evo-card:not(.unknown):hover::after,button.dex-evo-card:not(.unknown):focus-visible::after{content:"눌러서 이동";position:absolute;left:50%;top:-8px;transform:translate(-50%,-100%);white-space:nowrap;font-size:11px;padding:2px 6px;border-radius:4px;background:#ffe17b;color:#1a1200;z-index:2}
 button.dex-evo-card.unknown{cursor:help}
+.dex-tree-branches>li{display:flex;align-items:center;gap:6px}
+.dex-jog-tag{font-size:11px;color:#ffe17b;white-space:nowrap}

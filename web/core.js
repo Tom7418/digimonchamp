@@ -7520,7 +7520,7 @@ var ChampCore = (function(exports) {
 		"푸치몬"
 	];
 	var randomBabyI = (rng) => ORIGINAL_BABY_I[Math.min(ORIGINAL_BABY_I.length - 1, Math.floor(rng() * ORIGINAL_BABY_I.length))];
-	/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들 (원본은 arm9 0x20DF528 표를 실행 시 진화표에서 만든다. 원본 종은 같음을 확인, 웹판 추가 갈래도 포함) */
+	/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들. 원본 arm9 0x20DF528은 종마다 '진화 후' 목록(롬 기록 0x20A1378~을 실행 시 복사, 2026-12-28 확인)이고, 이것은 그 표를 거꾸로 훑은 것(웹판 추가 갈래도 포함) */
 	var PRE = null;
 	function preEvolutions(id) {
 		if (!PRE) {
@@ -20306,7 +20306,7 @@ var ChampCore = (function(exports) {
 	// src/core/dex-detail.ts
 	/**
 	* 도감 상세 4쪽 (원작 도감 overlay9_16의 '스테이터스·프로필·필살기·진화형태', 형규 지적 2026-12-28).
-	* 원작 프로필·기술 설명 글(db_txt_list 216~431·793~1153)은 저작물이라 이 파일은 글을 담지 않는다.
+	* 진화형태 쪽은 원작처럼 진화 후(next) 목록을 쓴다(arm9 0x20DF528 = 종마다 진화 후 목록). 글은 web/assets/dex-text.js.
 	* 화면이 글을 쓸지(원작 문장 / 정보만)는 web/dex-view.js가 정한다 — 이 파일은 게임 자료에서 뽑을 수 있는 사실만 돌려준다.
 	*/
 	/** 공격 효과 번호 → 상태이상 번호 (battle.ts EFFECT_STATUS와 같은 원본 표 0x2118AB8) */

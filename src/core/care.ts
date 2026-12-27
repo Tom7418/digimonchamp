@@ -71,7 +71,7 @@ export function newDigimon(uid: number, speciesId: string, rng: Rng = defaultRng
 export const ORIGINAL_BABY_I = ['즈루몬', '뽈뽈몬', '새싹몬', '뽀글몬', '피치몬', '푸니몬', '깜몬', '포요몬', '모크몬', '하얀몬', '유라몬', '푸치몬'];
 export const randomBabyI = (rng: Rng) => ORIGINAL_BABY_I[Math.min(ORIGINAL_BABY_I.length - 1, Math.floor(rng() * ORIGINAL_BABY_I.length))];
 
-/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들 (원본은 arm9 0x20DF528 표를 실행 시 진화표에서 만든다. 원본 종은 같음을 확인, 웹판 추가 갈래도 포함) */
+/** 진화 전 목록: 진화표에서 그 종으로 진화하는 종들. 원본 arm9 0x20DF528은 종마다 '진화 후' 목록(롬 기록 0x20A1378~을 실행 시 복사, 2026-12-28 확인)이고, 이것은 그 표를 거꾸로 훑은 것(웹판 추가 갈래도 포함) */
 let PRE: Map<string, string[]> | null = null;
 export function preEvolutions(id: string): string[] {
   if (!PRE) {
