@@ -1077,7 +1077,7 @@ var ChampCore = (function(exports) {
 	// src/data/species-api.txt?raw
 	var species_api_default = "# 원본 표에서 속성이 프리·없음인 종을 디지몬 API(digi-api.com, 2026-11-13 조회) 값으로 보완한 것. 형규 지시.\n# 규칙: API의 속성 목록에서 Free를 뺀 것이 하나면 그 속성, Free뿐이면 프리.\n#       둘 이상(Data와 Vaccine)이면 정할 수 없어 원본 값(프리)을 유지하고, API에 값이 없으면 원본 값(없음)을 유지한다.\n# 이름|쓰는 속성|API 이름|API 속성 목록\n즈루몬|프리|Zurumon|Free\n뽈뽈몬|프리|Choromon|Free\n새싹몬|프리|Nyokimon|Free\n뽀글몬|프리|Bubbmon|Free\n피치몬|프리|Pitchmon|Free\n푸니몬|데이터|Punimon|Free/Data\n깜몬|데이터|Botamon|Free/Data\n포요몬|데이터|Poyomon|Free/Data\n모크몬|프리|Mokumon|Free\n하얀몬|프리|Yukimi Botamon|Free\n유라몬|데이터|Yuramon|Data/Free\n푸치몬|프리|Petitmon|Free\n카프리몬|프리|Caprimon|Free\n코로몬|데이터|Koromon|Data/Free\n시드몬|데이터|Tanemon|Data/Free\n뿔몬|데이터|Tunomon|Data/Free\n토코몬|데이터|Tokomon|Data/Free\n야옹몬|프리|Nyaromon|Free\n퍼그몬|바이러스|Pagumon|Virus/Free\n어니몬|데이터|Pyocomon|Data/Free\n둥실몬|데이터|Pukamon|Data/Free\n쁘띠메라몬|없음|(API에 없음)|\n모티몬|데이터|Mochimon|Data/Free\n베비도몬|프리|Babydmon|Free\n산몬|없음|Sunmon|(비어 있음)\n문몬|없음|Moonmon|(비어 있음)\n아르마몬|백신|Armadimon|Free/Vaccine\n파닥몬|데이터|Patamon|Data/Free/Vaccine (공식 도감 digimon.net/reference_ko에서 데이터로 확인, 형규)\n브이몬|백신|V-mon|Free/Vaccine\n황금아르마몬|백신|Ankylomon|Free/Vaccine\n링스몬|백신|Lynxmon|Vaccine/Free\n바이킹몬|프리|Vikemon|Data/Free/Vaccine\n발키리몬|프리|Valkyrimon|Data/Free/Vaccine\n그랜쿠가몬|바이러스|Gran Kuwagamon|Virus/Free\n황제드라몬|백신|Imperialdramon(Paladin Mode)|Vaccine/Free\n";
 	var added_digimon_default = {
-		_note: "원작에 없는 웹판 추가 디지몬 (AGENTS.md '새 디지몬 추가 분담'). 값은 원작 값이 아니라 위키·도감·API를 참고해 정한 웹판 값이다. 종 표 칸은 species.txt와 같은 뜻. 진화는 evolutions.txt의 '웹판 추가' 줄, 그림은 web/assets/added-sprites.js",
+		_note: "원작에 없는 웹판 추가 디지몬 (AGENTS.md '새 디지몬 추가 분담'). 값은 원작 값이 아니라 위키·도감·API를 참고해 정한 웹판 값이다. 종 표 칸은 species.txt와 같은 뜻. 진화는 evolutions.txt의 '웹판 추가' 줄, 그림은 web/assets/added-sprites.js profile = 도감 프로필 글: 디지몬 공식 도감(Wikimon 번역 포함)의 설명을 참고해 새로 쓴 웹판 글(원문을 옮기지 않음, 형규 지정 2026-12-28)",
 		엑스브이몬: {
 			"sources": [
 				"Wikimon XV-mon (도감 설명·기술: X레이저, 스트롱 크런치, 브이몬에서 진화)",
@@ -1159,7 +1159,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 4,
-			"critLevel": 1
+			"critLevel": 1,
+			"profile": "브이몬이 타고난 힘을 끌어내 진화한 환룡형 디지몬. 브이드라몬 계통의 순혈종이라고 한다. 단단한 팔다리에서 나오는 일격은 바위산도 부술 정도지만, 정의감이 강해 그 힘을 함부로 쓰지 않는다."
 		},
 		잎새몬: {
 			"sources": ["https://digimon.net/reference_ko/detail.php?directory_name=leafmon", "웹판 임시 수치 기준: 새싹몬"],
@@ -1222,7 +1223,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "꼬리에 작은 잎사귀가 달린 슬라임형 디지몬. 햇빛을 받아 광합성으로 자라고, 햇볕이 너무 강하거나 비가 오면 잎사귀 밑으로 몸을 숨긴다. 수줍음이 조금 많지만 마음이 맑아 곁에 있으면 마음이 편안해진다고 한다."
 		},
 		데롱몬: {
 			"sources": [
@@ -1297,7 +1299,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "잎새몬이 진화해 단단한 껍질을 두른 유년기 디지몬. 날씨가 좋거나 기분이 좋을 때만 얼굴을 내밀고, 머리의 덩굴로 높은 곳이나 큰 디지몬에 매달려 지낸다. 표정을 읽기 어렵지만 혼자서도 꿋꿋하게 지내는 성격이다."
 		},
 		추추몬: {
 			"sources": [
@@ -1380,7 +1383,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "겁이 많고 소심한 유충형 디지몬. 브이몬처럼 고대종의 피를 이어 아머진화를 할 수 있다. 혼자서는 약하지만, 연약한 애벌레가 튼튼한 곤충이 되듯 언젠가 큰 힘을 지닌 디지몬으로 자랄 가능성을 품고 있다."
 		},
 		스팅몬: {
 			"sources": [
@@ -1464,7 +1468,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "사람에 가까운 모습을 한 드문 곤충형 디지몬. 단단한 외골격과 날렵한 몸놀림으로 상대의 급소를 노려 한 번에 끝내는 암살자다. 머리가 좋고 언제나 냉정함을 잃지 않는다."
 		},
 		주엘비몬: {
 			"sources": [
@@ -1548,7 +1553,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "몸에서 무지갯빛을 내는 비단벌레 모습의 곤충형 디지몬. 프리즘 같은 갑옷은 보는 각도마다 색이 바뀌어 몸을 지키는 동시에 적의 눈을 어지럽힌다. 격투에 능하며 아름다운 싸움을 좋아한다."
 		},
 		파일드라몬: {
 			"sources": [
@@ -1640,7 +1646,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 4,
-			"critLevel": 1
+			"critLevel": 1,
+			"profile": "엑스브이몬과 스팅몬이 조그레스 진화한 용인형 디지몬. 용의 힘과 곤충의 단단한 껍질을 함께 지녀 공격과 방어 모두 뛰어나다. 힘보다 날카로운 몸놀림으로 적을 쓰러뜨리며, 주인을 위해서라면 목숨도 아끼지 않을 만큼 충성스럽다."
 		},
 		푸르르몬: {
 			"critLevel": 0,
@@ -1703,7 +1710,8 @@ var ChampCore = (function(exports) {
 					[0, 0]
 				],
 				"personalities": ["쿨", "대담"]
-			}
+			},
+			"profile": "말랑한 몸을 흔들며 기어 다니는 슬라임형 디지몬. 작은 지느러미로 가려운 곳을 긁을 수는 있지만 날지는 못한다. 날씨 좋은 날 풀밭에 누워 햇볕 냄새를 맡는 것을 무척 좋아한다."
 		},
 		포로몬: {
 			"critLevel": 0,
@@ -1778,7 +1786,8 @@ var ChampCore = (function(exports) {
 					[0, 0]
 				],
 				"personalities": ["쿨", "대담"]
-			}
+			},
+			"profile": "푸르르몬이 진화해 낮게 날 수 있게 된 소형 조류 디지몬. 유년기로는 드물게 날개가 있고, 머리의 깃털 장식을 무엇보다 아낀다. 깔끔한 성격이지만 고개를 돌려 몸을 다듬지 못해 동료의 도움을 받는다."
 		},
 		호크몬: {
 			"critLevel": 1,
@@ -1862,7 +1871,8 @@ var ChampCore = (function(exports) {
 					[0, 0]
 				],
 				"personalities": ["쿨", "대담"]
-			}
+			},
+			"profile": "예의 바르고 언제나 침착한 조류형 디지몬. 브이몬처럼 고대에 번성한 특별한 종의 후손으로, 디지멘탈의 힘을 빌려 아머진화를 할 수 있다."
 		},
 		아큐라몬: {
 			"critLevel": 1,
@@ -1946,7 +1956,8 @@ var ChampCore = (function(exports) {
 					[14, 0]
 				],
 				"personalities": ["쿨", "대담"]
-			}
+			},
+			"profile": "머리에 커다란 뿔 두 개가 난 거대한 새 디지몬. 마하의 속도로 하늘을 날며 먼 곳의 적도 놓치지 않고, 높은 곳에서 내리꽂는 돌진은 엄청난 위력을 낸다. 새 디지몬답지 않게 예의 바르고 주인의 명령을 충실히 따른다."
 		},
 		실피드몬: {
 			"critLevel": 1,
@@ -2038,7 +2049,8 @@ var ChampCore = (function(exports) {
 					[24, 0]
 				],
 				"personalities": ["쿨", "대담"]
-			}
+			},
+			"profile": "아큐라몬과 가트몬이 조그레스 진화한 수인형 디지몬. 강인한 다리로 하늘 높이 뛰어오른 뒤 두 팔을 펼쳐 글라이더처럼 날아다닌다. 귀의 레이더로 잡은 정보를 머리의 화면에 비춰 밤낮 없이 적을 정확히 찾아낸다."
 		},
 		오메가몬: {
 			"sources": [
@@ -2130,7 +2142,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 7,
-			"critLevel": 1
+			"critLevel": 1,
+			"profile": "선을 바라는 사람들의 마음으로 워그레이몬과 메탈가루몬이 하나가 되어 태어난 성기사형 디지몬. 로열나이츠의 일원이다. 두 디지몬의 특성을 모두 지녀 어떤 상황에서도 싸울 수 있으며, 왼팔에는 칼과 방패를, 오른팔에는 대포를 갖추고 있다."
 		},
 		엑자몬: {
 			"sources": [
@@ -2222,7 +2235,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 2,
-			"critLevel": 2
+			"critLevel": 2,
+			"profile": "디지털 월드를 지키는 로열나이츠의 일원인 성기사형 디지몬. 데이터 양이 너무 커서 최신 기기가 나오고서야 그 모습이 확인되었다. 모든 용 디지몬의 정점에 서 있어 '용제'라고도 불리며, 스스로 의지를 지닌 날개와 거대한 창을 다룬다."
 		},
 		도도몬: {
 			"sources": [
@@ -2289,7 +2303,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "온몸이 '미스릴 헤어'라는 단단한 털로 덮인 슬라임형 디지몬. 태어날 때부터 사나워서 이빨도 없으면서 입을 크게 벌려 무는 시늉으로 위협한다. 그 탓에 다른 디지몬에게 당하는 일이 많아 보기 드물다고 한다."
 		},
 		도리몬: {
 			"sources": [
@@ -2364,7 +2379,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 1,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "똑바로 달릴 때는 무척 빠른 소형 디지몬. 길들여지는 것을 싫어해 야생으로 지내는 일이 많고, 다가가면 무작정 들이받아 위험하다. 뿔처럼 단단해진 귀로 돌진하지만, 속도가 붙으면 방향을 바꾸지 못한다."
 		},
 		토우몬: {
 			"sources": [
@@ -2458,7 +2474,8 @@ var ChampCore = (function(exports) {
 				]
 			},
 			"habitat": 0,
-			"critLevel": 0
+			"critLevel": 0,
+			"profile": "황금아르마몬과 엔젤몬이 조그레스 진화한 돌연변이형 디지몬. 은빛으로 빛나는 몸에 흰 날개가 있어 고대 디지털 월드에 내려온 천사라는 설도 있다. 목과 몸통을 한 바퀴 돌려 모든 방향을 공격할 수 있고, 표정이 없어 섬뜩해 보이지만 성격은 아주 온화하다."
 		}
 	};
 	// src/data/cage-shop.txt?raw
@@ -20376,6 +20393,7 @@ var ChampCore = (function(exports) {
 			next,
 			jogressAs: jogressPartnersOf(sp.id),
 			jogressFrom: from ? [from.parts[0], from.parts[1]] : null,
+			addedProfile: ADDED_DIGIMON[sp.id]?.profile ?? null,
 			skills: battleSkills(sp.id).map((s) => {
 				const status = EFFECT_STATUS[attackEffect(s.record)];
 				return {

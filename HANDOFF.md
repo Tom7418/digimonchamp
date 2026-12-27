@@ -506,3 +506,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-28 Claude (0.57.3 도감 조그레스 재료 표시)
 - dex-view.js card(id,root,mini) 작은 카드 추가. 진화 가지 li.jog에 .dex-jog-need(짝 카드), info.jogressFrom이 있으면 .dex-jog-from(재료+재료→결과). 테스트 dex-view.test.cjs 갱신.
 
+## 2026-12-28 Claude (0.57.4 추가 디지몬 도감 프로필)
+- added-digimon.json 각 종 profile(공식 도감 참고, 새로 쓴 글). data.ts AddedDigimon.profile, dex-detail addedProfile, dex-view 프로필 쪽. 새 종을 추가하면 profile도 함께 넣는다(core 테스트가 모든 추가종에 프로필을 요구).
+

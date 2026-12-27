@@ -40,7 +40,9 @@
   const T=root.DEX_TEXT,info=C.dexDetail(pick.id);
   if(tab==='profile'){
    const text=T?.profile?.[pick.id];
-   return text?`<p class="dex-profile-text">${lines(text,esc)}</p>`:'<p class="hint">웹판에 새로 더한 디지몬이라 원작 설명이 없습니다.</p>';
+   if(text)return `<p class="dex-profile-text">${lines(text,esc)}</p>`;
+   // 웹판 추가 디지몬: 공식 도감을 참고해 새로 쓴 글 (src/data/added-digimon.json profile, 형규 지정 2026-12-28)
+   return info.addedProfile?`<p class="dex-profile-text">${lines(info.addedProfile,esc)}</p><p class="hint dex-added-note">웹판 추가 디지몬 · 공식 도감을 참고해 쓴 설명</p>`:'<p class="hint">설명이 없습니다.</p>';
   }
   if(tab==='skill'){
    if(!info.skills.length)return '<p class="hint">필살기가 없습니다.</p>';

@@ -138,6 +138,9 @@ test('진화형태: 모르는 종은 ???, 웹판 조그레스는 재료 종의 �
  // 조그레스 디지몬은 재료 두 마리 + → 결과 칸을 위에 보인다. 재료가 아닌 종엔 없다
  const pd=ev('파일드라몬');assert.match(pd,/조그레스 재료/);assert.match(pd,/dex-jog-from[\s\S]*<b>\+<\/b>[\s\S]*<b>→<\/b>/);
  assert.doesNotMatch(xv,/dex-jog-from/);
+ // 웹판 추가 디지몬 프로필: 공식 도감을 참고해 새로 쓴 글 + 안내 (형규 지정 2026-12-28)
+ const pf=c.window.dexViewHtml(C,save,C.dexEntries(save).find(e=>e.id==='엑스브이몬').no,String,'profile');
+ assert.match(pf,/환룡형 디지몬/);assert.match(pf,/공식 도감을 참고해 쓴 설명/);assert.doesNotMatch(pf,/원작 설명이 없습니다/);
  assert.match(ev('오메가몬'),/더 이상 진화하지 않습니다/);
  assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-unknown/);
  assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);

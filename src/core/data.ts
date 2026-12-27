@@ -82,6 +82,8 @@ export interface AddedDigimon {
   support: { personalities: string[]; pairs: number[][] };
   habitat: number;
   critLevel: number;
+  /** 도감 프로필 글 (공식 도감을 참고해 새로 쓴 웹판 글, 형규 지정 2026-12-28) */
+  profile?: string;
 }
 export const ADDED_DIGIMON: Readonly<Record<string, AddedDigimon>> = Object.fromEntries(
   Object.entries(addedRaw as Record<string, unknown>).filter(([k]) => !k.startsWith('_')),

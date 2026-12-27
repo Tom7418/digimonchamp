@@ -5539,3 +5539,17 @@ describe('도감 상세 자료 (원작 도감 네 쪽, 형규 지적 2026-12-28)
     expect(dexDetail('엑스브이몬').jogressAs).toEqual([{ partner: '스팅몬', result: '파일드라몬' }]);
   });
 });
+
+describe('도감 프로필: 웹판 추가 디지몬 (형규 지정 2026-12-28)', () => {
+  it('추가 디지몬은 모두 프로필 글이 있고 원작 종은 null', async () => {
+    const { dexDetail } = await import('../src/core/dex-detail');
+    const { ADDED_DIGIMON } = await import('../src/core/data');
+    for (const id of Object.keys(ADDED_DIGIMON)) {
+      const p = dexDetail(id).addedProfile;
+      expect(p, id).toBeTruthy();
+      expect(p!.length, id).toBeGreaterThan(30);
+    }
+    expect(dexDetail('아구몬').addedProfile).toBeNull();
+    expect(dexDetail('파일드라몬').addedProfile).toMatch(/엑스브이몬과 스팅몬/);
+  });
+});

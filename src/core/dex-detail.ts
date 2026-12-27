@@ -7,7 +7,7 @@ import { battleSkills } from './battle-skills';
 import { attackPower, attackEffect, STATUS_NAMES, type StatusId } from './battle';
 import { battleElement } from './support-skills';
 import { preEvolutions } from './care';
-import { FIELDS, STAGE_LABEL, getSpecies, isAddedDigimon } from './data';
+import { ADDED_DIGIMON, FIELDS, STAGE_LABEL, getSpecies, isAddedDigimon } from './data';
 import { SPAWN_TABLES } from './hunt';
 import { JOGRESS, jogressPartnersOf } from './jogress';
 
@@ -34,6 +34,8 @@ export interface DexDetail {
   jogressFrom: [string, string] | null;
   skills: DexSkill[];
   hunt: DexHuntPlace[];
+  /** 웹판 추가 디지몬의 프로필 글 (원작 종은 web/assets/dex-text.js의 원문) */
+  addedProfile: string | null;
 }
 
 const SEASONS = ['봄', '여름', '가을', '겨울'];
@@ -71,6 +73,7 @@ export function dexDetail(id: string): DexDetail {
     next,
     jogressAs: jogressPartnersOf(sp.id),
     jogressFrom: from ? [from.parts[0], from.parts[1]] : null,
+    addedProfile: ADDED_DIGIMON[sp.id]?.profile ?? null,
     skills: battleSkills(sp.id).map((s) => {
       const effect = attackEffect(s.record), status = EFFECT_STATUS[effect];
       return {
