@@ -31,7 +31,7 @@ test('두 종의 실제 훈련 결과를 머리 위 표시까지 전달하며 �
  assert.equal(ctx.trainingFloats.get(1).lines[1],`방어 ${ctx.result0.stats.def-40}`);
 });
 
-test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정지와 하루 마감(23:00)에는 멈춘다',()=>{
+test('육성과 사냥은 현실 4초마다 게임 10분(원작 400ms/분) 진행하고 일시 정지와 하루 마감(23:00)에는 멈춘다',()=>{
  const source=fs.readFileSync('web/game.js','utf8');
  const a=source.indexOf('  function frame(now)'),b=source.indexOf("  document.addEventListener('visibilitychange'",a);
  const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,pendingNames:[],askCaughtName(){},
@@ -41,13 +41,13 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  ctx.$=id=>({open:id==='#options-dialog'?!!ctx.optionsOpen:!!ctx.menuOpen});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('const C=ChampCore;globalThis.save={...C.freshSave(0),clock:510};const MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;'+source.slice(a,b),ctx);
- for(let i=1;i<=95;i++)ctx.frame(1+i*1000/60);
- assert.equal(ctx.save.clock,510); // 첫 육성 틱은 1.6초 뒤
- for(let i=96;i<480;i++)ctx.frame(1+i*1000/60);
+ for(let i=1;i<=47;i++)ctx.frame(1+i*1000/60);
+ assert.equal(ctx.save.clock,510); // 첫 육성 틱은 0.8초 뒤
+ for(let i=48;i<240;i++)ctx.frame(1+i*1000/60);
  assert.equal(ctx.save.clock,518); // 화면 표시 시간은 08:30
- ctx.frame(8001);
- assert.equal(ctx.save.clock,520); // 8초 시점의 화면 표시 시간은 08:40
- ctx.paused=true;for(let i=1;i<=480;i++)ctx.frame(8001+i*1000/60);
+ ctx.frame(4001);
+ assert.equal(ctx.save.clock,520); // 4초 시점의 화면 표시 시간은 08:40
+ ctx.paused=true;for(let i=1;i<=480;i++)ctx.frame(4001+i*1000/60);
  assert.equal(ctx.save.clock,520);
  ctx.paused=false;
  // 메뉴 창(상점·도감·사냥터 고르기 등)이 열린 동안에도 멈춘다 (형규 지정 2026-12-14, 원작은 이 장면들에서 시계를 끔)
@@ -57,7 +57,7 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  ctx.hunt={};for(let i=1;i<=80;i++)ctx.frame(16001+i*100);assert.equal(ctx.save.clock,520);assert.equal(huntTicks,0);
  ctx.menuOpen=false;ctx.hunt=null;ctx.lastTime=16001;
  ctx.hunt={};
- for(let i=1;i<=80;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 8초에 10분
+ for(let i=1;i<=40;i++)ctx.frame(16001+i*100); // 10fps에서도 사냥 시간은 4초에 10분
  assert.equal(ctx.save.clock,530);
  // 옵션은 일반 메뉴와 독립적이다. 사냥 중에도 배틀 창 위에서도 시간을 쌓지 않는다.
  ctx.optionsOpen=true;
@@ -72,7 +72,7 @@ test('육성과 사냥은 현실 8초마다 게임 10분 진행하고 일시 정
  ctx.frame(40001);
  assert.equal(battleTicks,0);assert.equal(ctx.clock,before);
  ctx.optionsOpen=false;ctx.frame(40101);
- assert.equal(battleTicks,1);assert.ok(Math.abs(ctx.clock-before-.125)<1e-6);
+ assert.equal(battleTicks,1);assert.ok(Math.abs(ctx.clock-before-.25)<1e-6);
  ctx.menuOpen=false;ctx.battle=null;ctx.lastTime=24001;
  ctx.save.clock=22*60+50;ctx.clock=0;
  ctx.checkSchedule=()=>{if(ctx.ChampCore.isNight(ctx.save))ctx.dayEnding=true;};

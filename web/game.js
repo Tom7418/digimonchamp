@@ -1,7 +1,7 @@
 'use strict';
 // 디지몬 챔피언십 웹판 화면.
 // 게임 규칙(사육·진화·배틀·타이틀·상점)은 web/core.js(ChampCore, src/core에서 빌드)를 그대로 쓰고,
-// 이 파일은 화면 그리기, 입력, 저장만 담당한다. 시간: 현실 8초 = 게임 10분(사용자 지정).
+// 이 파일은 화면 그리기, 입력, 저장만 담당한다. 시간: 현실 4초 = 게임 10분(원작 400ms/분, 2026-12-28).
 (() => {
   const C = window.ChampCore;
   const animations = window.createAnimationPlayer(window.DIGIMON_ANIMATIONS);
@@ -5278,7 +5278,7 @@
     if (!titleOpen && !document.hidden && !$('#options-dialog').open) {
       if (battle) {
         battleTick(dt);
-        // 배틀 중에도 게임 시간은 육성과 같은 1:75로 흐른다(형규 지정 2026-12-04, 예전에는 배틀 동안 멈춤).
+        // 배틀 중에도 게임 시간은 육성과 같은 속도(원작 400ms/분)로 흐른다(형규 지정 2026-12-04, 예전에는 배틀 동안 멈춤).
         // 배틀 속도 옵션과 무관하게 현실 시간 기준이고, 일시 정지·결과 화면에서는 멈춘다. 사육장 변화(배고픔·똥 등)는
         // 배틀 화면이 닫힌 뒤 첫 프레임에 쌓인 분만큼 한꺼번에 처리한다(아래 while, '다음 날'과 같은 방식)
         if (battle && !battle.paused && !battle.state?.over && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND;
