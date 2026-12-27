@@ -32,7 +32,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const screenPoint=e=>{const box=canvas.getBoundingClientRect();return {x:(e.clientX-box.left)*VIEW.w/box.width,y:(e.clientY-box.top)*VIEW.h/box.height};};
  const coordinate=e=>{const p=screenPoint(e);return {x:p.x/zoom+cam.x,y:p.y/zoom+cam.y};};
  // 원 안 거리 대신 실제 육각 경계로 판정하여 모서리에서도 이웃 칸으로 잘못 들어가지 않는다.
- const inHex=(p,c)=>{const x=Math.abs(p.x-c.x),y=Math.abs(p.y-c.y);return x<=Math.sqrt(3)*R/2+1e-6&&y+x/Math.sqrt(3)<=R+1e-6;};
+ const inHex=(p,c)=>inHexXY(p.x,p.y,c);
+ const inHexXY=(px,py,c)=>{const x=Math.abs(px-c.x),y=Math.abs(py-c.y);return x<=Math.sqrt(3)*R/2+1e-6&&y+x/Math.sqrt(3)<=R+1e-6;};
  const tile=p=>{for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)if(L.available(q,r)&&inHex(p,center(q,r)))return {q,r};return null;};
  // 잠긴 칸까지 포함한 칸 찾기(해금할 칸 고르기용)
  const boardTile=p=>{for(let r=0;r<5;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2);q++)if(inHex(p,center(q,r)))return {q,r};return null;};
@@ -48,8 +49,13 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    shapes.set(c,result);
    return result;
  }
- function inCage(p,c){
-   for(const o of shape(c).centers)if(inHex(p,o))return true;
+ // 배치가 프레임 사이에 달라질 수 있으므로 현재 목록을 확인하고, 개체마다 검색 함수를 만들지 않는다.
+ function cageById(id,layout=getState().layout){
+   for(let i=0;i<layout.length;i++)if(layout[i].id===id)return layout[i];
+ }
+ function inCage(p,c){return inCells(p.x,p.y,shape(c).centers);}
+ function inCells(x,y,cells){
+   for(let i=0;i<cells.length;i++)if(inHexXY(x,y,cells[i]))return true;
    return false;
  }
  // 공유 변은 제거하고 바깥쪽 선분만 보관한다. 합쳐진 칸 사이를 걸을 수 있다.
@@ -71,7 +77,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 모든 변마다 투영점 객체와 거리 배열을 만들지 않는다. 안전 반경 안으로 들어오면 즉시 종료한다.
  function wallDistance2(p,c,stop=0){
    let best=Infinity;
-   for(const [a,b] of edges(c)){
+   const walls=edges(c);
+   for(let i=0;i<walls.length;i++){
+     const a=walls[i][0],b=walls[i][1];
      const dx=b.x-a.x,dy=b.y-a.y;
      const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));
      const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;
@@ -83,7 +91,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const safeInCage=(p,c)=>inCage(p,c)&&wallDistance2(p,c,144)>=144;
  // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 원본 자료가 없는 웹판 시설은 바깥 벽까지 거리로 셈.
  // 케이지가 없는 자리는 null. 똥 자리(2 이상)와 걷기(아래)에 쓴다
- function floorDepth(p,c=getState().layout.find(c=>c.id===p.cageId)){const at=terrainCell(p,c);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
+ function floorDepth(p,c=cageById(p.cageId)){const at=terrainCell(p,c);if(at?.T.depth)return at.inside?layer(at.T,'depth','depthCells')[at.index]:0;
    if(!c)return null;if(!inCage(p,c))return 0;
    const wall=Math.sqrt(wallDistance2(p,c));
    return Math.min(7,1+Math.floor(wall/DEPTH_TILE));}
@@ -113,8 +121,17 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 하나도 없으면(작은 시설의 큰 디지몬) 예전처럼 높이만 본다 — 갇혀 못 움직이지 않게.
  // 몸 높이·반폭은 화면(game.js)이 bodyHeight·bodyHalfWidth로 알려 준다
  let bodyHeight=()=>0,bodyHalfWidth=()=>0;const HEAD_INSIDE=0.85,SIDE_INSIDE=0.85,SIDE_LEVELS=[0.15,0.5,0.85];
- const headInside=(p,c,h)=>h<=0||inCage({x:p.x,y:p.y-h*HEAD_INSIDE},c);
- const sidesInside=(p,c,h,half)=>half<=0||SIDE_LEVELS.every(k=>[-1,1].every(s=>inCage({x:p.x+s*half*SIDE_INSIDE,y:p.y-Math.max(h,1)*k},c)));
+ const headInside=(p,c,h)=>h<=0||inCells(p.x,p.y-h*HEAD_INSIDE,shape(c).centers);
+ // 같은 몸의 좌우 6점을 검사할 때 좌표 객체나 방향 배열은 필요 없다.
+ function sidesInside(p,c,h,half){
+   if(half<=0)return true;
+   const cells=shape(c).centers,dx=half*SIDE_INSIDE;
+   for(let i=0;i<SIDE_LEVELS.length;i++){
+     const y=p.y-Math.max(h,1)*SIDE_LEVELS[i];
+     if(!inCells(p.x-dx,y,cells)||!inCells(p.x+dx,y,cells))return false;
+   }
+   return true;
+ }
  const widthFits=new Map();
  // 그 시설 안에 몸 폭까지 들어가는 자리가 있는지(시설 칸 모양·몸 크기마다 한 번 계산)
  function anyWideSpot(c,h,half){const key=`${c.kind}|${c.rotation||0}|${Math.round(h)}|${Math.round(half)}`;if(widthFits.has(key))return widthFits.get(key);
@@ -201,7 +218,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 사용자 지정 연출: 한 번49~91월드px를 기준으로 최소3회 튕겨 돌아온다.
  // 저장하는 내부 좌표는 최종 착지점으로 유지해 도중에 닫아도 케이지 밖에 남지 않는다.
  function nextBounce(b,p){
-   const cage=getState().layout.find(c=>c.id===p.cageId);if(!cage||!p.cagePosition)return false;
+   const cage=cageById(p.cageId);if(!cage||!p.cagePosition)return false;
    const goal=worldPoint(p.cagePosition,cage),dx=goal.x-b.from.x,dy=goal.y-b.from.y,distance=Math.hypot(dx,dy);
    if(b.completed>=3&&distance<1e-6)return false;
    const reach=R*(0.35+Math.random()*0.3),remaining=Math.max(1,3-b.completed);
@@ -219,17 +236,13 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  function insidePath(p,to,c){
    const cells=shape(c).centers;
    // 한 육각형은 볼록하므로 두 끝점이 같은 칸이면 선분 전체가 칸 안이다.
-   for(const o of cells)if(inHex(p,o)&&inHex(to,o))return true;
+   for(let i=0;i<cells.length;i++)if(inHex(p,cells[i])&&inHex(to,cells[i]))return true;
    const dx=to.x-p.x,dy=to.y-p.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
-   const point={x:0,y:0};
-   for(let i=1;i<=n;i++){
-     point.x=p.x+dx*i/n;point.y=p.y+dy*i/n;
-     if(!inCage(point,c))return false;
-   }
+   for(let i=1;i<=n;i++)if(!inCells(p.x+dx*i/n,p.y+dy*i/n,cells))return false;
    return true;
  }
- const canMove=(p,to)=>{const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&insidePath(p,to,c);};
- const movePet=(p,to)=>{if(!canMove(p,to))return false;const c=getState().layout.find(c=>c.id===p.cageId);placePet(p,to,c);return true;};
+ const canMove=(p,to)=>{const c=cageById(p.cageId);return !!c&&insidePath(p,to,c);};
+ const movePet=(p,to)=>{const c=cageById(p.cageId);if(!c||!insidePath(p,to,c))return false;placePet(p,to,c);return true;};
  // 자율 이동 = 원작 걷기(overlay9_18, 형규 지정 2026-12-06): 방향 하나를 정해 180프레임(3초) 걷는다(걷기 시작 0x0211721C, 길이 0xB4).
  // 한 걸음마다 다음 칸 깊이를 보고(0x02115170) 2 이상이면 간다. 원작은 '걷기 시작한 칸 깊이 이상'도 요구하지만, 그러면 디지몬이 시설에서
  // 가장 깊은 가운데로 모여 떠나지 않아(10분 시험: 바닥 4~50%만 다님) 형규 결정(2026-12-06)으로 뺐다. 막히면 둘레 8칸 중 가장 깊은 칸 쪽으로
@@ -251,7 +264,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const ORIG_PX=()=>DEPTH_TILE/8,turnTo=(h,want,dt)=>{for(let f=Math.max(1,Math.round(dt*60));f>0;f--){let d=((want-h)%360+540)%360-180;d=Math.max(-10,Math.min(10,d*.2));h=(h+d+360)%360;}return h;};
  function roamPet(p,dt,speed=16,restScale=1,decide=null){
    if(!(dt>0)||!Number.isFinite(dt)||editing||bounces.has(p.uid)||throws.has(p.uid)||getState().team[drag?.pet]===p)return false;
-   const cage=getState().layout.find(c=>c.id===p.cageId);if(!cage||!inCage(p,cage))return false;
+   const cage=cageById(p.cageId);if(!cage||!inCage(p,cage))return false;
    let walk=roaming.get(p);
    if(!walk||walk.owner!==cage.id)walk={owner:cage.id,wait:0,frames:0,goal:null};
    const rest=(seconds)=>{walk.frames=0;walk.goal=null;walk.follow=null;walk.run=false;walk.wait=seconds??(decide?0:(0.7+Math.random()*1.6)*restScale);walk.idle=!!decide;roaming.set(p,walk);return false;};
@@ -314,7 +327,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 원본 바닥 칸(8px)의 웹판 크기: 한 칸짜리 시설 자료가 가로 12칸이라 육각 너비/12
  const DEPTH_TILE=Math.sqrt(3)*R/12;
  // 케이지 안 위치 → 원본 8px 칸 (그림 칸 비율로 대응). 케이지·자료가 없으면 null, 그림 상자 밖이면 inside false
- function terrainCell(p,c=getState().layout.find(c=>c.id===p.cageId)){if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
+ function terrainCell(p,c=cageById(p.cageId)){if(!c)return null;const T=window.FARM_TERRAIN?.[L.rename(c.kind)],type=L.types[c.kind];if(!T||!type)return null;
    const local=localPoint(p,c),g=shape(c);
    // 이동 경로를 1px 단위로 검사할 때 같은 시설의 지형 범위를 반복 계산하지 않는다.
    if(!g.bounds){
@@ -333,9 +346,9 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    const {origin:o,sin,cos}=shape(c),x=p.x-o.x,y=p.y-o.y;
    return {id:c.id,x:x*cos+y*sin,y:-x*sin+y*cos};
  };
- const worldPoint=(p,c)=>{
+ const worldPoint=(p,c,out={})=>{
    const {origin:o,sin,cos}=shape(c);
-   return {x:o.x+p.x*cos-p.y*sin,y:o.y+p.x*sin+p.y*cos};
+   const x=p.x,y=p.y;out.x=o.x+x*cos-y*sin;out.y=o.y+x*sin+y*cos;return out;
  };
  const placePet=(pet,point,cage)=>{roaming.delete(pet);pet.x=point.x;pet.y=point.y;pet.target=point.x;pet.cagePosition=cage?localPoint(point,cage):null;};
  const draggedPoint=point=>({x:point.x+(drag.offset?.x||0),y:point.y+(drag.offset?.y||0)});
@@ -550,7 +563,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    set bodyHeight(f){bodyHeight=typeof f==='function'?f:()=>0;},
    set bodyHalfWidth(f){bodyHalfWidth=typeof f==='function'?f:()=>0;},
    bodyHeightOf(p){return Number(bodyHeight(p))||0;},
-   standable(p,point){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&standable(point,c,p);},
+   standable(p,point){const c=cageById(p.cageId);return !!c&&standable(point,c,p);},
    isThrown(uid){return throws.has(uid);},
    THROW_DROP:THROW_LIFT*THROW_K, // 놓은 발 위치에서 땅까지(원작 들어 올린 높이 20px × 2)
    // 던져진 동안 자세: 원작 위로 던지면 5, 아니면 15 (0x0211CAE4)
@@ -561,7 +574,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 원본 자료가 없는 웹판 시설(기본 케이지·미니 양호실·미니 운동장·미니 체육관·조그레스 케이지)은 바깥 벽까지 거리로 같은 깊이를 셈한다
    // (원본 칸 8px = 육각 한 칸 너비의 1/12 ≈ 20px). 케이지가 없는 자리는 null — 부르는 쪽이 막지 않는다
    floorDepthAt(p){return floorDepth(p);},
-   walkable(p,to){const c=getState().layout.find(c=>c.id===p.cageId);return !!c&&canWalk(p,to,c);},
+   walkable(p,to){const c=cageById(p.cageId);return !!c&&canWalk(p,to,c);},
    canMove,movePet,roamPet,petMoving,attachFloorItem,
    // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},
@@ -633,25 +646,25 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      const next=editing&&candidate(hover);if(next){const valid=L.valid(s.layout,next);for(const [q,r] of L.cells(next)){polygon(ctx,q,r);ctx.fillStyle=valid?'#79efa588':'#ff5a6e99';ctx.fill();}}
      // 중앙 정렬은 최초의 잘못된 옛 좌표에만 사용한다. 이후에는 놓은 위치를 매 프레임 보존한다.
      for(const p of s.team){
-       let c=s.layout.find(c=>c.id===p.cageId);
+       let c=cageById(p.cageId,s.layout);
        // 새 개체·옛 저장·철거 후에도 케이지 밖에 정착하지 않는다. 드래그 중에는 놓을 때 판정한다.
        if(!c&&s.team[drag?.pet]!==p){
          c=s.layout.find(c=>safeInCage(p,c));
          if(c){L.assign(s,p,c.id);p.cagePosition=localPoint(p,c);}
-         else if(bouncePet(p,Number.isFinite(p.x)&&Number.isFinite(p.y)?p:center(0,0)))c=s.layout.find(c=>c.id===p.cageId);
+         else if(bouncePet(p,Number.isFinite(p.x)&&Number.isFinite(p.y)?p:center(0,0)))c=cageById(p.cageId,s.layout);
        }
        if(c){
          if(p.cagePosition?.id!==c.id||!Number.isFinite(p.cagePosition.x)||!Number.isFinite(p.cagePosition.y)){
            const point=Number.isFinite(p.x)&&Number.isFinite(p.y)&&inCage(p,c)?p:center(...L.cells(c)[0]);
            p.cagePosition=localPoint(point,c);
          }
-         let point=worldPoint(p.cagePosition,c);
+         let point=worldPoint(p.cagePosition,c,p); // 바로 이 개체에 적용하므로 임시 좌표를 만들지 않는다.
          if(!inCage(point,c)){point=center(...L.cells(c)[0]);p.cagePosition=localPoint(point,c);}
          p.x=point.x;p.y=point.y;p.target=p.x;p.cage=c.kind;
        }else if(p.cageId||p.cage!=='free'){p.cage='free';p.cageId=null;p.cagePosition=null;}
      }
      for(const p of s.team){const t=throws.get(p.uid);if(t){p.x=t.x;p.y=t.y-t.z*THROW_K;p.target=p.x;}}
-     for(const p of s.team){const b=bounces.get(p.uid);if(b){const cage=s.layout.find(c=>c.id===p.cageId);if(!cage||!p.cagePosition){bounces.delete(p.uid);continue;}const t=b.elapsed/b.duration,e=1-(1-t)**2;p.x=b.from.x+(b.to.x-b.from.x)*e;p.y=b.from.y+(b.to.y-b.from.y)*e-b.height*Math.sin(Math.PI*t);}}
+     for(const p of s.team){const b=bounces.get(p.uid);if(b){const cage=cageById(p.cageId,s.layout);if(!cage||!p.cagePosition){bounces.delete(p.uid);continue;}const t=b.elapsed/b.duration,e=1-(1-t)**2;p.x=b.from.x+(b.to.x-b.from.x)*e;p.y=b.from.y+(b.to.y-b.from.y)*e-b.height*Math.sin(Math.PI*t);}}
      if(drag?.pet!==undefined){const p=s.team[drag.pet],point=draggedPoint(drag.point);p.x=point.x;p.y=point.y;p.target=p.x;}
    }
  };

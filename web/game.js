@@ -251,7 +251,11 @@
   // 고른 행동 번호는 그 동작이 끝날 때까지 기억해 두었다가, 가까이 온 친구 디지몬이 따라 한다(0x0211A00C)
   const farmActions = new WeakMap(), farmJumps = new WeakMap();
   function farmActionOf(q) { const a = farmActions.get(q); return a && a.until > performance.now() ? a.action : null; }
+  // 개체 상태가 새 객체로 바뀌면 새 판단 함수를 쓴다. 행동이나 난수 결과는 기억하지 않는다.
+  const farmDeciders = new WeakMap();
   function farmDecider(d) {
+    const cached = farmDeciders.get(d);
+    if (cached) return cached;
     const decide = (p, cage) => {
       const mates = view.team.filter(q => q !== p && q.cageId === p.cageId).map(q => {
         const o = digi(q.uid);
@@ -277,6 +281,7 @@
       return { kind: 'pause', seconds };
     };
     decide.idleSeconds = () => C.farmIdleSeconds(Math.random);
+    farmDeciders.set(d,decide);
     return decide;
   }
   function logEvent(e) {
@@ -1008,9 +1013,13 @@
     frame=((Math.floor(frame)%(a.frames||1))+(a.frames||1))%(a.frames||1);
     if(a.maskFrame)return a.maskFrame(frame);
     let cache=spriteGeometryCache.get(a.image);
-    if(!cache){cache=new Map();spriteGeometryCache.set(a.image,cache);}
-    const key=`${a.width}:${a.height}:${frame}`;
-    if(cache.has(key))return cache.get(key);
+    // 같은 이미지·칸 크기의 프레임은 숫자로 찾는다. 시트 규격이 바뀌면 이전 판정을 버린다.
+    if(!cache||cache.width!==a.width||cache.height!==a.height){
+      cache={width:a.width,height:a.height,frames:new Map()};
+      spriteGeometryCache.set(a.image,cache);
+    }
+    const cached=cache.frames.get(frame);
+    if(cached)return cached;
     try{
       const c=document.createElement('canvas');c.width=a.width;c.height=a.height;
       const g=c.getContext('2d',{willReadFrequently:true});
@@ -1022,17 +1031,19 @@
       for(let y=0;y<a.height;y++)for(let x=0;x<a.width;x++)if(rgba[(y*a.width+x)*4+3]>16){
         alpha[y*a.width+x]=1;left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+1);bottom=Math.max(bottom,y+1);
       }
-      const box={left,top,right,bottom,width:right-left,height:bottom-top,alpha,empty:right<=left};cache.set(key,box);return box;
+      const box={left,top,right,bottom,width:right-left,height:bottom-top,alpha,empty:right<=left};cache.frames.set(frame,box);return box;
     }catch{return null;} // 이미지가 아직 없거나 읽을 수 없으면 표시 중인 대체 그림 크기로 판정한다.
   }
-  function spriteVisualBounds(a,pose){
+  function spriteVisualBounds(a,pose,out={}){
     const box=spriteFrameGeometry(a,pose.frame),x=Math.round(pose.x),y=Math.round(pose.y),scale=pose.scale;
     if(!box){const r=pose.radius??16;return {left:x-r,right:x+r,top:y-2*r,bottom:y,cx:x,cy:y-r,width:2*r,height:2*r};}
     if(box.empty)return {left:x,right:x,top:y,bottom:y,cx:x,cy:y,width:0,height:0};
     const cx=a.cx??a.width/2,base=a.baseline??a.height;
     const left=x+(pose.flip?cx-box.right:box.left-cx)*scale,right=x+(pose.flip?cx-box.left:box.right-cx)*scale;
     const top=y+(box.top-base)*scale,bottom=y+(box.bottom-base)*scale;
-    return {left,right,top,bottom,cx:(left+right)/2,cy:(top+bottom)/2,width:right-left,height:bottom-top};
+    out.left=left;out.right=right;out.top=top;out.bottom=bottom;
+    out.cx=(left+right)/2;out.cy=(top+bottom)/2;out.width=right-left;out.height=bottom-top;
+    return out;
   }
   // 투명 여백·날개 사이를 제외하고, 실제 그리기와 같은 프레임·좌우 반전·좌표 반올림을 사용한다.
   function spriteHit(a,pose,pt,padding=3){
@@ -1052,13 +1063,15 @@
   // 형규 지정 2026-12-19: 유년기도 케이지를 너무 차지해 3배 → 2.5배(원작 비율)로 줄였다가 2.75배로 정함(예전 3배·3.5배·2.5배·2배).
   // 모든 종 같은 배율이라 세대 사이 크기 차이는 원작 비율 그대로. 알은 같은 비율로 2.2배(3배일 때 2.4배).
   const FARM_SCALE=2.75,FARM_EGG_SCALE=2.2;
-  function petSpritePose(p,d){
+  function petSpritePose(p,d,out={}){
     const scale=d.isEgg?FARM_EGG_SCALE:FARM_SCALE,drawn=spriteFrames.get(p);
     const visible=drawn?.speciesId===d.speciesId&&drawn.isEgg===!!d.isEgg ? drawn : null;
-    return {x:p.x,y:p.y-(visible?.lift??0),scale,flip:p.direction>0,frame:visible?.frame??0,
-      radius:(6+C.getSpecies(d.speciesId).stage*3)*scale*0.8};
+    out.x=p.x;out.y=p.y-(visible?.lift??0);out.scale=scale;
+    out.flip=p.direction>0;out.frame=visible?.frame??0;
+    out.radius=(6+C.getSpecies(d.speciesId).stage*3)*scale*0.8;
+    return out;
   }
-  const petVisualBounds=(p,d)=>spriteVisualBounds(spriteOf(d.speciesId,d.isEgg),petSpritePose(p,d));
+  const petVisualBounds=(p,d,scratch)=>spriteVisualBounds(spriteOf(d.speciesId,d.isEgg),petSpritePose(p,d,scratch?.pose),scratch?.bounds);
   function petAt(pt) {
     // 앞쪽(나중에 그린) 개체를 먼저 검사하고 투명한 픽셀 사이로 보이는 뒤쪽 개체도 고를 수 있다.
     const order=view.team.map((p,i)=>({p,i})).sort((a,b)=>b.p.y-a.p.y||b.i-a.i);
@@ -2619,6 +2632,9 @@
     const carryingUid = board.carryingUid();
     const order = view.team.slice().sort((a, b) => a.y - b.y);
     const poopsNow = [];
+    // 그리는 동안만 재사용한다. 지연 실행하는 훈련 글자에는 숫자만 넘기고, 클릭 판정은 별도 결과를 받는다.
+    const scratch={pose:{},bounds:{}};
+    const bubbleImages={ '🤢': 'bubble_sick', '🩹': 'bubble_injured', stress: 'bubble_stress', '🍖': 'bubble_hungry' };
     // 사육장 전체에 적용된 카메라 배율을 공유한다.
     const sprites = window.PixelScale?.spriteBatch?.(ctx);
     if (animDt > 0) { farmLiveAt = performance.now(); autoCareStep(animDt); }
@@ -2747,7 +2763,9 @@
       const frame = trainingFrame ?? animations.pose(p, animationId(d), state, animDt);
       // 뛰어오른 높이도 몸이 케이지 위로 튀어나오지 않는 만큼만 (형규 제보 2026-12-18)
       if (trainingLift > 0) trainingLift = cageLift(p, trainingLift);
-      spriteFrames.set(p,{frame,speciesId:d.speciesId,isEgg:!!d.isEgg,lift:trainingLift});
+      let drawn=spriteFrames.get(p);
+      if(!drawn){drawn={};spriteFrames.set(p,drawn);}
+      drawn.frame=frame;drawn.speciesId=d.speciesId;drawn.isEgg=!!d.isEgg;drawn.lift=trainingLift;
       body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0, sprites); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
       if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9);
       // 머리 위 상태 말풍선 (배고픔·병·부상·똥·피로)
@@ -2761,7 +2779,7 @@
         p.dyingCueTime = ((p.dyingCueTime ?? 0) + animDt * (C.dyingCueSpeed?.(d) ?? 1)) % period;
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         const angle = reducedMotion ? 0 : p.dyingCueTime / period * Math.PI * 2;
-        const bounds = (visual ??= petVisualBounds(p,d));
+        const bounds = (visual ??= petVisualBounds(p,d,scratch));
         const radius = Math.max(9,Math.min(22,bounds.width*.28));
         const centerY = bounds.top - (bub ? 39 : 26);
         ctx.save();
@@ -2782,12 +2800,12 @@
         p.dyingCueTime = 0;
       }
       // 병·부상·스트레스·배고픔은 원작 말풍선 그림(common/e001_ikusei 30·31·34·36)
-      const bubImage = bub && fxImage({ '🤢': 'bubble_sick', '🩹': 'bubble_injured', stress: 'bubble_stress', '🍖': 'bubble_hungry' }[bub] || 'bubble_stress');
+      const bubImage = bub && fxImage(bubbleImages[bub] || 'bubble_stress');
       if (bub && (bub === 'stress' || '🤢🩹🍖'.includes(bub)) && bubImage.complete && bubImage.naturalWidth) {
-        const top = (visual ??= petVisualBounds(p,d)).top - 6;
+        const top = (visual ??= petVisualBounds(p,d,scratch)).top - 6;
         (sprites || ctx).drawImage(bubImage, p.x + 2, top - 26, 40, 40);
       } else if (bub && bub !== 'stress') {
-        const top = (visual ??= petVisualBounds(p,d)).top - 6;
+        const top = (visual ??= petVisualBounds(p,d,scratch)).top - 6;
         ctx.fillStyle = '#ffffffe8';
         ctx.strokeStyle = '#203040';
         ctx.lineWidth = 1.5;
@@ -2804,7 +2822,7 @@
       if (selected) {
         ctx.fillStyle = '#fff3c2';
         ctx.beginPath();
-        const top=(visual ??= petVisualBounds(p,d)).top;
+        const top=(visual ??= petVisualBounds(p,d,scratch)).top;
         ctx.moveTo(p.x, top - 8);
         ctx.lineTo(p.x - 5, top - 16);
         ctx.lineTo(p.x + 5, top - 16);
@@ -2819,8 +2837,8 @@
         } else {
           // 선명하게(형규 지정 2026-12-02): 사육장 확대·축소와 상관없이 화면에서 같은 크기로, 굵은 검은 테두리와 진한 글자색.
           // 글자는 hd-text.js가 화면 해상도(DPR)로 따로 그린다
-          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),gap=size*1.25,top=(visual ??= petVisualBounds(p,d)).top;
-          const font = `900 ${size}px sans-serif`, x = p.x, {elapsed, lines} = training;
+          const z=1/Math.max(0.35,board.zoom||1),size=Math.round(18*z),top=(visual ??= petVisualBounds(p,d,scratch)).top;
+          const x = p.x, {elapsed, lines} = training;
           const bottom = top - (10 + elapsed * 12) * z;
           // 한 개체의 여러 줄이 같은 좌표 변환과 투명도를 공유한다. 표시 순서는 기존 HUD와 같다.
           // 글꼴이 아직 준비되지 않았거나 새 문자가 있으면 기존 벡터 글자를 사용한다.
@@ -2829,28 +2847,10 @@
             training.labels=window.HDText?.trainingLines?.(lines);
             labelBuildMs+=performance.now()-start;
           }
-          const paint = dst => {
-            dst.globalAlpha=Math.min(1,(3-elapsed)*2);
-            // 준비된 그림에는 글꼴, 획, 정렬을 다시 설정할 필요가 없다.
-            if(!training.labels){
-              dst.textAlign='center';dst.textBaseline='alphabetic';
-              dst.lineJoin='round';dst.miterLimit=2;
-              dst.lineWidth=5*z;dst.strokeStyle='#071512';
-            }
-            for(let i=0;i<lines.length;i++){
-              const line=lines[i], y=bottom-(lines.length-1-i)*gap;
-              const label=training.labels?.[i];
-              if(label){
-                const {image,center,baseline,top,width,height}=label, scale=size/label.glyphSize;
-                dst.drawImage(image,0,top,width,height,x-center*scale,y-baseline*scale,width*scale,height*scale);
-                continue;
-              }
-              dst.strokeText(line,x,y);
-              dst.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';
-              dst.fillText(line,x,y);
-            }
-          };
-          if(!window.HDText?.group?.(ctx,training.labels?null:font,paint,trainingMatrix??=ctx.getTransform?.())){
+          training.x=x;training.bottom=bottom;training.z=z;training.size=size;
+          const paint=training.paint??=paintTraining.bind(null,training);
+          const font=training.labels?null:`900 ${size}px sans-serif`;
+          if(!window.HDText?.group?.(ctx,font,paint,trainingMatrix??=ctx.getTransform?.())){
             ctx.save();if(!training.labels)ctx.font=font;paint(ctx);ctx.restore();
           }
         }
@@ -2858,7 +2858,7 @@
       if (effect && effect.uid === p.uid && performance.now() < effect.until) {
         ctx.font = 'bold 17px sans-serif';
         ctx.fillStyle = effect.color;
-        ctx.fillText(effect.text, p.x, (visual ??= petVisualBounds(p,d)).top - 18 - (1500 - (effect.until - performance.now())) / 80);
+        ctx.fillText(effect.text, p.x, (visual ??= petVisualBounds(p,d,scratch)).top - 18 - (1500 - (effect.until - performance.now())) / 80);
       }
     }
     if (!board.editing) drawCareFx(performance.now());
@@ -2903,6 +2903,29 @@
     if (changes.dirty) {
       render(changes);
       persist();
+    }
+  }
+  // 표시 중인 3초 동안 개체별 그리기 함수를 재사용한다. 좌표와 배율은 매 프레임 갱신한다.
+  function paintTraining(training,dst){
+    const {x,z,size,bottom,lines,elapsed}=training, gap=size*1.25;
+    dst.globalAlpha=Math.min(1,(3-elapsed)*2);
+    // 준비된 그림에는 글꼴, 획, 정렬을 다시 설정할 필요가 없다.
+    if(!training.labels){
+      dst.textAlign='center';dst.textBaseline='alphabetic';
+      dst.lineJoin='round';dst.miterLimit=2;
+      dst.lineWidth=5*z;dst.strokeStyle='#071512';
+    }
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i], y=bottom-(lines.length-1-i)*gap;
+      const label=training.labels?.[i];
+      if(label){
+        const {image,center,baseline,top,width,height}=label, scale=size/label.glyphSize;
+        dst.drawImage(image,0,top,width,height,x-center*scale,y-baseline*scale,width*scale,height*scale);
+        continue;
+      }
+      dst.strokeText(line,x,y);
+      dst.fillStyle=line.includes('-')?'#ff9d6b':'#7dff6e';
+      dst.fillText(line,x,y);
     }
   }
   // 오른쪽 아래 작은 지도: 사육장 전체와 지금 보는 범위
@@ -3230,7 +3253,7 @@
     if (want !== handCursorNow) { handCursorNow = want; canvas.style.cursor = want; }
   }
   // ---- 육성 화면 효과음: 쓰다듬기·집기·놓기(원작 상태8·6·7)와 발소리(0x02115710~0x021157F8) ----
-  const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new Map(),hungry:new Set()};
+  const farmSound={press:null,pressFor:0,petted:false,carry:null,last:new WeakMap(),hungry:new Set()};
   function farmSounds(dt){
     const S=globalThis.ChampSound,active=!titleOpen&&!paused&&!mailOpen&&!dayEnding&&!board.editing&&!battle&&!$('#modal').open;
     const press=active?board.pressingUid?.():null,carry=active?board.carryingUid?.():null;
@@ -3251,10 +3274,15 @@
     }
     const H=window.HuntSound,cam=board.cam,zoom=board.zoom||1,vw=board.view.w/zoom,vh=board.view.h/zoom;
     for(const p of view.team){
-      const was=farmSound.last.get(p.uid);farmSound.last.set(p.uid,{x:p.x,y:p.y});
+      // 이전 위치는 화면 개체와 수명을 같이한다. 멈춰 있는 동안에도 일시 정지 전 좌표를 남기지 않는다.
+      const was=farmSound.last.get(p);
+      if(!was){farmSound.last.set(p,{x:p.x,y:p.y});continue;}
+      const dx=p.x-was.x,dy=p.y-was.y;
+      was.x=p.x;was.y=p.y;
+      if((!dx&&!dy)||!H||!active||p.uid===carry||board.isBouncing?.(p.uid)||spriteFrames.get(p)?.lift>0)continue;
       const d=digi(p.uid);
-      if(!H||!active||!was||!d||d.isEgg||p.uid===carry||board.isBouncing?.(p.uid)||spriteFrames.get(p)?.lift>0)continue;
-      const moved=Math.hypot(p.x-was.x,p.y-was.y);if(!moved||moved>40)continue;
+      if(!d||d.isEgg)continue;
+      const moved=Math.hypot(dx,dy);if(!moved||moved>40)continue;
       const o=H.toDs(p.x-(cam.x+vw/2),p.y-(cam.y+vh/2),vw,vh),place=H.footstep(o.dx,o.dy,true);if(!place)continue;
       p.stepDist=(p.stepDist||0)+moved;if(p.stepDist<=H.STEP)continue;
       p.stepDist=0;
@@ -4626,7 +4654,7 @@
   const bodySize = (p) => {
     const d = digi(p.uid);
     if (!d) return { height: 0, half: 0 };
-    const key = `${d.speciesId}|${!!d.isEgg}`;
+    const key = d.isEgg ? `${d.speciesId}|egg` : d.speciesId;
     if (!bodySizes.has(key)) {
       const a = spriteOf(d.speciesId, d.isEgg), scale = d.isEgg ? FARM_EGG_SCALE : FARM_SCALE;
       // 그림을 아직 못 읽었으면 시트 발끝 줄 높이로 넉넉히 잡고(폭은 보지 않음) 저장하지 않는다

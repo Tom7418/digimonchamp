@@ -338,3 +338,35 @@ test('사육장 정보와 최근 일지는 달라진 텍스트만 교체하며 �
  assert.equal(first.children[1].textContent,logs[0].text);
  c.renderJournal([]);assert.equal(journal.children.length,0);
 });
+
+test('훈련 문구는 그리기 함수를 재사용하면서 이동과 남은 시간에 따라 위치와 투명도를 갱신한다',()=>{
+ const {ctx,p}=setup(),draws=[],paints=[];
+ const dst={strokeText(){},fillText(text,x,y){draws.push({text,x,y,alpha:this.globalAlpha});}};
+ ctx.window.HDText={begin(){},end(){},group(canvas,font,paint){paints.push(paint);paint(dst);return true;}};
+ ctx.board.roamPet=()=>false;
+ ctx.trainingFloats.set(p.uid,{lines:['방어 +3'],elapsed:2.45});
+ ctx.drawFarm(0,.01);
+ assert.ok(ctx.board.movePet(p,{x:p.x+5,y:p.y}));
+ ctx.drawFarm(0,.1);
+ assert.equal(draws.length,2);
+ assert.equal(paints[0],paints[1]);
+ assert.equal(draws[1].x,draws[0].x+5);
+ assert.ok(draws[1].y<draws[0].y);
+ assert.ok(draws[1].alpha<draws[0].alpha);
+});
+
+test('일시정지 중 이동이나 같은 번호의 새 개체가 이전 좌표에서 발소리를 이어받지 않는다',()=>{
+ const {ctx,p}=setup(),sounds=[];
+ const src=fs.readFileSync('web/game.js','utf8');
+ vm.runInContext(src.slice(src.indexOf('  const farmSound='),src.indexOf('  function huntSoundOffset(')),ctx);
+ ctx.handCursor=()=>{};
+ ctx.ChampSound={play:name=>{if(name==='footstep')sounds.push(name);}};
+ ctx.window.HuntSound={STEP:3,toDs:()=>({dx:0,dy:0}),footstep:()=>({}),footstepSound:()=>1};
+ const tick=()=>ctx.farmSounds(.02);
+ tick();ctx.paused=true;p.x+=5;tick();ctx.paused=false;tick();
+ assert.equal(sounds.length,0);
+ p.x+=6;tick();assert.equal(sounds.length,1);
+ ctx.view.team=[{...p,x:p.x+10}];tick();
+ assert.equal(sounds.length,1);
+ ctx.view.team[0].x+=6;tick();assert.equal(sounds.length,2);
+});

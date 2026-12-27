@@ -102,3 +102,15 @@ test('HD 그림 축소 캐시: 같은 크기로 두 번 이어 요청되면 한 
   k = 1.3; draw(); // 확대가 바뀐 첫 프레임은 바로 그린다
   assert.equal(calls.at(-1).img, 'sheet');
 });
+
+test('일반 그리기와 묶음 그리기는 원래 캔버스의 인수 개수와 순서를 유지한다',()=>{
+ const draws=[],img={width:32,height:32};
+ const canvas={getTransform:()=>({a:1,b:0,c:0,d:1}),imageSmoothingEnabled:false,
+   drawImage(...args){assert.equal(this,canvas);draws.push(args);}};
+ P.install(canvas);
+ const cases=[[img,5,-2],[img,1,2,32,32],[img,1,2,0,32],[img,1,2,10,11,3,4,10,11]];
+ for(const dst of [canvas,P.spriteBatch(canvas)]){
+   for(const args of cases)dst.drawImage(...args);
+   assert.deepEqual(draws.splice(0),cases);
+ }
+});

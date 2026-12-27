@@ -105,7 +105,12 @@
         if (!seq.loop) return seq.frames[seq.frames.length - 1][0];
         tick = intro + (tick - total) % (total - intro);
       }
-      for (const [cell, hold] of seq.frames) { if (tick < hold) return cell; tick -= hold; }
+      // 매 프레임 개체마다 셀 배열을 풀어 읽을 때 반복자를 새로 만들지 않는다.
+      for (let i=0;i<seq.frames.length;i++) {
+        const pair=seq.frames[i];
+        if(tick<pair[1])return pair[0];
+        tick-=pair[1];
+      }
       return seq.frames[seq.frames.length - 1][0];
     }
     function pose(actor, id, state, dt) {

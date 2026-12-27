@@ -13,7 +13,7 @@
  const MIN_SHARP=2,MAX_PRESCALE=4,CACHE_LIMIT=160,EPS=0.05;
  const cache=new Map(),ids=new WeakMap(),hd=new WeakSet(),dynamic=new WeakMap(),scratch=new WeakMap();let nextId=1;
  const idOf=img=>{let id=ids.get(img);if(!id){id=nextId++;ids.set(img,id);}return id;};
- const sizeOf=img=>({w:img.naturalWidth||img.videoWidth||img.width||0,h:img.naturalHeight||img.videoHeight||img.height||0});
+ const normalMode={smoothing:false,isHD:false};
  function makeCanvas(w,h){
   if(typeof OffscreenCanvas==='function')return new OffscreenCanvas(w,h);
   if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -119,29 +119,36 @@
   const axes=axesOf(ctx);
   return {
    snapScale:scale=>snapAt(axes.x,scale,0.12),
-   drawImage:(img,...args)=>draw(axes,img,args)
+   drawImage:draw.bind(null,axes)
   };
  }
  function install(ctx){
   if(!ctx||ctx.__pixelScale)return ctx;
   const native=ctx.drawImage.bind(ctx);
   ctx.__pixelScale=true;
-  function draw(axes,img,a){
-   const {w:iw,h:ih}=sizeOf(img||{});
-   if(!img||!iw||!ih||!ctx.getTransform)return native(img,...a);
-   let sx=0,sy=0,sw=iw,sh=ih,dx,dy,dw,dh;
-   if(a.length>=8)[sx,sy,sw,sh,dx,dy,dw,dh]=a;
-   else if(a.length>=4)[dx,dy,dw,dh]=a;
-   else{[dx,dy]=a;dw=iw;dh=ih;}
-   if(!(sw>0&&sh>0&&dw!==0&&dh!==0))return native(img,...a);
+  // drawImage의 세 가지 호출 형식을 유지한다. 개체와 말풍선마다 인수 배열을 만들지 않는다.
+  function direct(count,img,x,y,w,h,dx,dy,dw,dh){
+   if(count===3)return native(img,x,y);
+   if(count===5)return native(img,x,y,w,h);
+   return native(img,x,y,w,h,dx,dy,dw,dh);
+  }
+  function draw(axes,img,x0,y0,w0,h0,x1,y1,w1,h1){
+   const count=arguments.length-1; // 묶음 배율 제외
+   if(count!==3&&count!==5&&count!==9)return native.apply(null,Array.prototype.slice.call(arguments,1));
+   const iw=img&&(img.naturalWidth||img.videoWidth||img.width),ih=img&&(img.naturalHeight||img.videoHeight||img.height);
+   const crop=count===9;
+   const sx=crop?x0:0,sy=crop?y0:0,sw=crop?w0:iw,sh=crop?h0:ih;
+   const dx=crop?x1:x0,dy=crop?y1:y0,dw=crop?w1:count===5?w0:iw,dh=crop?h1:count===5?h0:ih;
+   if(!iw||!ih||!ctx.getTransform||!(sw>0&&sh>0&&dw!==0&&dh!==0))
+    return direct(count,img,x0,y0,w0,h0,x1,y1,w1,h1);
    let how='smooth';
    if(!hd.has(img)){
-    if(ctx.imageSmoothingEnabled)return native(img,...a);
+    if(ctx.imageSmoothingEnabled)return direct(count,img,x0,y0,w0,h0,x1,y1,w1,h1);
     const {x,y}=axes||axesOf(ctx);
     const scale=Math.max(x*Math.abs(dw/sw),y*Math.abs(dh/sh));
-    how=plan(scale,{smoothing:false,isHD:false});
+    how=plan(scale,normalMode);
    }
-   if(how==='native')return native(img,...a);
+   if(how==='native')return direct(count,img,x0,y0,w0,h0,x1,y1,w1,h1);
    const before=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
    // HD 그림을 줄일 때만 'high'. 정수배로 키운 중간 그림의 남은 1~2배 확대(sharp-bilinear)는 'low'(양선형)이면 충분하고
    // 'high'는 화면 전체 크기 그림에서 아주 느리다(사냥터 물결: 0.52.1 최적화)
@@ -157,12 +164,12 @@
     else{
      const d=dynamic.has(img)?prescaledDynamic(img,sx,sy,sw,sh,how):null;
      const c=d?d.canvas:dynamic.has(img)?null:prescaled(img,sx,sy,sw,sh,how);
-     if(c)native(c,0,0,d?d.w:c.width,d?d.h:c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;native(img,...a);}
+     if(c)native(c,0,0,d?d.w:c.width,d?d.h:c.height,dx,dy,dw,dh);else{ctx.imageSmoothingEnabled=before;direct(count,img,x0,y0,w0,h0,x1,y1,w1,h1);}
     }
    }finally{ctx.imageSmoothingEnabled=before;ctx.imageSmoothingQuality=quality;}
   }
   drawWithAxes.set(ctx,draw);
-  ctx.drawImage=(img,...a)=>draw(null,img,a);
+  ctx.drawImage=draw.bind(null,null);
   return ctx;
  }
  /** 디지몬처럼 기준점(발끝)을 원점으로 그리는 그림의 배율을 정수 실제 배율에 맞춘다. 차이가 tolerance(비율) 안일 때만 */
