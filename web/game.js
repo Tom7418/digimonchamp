@@ -473,7 +473,13 @@
       persist();
     }));
   }
-  function render({evolutionChecked = false} = {}) {
+  function render({evolutionChecked = false, journalOnly = false} = {}) {
+    // 선택하지 않은 개체의 훈련 수치만 달라졌다. 머리 위 문구·HP는 drawFarm에서 갱신한다.
+    if (journalOnly) {
+      renderJournal(view.logs);
+      globalThis.setTimeout?.(checkJogress, 0);
+      return;
+    }
     syncTeam();
     // 돌보기/놓아주기/상점/타이틀로 조건이나 제한이 바뀐 직후, 시간 진행 없이 전체를 재평가한다.
     if (!evolutionChecked) checkReadyEvolutions();
@@ -2585,13 +2591,13 @@
     const trainingDt = animDt;
     const changes = { dirty: false, evolutionChecked: false };
     const finishedTraining = new Set();
-    // 보상은 즉시 지급한다. 첫 화면의 글자 조합·전송만 분산한다(30마리면 최대 4프레임 대기).
-    let newTrainingLabels = 0;
+    // 보상과 저장은 즉시 처리한다. 문구 조합에 이미 3ms를 썼으면 다음 개체의 표시만 다음 프레임으로 넘긴다.
+    let newTrainingLabels = 0, labelBuildMs = 0;
     let trainingMatrix; // 한 프레임의 훈련 결과는 모두 같은 카메라 변환을 사용한다.
     // 로스트·놓아주기·새 게임으로 사라진 개체의 먹이 예약을 해제한다.
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
     // 첫 프레임에는 HP 막대와 글자 레이어도 함께 나타난다. 처음 두 마리만 시작하고,
-    // 레이어가 준비된 다음부터는 일곱 마리씩 추가한다 (2 + 7 × 4 = 30).
+    // 레이어 준비 후에는 한 프레임에 최대 일곱 마리까지 추가한다.
     let labelLimit = 2;
     for (const [uid, entry] of trainingFloats) {
       if (!digi(uid)) {
@@ -2805,7 +2811,7 @@
         ctx.fill();
       }
       const training = trainingFloats.get(p.uid);
-      if(training && (training.elapsed > 0 || (animDt > 0 && newTrainingLabels++ < labelLimit))){
+      if(training && (training.elapsed > 0 || (animDt > 0 && labelBuildMs < 3 && newTrainingLabels++ < labelLimit))){
         training.elapsed += animDt;
         if(training.elapsed>=3){
           trainingFloats.delete(p.uid);
@@ -2818,7 +2824,11 @@
           const bottom = top - (10 + elapsed * 12) * z;
           // 한 개체의 여러 줄이 같은 좌표 변환과 투명도를 공유한다. 표시 순서는 기존 HUD와 같다.
           // 글꼴이 아직 준비되지 않았거나 새 문자가 있으면 기존 벡터 글자를 사용한다.
-          training.labels ??= window.HDText?.trainingLines?.(lines);
+          if(!training.labels){
+            const start=performance.now();
+            training.labels=window.HDText?.trainingLines?.(lines);
+            labelBuildMs+=performance.now()-start;
+          }
           const paint = dst => {
             dst.globalAlpha=Math.min(1,(3-elapsed)*2);
             // 준비된 그림에는 글꼴, 획, 정렬을 다시 설정할 필요가 없다.
@@ -2831,8 +2841,8 @@
               const line=lines[i], y=bottom-(lines.length-1-i)*gap;
               const label=training.labels?.[i];
               if(label){
-                const {image,center,baseline}=label, scale=size/label.glyphSize;
-                dst.drawImage(image,x-center*scale,y-baseline*scale,image.width*scale,image.height*scale);
+                const {image,center,baseline,top,width,height}=label, scale=size/label.glyphSize;
+                dst.drawImage(image,0,top,width,height,x-center*scale,y-baseline*scale,width*scale,height*scale);
                 continue;
               }
               dst.strokeText(line,x,y);
@@ -2880,6 +2890,10 @@
       for (const p of view.team) if (finishedTraining.has(p.uid)) delete p.training;
       result.events.forEach(logEvent);
       if (result.events.length) {
+        // 식사·배설·부상·진화가 겹치거나 선택한 개체의 정보가 바뀌면 전체 갱신한다.
+        const selectedUid = view.team[view.selected]?.uid;
+        changes.journalOnly = !changes.dirty && !poopsNow.length && selectedUid != null &&
+          !finishedTraining.has(selectedUid) && result.events.every(e => e.type === 'trained');
         changes.dirty = true;
         // completeTraining은 식사까지 반영된 팀 전체의 진화 조건을 이미 검사했다.
         // 진화로 종이 바뀐 경우에만 새 종의 조건을 다시 확인한다.

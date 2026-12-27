@@ -220,7 +220,8 @@ test('같은 프레임의 두 입과 훈련 보상은 모두 반영하고 한 �
    return pet;
  });
  const calls=[];
- ctx.render=opts=>calls.push(['render',opts.evolutionChecked]);
+ ctx.view.selected=0;
+ ctx.render=opts=>{assert.ok(!opts.journalOnly);calls.push(['render',opts.evolutionChecked]);};
  ctx.persist=()=>calls.push(['save',ctx.view.foods[0].remaining,ctx.digi(3).trainDone]);
  ctx.drawFarm(0,.02);
  assert.deepEqual(calls,[['render',true],['save',87.5,true]]);
@@ -237,9 +238,13 @@ test('훈련 문구는 3초 동안 같은 그림을 쓰고, 마지막 표시 종
  const {ctx,p}=setup();
  let builds=0,clears=0,draws=0;
  ctx.window.HDText={begin(){},end(){},trainingLines(){
-  builds++;return [{image:{width:104,height:56},center:50,baseline:39,glyphSize:36}];
+  builds++;return [{image:{width:144,height:112},top:56,width:104,height:56,center:50,baseline:39,glyphSize:36}];
  },clearTraining(){clears++;}};
- ctx.ctx.drawImage=()=>draws++;
+ ctx.ctx.drawImage=(image,...args)=>{
+  assert.deepEqual(args.slice(0,4),[0,56,104,56]);
+  assert.deepEqual(args.slice(6),[52,28]);
+  draws++;
+ };
  ctx.trainingFloats.set(p.uid,{lines:['공격 +1'],elapsed:2.95});
  ctx.drawFarm(0,.01);ctx.drawFarm(0,.01);
  assert.equal(builds,1);assert.ok(draws>=2);assert.equal(clears,0);
@@ -266,6 +271,47 @@ test('30마리 동시 훈련 문구는 처음 2마리, 이후 7마리씩 시작�
   assert.deepEqual(shown().map(t=>t.elapsed),times);
  }
  assert.equal(shown().filter(t=>t.elapsed===.02).length,7);
+});
+
+test('문구 준비에 시간이 걸리면 다음 개체만 기다리며 표시된 결과는 3초를 유지한다',()=>{
+ const {ctx,p}=setup();
+ ctx.save.digimon=[1,2,3].map(uid=>ctx.C.newDigimon(uid,'아구몬',()=>.5));
+ ctx.digi=(uid=1)=>ctx.save.digimon[uid-1];
+ ctx.view.team=ctx.save.digimon.map(({uid})=>({...p,uid}));
+ ctx.board.roamPet=()=>false; // 이동은 고정하고 표시 대기 시간만 검사한다.
+ let now=0;
+ ctx.performance.now=()=>now;
+ ctx.window.HDText={begin(){},end(){},trainingLines(){now+=4;return [{image:{},top:0,width:80,height:56,center:40,baseline:39,glyphSize:36}];}};
+ for(const {uid} of ctx.view.team)ctx.trainingFloats.set(uid,{lines:['공격 +1'],elapsed:0});
+ const times=()=>[...ctx.trainingFloats.values()].map(t=>t.elapsed);
+ ctx.drawFarm(0,.02);assert.deepEqual(times(),[.02,0,0]);
+ ctx.paused=true;ctx.drawFarm(0,.02);ctx.paused=false;assert.deepEqual(times(),[.02,0,0]);
+ ctx.drawFarm(0,.02);assert.deepEqual(times(),[.04,.02,0]);
+ ctx.drawFarm(0,.02);assert.deepEqual(times(),[.06,.04,.02]);
+ ctx.drawFarm(0,2.95);assert.equal(ctx.trainingFloats.size,2);
+ ctx.drawFarm(0,.04);assert.equal(ctx.trainingFloats.size,0);
+});
+
+test('선택하지 않은 디지몬의 훈련만 끝나면 일지만 갱신하며 부상·진화는 전체 갱신한다',()=>{
+ for(const kind of ['other','selected','injured','evolved']){
+  const {ctx,p}=setup();
+  ctx.view.selected=kind==='selected'?1:0;
+  ctx.view.layout[0].kind='cm05';
+  ctx.save.digimon=[1,2].map(uid=>({...ctx.C.newDigimon(uid,'아구몬',()=>.5),
+    cage:'체육관',cageInstance:'c',hunger:100,trainDone:uid===1}));
+  ctx.digi=(uid=1)=>ctx.save.digimon[uid-1];
+  ctx.view.team=ctx.save.digimon.map(d=>({...p,uid:d.uid,cage:'cm05'}));
+  ctx.view.team[1].training={cageId:'c',speciesId:ctx.digi(2).speciesId,elapsed:100};
+  const events=[{type:'trained',uid:2}];
+  if(kind==='injured'||kind==='evolved')events.push({type:kind,uid:2});
+  ctx.C={...ctx.C,completeTraining:(save,uids)=>{assert.ok(uids.has(2));return {save,events};}};
+  ctx.logEvent=()=>{};
+  const calls=[];
+  ctx.render=opts=>calls.push(opts.journalOnly);
+  ctx.persist=()=>calls.push('save');
+  ctx.drawFarm(0,.02);
+  assert.deepEqual(calls,[kind==='other','save'],kind);
+ }
 });
 
 test('사육장 정보와 최근 일지는 달라진 텍스트만 교체하며 새 게임에는 기록을 비운다',()=>{

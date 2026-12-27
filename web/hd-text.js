@@ -161,33 +161,45 @@
  }
  // 같은 문구는 한 번만 조합한다. 계속 훈련시켜도 보관량을 제한하고 표시가 끝나면 비운다.
  const labels=new Map();
- function trainingLabel(text){
-  if(!glyphs)return null;
-  if(labels.has(text))return labels.get(text);
-  const {sheet,cells,band}=glyphs;
-  const parts=Array.from(text,ch=>cells.get(ch));
-  if(!parts.length||parts.some(g=>!g))return null;
-  const width=parts.reduce((n,g)=>n+g.width,0);
-  const image=new OffscreenCanvas(Math.ceil(width)+tile,tile);
-  const c=image.getContext('2d');
-  if(!c)return null;
-  for(const offset of [0,text.includes('-')?2*band:band]){
-   let x=0;
-   for(const g of parts){
-    c.drawImage(sheet,g.x,g.y+offset,tile,tile,Math.round(x),0,tile,tile);
-    x+=g.width;
-   }
-  }
-  // 완성된 한 줄을 여러 프레임에 그릴 때마다 캔버스 내용을 다시 읽지 않는다.
-  const result={image:image.transferToImageBitmap?.()??image,center:inset+width/2,baseline,glyphSize};
-  if(labels.size>=96)labels.delete(labels.keys().next().value);
-  labels.set(text,result);
-  return result;
- }
+ // 한 개체에서 새로 필요한 줄만 세로로 모은다. 줄마다 캔버스와 비트맵을 만들지 않는다.
+ // 기존 문구는 원래 그림을 계속 사용하고, 줄마다 폭과 중심을 따로 유지한다.
  function trainingLines(lines){
   if(!glyphs)return null;
-  const result=lines.map(trainingLabel);
-  return result.every(Boolean)?result:null;
+  const {sheet,cells,band}=glyphs;
+  const missing=new Map(),result=[];
+  let maxWidth=0;
+  for(const text of lines){
+   let label=labels.get(text)??missing.get(text)?.label;
+   if(!label){
+    const parts=Array.from(text,ch=>cells.get(ch));
+    if(!parts.length||parts.some(g=>!g))return null;
+    const width=parts.reduce((n,g)=>n+g.width,0);
+    label={center:inset+width/2,baseline,glyphSize,width:Math.ceil(width)+tile,height:tile,top:missing.size*tile};
+    maxWidth=Math.max(maxWidth,label.width);
+    missing.set(text,{parts,label});
+   }
+   result.push(label);
+  }
+  if(!missing.size)return result;
+  const image=new OffscreenCanvas(maxWidth,tile*missing.size);
+  const c=image.getContext('2d');
+  if(!c)return null;
+  for(const [text,{parts,label}] of missing){
+   for(const offset of [0,text.includes('-')?2*band:band]){
+    let x=0;
+    for(const g of parts){
+     c.drawImage(sheet,g.x,g.y+offset,tile,tile,Math.round(x),label.top,tile,tile);
+     x+=g.width;
+    }
+   }
+  }
+  const bitmap=image.transferToImageBitmap?.()??image;
+  for(const [text,{label}] of missing){
+   label.image=bitmap;
+   if(labels.size>=96)labels.delete(labels.keys().next().value);
+   labels.set(text,label);
+  }
+  return result;
  }
  root.HDText={begin,group,end,prepareTraining,trainingLines,clearTraining:()=>labels.clear()};
 })(window);

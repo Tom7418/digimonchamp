@@ -83,12 +83,20 @@ test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미
  await new Promise(resolve=>setImmediate(resolve));
  const [gain,loss]=api.trainingLines(['HP +3','HP -3']);
  assert.ok(gain.image.bitmap&&loss.image.bitmap);
+ assert.equal(gain.image,loss.image); // 새 두 줄을 그림 한 장에 모은다.
+ assert.equal(gain.top,0);
+ assert.equal(loss.top,gain.height);
+ assert.ok(gain.width>0&&gain.height>0);
  const n=copies.length;
  assert.ok(n>0);
  assert.equal(api.trainingLines(['HP +3'])[0],gain);
  assert.equal(copies.length,n);
  assert.notEqual(loss,gain);
  assert.ok(copies.at(-1)[2]>copies[n/2-1][2]); // 감소는 주황색 자형을 쓴다
+ const [cached,newLine,repeat]=api.trainingLines(['HP +3','방어 +1','방어 +1']);
+ assert.equal(cached,gain);
+ assert.notEqual(newLine.image,gain.image);
+ assert.equal(newLine,repeat);
  assert.equal(api.trainingLines(['HP +3','신규 +1']),null);
  assert.ok(api.trainingLines(['변화 없음','포만감 -1칸','바이러스 수치 +1','공격 +0 (상한)','추위 내성 -1','현재 HP -144']));
  api.clearTraining();
