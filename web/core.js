@@ -9979,6 +9979,38 @@ var ChampCore = (function(exports) {
 			}
 		};
 	}
+	/** 한 번에 살 수 있는 최대 개수 (형규 지정 2026-12-27, 상점 개수 조절). 육성 용품(stock 있음)만 여러 개, 케이지·레벨 같은 상품은 1개.
+	*  가진 bit와 보관 한도(CARE_ITEM_MAX)를 둘 다 넘지 않는 수. 원작 상점은 한 번에 1개씩 산다(웹판 편의) */
+	function shopMaxBuy(save, item) {
+		const byBits = item.price > 0 ? Math.floor(save.bits / item.price) : Number.MAX_SAFE_INTEGER;
+		if (!item.stock) return Math.min(1, byBits);
+		const room = Math.floor((300 - item.stock.have(save)) / Math.max(1, item.stock.add));
+		return Math.max(0, Math.min(byBits, room));
+	}
+	/** 여러 개 사기: 원하는 개수(1 이상 정수)만큼, 모자라면 살 수 있는 만큼만 산다. 하나도 못 사면 buy와 같은 실패 */
+	function buyMany(save, item, count) {
+		const want = Math.max(1, Math.floor(Number(count)) || 1);
+		if (!item.stock || want === 1) return {
+			...buy(save, item),
+			bought: 1
+		};
+		const can = shopMaxBuy(save, item);
+		if (can <= 0) return buy(save, item);
+		const n = Math.min(want, can);
+		let next = save;
+		for (let i = 0; i < n; i++) next = {
+			...item.apply(next),
+			bits: next.bits - item.price
+		};
+		const why = n < want ? Math.floor(save.bits / item.price) <= n ? " (bit가 모자라 여기까지)" : ` (최대 300개까지)` : "";
+		const unit = item.stock.add > 1 ? `${n}묶음(${n * item.stock.add}개)` : `${n}개`;
+		return {
+			ok: true,
+			message: `${item.name} ${unit} 구입!${why}`,
+			save: next,
+			bought: n
+		};
+	}
 	var reaction_frames_default = {
 		가드로몬: {
 			"burn": 27,
@@ -19553,6 +19585,8 @@ var ChampCore = (function(exports) {
 	var FARM_RUN_MULT = 2;
 	var FARM_WEAK_DIV = 3;
 	var FARM_STRESS_SLOW = .3;
+	/** 먹이로 걸어갈 때만 2.5배(초당 100 — 원작 걷기 약 106과 거의 같음). 평소 걷기 40은 그대로 (형규 지정 2026-12-27, 피드백 '밥으로 걸어가는 게 너무 느림') */
+	var FARM_FOOD_WALK_MULT = 2.5;
 	/** 쇠약(+0x17C, 0x02114348): 병·부상이거나 수명의 90% 이상 지났거나 HP가 최대의 20% 이하 */
 	function farmWeak(d) {
 		if (d.isEgg) return false;
@@ -19593,7 +19627,7 @@ var ChampCore = (function(exports) {
 		return lifeLatched || farmLifeEnding(d);
 	}
 	function farmWalkSpeed(d, run, toFood = false, lifeLatched = false) {
-		let v = 40 * (run ? 2 : 1);
+		let v = 40 * (run ? 2 : 1) * (toFood ? FARM_FOOD_WALK_MULT : 1);
 		if (farmWeak(d)) v /= 3;
 		else if (farmListless(d, lifeLatched)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
 		return v;
@@ -21228,6 +21262,7 @@ var ChampCore = (function(exports) {
 	exports.FARM_ACTIONS = FARM_ACTIONS;
 	exports.FARM_BITE = FARM_BITE;
 	exports.FARM_FOOD_HURRY = FARM_FOOD_HURRY;
+	exports.FARM_FOOD_WALK_MULT = FARM_FOOD_WALK_MULT;
 	exports.FARM_RUN_MULT = FARM_RUN_MULT;
 	exports.FARM_STRESS_SLOW = FARM_STRESS_SLOW;
 	exports.FARM_WALK_SPEED = FARM_WALK_SPEED;
@@ -21454,6 +21489,7 @@ var ChampCore = (function(exports) {
 	exports.boundRunSpeed = boundRunSpeed;
 	exports.buffMultiplier = buffMultiplier;
 	exports.buy = buy;
+	exports.buyMany = buyMany;
 	exports.cageLevelOf = cageLevelOf;
 	exports.cageLevelUp = cageLevelUp;
 	exports.cagePoopCount = cagePoopCount;
@@ -21728,6 +21764,7 @@ var ChampCore = (function(exports) {
 	exports.settleMates = settleMates;
 	exports.shopItemFull = shopItemFull;
 	exports.shopItems = shopItems;
+	exports.shopMaxBuy = shopMaxBuy;
 	exports.shopPlugins = shopPlugins;
 	exports.shotCooldown = shotCooldown;
 	exports.shotOf = shotOf;

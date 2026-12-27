@@ -483,3 +483,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - game.js: mediaMatches(q) — matchMedia 조건 객체 기억. 배틀 HUD split만 바꿈(빈사 표식은 드물어 그대로). tests/battle-hud.test.cjs의 matchMedia 흉내를 값이 갱신되는 객체로.
 - 검토만: 배틀 디지몬 그림은 캔버스가 작아(416×272) 그리기 자체가 프레임당 0.1ms 미만, 손댈 필요 없음.
 
+## 2026-12-27 Claude (0.56.0 먹이 걷기 속도·상점 개수 조절)
+- 피드백 정리(형규 결정): 먹이 걷기 더 빠르게, 상점 1·5·10·원하는 개수. 한곳 계속 훈련은 지쳐 쓰러짐·페널티 위험으로 하지 않음. 빠른 디지에그화·회복도 게임 속도 때문에 하지 않음.
+- core farm-behavior.ts FARM_FOOD_WALK_MULT=2.5(farmWalkSpeed toFood일 때만). game.js approachFood 기본값도 이 상수.
+- core care.ts shopMaxBuy(save,item)·buyMany(save,item,count). shop-view.js shopBuyLabel·shopDetailHtml(…, qty) — .shop-qty 단추/입력. game.js wireBuy에서 setQty로 최대에 맞추고 Enter로 구매. 상점을 새로 열거나 다른 상품을 고르면 개수 1.
+- 케이지 효과 창 개선(로드맵 79)은 형규 답을 못 받아 이번 배포에서 뺐다: Claude 작업 환경의 git stash 'cage-effect-window (형규 검토 대기)'. 승인되면 pop 후 배포.
+

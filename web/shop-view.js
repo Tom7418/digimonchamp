@@ -117,19 +117,35 @@
     if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
   };
   /** 고른 상품의 그림·설명·값·구매 버튼 */
-  root.shopDetailHtml = function (C, save, items, selected) {
+  // 개수 조절 (형규 지정 2026-12-27): 육성 용품은 1·5·10 단추와 원하는 개수 칸. 살 수 있는 최대를 넘으면 그만큼으로 맞춘다
+  root.shopBuyLabel = function (C, save, sel, qty) {
+    const full = !!C.shopItemFull?.(save, sel), short = save.bits < sel.price;
+    if (full) return '더 가질 수 없습니다';
+    if (short) return 'bit가 모자랍니다';
+    if (!sel.stock) return '구매';
+    const add = sel.stock.add || 1;
+    // 고기 ×5처럼 묶음 상품은 '10묶음 구매 (50개)'로 실제 들어오는 수를 함께 보인다
+    return add > 1
+      ? `${qty}묶음 구매 (${qty * add}개) · ${(qty * sel.price).toLocaleString('ko-KR')} ฿`
+      : `${qty}개 구매 · ${(qty * sel.price).toLocaleString('ko-KR')} ฿`;
+  };
+  root.shopDetailHtml = function (C, save, items, selected, qty = 1) {
     const sel = items[selected];
     if (!sel) return '<p class="hint">상품을 누르면 그림과 설명이 나옵니다.</p>';
     const info = root.shopItemInfo(C, save, sel), short = save.bits < sel.price;
     // 육성 용품은 가진 수를 보이고, 사면 최대 수를 넘을 때는 살 수 없다 (원작 최대 99, 웹판 300)
     const full = !!C.shopItemFull?.(save, sel), max = C.CARE_ITEM_MAX ?? 300;
     const held = sel.stock ? `<p class="shop-held">가진 수 ${sel.stock.have(save).toLocaleString('ko-KR')} / ${max}</p>` : '';
-    const label = full ? '더 가질 수 없습니다' : short ? 'bit가 모자랍니다' : '구매';
-    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿</p><button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${label}</button></div>`;
+    const most = C.shopMaxBuy ? C.shopMaxBuy(save, sel) : 1;
+    const n = Math.max(1, Math.min(most || 1, Math.floor(qty) || 1));
+    const qtyRow = sel.stock && most > 0
+      ? `<div class="shop-qty" role="group" aria-label="개수">${[1, 5, 10].map((v) => `<button type="button" data-shop-qty="${v}" aria-pressed="${n === v}"${v > most ? ' disabled' : ''}>${v}</button>`).join('')}<label>개수 <input type="number" inputmode="numeric" min="1" max="${most}" step="1" value="${n}" data-shop-qty-input aria-label="원하는 개수"></label><small>최대 ${most}${(sel.stock.add || 1) > 1 ? '묶음' : '개'}</small></div>`
+      : '';
+    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿${sel.stock ? ` <small>/ ${(sel.stock.add || 1) > 1 ? `1묶음(${sel.stock.add}개)` : '1개'}</small>` : ''}</p>${qtyRow}<button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${root.shopBuyLabel(C, save, sel, n)}</button></div>`;
   };
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
     const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${esc(it.name)}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
-    return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
+    return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
   };
 })(globalThis);

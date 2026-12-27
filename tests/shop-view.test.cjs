@@ -50,8 +50,25 @@ test('육성 용품은 가진 수 / 300을 보이고, 사면 300을 넘으면 �
   const items = [{ id: 'meat', name: '고기 ×5', price: 50, stock: { have: (s) => s.meat, add: 5 } }];
   const ok = ctx.shopDetailHtml(C2, { bits: 100, meat: 120 }, items, 0);
   assert.match(ok, /가진 수 120 \/ 300/);
-  assert.doesNotMatch(ok, /disabled/);
+  assert.match(ok, /data-shop-buy="0">/); // 구매 단추는 켜져 있다(돈이 모자라면 5·10 단추만 꺼질 수 있음)
   assert.match(ctx.shopDetailHtml(C2, { bits: 100, meat: 296 }, items, 0), /disabled>더 가질 수 없습니다/);
   // 가진 수가 없는 상품(장비 등)은 줄을 보이지 않는다
   assert.doesNotMatch(ctx.shopDetailHtml(C2, { bits: 100 }, [{ id: 'gear:hand1', name: '핸드 건α', price: 10 }], 0), /가진 수/);
 });
+
+test('육성 용품은 1·5·10 단추와 원하는 개수 칸, 구매 단추에 합계 (형규 지정 2026-12-27)', () => {
+  const C3 = { ...C, CARE_ITEM_MAX: 300, shopItemFull: () => false, shopMaxBuy: (s, it) => (it.stock ? Math.min(Math.floor(s.bits / it.price), 59) : 1) };
+  const items = [{ id: 'meat', name: '고기 ×5', price: 50, stock: { have: (s) => s.meat, add: 5 } }, { id: 'gear:hand1', name: '핸드 건α', price: 10 }];
+  const html = ctx.shopDetailHtml(C3, { bits: 300, meat: 0 }, items, 0, 5);
+  assert.match(html, /data-shop-qty="1"/);
+  assert.match(html, /data-shop-qty="5" aria-pressed="true"/);
+  assert.match(html, /data-shop-qty="10" aria-pressed="false" disabled/); // 300฿로는 6개까지
+  assert.match(html, /data-shop-qty-input/);
+  assert.match(html, /max="6"/);
+  assert.match(html, /5묶음 구매 \(25개\) · 250 ฿/);
+  assert.match(ctx.shopDetailHtml(C3, { bits: 300, meat: 0 }, items, 0, 99), /6묶음 구매 \(30개\) · 300 ฿/); // 최대로 맞춤
+  assert.doesNotMatch(ctx.shopDetailHtml(C3, { bits: 300 }, items, 1), /shop-qty/); // 한 번만 사는 상품은 개수 칸 없음
+  const src = fs.readFileSync('web/game.js', 'utf8');
+  assert.match(src, /C\.buyMany\(save, item,/);
+});
+

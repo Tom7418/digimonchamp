@@ -1845,3 +1845,26 @@ export function buy(save: SaveData, item: ShopItem): ActionResult {
   if (shopItemFull(save, item)) return fail(save, `더 가질 수 없어요. (최대 ${CARE_ITEM_MAX}개)`);
   return { ok: true, message: `${item.name} 구입!`, save: { ...item.apply(save), bits: save.bits - item.price } };
 }
+
+/** 한 번에 살 수 있는 최대 개수 (형규 지정 2026-12-27, 상점 개수 조절). 육성 용품(stock 있음)만 여러 개, 케이지·레벨 같은 상품은 1개.
+ *  가진 bit와 보관 한도(CARE_ITEM_MAX)를 둘 다 넘지 않는 수. 원작 상점은 한 번에 1개씩 산다(웹판 편의) */
+export function shopMaxBuy(save: SaveData, item: ShopItem): number {
+  const byBits = item.price > 0 ? Math.floor(save.bits / item.price) : Number.MAX_SAFE_INTEGER;
+  if (!item.stock) return Math.min(1, byBits);
+  const room = Math.floor((CARE_ITEM_MAX - item.stock.have(save)) / Math.max(1, item.stock.add));
+  return Math.max(0, Math.min(byBits, room));
+}
+
+/** 여러 개 사기: 원하는 개수(1 이상 정수)만큼, 모자라면 살 수 있는 만큼만 산다. 하나도 못 사면 buy와 같은 실패 */
+export function buyMany(save: SaveData, item: ShopItem, count: number): ActionResult & { bought?: number } {
+  const want = Math.max(1, Math.floor(Number(count)) || 1);
+  if (!item.stock || want === 1) return { ...buy(save, item), bought: 1 };
+  const can = shopMaxBuy(save, item);
+  if (can <= 0) return buy(save, item);
+  const n = Math.min(want, can);
+  let next = save;
+  for (let i = 0; i < n; i++) next = { ...item.apply(next), bits: next.bits - item.price };
+  const why = n < want ? (Math.floor(save.bits / item.price) <= n ? ' (bit가 모자라 여기까지)' : ` (최대 ${CARE_ITEM_MAX}개까지)`) : '';
+  const unit = item.stock.add > 1 ? `${n}묶음(${n * item.stock.add}개)` : `${n}개`;
+  return { ok: true, message: `${item.name} ${unit} 구입!${why}`, save: next, bought: n };
+}

@@ -1131,3 +1131,13 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 .capacity-warning button:hover,.capacity-warning button:focus-visible{background:#7a2c36}
 .band .cap-over{color:#ff9aa2}
 @media (max-width:1000px){.capacity-warning{font-size:11px;top:4px;padding:5px 6px 5px 9px}}
+
+/* 상점 개수 조절 (형규 지정 2026-12-27) */
+.shop-qty{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
+.shop-qty button{min-width:40px;padding:5px 10px;border-radius:6px;border:2px solid #f2b13a66;background:#0b2547;color:#fff;font-weight:700;cursor:pointer}
+.shop-qty button[aria-pressed="true"]{background:#f2b13a;color:#1a1200;border-color:#f2b13a}
+.shop-qty button:disabled{opacity:.4;cursor:not-allowed}
+.shop-qty label{display:flex;align-items:center;gap:6px;color:#cfe3f5;font-weight:700}
+.shop-qty input{width:72px;padding:5px 8px;border-radius:6px;border:2px solid #f2b13a;background:#0b2547;color:#fff;font:inherit;font-weight:700;text-align:right}
+.shop-qty small{color:#9fb8cf}
+.shop-price small{color:#9fb8cf;font-weight:400}

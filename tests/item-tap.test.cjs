@@ -43,8 +43,9 @@ test('케이지 안에서 걸어와 한 입씩 먹고 배가 차면 남은 고�
   assert.equal(s.ctx.save.meat,2);
   s.seekFood(p,d,10);
   // 원본: 유년기는 한 입에 고기 1(16 중), 4입마다 배 한 칸(깜몬 용량 6 → 포만감 100/6)
-  assert.equal(s.ctx.view.foods[0].remaining,100-100/16);assert.equal(s.ctx.save.meat,2);
-  assert.equal(s.ctx.save.digimon[0].hunger,0);assert.equal(s.ctx.save.digimon[0].mealCarry,1);
+  // 먹이로 걷는 속도 2.5배(형규 지정 2026-12-27)라 같은 시간에 일찍 도착해 두 입을 먹는다
+  assert.equal(s.ctx.view.foods[0].remaining,100-2*100/16);assert.equal(s.ctx.save.meat,2);
+  assert.equal(s.ctx.save.digimon[0].hunger,0);assert.equal(s.ctx.save.digimon[0].mealCarry,2);
   s.ctx.save.digimon[0].hunger=100-100/6;
   for(let i=0;i<3;i++) s.seekFood(p,s.ctx.save.digimon[0],10);
   assert.equal(s.ctx.save.digimon[0].hunger,100);assert.equal(s.ctx.view.foods[0].remaining,75);

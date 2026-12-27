@@ -1460,10 +1460,10 @@
     return fallback;
   }
   function approachFood(p,f,spot,dt){
-    // 먹이로 가는 속도: 원작 걷기와 같고, 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
+    // 먹이로 가는 속도: 평소 걷기의 2.5배(초당 100, 원작 걷기와 거의 같음 — 형규 지정 2026-12-27), 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
     const d=digi(p.uid),latched=d&&C.latchFarmLife(p,d);
     if(p.x===spot.x&&p.y===spot.y){p.target=p.x;p.direction=f.x>=p.x?1:-1;return true;}
-    const speed=d?C.farmWalkSpeed(d,false,true,latched):34;
+    const speed=d?C.farmWalkSpeed(d,false,true,latched):C.FARM_WALK_SPEED*C.FARM_FOOD_WALK_MULT;
     const dist=Math.hypot(spot.x-p.x,spot.y-p.y),step=Math.min(dist,speed*Math.max(0,dt));
     if(dist>0.01)board.movePet(p,{x:p.x+(spot.x-p.x)*step/dist,y:p.y+(spot.y-p.y)*step/dist});
     const arrived=dist<1||Math.hypot(spot.x-p.x,spot.y-p.y)<1;
@@ -1740,6 +1740,7 @@
   let shopPick = -1;
   function shopMenu(keepId) {
     leaveFarm();
+    if (keepId === undefined) globalThis.shopQty = 1; // 상점을 새로 열면 개수 1
     const items = C.shopItems(save).filter((item) => item.id !== 'rotten');
     if (keepId !== undefined) shopPick = items.findIndex((it) => it.id === keepId);
     if (!(shopPick < items.length)) shopPick = -1;
@@ -1752,9 +1753,27 @@
     const wireBuy = () => {
       const buyButton = body.querySelector('[data-shop-buy]');
       if (!buyButton) return;
+      // 개수 조절 (형규 지정 2026-12-27): 1·5·10 단추와 원하는 개수 칸. 살 수 있는 최대로 맞추고 구매 단추에 합계를 보인다
+      const item0 = items[+buyButton.dataset.shopBuy];
+      const input = body.querySelector('[data-shop-qty-input]');
+      const setQty = (v) => {
+        const most = Math.max(1, C.shopMaxBuy(save, item0));
+        const n = Math.max(1, Math.min(most, Math.floor(Number(v)) || 1));
+        globalThis.shopQty = n;
+        if (input && document.activeElement !== input) input.value = String(n);
+        body.querySelectorAll('[data-shop-qty]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.shopQty === n)));
+        buyButton.textContent = globalThis.shopBuyLabel(C, save, item0, n);
+        return n;
+      };
+      body.querySelectorAll('[data-shop-qty]').forEach((b) => { b.onclick = () => { setQty(+b.dataset.shopQty); if (input) input.value = b.dataset.shopQty; globalThis.ChampSound?.play('menu'); }; });
+      if (input) {
+        input.oninput = () => { if (input.value !== '') setQty(input.value); };
+        input.onchange = input.onblur = () => { input.value = String(setQty(input.value)); };
+        input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); input.value = String(setQty(input.value)); buyButton.click(); } };
+      }
       buyButton.onclick = () => {
         const item = items[+buyButton.dataset.shopBuy];
-        const r = C.buy(save, item);
+        const r = item.stock ? C.buyMany(save, item, setQty(input?.value ?? globalThis.shopQty ?? 1)) : C.buy(save, item);
         if (r.ok) {
           save = r.save;
           globalThis.ChampSound?.play('buy'); // 원작: 값을 치르면 MENU_SE_078 (overlay9_17 0x02111A60·0x0211222C)
@@ -1770,8 +1789,9 @@
       b.onclick = () => {
         // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
         shopPick = +b.dataset.shopPick;
+        globalThis.shopQty = 1; // 다른 상품을 고르면 개수는 1부터
         body.querySelectorAll('[data-shop-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick);
+        body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, 1);
         globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
         globalThis.ChampSound?.play('menu');
         wireBuy();

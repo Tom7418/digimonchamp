@@ -45,6 +45,8 @@ export const FARM_WALK_SPEED = 40; // 웹판 월드px/초 (원본 그대로면 �
 export const FARM_RUN_MULT = 2; // 상태 3·0x10 (0x02115590)
 export const FARM_WEAK_DIV = 3; // 쇠약 (0x021155B8)
 export const FARM_STRESS_SLOW = 0.3; // 기운 없는 상태 (0x02115664, farmListless)
+/** 먹이로 걸어갈 때만 2.5배(초당 100 — 원작 걷기 약 106과 거의 같음). 평소 걷기 40은 그대로 (형규 지정 2026-12-27, 피드백 '밥으로 걸어가는 게 너무 느림') */
+export const FARM_FOOD_WALK_MULT = 2.5;
 /** 쇠약(+0x17C, 0x02114348): 병·부상이거나 수명의 90% 이상 지났거나 HP가 최대의 20% 이하 */
 export function farmWeak(d: Digimon): boolean {
   if (d.isEgg) return false;
@@ -86,7 +88,7 @@ export function farmListless(d: Digimon, lifeLatched = false): boolean {
   return lifeLatched || farmLifeEnding(d);
 }
 export function farmWalkSpeed(d: Digimon, run: boolean, toFood = false, lifeLatched = false): number {
-  let v = FARM_WALK_SPEED * (run ? FARM_RUN_MULT : 1);
+  let v = FARM_WALK_SPEED * (run ? FARM_RUN_MULT : 1) * (toFood ? FARM_FOOD_WALK_MULT : 1);
   if (farmWeak(d)) v /= FARM_WEAK_DIV;
   else if (farmListless(d, lifeLatched)) v *= toFood ? FARM_FOOD_HURRY : FARM_STRESS_SLOW;
   return v;

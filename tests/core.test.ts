@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , buyMany, shopMaxBuy, relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
 import { STAGE_CAP_MAX, jogressCap, naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
@@ -5282,11 +5282,14 @@ describe('사육장 디지몬 평소 행동 (원본 overlay9_18, 형규 지정 2
     expect(farmWalkSpeed({...d,sick:true},false)).toBeCloseTo(FARM_WALK_SPEED/3);
     expect(farmWalkSpeed({...d,stress:90},false)).toBeCloseTo(FARM_WALK_SPEED*0.3);
     // 기운 없는 상태(스트레스 90·배 2칸 이하·수명 마지막 48시간)는 ×0.3, 먹이로 갈 때는 ×1.5 (원본 +0x184)
-    expect(farmWalkSpeed({...d,stress:90},false,true)).toBeCloseTo(FARM_WALK_SPEED*1.5);
+    expect(farmWalkSpeed({...d,stress:90},false,true)).toBeCloseTo(FARM_WALK_SPEED*2.5*1.5);
+    // 먹이로 갈 때만 2.5배(형규 지정 2026-12-27): 평소 40 → 먹이 100, 쇠약하면 그 3분의 1
+    expect(farmWalkSpeed(d,false,true)).toBeCloseTo(100);
+    expect(farmWalkSpeed({...d,sick:true},false,true)).toBeCloseTo(100/3);
     expect(farmWalkSpeed({...d,hunger:0},false)).toBeCloseTo(FARM_WALK_SPEED*0.3);
-    expect(farmWalkSpeed({...d,hunger:0},false,true)).toBeCloseTo(FARM_WALK_SPEED*1.5);
-    expect(farmWalkSpeed(d,false,true)).toBe(FARM_WALK_SPEED); // 기운 있으면 먹이로도 보통 걸음
-    expect(farmWalkSpeed({...d,sick:true},false,true)).toBeCloseTo(FARM_WALK_SPEED/3); // 쇠약이 먼저
+    expect(farmWalkSpeed({...d,hunger:0},false,true)).toBeCloseTo(FARM_WALK_SPEED*2.5*1.5);
+    expect(farmWalkSpeed(d,false,true)).toBe(FARM_WALK_SPEED*2.5); // 기운 있으면 먹이로는 2.5배(형규 지정 2026-12-27)
+    expect(farmWalkSpeed({...d,sick:true},false,true)).toBeCloseTo(FARM_WALK_SPEED*2.5/3); // 쇠약이 먼저
     expect(FARM_ACTIONS[5].kind).toBe('jump'); // 행동 5 = 상태 13 고산 뛰기(낮잠 아님)
     // 수명 마지막 48시간: 화면이 기억한 표시(lifeLatched)가 있으면 수명이 늘어도 계속 느리다
     const life=lifespanOf(d);
@@ -5488,3 +5491,36 @@ describe('디지몬 이름 붙이기 (0.51.0, 형규 지정)', () => {
     expect(renameDigimon(s, 1, '코로몬').save.digimon[0].nick).toBeUndefined();
   });
 });
+
+describe('상점 개수 조절 (형규 지정 2026-12-27)', () => {
+  const base = { ...freshEggSave(0), bits: 1000, meat: 50 };
+  const meat = () => shopItems(base).find((i) => i.id === 'meat')!;
+  it('원하는 개수만큼 사고, 고기 ×5 묶음은 묶음 수만큼 늘어난다', () => {
+    const r = buyMany(base, meat(), 5);
+    expect(r.ok).toBe(true);
+    expect(r.bought).toBe(5);
+    expect(r.save.meat).toBe(75);
+    expect(r.save.bits).toBe(750);
+    expect(r.message).toContain('5묶음(25개) 구입');
+  });
+  it('bit가 모자라면 살 수 있는 만큼만, 하나도 못 사면 실패', () => {
+    const r = buyMany({ ...base, bits: 120 }, meat(), 10);
+    expect(r.bought).toBe(2);
+    expect(r.save.bits).toBe(20);
+    expect(r.message).toContain('bit가 모자라');
+    expect(buyMany({ ...base, bits: 10 }, meat(), 5).ok).toBe(false);
+  });
+  it('보관 한도를 넘지 않는다', () => {
+    const s = { ...base, bits: 99999, meat: CARE_ITEM_MAX - 12 };
+    expect(shopMaxBuy(s, meat())).toBe(2);
+    const r = buyMany(s, meat(), 10);
+    expect(r.save.meat).toBe(CARE_ITEM_MAX - 2);
+    expect(r.message).toContain(`최대 ${CARE_ITEM_MAX}개`);
+  });
+  it('케이지처럼 한 번만 사는 상품은 개수를 넣어도 1개', () => {
+    const cage = shopItems({ ...base, bits: 999999 }).find((i) => !i.stock)!;
+    expect(shopMaxBuy({ ...base, bits: 999999 }, cage)).toBe(1);
+    expect(buyMany({ ...base, bits: 999999 }, cage, 5).bought).toBe(1);
+  });
+});
+
