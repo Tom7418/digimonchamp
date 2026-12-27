@@ -343,10 +343,10 @@ export const speciesByStage = (stage: Stage) => Object.values(SPECIES).filter((s
 export const SEASONS = ['봄', '여름', '가을', '겨울'] as const;
 /** 한 계절 8일 (원작 달력 화면 1~8일 확인) */
 export const DAYS_PER_SEASON = 8;
-/** 하루는 아침 7시에 시작해 23시에 끝난다. 7시 시작은 원본(arm9 0x02097E60: 60×7분), 마감은 형규 지정(2026-12-08, 우선 23시 — 원본 시각 상한은 22시) */
+/** 하루는 아침 7시에 시작해 22시에 끝난다. 7시 시작·22시 시각 상한 모두 원본(arm9 0x02097E60: 60×7분·60×22분, 22시에 시계가 스스로 멈춤 0x0207AF88). 2026-12-28 형규 지정으로 원작대로(예전 웹판 23시) */
 export const DAY_START_HOUR = 7;
-export const DAY_END_HOUR = 23;
-/** 하루 마감 23:00 (형규 지정 2026-12-08, 예전 23:59) */
+export const DAY_END_HOUR = 22;
+/** 하루 마감 22:00 (원본, 2026-12-28 형규 지정 — 예전 웹판 23:00·23:59) */
 export const DAY_END_MINUTE = DAY_END_HOUR * 60;
 export const MIN_PER_DAY = 1440;
 /**

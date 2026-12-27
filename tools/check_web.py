@@ -25,34 +25,16 @@ for name in ('meat', 'meat_1', 'meat_2', 'meat_3', 'pill', 'rotten'):
     raw = (web / 'assets/items' / f'{name}.png').read_bytes()
     assert struct.unpack_from('>II', raw, 16) == (32, 35), f'Invalid item sprite: {name}'
 assert struct.unpack_from('>II', icon, 16) == (64 * 36, 48), 'Invalid cage icon sheet'
-for kind, size in {'free': (96,112), 'clinic': (96,112), 'gym': (288,112), 'field': (192,200), 'clinic-hex': (208,240), 'field-hex': (416,420)}.items():
+for kind, size in {'free': (96,112), 'clinic': (96,112), 'gym': (288,112), 'field': (192,200)}.items():
     raw=(web/'assets/facilities'/f'{kind}.png').read_bytes()
     assert struct.unpack_from('>II',raw,16)==size, f'Invalid facility background: {kind}'
 import re
 for img in set(re.findall(r"img:'([^']+)'", (web/'cage-layout.js').read_text(encoding='utf-8'))):
     assert (web/'assets/facilities'/f'{img}.png').exists(), f'Missing facility art: {img}'
-# 개선 케이지와 구조물 포함 참고 그림은 해시/크기를 확인한다. 원본 바이너리는 배포하지 않는다.
+    if img.startswith('polished/'): assert (web/'assets/facilities'/f'{img}.webp').exists(), f'Missing facility webp: {img}'
+# 예전 케이지 다듬기 과정의 중간 그림(polished/CNN·-fence3 이전판·clinic-polished·-hex 등)은 2026-12-28 형규 지정으로 저장소에서 지웠다.
+# 그 과정의 해시 기록(docs/cage-art-refresh.json·cage-fence-audit.json·cage-scene-audit.json)은 이력으로만 남기고 검사하지 않는다.
 import hashlib
-cages=json.loads((web.parent/'docs/cage-art-refresh.json').read_text(encoding='utf-8'))['facilities']
-assert len(cages)==33
-for code,row in cages.items():
-    raw=(web/row['asset']).read_bytes()
-    assert struct.unpack_from('>II',raw,16)==tuple(row['size']),code
-    assert hashlib.sha256(raw).hexdigest()==row['sha256'],code
-    assert hashlib.sha256((web/row['webpAsset']).read_bytes()).hexdigest()==row['webpSha256'],code
-    assert (web.parent/row['originalReference']).is_file(),code
-fences=json.loads((web.parent/'docs/cage-fence-audit.json').read_text(encoding='utf-8'))
-assert fences['style']=='mini-forest-fence-v1' and len(fences['facilities'])==33
-for code,row in cages.items():
-    assert row.get('fenceStyle')==fences['style']
-    source=fences['facilities'][code]
-    assert hashlib.sha256((web/source['baseAsset']).read_bytes()).hexdigest()==source['baseSha256'],code
-# 이전 베이크 펜스 보고서는 원본 이력이며 최종 펜스는 공통 렌더러에서 그린다.
-assert all(row.get('fenceLayer')=='shared-vector-v4' for row in cages.values())
-scene_audit=json.loads((web.parent/'docs/cage-scene-audit.json').read_text(encoding='utf-8'))
-assert set(scene_audit['facilities'])=={'C00','C05','C16','C31'}
-for code,source in scene_audit['facilities'].items():
-    assert hashlib.sha256((web/source['baseAsset']).read_bytes()).hexdigest()==source['baseSha256'],code
 assert 'cage-fence.js' in html and 'CageFence?.draw' in (web/'cage-editor.js').read_text(encoding='utf-8')
 objects=json.loads((web.parent/'docs/cage-object-audit.json').read_text(encoding='utf-8'))['facilities']
 assert len(objects)==38
@@ -61,7 +43,8 @@ for stem,row in objects.items():
     assert hashlib.sha256(raw).hexdigest()==row['pngSha256'],stem
 gallery=(web/'cage-gallery.html').read_text(encoding='utf-8')
 assert 'cage-fence.js' in gallery and 'CageFence.preview' in gallery
-assert gallery.count('<article ')==33 and all(f'id="{code}"' in gallery for code in cages)
+for img in set(re.findall(r"img:'(polished/C\d\d[^']*)'", (web/'cage-layout.js').read_text(encoding='utf-8'))):
+    assert img in gallery, f'Gallery missing: {img}'
 
 # 지형은 원본 ATR 대신 변환된 수치만 배포하며 배경 PNG와 같은8px 칸을 사용한다.
 terrain=json.loads((web.parent/'src/data/hunt-terrain.json').read_text(encoding='utf-8'))
@@ -97,9 +80,6 @@ for i in range(11):
     assert struct.unpack_from('>II',png,16)==(416,272)
     assert hashlib.sha256(png).hexdigest()==art['maps'][str(i)]['pngSha256']
     assert hashlib.sha256(packed).hexdigest()==art['maps'][str(i)]['webpSha256']
-clinic=(web/'assets/facilities/clinic-polished.png').read_bytes()
-assert struct.unpack_from('>II',clinic,16)==(416,480)
-assert hashlib.sha256(clinic).hexdigest()==art['clinic']['pngSha256']
 assert 'bg_top.png' not in (web/'championship.css').read_text(encoding='utf-8')
 
 assert all(value is None or 0<=value<11 for value in maps['titles'].values())

@@ -317,7 +317,7 @@ export function isTraining(d: Digimon): boolean {
 /**
  * 하루 끝 30분 전부터는 새로 낮잠에 들지 않는다 (2026-12-14 원본 확인·형규 지정으로 적용).
  * 원본 overlay9_18 0x0211A190: 21시이고 30분 이상이면 0 → 졸음이 찬 디지몬이 잠으로 가는 판정(0x0211AFD4~0x0211AFF8, 0x0211B0A8, 0x0211D5CC)을 막는다.
- * 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판 하루 마감은 23:00(형규 지정)이므로 같은 30분을 22:30~22:59로 맞춘다.
+ * 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판도 2026-12-28부터 22:00 마감이라 원작과 같다.
  * 이미 자고 있는 디지몬은 그대로 잔다. 막힌 동안 깨어 있는 시간은 0에 머물러 있다가 다음 날 아침 주기를 새로 시작한다.
  */
 export const NAP_BLOCK_MINUTES = 30;
@@ -1359,7 +1359,7 @@ export function advance(save: SaveData, minutes: number, rng: Rng = defaultRng) 
   return { save: cur, events };
 }
 
-/** 하루 마감(23:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
+/** 하루 마감(22:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
 export function isNight(save: SaveData): boolean {
   const h = dateOf(save.clock).hour;
   return ((save.clock % MIN_PER_DAY) + MIN_PER_DAY) % MIN_PER_DAY >= DAY_END_MINUTE || h < DAY_START_HOUR;

@@ -812,7 +812,7 @@
   }
 
   // ---------- 하루 흐름 ----------
-  // 하루 마감(C.DAY_END_MINUTE, 23:00)이 되면 하루가 끝나고 달력 화면을 거쳐 다음 날 아침 7시로 넘어간다 (밤에는 잔다).
+  // 하루 마감(C.DAY_END_MINUTE, 22:00 — 원작)이 되면 하루가 끝나고 달력 화면을 거쳐 다음 날 아침 7시로 넘어간다 (밤에는 잔다).
   // 엔트리 시간 내 재접속에도 안내한다. 이미 읽었거나 대기 중인 같은 날 안내는 중복하지 않는다.
   let dayEnding = false;
   // skipping: '다음 날로'로 남은 시간을 한꺼번에 넘기는 중. 그동안은 답해야 하는 신청(배틀 신청·매입 제안)을 굴리지 않는다
@@ -851,7 +851,7 @@
   }
   function openDayEnd() {
     if (dayEnding) return;
-    if (hunt) endHunt('23시 하루 마감');
+    if (hunt) endHunt('22시 하루 마감');
     dayEnding = true;
     clock = 0;
     const morning = C.dateOf(C.nextMorningClock(save));
@@ -4765,7 +4765,7 @@
     document.querySelector('.world-top')?.append(open);
   }
   initFarmInput();
-  tipMail('welcome', '디지몬 챔피언십에 참가하게 된 것을 환영합니다!\n디지에그가 곧 부화합니다. 고기를 선택한 뒤 바닥을 터치해 놓고, 똥은 눌러서 치워 주세요.\n23시가 되면 하루가 끝납니다.');
+  tipMail('welcome', '디지몬 챔피언십에 참가하게 된 것을 환영합니다!\n디지에그가 곧 부화합니다. 고기를 선택한 뒤 바닥을 터치해 놓고, 똥은 눌러서 치워 주세요.\n22시가 되면 하루가 끝납니다.');
 
   $('#training-info').onclick=()=>{if(!battle&&!hunt)trainingMenu();};
   document.querySelectorAll('[data-action]').forEach((b) => (b.onclick = () => act(b.dataset.action)));

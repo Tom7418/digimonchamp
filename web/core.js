@@ -2888,11 +2888,11 @@ var ChampCore = (function(exports) {
 	];
 	/** 한 계절 8일 (원작 달력 화면 1~8일 확인) */
 	var DAYS_PER_SEASON = 8;
-	/** 하루는 아침 7시에 시작해 23시에 끝난다. 7시 시작은 원본(arm9 0x02097E60: 60×7분), 마감은 형규 지정(2026-12-08, 우선 23시 — 원본 시각 상한은 22시) */
+	/** 하루는 아침 7시에 시작해 22시에 끝난다. 7시 시작·22시 시각 상한 모두 원본(arm9 0x02097E60: 60×7분·60×22분, 22시에 시계가 스스로 멈춤 0x0207AF88). 2026-12-28 형규 지정으로 원작대로(예전 웹판 23시) */
 	var DAY_START_HOUR = 7;
-	var DAY_END_HOUR = 23;
-	/** 하루 마감 23:00 (형규 지정 2026-12-08, 예전 23:59) */
-	var DAY_END_MINUTE = 1380;
+	var DAY_END_HOUR = 22;
+	/** 하루 마감 22:00 (원본, 2026-12-28 형규 지정 — 예전 웹판 23:00·23:59) */
+	var DAY_END_MINUTE = 1320;
 	var MIN_PER_DAY = 1440;
 	/**
 	* 원작 시계: 게임 1분 = 현실 400ms (현실 4초 = 게임 10분). arm9 0x0207AE48이 OS 틱 차이를 ms로 바꿔(×64 ÷ 33514) 쌓고
@@ -7857,13 +7857,13 @@ var ChampCore = (function(exports) {
 	/**
 	* 하루 끝 30분 전부터는 새로 낮잠에 들지 않는다 (2026-12-14 원본 확인·형규 지정으로 적용).
 	* 원본 overlay9_18 0x0211A190: 21시이고 30분 이상이면 0 → 졸음이 찬 디지몬이 잠으로 가는 판정(0x0211AFD4~0x0211AFF8, 0x0211B0A8, 0x0211D5CC)을 막는다.
-	* 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판 하루 마감은 23:00(형규 지정)이므로 같은 30분을 22:30~22:59로 맞춘다.
+	* 원작 하루 끝은 22:00(시계가 스스로 멈춤, arm9 0x0207AF88)이라 21:30~21:59. 웹판도 2026-12-28부터 22:00 마감이라 원작과 같다.
 	* 이미 자고 있는 디지몬은 그대로 잔다. 막힌 동안 깨어 있는 시간은 0에 머물러 있다가 다음 날 아침 주기를 새로 시작한다.
 	*/
 	var NAP_BLOCK_MINUTES = 30;
 	function napBlocked(clock) {
 		const m = (clock % MIN_PER_DAY + MIN_PER_DAY) % MIN_PER_DAY;
-		return m >= 1350 && m < 1380;
+		return m >= 1290 && m < 1320;
 	}
 	function tickRestCycle(d, rng, night, clock) {
 		const real = originalSpecies(d.speciesId);
@@ -9191,10 +9191,10 @@ var ChampCore = (function(exports) {
 			events
 		};
 	}
-	/** 하루 마감(23:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
+	/** 하루 마감(22:00) 이후 또는 아침 7시 이전은 하루 마감/수면 구간이다. */
 	function isNight(save) {
 		const h = dateOf(save.clock).hour;
-		return (save.clock % 1440 + 1440) % 1440 >= 1380 || h < 7;
+		return (save.clock % 1440 + 1440) % 1440 >= 1320 || h < 7;
 	}
 	/** 달력 예고와 실제 수면 종료가 같은 날짜를 사용한다. 새벽이면 그날 아침이다. */
 	function nextMorningClock(save) {

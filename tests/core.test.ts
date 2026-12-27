@@ -1802,11 +1802,11 @@ describe('day flow', () => {
     expect(matchEntryNotice({ ...finals, finalRound: 1, champYear: 4 })?.names ?? []).not.toContain('챔피언십 본선 2회전');
   });
   it('offline progress stops at the calendar instead of silently skipping the night', () => {
-    const s = { ...freshSave(0), clock: 22 * 60 + 58 };
+    const s = { ...freshSave(0), clock: 21 * 60 + 58 };
     const r = advanceOffline(s, 720, seeded(1));
     expect(r.elapsedMinutes).toBe(2);
-    expect(r.save.clock).toBe(23 * 60);
-    expect(s.clock).toBe(22 * 60 + 58);
+    expect(r.save.clock).toBe(22 * 60);
+    expect(s.clock).toBe(21 * 60 + 58);
     expect(advanceOffline(r.save, 720).elapsedMinutes).toBe(0);
     expect(advanceOffline(r.save, 1).save).toBe(r.save);
   });
@@ -2575,10 +2575,10 @@ describe('프리 배틀 (원본 대진·상금)',()=>{
  });
 });
 
-it('하루 마감은 22:59까지 진행하고 23:00부터 멈춘다 (형규 지정 2026-12-08)',()=>{
+it('하루 마감은 21:59까지 진행하고 22:00부터 멈춘다 (원작, 형규 지정 2026-12-28 — 예전 23:00)',()=>{
  const s=freshSave(0);expect(isNight({...s,clock:21*60})).toBe(false);
- expect(isNight({...s,clock:22*60+59})).toBe(false);
- expect(isNight({...s,clock:23*60})).toBe(true);expect(DAY_END_MINUTE).toBe(1380);
+ expect(isNight({...s,clock:21*60+59})).toBe(false);
+ expect(isNight({...s,clock:22*60})).toBe(true);expect(DAY_END_MINUTE).toBe(1320);
 });
 
 describe('training effect preview',()=>{
@@ -5065,14 +5065,14 @@ describe('끊긴 공격 (원작 경직)', () => {
 });
 
 describe('하루 끝 30분 전 낮잠 금지 (원본 overlay9_18 0x0211A190, 형규 지정 2026-12-14)',()=>{
-  it('22:30~22:59(웹판 마감 23:00 기준)에는 깨어 있는 시간이 다 돼도 잠들지 않고, 그 전에는 잠든다',()=>{
-    expect(napBlocked(22*60+29)).toBe(false);expect(napBlocked(22*60+30)).toBe(true);expect(napBlocked(22*60+59)).toBe(true);expect(napBlocked(23*60)).toBe(false);
+  it('21:30~21:59(원작과 같은 마감 22:00 기준)에는 깨어 있는 시간이 다 돼도 잠들지 않고, 그 전에는 잠든다',()=>{
+    expect(napBlocked(21*60+29)).toBe(false);expect(napBlocked(21*60+30)).toBe(true);expect(napBlocked(21*60+59)).toBe(true);expect(napBlocked(22*60)).toBe(false);
     const mk=(clock:number):SaveData=>({...freshEggSave(0),clock,digimon:[{...newDigimon(1,'아구몬',()=>.5),hunger:100,restCycle:{species:'아구몬',awakeLeft:1,sleepLeft:0}}]});
-    const blocked=tickFarm(mk(22*60+40),()=>.5).save.digimon[0];
+    const blocked=tickFarm(mk(21*60+40),()=>.5).save.digimon[0];
     expect(isSleeping(blocked)).toBe(false);expect(blocked.restCycle).toMatchObject({awakeLeft:0,sleepLeft:0});
     expect(isSleeping(tickFarm(mk(14*60),()=>.5).save.digimon[0])).toBe(true);
     // 이미 자던 디지몬은 그대로 잔다
-    const sleeping={...mk(22*60+40)};sleeping.digimon[0]={...sleeping.digimon[0],restCycle:{species:'아구몬',awakeLeft:0,sleepLeft:20}};
+    const sleeping={...mk(21*60+40)};sleeping.digimon[0]={...sleeping.digimon[0],restCycle:{species:'아구몬',awakeLeft:0,sleepLeft:20}};
     expect(isSleeping(tickFarm(sleeping,()=>.5).save.digimon[0])).toBe(true);
   });
 });

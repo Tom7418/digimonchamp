@@ -516,3 +516,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-28 Claude (0.59.0 시계 원작 속도)
 - data.ts MINUTES_PER_SECOND = 10/4 (원작 400ms/분, arm9 0x0207AE48·시간 표 0x020C7F6C +0x10 = 400 확인). 사육 단계는 0.8초마다 2분. 튜토리얼·README 글, training-float 시계 테스트 갱신. 훈련 연출은 현실 초 기준이라 영향 없음. 하루 마감 23:00은 그대로(원작 22:00, 바꿀지는 형규 결정).
 
+## 2026-12-28 Claude (0.60.0 하루 마감 22시 · 그림 정리)
+- DAY_END_HOUR 22 (원본). napBlocked는 DAY_END_MINUTE 기준이라 21:30~21:59로 자동. 튜토리얼·환영 메일·사냥 종료 글 22시.
+- 지운 그림 목록은 커밋 메시지·roadmap 189. tools/prepare_cage_art.py·prepare_cage_scenes.py·unify_cage_fences.py·prepare_reviewed_art.py는 지운 중간 그림(polished/CNN 등)을 입력으로 쓰던 지난 작업용이라 다시 돌리려면 git 이력에서 꺼내야 한다. docs/cage-art-refresh.json·cage-fence-audit.json·cage-scene-audit.json도 이력으로만 남김.
+
