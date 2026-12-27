@@ -1054,6 +1054,8 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 /* ---------- 메일함 (mailbox-view.js, 2026-12-24) ---------- */
 .world-bottom .phone-only{display:none}
 @media (orientation:landscape) and (max-height:540px){.world-bottom .phone-only{display:block}}
+/* 세로 폰 (2026-12-27): 머리말이 좁아 메일함·가이드 단추 글자가 세로로 꺾이므로 가로 폰처럼 아래 줄 단추를 쓴다 */
+@media (orientation:portrait) and (max-width:700px){header .build,header #mailbox,header #help{display:none}.world-bottom .phone-only{display:inline-block}.world-bottom{flex-wrap:wrap;row-gap:4px}.world-bottom button{white-space:nowrap}}
 .mailbox-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
 .mailbox-tabs button{padding:5px 10px;border:1px solid #3d6a8f;border-radius:6px;background:#0f2538;color:#cfe6ff;font-weight:700;font-size:13px;cursor:pointer}
 .mailbox-tabs button small{margin-left:4px;opacity:.8;font-weight:400}

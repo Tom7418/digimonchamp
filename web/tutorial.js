@@ -22,10 +22,12 @@
 <li><b>디지에그</b> — 처음에는 알 하나로 시작합니다. 게임 시간 2시간이 지나거나, '선택'(손) 도구로 알을 세 번 두드리면 태어납니다.</li>
 <li><b>비트(฿)</b> — 돈입니다. 프리 배틀·타이틀 매치 상금, 아침 메일의 선물로 모아 상점에서 씁니다.</li>
 </ul>
+<p class="hint"><b>휴대폰</b> — 가로로 들면 사육장·행동 단추·정보 칸이 한 화면에 들어오고, 정보 칸은 ▶ 단추로 접어 사육장을 넓힐 수 있습니다. 세로로 들면 도구 줄이 화면 맨 아래에 붙고, 정보 칸은 사육장 아래로 내려갑니다. 휴대폰의 메일함·가이드 단추는 세로는 행동 단추 아래, 가로는 사육장 오른쪽 칸 아래에 있습니다.</p>
 <p class="hint">화면 오른쪽 패널의 탭: <b>디지몬</b>(상태·능력치) · <b>진화</b>(진화 조건표) · <b>타이틀</b>(다가오는 타이틀 매치) · <b>일지</b>(지금까지 있었던 일). 무슨 일이 있었는지 모르겠으면 일지를 먼저 보세요.</p>` },
     { id: 'care', title: '사육 기본', html: `
 <p>아래 도구 줄에서 도구를 고른 뒤 사육장을 누릅니다. 숫자 키 1~9로도 고를 수 있고, Esc로 도구를 내려놓습니다.</p>
 <p><b>화면 둘러보기</b> — '선택' 도구일 때 빈 바닥을 끌거나, <b>WASD·방향키</b>로 사육장을 옮겨 볼 수 있습니다. 마우스 휠로 확대·축소합니다.</p>
+<p><b>휴대폰</b> — 빈 바닥을 끌어 둘러보고, 두 손가락으로 벌리거나 오므려 확대·축소합니다(도구를 든 동안은 확대되지 않으니 '선택'으로 바꾸세요). 도구는 아래 도구 줄을 눌러 고릅니다.</p>
 <ul>
 <li><b>고기</b> — 케이지 바닥을 누르면 놓입니다. 배가 고픈 디지몬이 걸어와 먹고, 배가 차면 남은 고기는 바닥에 둡니다. 울타리 너머 다른 케이지의 고기는 먹으러 가지 않습니다.</li>
 <li><b>알약(프로틴)</b> — 바닥에 놓으면 배가 불러도 먹습니다. 먹고 배틀에 나가면 처음 10~30초 동안 분노 상태로 싸웁니다(1개 10초, 2개 20초, 3개 이상 30초). 먹을 때마다 부상 위험이 조금 오릅니다. 효과는 날이 바뀌어도 남지만, 배틀에 나가지 않고 사육장을 다녀오면(사냥·상점·도감 등) 2개(20초)까지만 남습니다. 3개 이상의 30초는 먹이고 바로 배틀에 나가야 씁니다.</li>
@@ -53,9 +55,9 @@
     { id: 'train', title: '훈련과 케이지 편집', html: `
 <p>능력치는 <b>시설(케이지)에서 훈련</b>해서 올립니다.</p>
 <ul>
-<li><b>케이지 편집</b> — 도구 줄 맨 끝의 '케이지'를 누르면 사육장 칸에 시설을 놓고 옮길 수 있습니다. 편집하는 동안에는 시간이 멈춥니다.</li>
+<li><b>케이지 편집</b> — 도구 줄 맨 끝의 '케이지'(세로 폰은 사육장 아래 '케이지 편집' 단추)를 누르면 사육장 칸에 시설을 놓고 옮길 수 있습니다. 편집하는 동안에는 시간이 멈춥니다.</li>
 <li><b>훈련</b> — 디지몬을 끌어 시설 안에 넣으면 시설 동작을 세 번(운동장·경기장·초원·해변의 달리기와 연구소는 한 번) 한 뒤 결과가 한 번 나옵니다. 다시 훈련하려면 다른 시설로 옮겨야 합니다.</li>
-<li><b>오르는 수치 보기</b> — 케이지 편집 화면에서 놓인 시설이나 아래 시설 목록에 포인터를 올리면, 한 번 훈련할 때 오르고 내리는 능력치의 범위가 나옵니다. 디지몬을 시설에 넣은 뒤에는 '디지몬' 탭의 <b>케이지 효과</b> 단추로 결과가 나올 확률까지 볼 수 있습니다.</li>
+<li><b>오르는 수치 보기</b> — 케이지 편집 화면에서 놓인 시설이나 아래 시설 목록에 포인터를 올리면, 한 번 훈련할 때 오르고 내리는 능력치의 범위가 나옵니다. 디지몬을 시설에 넣은 뒤에는 '디지몬' 탭의 <b>케이지 효과</b> 단추로 결과가 나올 확률까지 볼 수 있습니다. 휴대폰은 포인터를 올릴 수 없으니 디지몬을 시설에 넣은 뒤 케이지 효과 단추로 확인하세요.</li>
 <li>훈련 결과는 확률로 갈립니다. 같은 시설이라도 능력치가 오르는 대신 다른 수치가 내려갈 때가 있습니다.</li>
 <li><b>훈련 도중 화면을 옮기면 취소</b> — 훈련 동작이 끝나기 전에 배틀·사냥·상점·도감·테이머 정보·놓아주기로 가거나, 다음 날로 넘기거나, 게임을 껐다 켜면 그 훈련은 결과 없이 취소됩니다(원작과 같음). 다시 훈련하려면 디지몬을 시설에 옮겨 놓으세요.</li>
 <li>훈련하면 HP·포만감이 줄고 스트레스가 쌓입니다. 쉬는 시설과 번갈아 쓰세요. 배가 비었거나 스트레스가 높을 때 훈련하면 다치기 쉽습니다.</li>
@@ -149,7 +151,7 @@
 </ul>` },
     { id: 'more', title: '그 밖의 기능', html: `
 <ul>
-<li><b>메일함</b> — 위쪽 '✉ 메일함'(가로 폰은 사육장 아래)에서 읽은 메일을 다시 볼 수 있습니다. 베테랑 테이머 도움말과 계절 소식은 원작 차례대로 모아 볼 수 있습니다.</li>
+<li><b>메일함</b> — 위쪽 '✉ 메일함'(휴대폰은 세로면 행동 단추 아래, 가로면 사육장 오른쪽 칸 아래)에서 읽은 메일을 다시 볼 수 있습니다. 베테랑 테이머 도움말과 계절 소식은 원작 차례대로 모아 볼 수 있습니다.</li>
 <li><b>도감</b> — 진화시키거나 잡은 디지몬이 등록됩니다. 원작 216종을 모두 채우는 것이 목표 중 하나입니다.</li>
 <li><b>테이머 정보</b> — 랭크, 배틀 전적, 갈 수 있는 사냥터 수 같은 진행 상황을 봅니다.</li>
 <li><b>놓아주기</b> — 디지몬을 보내 사육 용량을 비웁니다. 되돌릴 수 없고, 조그레스한 디지몬은 둘 다 떠납니다.</li>
@@ -176,16 +178,26 @@
   ];
 
   // ---------- 단계별 안내 ----------
-  // target: 강조할 요소(없거나 안 보이면 화면 가운데 말풍선) · pane: 먼저 열 오른쪽 탭 · wait: 직접 해 보면 다음으로 넘어가는 조건
+  // target: 강조할 요소(없거나 안 보이면 alt, 그것도 없으면 화면 가운데 말풍선) · pane: 먼저 열 오른쪽 탭 · wait: 직접 해 보면 다음으로 넘어가는 조건
+  // 화면별 글(형규 지정 2026-12-27, 휴대폰 세로·가로도 안내): portrait·landscape(그 화면) > touch(손가락 기기) > phone(휴대폰 둘 다) > text 순서로 고른다.
+  // only: 그 화면에서만 보이는 단계
   const STEPS = [
-    { title: '어서 오세요, 테이머!', text: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, \'플레이 가이드\'(가로 폰은 아래 \'? 가이드\')에서 다시 볼 수 있습니다.' },
+    { title: '어서 오세요, 테이머!', text: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, 오른쪽 위 \'플레이 가이드\'에서 다시 볼 수 있습니다.',
+      portrait: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, 행동 단추 아래 \'? 가이드\'에서 다시 볼 수 있습니다. 가로로 돌리면 사육장을 더 크게 볼 수 있어요.',
+      landscape: '디지몬을 알에서부터 키워 타이틀 매치에 나가는 게임입니다. 화면을 하나씩 짚어 가며 안내할게요. 언제든 \'건너뛰기\'로 끝낼 수 있고, 사육장 오른쪽 칸 아래 \'? 가이드\'에서 다시 볼 수 있습니다.' },
     { target: '#band', title: '시간', text: '여기에 계절·날짜·시각이 나옵니다. 현실 8초가 게임 10분이고, 하루는 7시부터 23시까지입니다. 창을 닫으면 시간도 멈춥니다.' },
-    { target: '.canvas-wrap', title: '사육장', text: '디지몬이 사는 곳입니다. 처음에는 디지에그 하나가 있어요. 게임 시간 2시간이 지나거나, \'선택\'(손) 도구로 알을 세 번 두드리면 태어납니다.' },
-    { target: '[data-item="meat"]', title: '고기 주기', text: '고기를 고른 뒤 사육장 바닥을 눌러 놓아 보세요. 배가 고픈 디지몬이 걸어와 먹습니다. (디지몬이 태어나기 전에도 놓을 수 있어요)', wait: (h, base) => h.placedCount() > base },
+    { target: '.canvas-wrap', title: '사육장', text: '디지몬이 사는 곳입니다. 처음에는 디지에그 하나가 있어요. 게임 시간 2시간이 지나거나, \'선택\'(손) 도구로 알을 세 번 두드리면 태어납니다.',
+      touch: '디지몬이 사는 곳입니다. 처음에는 디지에그 하나가 있어요. 게임 시간 2시간이 지나거나, \'선택\'(손) 도구로 알을 세 번 두드리면 태어납니다. 빈 바닥을 끌면 둘러볼 수 있고, 두 손가락으로 벌리거나 오므리면 확대·축소돼요.' },
+    { target: '[data-item="meat"]', title: '고기 주기', text: '고기를 고른 뒤 사육장 바닥을 눌러 놓아 보세요. 배가 고픈 디지몬이 걸어와 먹습니다. (디지몬이 태어나기 전에도 놓을 수 있어요)', wait: (h, base) => h.placedCount() > base,
+      portrait: '화면 맨 아래 도구 줄에서 고기를 고른 뒤 사육장 바닥을 눌러 놓아 보세요. 배가 고픈 디지몬이 걸어와 먹습니다. (디지몬이 태어나기 전에도 놓을 수 있어요)' },
     { target: '[data-item="broom"]', title: '청소와 병', text: '똥이나 남은 먹이는 빗자루로 치웁니다. 오래 두면 병에 걸려요. 병은 \'약\', 부상은 \'상처약\'을 골라 디지몬을 눌러 고칩니다.' },
     { target: '.pane-digimon', pane: 'digimon', title: '디지몬 상태', text: 'HP·포만감·스트레스와 능력치가 여기에 나옵니다. HP는 훈련·배틀로 줄고, 쉬는 시설(미니 양호실 등)에서 빨리 찹니다. 스트레스가 100이 되면 병에 걸리니 쉬게 해 주세요.' },
-    { target: '[data-tool="cage"]', title: '훈련은 케이지에서', text: '여기를 누르면 케이지 편집 화면이 됩니다. 시설을 칸에 놓고, 디지몬을 끌어 시설에 넣으면 동작을 세 번 한 뒤 능력치가 오릅니다. 그 전에 배틀·상점 등으로 가면 훈련이 취소돼요. 다시 훈련하려면 다른 시설로 옮겨 주세요.' },
-    { target: '#training-info', pane: 'digimon', title: '오르는 수치 확인', text: '케이지 편집 화면에서 시설에 포인터를 올리면 한 번 훈련할 때 오르고 내리는 능력치 범위가 보입니다. 시설에 넣은 뒤에는 이 \'케이지 효과\' 단추로 결과 확률까지 볼 수 있어요.' },
+    { target: '#side-fold', alt: '#side-open', only: ['landscape'], title: '정보 칸 접기', text: '오른쪽 정보 칸은 ▶ 단추로 접어 사육장을 넓게 볼 수 있어요. 다시 펼칠 때는 \'◀ 정보\'를 누르세요.' },
+    { target: '[data-tool="cage"]', alt: '#edit-cages', title: '훈련은 케이지에서',
+      portrait: '사육장 아래 \'케이지 편집\' 단추를 누르면 케이지 편집 화면이 됩니다. 시설을 칸에 놓고, 디지몬을 끌어 시설에 넣으면 동작을 세 번 한 뒤 능력치가 오릅니다. 그 전에 배틀·상점 등으로 가면 훈련이 취소돼요. 다시 훈련하려면 다른 시설로 옮겨 주세요.',
+      text: '여기를 누르면 케이지 편집 화면이 됩니다. 시설을 칸에 놓고, 디지몬을 끌어 시설에 넣으면 동작을 세 번 한 뒤 능력치가 오릅니다. 그 전에 배틀·상점 등으로 가면 훈련이 취소돼요. 다시 훈련하려면 다른 시설로 옮겨 주세요.' },
+    { target: '#training-info', pane: 'digimon', title: '오르는 수치 확인', text: '케이지 편집 화면에서 시설에 포인터를 올리면 한 번 훈련할 때 오르고 내리는 능력치 범위가 보입니다. 시설에 넣은 뒤에는 이 \'케이지 효과\' 단추로 결과 확률까지 볼 수 있어요.',
+      touch: '디지몬을 시설에 넣은 뒤 이 \'케이지 효과\' 단추를 누르면 그 시설에서 오르고 내리는 능력치와 결과 확률을 볼 수 있어요.' },
     { target: '#evo', pane: 'evo', title: '진화 조건', text: '진화는 저절로 일어납니다. 이 표에서 위에서부터 먼저 채운 조건으로 진화해요. 진화할 수 있는 세대는 테이머 랭크로 정해집니다(그린·블루는 성장기까지).' },
     { target: '#schedule', pane: 'title', title: '타이틀 매치', text: '다가오는 타이틀이 날짜 순서로 나옵니다. 타이틀은 매년 같은 날 7~15시에 열리고, 따면 랭크가 오릅니다. \'참가\'에 체크하면 그날 아침 안내 메일이 와요. 별이 많을수록 어려운 타이틀이고, 칸 색(등급)이 높은 타이틀은 랭크가 올라야 열려요.' },
     { target: '[data-action="battle"]', title: '배틀', text: '타이틀 매치와 프리 배틀(8~21시)에 나갑니다. 배틀 횟수는 진화 조건이 되고, 이기면 상금을 받아요. 13~18시에는 라이벌의 도전 메일이 올 때도 있습니다.' },
@@ -195,6 +207,18 @@
     { target: '#mailbox', alt: '[data-open-mailbox].phone-only', title: '메일함', text: '아침마다 베테랑 테이머의 도움말 같은 메일이 옵니다. 읽은 메일은 \'메일함\'에 남아서 언제든 다시 볼 수 있어요.' },
     { target: '#help', alt: '[data-open-guide].phone-only', title: '안내 끝!', text: '빈사·로스트 조건, 내성, 계정 저장 같은 자세한 내용은 \'플레이 가이드\'에 장별로 정리해 두었습니다. 패널의 ? 단추를 누르면 그 내용을 다룬 장이 바로 열려요. 즐거운 육성 되세요!' },
   ];
+
+  const mq = (q) => { try { return !!root.matchMedia?.(q).matches; } catch { return false; } };
+  /** 지금 화면 배치: championship.css의 세로 폰·가로 폰 미디어 쿼리와 같은 조건 */
+  function layoutKind() {
+    if (mq('(orientation:portrait) and (max-width:700px)')) return 'portrait';
+    if (mq('(orientation:landscape) and (max-height:540px)')) return 'landscape';
+    return 'pc';
+  }
+  function textFor(step, kind = layoutKind()) {
+    return step[kind] ?? (mq('(pointer:coarse)') ? step.touch : undefined) ?? (kind !== 'pc' ? step.phone : undefined) ?? step.text;
+  }
+  const stepsFor = (kind = layoutKind()) => STEPS.filter((s) => !s.only || s.only.includes(kind));
 
   function visibleRect(el) {
     if (!el) return null;
@@ -245,7 +269,7 @@
 <div class="tour-count"></div><h3 id="tour-title"></h3><p class="tour-text"></p><p class="tour-wait" hidden>직접 해 보면 다음으로 넘어갑니다.</p>
 <div class="tour-buttons"><button type="button" class="quiet" data-tour="skip">건너뛰기</button><span></span><button type="button" class="quiet" data-tour="prev">‹ 이전</button><button type="button" class="tbtn small yellow" data-tour="next">다음 ›</button></div></section>`;
       doc.body.append(layer);
-      tour = { layer, index: 0, timer: 0 };
+      tour = { layer, index: 0, timer: 0, kind: layoutKind(), steps: stepsFor() };
       layer.querySelector('[data-tour="skip"]').onclick = () => endTour(true, 'skipped');
       layer.querySelector('[data-tour="prev"]').onclick = () => go(tour.index - 1);
       layer.querySelector('[data-tour="next"]').onclick = () => go(tour.index + 1);
@@ -257,26 +281,29 @@
     }
     function go(i) {
       if (!tour) return;
-      if (i >= STEPS.length) { endTour(true, 'done'); return; }
+      const steps = tour.steps;
+      if (i >= steps.length) { endTour(true, 'done'); return; }
       tour.index = Math.max(0, i);
       write({ index: tour.index }); // 창을 닫았다 열면 여기서부터 이어 볼 수 있게
-      const step = STEPS[tour.index], L = tour.layer;
+      const step = steps[tour.index], L = tour.layer;
+      // 가로 폰에서 정보 칸을 접어 두었으면 탭을 짚기 전에 펼친다
+      if (step.pane && doc.body.classList.contains('side-collapsed')) doc.querySelector('#side-open')?.click();
       if (step.pane) doc.querySelector(`.side-tabs [data-pane="${step.pane}"]`)?.click();
-      L.querySelector('.tour-count').textContent = `${tour.index + 1} / ${STEPS.length}`;
+      L.querySelector('.tour-count').textContent = `${tour.index + 1} / ${steps.length}`;
       L.querySelector('#tour-title').textContent = step.title;
-      L.querySelector('.tour-text').textContent = step.text;
+      L.querySelector('.tour-text').textContent = textFor(step);
       L.querySelector('.tour-wait').hidden = !step.wait;
       L.querySelector('[data-tour="prev"]').disabled = tour.index === 0;
-      L.querySelector('[data-tour="next"]').textContent = tour.index === STEPS.length - 1 ? '끝내기' : '다음 ›';
+      L.querySelector('[data-tour="next"]').textContent = tour.index === steps.length - 1 ? '끝내기' : '다음 ›';
       tour.waitDone = false;
       tour.base = hooks.placedCount?.() ?? 0;
       root.requestAnimationFrame ? root.requestAnimationFrame(place) : place();
     }
     function place() {
       if (!tour) return;
-      const step = STEPS[tour.index], L = tour.layer, spot = L.querySelector('.tour-spot'), bubble = L.querySelector('.tour-bubble');
+      const step = tour.steps[tour.index], L = tour.layer, spot = L.querySelector('.tour-spot'), bubble = L.querySelector('.tour-bubble');
       let el = step.target ? doc.querySelector(step.target) : null;
-      if (!visibleRect(el) && step.alt) el = doc.querySelector(step.alt); // 가로 폰은 머리말이 없어 아래 단추를 가리킨다
+      if (!visibleRect(el) && step.alt) el = doc.querySelector(step.alt); // 휴대폰은 머리말 단추·도구 줄 케이지가 숨어 대신할 단추를 가리킨다
       const r = visibleRect(el);
       const vw = root.innerWidth, vh = root.innerHeight, pad = 6;
       if (r) {
@@ -301,8 +328,17 @@
       if (!tour) return;
       // 다른 창(배틀·상점·메일 등)이 열려 있으면 말풍선을 잠시 숨긴다
       tour.layer.classList.toggle('tour-paused', hooks.modalOpen());
-      const step = STEPS[tour.index];
-      if (step.wait && !tour.waitDone && step.wait(hooks, tour.base)) { tour.waitDone = true; root.setTimeout(() => tour && STEPS[tour.index] === step && go(tour.index + 1), 700); }
+      // 폰을 돌려 화면 배치가 바뀌면 지금 단계를 그 화면 글·단계 목록으로 다시 보여 준다
+      const kind = layoutKind();
+      if (kind !== tour.kind) {
+        const cur = tour.steps[tour.index];
+        tour.kind = kind; tour.steps = stepsFor(kind);
+        const at = tour.steps.indexOf(cur);
+        go(at >= 0 ? at : Math.min(tour.index, tour.steps.length - 1));
+        return;
+      }
+      const step = tour.steps[tour.index];
+      if (step.wait && !tour.waitDone && step.wait(hooks, tour.base)) { tour.waitDone = true; root.setTimeout(() => tour && tour.steps[tour.index] === step && go(tour.index + 1), 700); }
       place();
     }
     function endTour(remember, state = 'done') {
@@ -318,12 +354,12 @@
     function offerOnce(tries = 0) {
       const st = read();
       if (tour) return;
-      if (st.state === 'started' && st.index > 0 && st.index < STEPS.length && !st.resumeAsked) return offerResume(st.index, tries);
+      if (st.state === 'started' && st.index > 0 && st.index < stepsFor().length && !st.resumeAsked) return offerResume(st.index, tries);
       if (st.asked || st.state === 'done' || st.state === 'skipped') return;
       if (hooks.modalOpen()) { if (tries < 30) root.setTimeout(() => offerOnce(tries + 1), 2000); return; }
       write({ asked: true });
       hooks.showModal('튜토리얼이 생겼어요', `<p>처음 하시는 분을 위한 <b>단계별 안내</b>와 <b>플레이 가이드</b>를 새로 만들었습니다.</p>
-<p>화면을 하나씩 짚어 가며 안내를 볼까요? 플레이 가이드는 '플레이 가이드'(가로 폰은 아래 '? 가이드') 단추로 언제든 볼 수 있습니다.</p>
+<p>화면을 하나씩 짚어 가며 안내를 볼까요? 플레이 가이드는 '플레이 가이드'(휴대폰은 아래쪽 '? 가이드') 단추로 언제든 볼 수 있습니다.</p>
 <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="tour">안내 보기</button><button type="button" class="tbtn small blue" data-offer="guide">가이드 읽기</button></div>`, 'TAMER GUIDE', '괜찮아요');
       const body = hooks.$('#modal-body');
       body.querySelector('[data-offer="tour"]').onclick = () => { hooks.$('#modal').close(); startTour(); };
@@ -333,7 +369,7 @@
     function offerResume(index, tries) {
       if (hooks.modalOpen()) { if (tries < 30) root.setTimeout(() => offerOnce(tries + 1), 2000); return; }
       write({ resumeAsked: true });
-      hooks.showModal('안내를 이어서 볼까요?', `<p>지난번에 단계별 안내를 ${STEPS.length}단계 중 ${index + 1}단계까지 보셨습니다.</p>
+      hooks.showModal('안내를 이어서 볼까요?', `<p>지난번에 단계별 안내를 ${stepsFor().length}단계 중 ${index + 1}단계까지 보셨습니다.</p>
 <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="resume">이어서 보기</button><button type="button" class="tbtn small blue" data-offer="restart">처음부터</button></div>`, 'TAMER GUIDE', '그만 보기');
       const body = hooks.$('#modal-body');
       body.querySelector('[data-offer="resume"]').onclick = () => { hooks.$('#modal').close(); startTour(index); };
@@ -350,5 +386,5 @@
     return { openGuide, startTour, endTour, offerOnce, startForNewGame, get active() { return !!tour; }, get index() { return tour?.index ?? -1; } };
   }
 
-  root.ChampTutorial = { create, CHAPTERS, STEPS, STORE, notePlaced: () => { placed++; } };
+  root.ChampTutorial = { create, CHAPTERS, STEPS, STORE, layoutKind, textFor, stepsFor, notePlaced: () => { placed++; } };
 })(window);

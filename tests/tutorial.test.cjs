@@ -24,7 +24,7 @@ test('단계별 안내가 가리키는 요소는 화면에 있다',()=>{
  const {T}=load();
  for(const s of T.STEPS.filter(s=>s.target)){
   const t=s.target;let ok;
-  if(t.startsWith('#'))ok=html.includes(`id="${t.slice(1)}"`);
+  if(t.startsWith('#'))ok=html.includes(`id="${t.slice(1)}"`)||game.includes(`id = '${t.slice(1)}'`);
   else if(t.startsWith('.'))ok=html.includes(t.slice(1));
   else {const m=t.match(/\[data-(\w+)="(\w+)"\]/);ok=html.includes(`data-${m[1]}="${m[2]}"`)||game.includes(`data-${m[1]}="${m[2]}"`)||game.includes(`kind: '${m[2]}'`)&&game.includes(`data-${m[1]}="\${it.kind}"`);}
   assert.ok(ok,t);
@@ -77,4 +77,26 @@ test('안내를 보다 닫았으면 다음 접속 때 한 번 이어 볼지 묻�
  t.offerOnce();assert.equal(f.calls.length,1);assert.match(f.calls[0][0],/이어서/);assert.match(f.calls[0][1],/7단계까지/);
  assert.ok(f.btns['[data-offer="resume"]'].onclick);
  L.T.create(f.hooks).offerOnce();assert.equal(f.calls.length,1);
+});
+
+test('휴대폰 세로·가로 화면은 그 화면의 단추와 글로 안내한다',()=>{
+ const css=fs.readFileSync('web/championship.css','utf8'),editor=fs.readFileSync('web/cage-editor.js','utf8');
+ // 화면 판정은 CSS의 세로 폰·가로 폰 미디어 쿼리와 같은 조건이어야 한다
+ assert.match(css,/@media \(orientation:portrait\) and \(max-width:700px\)/);assert.match(css,/@media \(orientation:landscape\) and \(max-height:540px\)/);
+ const mk=(kind,touch)=>{const L=load();L.w.matchMedia=(q)=>({matches:q.includes('pointer:coarse')?touch:kind==='portrait'?q.includes('portrait'):kind==='landscape'?q.includes('landscape'):false});return L.T;};
+ const P=mk('portrait',true),LS=mk('landscape',true),PC=mk('pc',false);
+ assert.equal(P.layoutKind(),'portrait');assert.equal(LS.layoutKind(),'landscape');assert.equal(PC.layoutKind(),'pc');
+ const cage=P.STEPS.find(s=>s.target==='[data-tool="cage"]');
+ assert.equal(cage.alt,'#edit-cages');assert.match(editor,/id="edit-cages"/);assert.match(css,/\[data-tool="cage"\]\{display:none!important\}/);
+ assert.match(P.textFor(cage),/케이지 편집' 단추/);assert.doesNotMatch(PC.textFor(cage),/케이지 편집' 단추/);
+ // 손가락 기기에는 '포인터를 올리면' 대신 케이지 효과 단추를 안내한다
+ const info=P.STEPS.find(s=>s.target==='#training-info');assert.match(PC.textFor(info),/포인터/);assert.doesNotMatch(P.textFor(info),/포인터/);assert.doesNotMatch(LS.textFor(info),/포인터/);
+ // 정보 칸 접기 단계는 가로 폰에만
+ assert.ok(LS.stepsFor().some(s=>s.target==='#side-fold'));assert.ok(!P.stepsFor().some(s=>s.target==='#side-fold'));assert.ok(!PC.stepsFor().some(s=>s.target==='#side-fold'));
+ assert.equal(PC.stepsFor().length,P.stepsFor().length);assert.equal(LS.stepsFor().length,PC.stepsFor().length+1);
+ // 세로 폰은 머리말 메일함·가이드를 숨기고 아래 줄 단추를 보인다 → 마지막 두 단계의 alt가 그 단추
+ assert.match(css,/@media \(orientation:portrait\) and \(max-width:700px\)\{header \.build,header #mailbox,header #help\{display:none\}\.world-bottom \.phone-only\{display:inline-block\}/);
+ for(const t of ['#mailbox','#help'])assert.ok(P.STEPS.find(s=>s.target===t).alt.endsWith('.phone-only'),t);
+ // 화면별 글에 '가로 폰은'처럼 다른 화면을 가리키는 옛 문구가 남지 않는다
+ assert.doesNotMatch(src,/가로 폰은 아래/);
 });
