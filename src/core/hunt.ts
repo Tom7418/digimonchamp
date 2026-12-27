@@ -26,11 +26,16 @@ export const HUNT_WILD_COUNT = 10;
 /** 웹판 추가 디지몬의 가중치(원본 가중치 1~4 사이): 보통 2, '드묾' 1 */
 export const ADDED_SPAWN_WEIGHT = 2;
 export const ADDED_RARE_WEIGHT = 1;
+/**
+ * 웹판 추가 디지몬의 출현을 2/3로 (형규 지정 2026-12-28: 원작 종보다 흔했음). 사냥을 시작할 때 종마다 3번에 2번만 이번 출현 목록에 넣고(rollHuntSpawns),
+ * 사냥 중 빈자리를 채우는 pickWild는 가중치 × 2/3로 고른다. 가중치·잡은 횟수 보정은 그대로
+ */
+export const ADDED_SPAWN_ACCEPT = 2 / 3;
 
 // ---------- 원본 사냥 출현 표 (arm9 0x020CBA20, tools/extract_hunt_spawns.py) ----------
 // 사냥터 16 × 낮/밤 × 계절 4. 마릿수 = 사냥을 시작할 때 지도에 놓는 야생 디지몬 수(6~12),
 // 고르기 = 가중치만큼 늘어놓은 목록에서 하나 (overlay9_0 0x0211DAE0~0x0211DD60, 0x0211EEA4)
-export interface SpawnEntry { name: string; weight: number }
+export interface SpawnEntry { name: string; weight: number; /** 뽑혔을 때 실제로 놓을 확률 (웹판 추가 디지몬 2/3, 없으면 1) */ accept?: number }
 export interface SpawnTable { count: number; entries: SpawnEntry[] }
 export const SPAWN_TABLES: Record<string, SpawnTable[][]> = {};
 const SPAWN_SEASONS = ['봄', '여름', '가을', '겨울'];
@@ -64,7 +69,7 @@ export function huntSpawnTable(field: Field, clock: number, night = huntNightAt(
   const base = SPAWN_TABLES[field.id]?.[night ? 1 : 0]?.[season];
   const here = field.spawns.filter(([n, w]) => (!base || isAddedDigimon(n)) && w.includes(code) && !(w.includes('밤') && !night) && !(w.includes('낮') && night));
   const extra: SpawnEntry[] = [];
-  for (const [name, w] of here) if (!extra.some((e) => e.name === name)) extra.push({ name, weight: w.includes('드묾') ? ADDED_RARE_WEIGHT : ADDED_SPAWN_WEIGHT });
+  for (const [name, w] of here) if (!extra.some((e) => e.name === name)) extra.push({ name, weight: w.includes('드묾') ? ADDED_RARE_WEIGHT : ADDED_SPAWN_WEIGHT, accept: ADDED_SPAWN_ACCEPT });
   const entries = [...(base?.entries ?? []), ...extra].map((e) => ({ ...e, weight: Math.max(0, e.weight - ((catches[e.name] ?? 0) >> 1)) }));
   return { count: base?.count ?? HUNT_WILD_COUNT, entries };
 }
@@ -128,10 +133,11 @@ export function huntPool(field: Field, clock: number, night = huntNightAt(field.
 /** 사냥터에 새로 나타날 디지몬: 원본처럼 가중치만큼 늘어놓은 목록에서 하나. 나올 디지몬이 없으면 null */
 export function pickWild(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}): string | null {
   const entries = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches).entries.filter((e) => e.weight > 0);
-  const total = entries.reduce((n, e) => n + e.weight, 0);
+  const eff = (e: SpawnEntry) => e.weight * (e.accept ?? 1);
+  const total = entries.reduce((n, e) => n + eff(e), 0);
   if (!total) return null;
-  let r = Math.floor(rng() * total);
-  for (const e of entries) if ((r -= e.weight) < 0) return e.name;
+  let r = rng() * total;
+  for (const e of entries) if ((r -= eff(e)) < 0) return e.name;
   return entries[entries.length - 1].name;
 }
 
@@ -149,7 +155,9 @@ export const HUNT_PAIR_CHANCE = 3;
 const PETIMON = '푸치몬';
 export function rollHuntSpawns(field: Field, clock: number, rng: () => number, night?: boolean, catches: HuntCatches = {}, special?: string, placed = 0): { names: string[]; count: number; specialAt?: number } {
   const table = huntSpawnTable(field, clock, night ?? huntNightAt(field.id, dateOf(clock).hour), catches);
-  const pool = table.entries.flatMap((e) => Array<string>(e.weight).fill(e.name));
+  // 웹판 추가 디지몬은 이번 사냥 출현 목록에 3번에 2번만 들어간다 (형규 지정 2026-12-28). 칸을 다 쓰면 겹쳐 놓는 원본 규칙 때문에
+  // 뽑을 때마다 거르면 칸이 적은 사냥터에선 결국 다 나오므로, 사냥마다 목록에 넣을지를 먼저 정한다
+  const pool = table.entries.filter((e) => e.accept === undefined || rng() < e.accept).flatMap((e) => Array<string>(e.weight).fill(e.name));
   const specialSlot = special ? pool.push(special) - 1 : -1;
   const names: string[] = [];
   let specialAt: number | undefined;

@@ -509,3 +509,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-28 Claude (0.57.4 추가 디지몬 도감 프로필)
 - added-digimon.json 각 종 profile(공식 도감 참고, 새로 쓴 글). data.ts AddedDigimon.profile, dex-detail addedProfile, dex-view 프로필 쪽. 새 종을 추가하면 profile도 함께 넣는다(core 테스트가 모든 추가종에 프로필을 요구).
 
+## 2026-12-28 Claude (0.57.5 · 0.58.0)
+- 0.57.5: 추가 디지몬 프로필 아래 안내 문구 없앰(형규: 실제 게임엔 안 보이게).
+- 0.58.0: hunt.ts ADDED_SPAWN_ACCEPT=2/3 — rollHuntSpawns가 사냥마다 추가종을 2/3 확률로 출현 목록에 넣음, pickWild는 가중치×2/3(연속 난수로 바꿈, 정수 가중치 결과는 같음). habitats.txt: 도도몬 드묾, 스팅몬·주엘비몬 줄 삭제. 참고: 실제 출현률은 칸 겹침 금지·무리 규칙 때문에 단순 가중치 계산보다 높다(모의 실험으로 확인).
+

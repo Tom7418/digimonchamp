@@ -1083,8 +1083,20 @@ describe('hunting', () => {
     const f = field('다이나 초원'), seen: Record<string, number> = {};
     const total = huntSpawnTable(f, at(0, 10), false).entries.reduce((n, e) => n + e.weight, 0); // 원본 20 + 웹판 추가 잎새몬 2·데롱몬 1
     expect(total).toBe(23);
-    for (let i = 0; i < total; i++) { const n = pickWild(f, at(0, 10), () => (i + 0.5) / total, false)!; seen[n] = (seen[n] ?? 0) + 1; }
-    expect(seen).toEqual({ 새싹몬: 4, 푸니몬: 3, 뿔몬: 3, 야옹몬: 1, 어니몬: 2, 에렉몬: 2, 가오몬: 2, 쿠네몬: 3, 잎새몬: 2, 데롱몬: 1 });
+    // 웹판 추가 디지몬은 뽑혀도 2/3만 놓으므로 pickWild는 가중치 × 2/3: 20 + 4/3 + 2/3 = 22칸 (형규 지정 2026-12-28)
+    const N = 22 * 3;
+    for (let i = 0; i < N; i++) { const n = pickWild(f, at(0, 10), () => (i + 0.5) / N, false)!; seen[n] = (seen[n] ?? 0) + 1; }
+    expect(seen).toEqual({ 새싹몬: 12, 푸니몬: 9, 뿔몬: 9, 야옹몬: 3, 어니몬: 6, 에렉몬: 6, 가오몬: 6, 쿠네몬: 9, 잎새몬: 4, 데롱몬: 2 });
+    expect(huntSpawnTable(f, at(0, 10), false).entries.find((e) => e.name === '잎새몬')!.accept).toBeCloseTo(2 / 3);
+    expect(huntSpawnTable(f, at(0, 10), false).entries.find((e) => e.name === '새싹몬')!.accept).toBeUndefined();
+  });
+  it('웹판 추가 디지몬은 사냥마다 3번에 2번만 출현 목록에 들어간다 (형규 지정 2026-12-28)', () => {
+    // 바위산 가을 낮은 칸(11)이 마릿수(12)보다 적어 예전엔 호크몬이 사냥마다 나왔다 → 이제 약 2/3
+    const f = field('바위산'), rng = seeded(5), clock = at(2, 10);
+    let seen = 0;
+    for (let i = 0; i < 3000; i++) if (rollHuntSpawns(f, clock, rng, false).names.includes('호크몬')) seen++;
+    expect(seen / 3000).toBeGreaterThan(0.6);
+    expect(seen / 3000).toBeLessThan(0.73);
   });
   it('잡은 횟수 보정: 사냥터·종마다 8까지 세고 가중치에서 (횟수 >> 1)을 뺀다, 0이면 안 나온다 (원본 0x0211EEA4·0x0211CAD4)', () => {
     const f = field('다이나 초원');
@@ -1179,7 +1191,7 @@ describe('hunting', () => {
   });
   it('도도몬 계열: 잉카 유적 봄·여름에 도도몬 2·도리몬 1, 도리몬 진화 갈래(형규 지정 2026-12-10)', () => {
     const t = huntSpawnTable(field('잉카 유적'), at(0, 10), false);
-    expect(t.entries).toEqual(expect.arrayContaining([{ name: '도도몬', weight: 2 }, { name: '도리몬', weight: 1 }]));
+    expect(t.entries).toEqual(expect.arrayContaining([{ name: '도도몬', weight: 1, accept: 2 / 3 }, { name: '도리몬', weight: 1, accept: 2 / 3 }]));
     expect(huntSpawnTable(field('잉카 유적'), at(2, 10), false).entries.map((e) => e.name)).not.toContain('도도몬');
     expect(huntSpawnTable(field('대초원'), at(0, 10), false).entries.map((e) => e.name)).not.toContain('도도몬');
     expect(getSpecies('도도몬')).toMatchObject({ stage: 1, family: '짐승' });
@@ -1198,7 +1210,7 @@ describe('hunting', () => {
   });
   it('웹판 추가 디지몬은 habitats.txt 장소에서 가중치 2(드묾 1)로 더해진다', () => {
     const t = huntSpawnTable(field('다이나 초원'), at(0, 10), false);
-    expect(t.entries).toEqual(expect.arrayContaining([{ name: '잎새몬', weight: 2 }, { name: '데롱몬', weight: 1 }]));
+    expect(t.entries).toEqual(expect.arrayContaining([{ name: '잎새몬', weight: 2, accept: 2 / 3 }, { name: '데롱몬', weight: 1, accept: 2 / 3 }]));
     // 원작 종은 나무위키 표가 아니라 원본 표만 쓴다(원본 표에 없는 원작 종은 더하지 않음)
     expect(t.entries.filter((e) => !isAddedDigimon(e.name)).map((e) => e.name)).toEqual(['새싹몬', '푸니몬', '뿔몬', '야옹몬', '어니몬', '에렉몬', '가오몬', '쿠네몬']);
   });
@@ -3692,11 +3704,10 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     const line = ['잎새몬', '데롱몬', '추추몬', '스팅몬', '주엘비몬', '그랜쿠가몬'];
     const meadow = FIELDS.find((field) => field.id === '다이나 초원')!;
     expect(meadow.spawns.map(([name]) => name)).toEqual(expect.arrayContaining(line.slice(0, 2)));
-    // 추추몬·스팅몬은 부츠 정글 봄·여름 저녁(밤)에만 드물게, 주엘비몬은 여름 드묾 (형규 지정 2026-12-04)
+    // 추추몬은 부츠 정글 봄·여름 저녁(밤)에만 드물게 (형규 지정 2026-12-04). 스팅몬·주엘비몬은 사냥터에 안 나오고 진화로만 (형규 지정 2026-12-28)
     const jungle = new Map(FIELDS.find((field) => field.id === '부츠 정글')!.spawns);
     expect(jungle.get('추추몬')).toBe('봄여밤드묾');
-    expect(jungle.get('스팅몬')).toBe('봄여밤드묾');
-    expect(jungle.get('주엘비몬')).toBe('여드묾');
+    for (const n of ['스팅몬', '주엘비몬']) expect(FIELDS.some((field) => field.spawns.some(([name]) => name === n))).toBe(false);
     expect(meadow.spawns.map(([name]) => name)).not.toContain('추추몬');
     // 잎새몬은 벌레풀 20이면 시드몬, 아니면 시간에 데롱몬
     expect(findEvolution({ ...newDigimon(7, '잎새몬'), ap: { ...newDigimon(7, '잎새몬').ap, 벌레풀: 20 } }, 9, 999)).toMatchObject({ to: '시드몬' });
