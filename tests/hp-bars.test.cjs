@@ -109,3 +109,27 @@ test('같은 HP 표시만 건너뛰며 보간값 또는 최대 HP가 바뀌면 �
  update(node,40,200,50);assert.equal(style.transform,'scaleX(0.25)');
  update(node,30,200,50);assert.equal(writes,8);
 });
+
+test('30마리의 HP 그림은 한 프레임의 배율을 공유하고 보간 설정을 되돌린다',()=>{
+ const {bars,c}=setup();
+ vm.runInContext(fs.readFileSync('web/pixel-scale.js','utf8'),c);
+ let reads=0,draws=0;
+ const ctx={imageSmoothingEnabled:true,getTransform(){reads++;return {a:.6,b:0,c:0,d:.6};},
+  drawImage(){draws++;assert.equal(this.imageSmoothingEnabled,false);}};
+ const P=c.window.PixelScale;
+ P.install(ctx);
+ const batch=P.spriteBatch(ctx);
+ bars.begin();
+ for(let id=1;id<=30;id++)bars.draw(ctx,id,70,100,0,0,64,9,false,0,batch);
+ bars.end();
+ assert.equal(reads,1);assert.equal(draws,60);assert.equal(ctx.imageSmoothingEnabled,true);
+ bars.begin();bars.sample(1,50,100,0);bars.end();
+ assert.equal(bars.sample(1,50,100,0),70);
+ assert.equal(bars.sample(2,50,100,0),50);
+});
+test('HP 그림을 그리지 못해도 캔버스의 보간 설정을 복원한다',()=>{
+ const {bars}=setup();
+ const ctx={imageSmoothingEnabled:true,drawImage(){throw new Error('그림 오류');}};
+ assert.throws(()=>bars.draw(ctx,1,50,100,0,0),/그림 오류/);
+ assert.equal(ctx.imageSmoothingEnabled,true);
+});

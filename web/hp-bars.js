@@ -3,34 +3,52 @@
  const images=Object.fromEntries(['frame','green','red'].map(name=>{const image=new Image();image.src=`assets/ui/hp-${name}.png`;return [name,image];}));
  const clamp=(value,max)=>Math.max(0,Math.min(max,Number.isFinite(value)?value:0));
  root.createHpBars=function({hideFullAfter=0}={}){
-  const states=new Map();let seen=null;
+  const states=new Map();
+  // 매 프레임 새 Set에 30마리를 담는 대신, 마지막으로 표시한 회차를 상태에 기록한다.
+  let generation=0,tracking=false;
   const now=()=>performance.now();
   function displayed(s,time){const p=Math.max(0,Math.min(1,(time-s.start)/350));return s.from+(s.target-s.from)*(1-(1-p)**3);}
   function sample(key,value,max,time=now()){
-   max=Math.max(0,Number.isFinite(max)?max:0);value=clamp(value,max);seen?.add(key);
+   max=Math.max(0,Number.isFinite(max)?max:0);value=clamp(value,max);
    let s=states.get(key);
    const wasDamaged=s&&s.target<s.max;
    const hideAt=s?.hideAt??0;
    if(!s||s.max!==max){s={from:value,target:value,max,start:time};states.set(key,s);}
    else if(s.target!==value){s.from=displayed(s,time);s.target=value;s.start=time;}
+   if(tracking)s.seen=generation;
    // 육성 케이지는 현재 HP가 가득 찬 순간부터 실제 시간으로 숨김을 센다.
    if(hideFullAfter)s.hideAt=value<max?Infinity:wasDamaged?time+hideFullAfter:hideAt;
    return displayed(s,time);
   }
   return {
    sample,
-   begin(){seen=new Set();},end(){if(seen)for(const key of states.keys())if(!seen.has(key))states.delete(key);seen=null;},clear(){states.clear();seen=null;},
+   begin(){generation++;tracking=true;},
+   end(){
+    if(!tracking)return;
+    for(const key of states.keys())if(states.get(key).seen!==generation)states.delete(key);
+    tracking=false;
+   },
+   clear(){states.clear();tracking=false;},
    busy(time=now()){return [...states.values()].some(s=>Math.abs(displayed(s,time)-s.target)>.01);},
-   draw(ctx,key,value,max,x,y,width=58,height=8,red=false,time=now()){
+   draw(ctx,key,value,max,x,y,width=58,height=8,red=false,time=now(),batch=ctx){
     const shown=sample(key,value,max,time);
     if(hideFullAfter&&time>=states.get(key).hideAt)return shown;
     const ratio=max>0?shown/max:0,fill=red?images.red:images.green;
-    ctx.save();ctx.imageSmoothingEnabled=false;
+    // 사육장에서는 몸 그림과 같은 배율로 그린다. 막대 테두리와 채움마다 DOMMatrix를 새로 읽지 않는다.
     if(images.frame.complete&&images.frame.naturalWidth&&fill.complete&&fill.naturalWidth){
-     ctx.drawImage(images.frame,x,y,width,height);
-     if(ratio>0)ctx.drawImage(fill,0,0,50*ratio,3,x+width*4/58,y+height*2/8,width*50/58*ratio,height*3/8);
-    }else{ctx.fillStyle='#393939';ctx.fillRect(x,y,width,height);ctx.fillStyle=red?'#ff2020':'#42eb21';ctx.fillRect(x+1,y+1,Math.max(0,(width-2)*ratio),Math.max(1,height-2));}
-    ctx.restore();return shown;
+     const smooth=ctx.imageSmoothingEnabled;
+     if(smooth)ctx.imageSmoothingEnabled=false;
+     try{
+      batch.drawImage(images.frame,x,y,width,height);
+      if(ratio>0)batch.drawImage(fill,0,0,50*ratio,3,x+width*4/58,y+height*2/8,width*50/58*ratio,height*3/8);
+     }finally{if(smooth)ctx.imageSmoothingEnabled=true;}
+    }else{
+     ctx.save();
+     ctx.fillStyle='#393939';ctx.fillRect(x,y,width,height);
+     ctx.fillStyle=red?'#ff2020':'#42eb21';ctx.fillRect(x+1,y+1,Math.max(0,(width-2)*ratio),Math.max(1,height-2));
+     ctx.restore();
+    }
+    return shown;
    },
   };
  };

@@ -71,7 +71,7 @@ test('연속된 훈련 결과만 변환을 공유하고 HUD 뒤에서는 카메�
 test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미등록 문자는 기존 글자로 표시한다',async()=>{
  const copies=[];
  class OffscreenCanvas {
-  transferToImageBitmap(){return {bitmap:true};}
+  transferToImageBitmap(){return {bitmap:true,close(){this.closed=(this.closed||0)+1;}};}
   getContext(){
    return {measureText:()=>({width:30}),strokeText(){},fillText(){},drawImage(...args){copies.push(args);}};
   }
@@ -99,7 +99,11 @@ test('훈련 결과는 같은 문구만 재사용하며 글꼴 준비 전과 미
  assert.equal(newLine,repeat);
  assert.equal(api.trainingLines(['HP +3','신규 +1']),null);
  assert.ok(api.trainingLines(['변화 없음','포만감 -1칸','바이러스 수치 +1','공격 +0 (상한)','추위 내성 -1','현재 HP -144']));
+ assert.equal(gain.image.closed,undefined);
  api.clearTraining();
+ api.clearTraining();
+ assert.equal(gain.image.closed,1);
+ assert.equal(newLine.image.closed,1);
  assert.notEqual(api.trainingLines(['HP +3'])[0],gain);
  assert.equal(setup().api.trainingLines(['HP +3']),null);
 });
@@ -129,4 +133,14 @@ test('훈련 글자 레이어는 한 번만 미리 준비하며 늦은 준비 �
   assert.equal(overlay.style.left,'30px');assert.equal(overlay.width,620);
   assert.equal(overlay.hidden,false);
  }
+});
+
+test('훈련 그림의 투명도만 바꿀 때 다른 개체나 HUD에 투명도가 남지 않는다',()=>{
+ const {ctx,api,dst}=setup();
+ dst.globalAlpha=.8;
+ const camera=ctx.getTransform(),seen=[];
+ api.begin(ctx);
+ for(const opacity of [.2,.5])api.group(ctx,null,d=>{seen.push(d.globalAlpha);d.globalAlpha=opacity;},camera,true);
+ api.end(ctx);
+ assert.deepEqual(seen,[.8,.8]);assert.equal(dst.globalAlpha,.8);
 });

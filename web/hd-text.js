@@ -41,10 +41,10 @@
   if(layer){layer.commands.length=0;layer.active=true;}
  }
  // 같은 개체의 여러 줄을 한 묶음으로 기록한다. 외곽선·본문마다 스타일과 변환을 복사하지 않는다.
- function group(ctx,cssFont,paint,matrix){
+ function group(ctx,cssFont,paint,matrix,alphaOnly=false){
   const layer=layers.get(ctx);
   if(!layer?.active)return false;
-  layer.commands.push({matrix:matrix??ctx.getTransform(),font:cssFont&&font(cssFont),paint});
+  layer.commands.push({matrix:matrix??ctx.getTransform(),font:cssFont&&font(cssFont),paint,alphaOnly});
   return true;
  }
  // 위치는 PixelScale.rect 캐시(0.25초·크기 변화 때 갱신)를 쓰고, 테두리 두께는 위치를 새로 잴 때만 읽는다(형규 지정 2026-12-26 최적화)
@@ -116,6 +116,12 @@
    if(m!==previous)dst.setTransform(sx*m.a,sy*m.b,sx*m.c,sy*m.d,sx*m.e,sy*m.f);
    previous=m;
    if(command.paint){
+    // 조합된 훈련 그림은 투명도만 바꾼다. 글꼴·클립 등 캔버스 전체 상태를 개체마다 복사하지 않는다.
+    if(command.alphaOnly){
+     const alpha=dst.globalAlpha;
+     try{command.paint(dst);}finally{dst.globalAlpha=alpha;}
+     continue;
+    }
     dst.save();
     if(command.font)dst.font=command.font;
     command.paint(dst);
@@ -201,5 +207,12 @@
   }
   return result;
  }
- root.HDText={begin,group,end,prepareTraining,trainingLines,clearTraining:()=>labels.clear()};
+ // 모든 개체의 표시가 끝난 시점에만 해제한다. 한 그림을 공유하는 여러 줄이 있어도 한 번만 닫는다.
+ function clearTraining(){
+  const images=new Set();
+  for(const label of labels.values())images.add(label.image);
+  labels.clear();
+  for(const image of images)image.close?.();
+ }
+ root.HDText={begin,group,end,prepareTraining,trainingLines,clearTraining};
 })(window);

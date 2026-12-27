@@ -2794,7 +2794,7 @@
       if(!drawn){drawn={};spriteFrames.set(p,drawn);}
       drawn.frame=frame;drawn.speciesId=d.speciesId;drawn.isEgg=!!d.isEgg;drawn.lift=trainingLift;
       body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0, sprites); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
-      if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9);
+      if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9,false,undefined,sprites??ctx);
       // 머리 위 상태 말풍선 (배고픔·병·부상·똥·피로)
       const bub = bubbleOf(d);
       // 같은 자세에서 말풍선, 선택 표식, 훈련 결과의 머리 위치를 공유한다.
@@ -2877,7 +2877,7 @@
           training.x=x;training.bottom=bottom;training.z=z;training.size=size;
           const paint=training.paint??=paintTraining.bind(null,training);
           const font=training.labels?null:`900 ${size}px sans-serif`;
-          if(!window.HDText?.group?.(ctx,font,paint,trainingMatrix??=ctx.getTransform?.())){
+          if(!window.HDText?.group?.(ctx,font,paint,trainingMatrix??=ctx.getTransform?.(),!!training.labels)){
             ctx.save();if(!training.labels)ctx.font=font;paint(ctx);ctx.restore();
           }
         }
@@ -2908,8 +2908,8 @@
     if(farmHealth&&current()){
       const partner=current(),hp=partner.isEgg?0:C.hpOf(partner),maxHp=partner.isEgg?0:partner.stats.hp;
       window.updateHpBar?.($('#vitals .original-hp'),hp,maxHp,farmHealth.sample(partner.uid,hp,maxHp));
-      farmHealth.end();
     }
+    farmHealth?.end();
     window.HDText?.end(ctx);
     if (finishedTraining.size) {
       const result = C.completeTraining(save, finishedTraining);
