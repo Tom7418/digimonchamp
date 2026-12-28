@@ -5010,6 +5010,30 @@
     globalThis.ChampSound?.play('menu');
     render();
   });
+  // 진화 조건 가리기를 한 번 묻는다 (형규 지정 2026-12-29, 튜토리얼 안내를 기존 유저에게 한 번 물은 것처럼).
+  // 새 게임·기존 저장 모두, 이 기기에서 아직 고른 적이 없으면 다른 창(패치·메일·튜토리얼 안내)이 끝난 뒤 묻는다.
+  // 닫기(기본)는 '보임'으로 정한 것으로 본다. 다음 접속까지 기회가 없으면 그때 다시 묻는다.
+  const HIDE_EVO_ASKED = 'champion-hide-evo-asked';
+  function askEvoHideOnce(tries = 0) {
+    let asked = false;
+    try { asked = localStorage.getItem(HIDE_EVO_ASKED) === '1' || localStorage.getItem(HIDE_EVO_KEY) !== null; } catch { return; }
+    if (asked) return;
+    const busy = !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || tutorial?.active;
+    if (busy) { if (tries < 300) setTimeout(() => askEvoHideOnce(tries + 1), 2000); return; }
+    const choose = (hide) => {
+      try { localStorage.setItem(HIDE_EVO_KEY, hide ? '1' : '0'); localStorage.setItem(HIDE_EVO_ASKED, '1'); } catch { /* 저장 못 하면 다음에 다시 */ }
+      syncEvoToggle();
+      render();
+    };
+    showModal('진화 조건을 보여 줄까요?', `<p>디지몬이 어떤 조건으로 진화하는지 진화 칸에 모두 보여 드릴 수 있습니다.</p>
+<p>원작처럼 조건을 가리고 직접 찾아가며 키울 수도 있습니다. 가리면 진화 칸의 조건이 <b>???</b>로 보입니다.</p>
+<p class="hint">옵션 → 게임에서 언제든 바꿀 수 있습니다.</p>
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-evo-ask="show">조건 보기</button><button type="button" class="tbtn small blue" data-evo-ask="hide">조건 가리기 (원작처럼)</button></div>`, 'TAMER GUIDE', '나중에 옵션에서 정하기');
+    const body = $('#modal-body');
+    body.querySelector('[data-evo-ask="show"]').onclick = () => { choose(false); closeModal(); };
+    body.querySelector('[data-evo-ask="hide"]').onclick = () => { choose(true); closeModal(); };
+    $('#modal-ok').onclick = () => { choose(false); closeModal(); };
+  }
   // 상점 선택·사냥 지구본·배틀을 그대로 둔 채 그 위에 옵션만 연다.
   // 공용 창을 다시 그리거나 장면의 배경곡을 바꾸지 않는다. 음량 저장과 적용은 game-audio.js가 맡는다.
   const optionsDialog = $('#options-dialog');
@@ -5201,6 +5225,7 @@
       const fresh = !hadSave;
       closeTitle();
       if (fresh) tutorial?.startForNewGame(); else tutorial?.offerOnce(); // 처음이면 안내 시작, 기존 저장이면 한 번만 묻는다
+      setTimeout(askEvoHideOnce, 1500); // 진화 조건 가리기: 안내·튜토리얼이 끝난 뒤 한 번
     };
     $('#title-new').onclick = () => {
       menu.hidden = true;
@@ -5215,6 +5240,7 @@
       startNewGame();
       closeTitle();
       tutorial?.startForNewGame();
+      setTimeout(askEvoHideOnce, 1500);
     };
     $('#title-help').onclick = () => $('#help').click();
     // 접속자 수(웹판 기능): 설정이 있을 때만 30분마다 접속 기록, 타이틀에 '최근 1시간 접속 n명'. 실패하면 표시만 숨긴다
