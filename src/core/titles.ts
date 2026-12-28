@@ -299,6 +299,31 @@ export function upcomingMatches(save: SaveData, count = 6): UpcomingMatch[] {
   return out;
 }
 
+/**
+ * 스케줄: 한 계절에 열리는 대회를 날짜 순으로 모두 보인다 (원작 스케줄 화면 txt_list #1810
+ * '올해 열리는 대회의 스케줄입니다. 옆으로 이동하여 계절을 변경할 수 있습니다.', 형규 지정 2026-12-28).
+ * 테이머 랭크가 모자란 대회도 목록에 두고 open=false와 필요한 랭크 이름(openRank)을 준다. 가을에는 챔피언십 예선/본선을 함께 넣는다.
+ */
+export interface ScheduleMatch extends UpcomingMatch { open: boolean; openRank?: string; past: boolean }
+export function seasonSchedule(save: SaveData, season: number): ScheduleMatch[] {
+  const rank = tamerRank(save);
+  const today = dateOf(save.clock);
+  const s = ((season % 4) + 4) % 4;
+  const past = (day: number) => s === today.season && day < today.day;
+  const out: ScheduleMatch[] = TITLES.filter((t) => t.season === s).map((t) => {
+    const open = rank >= titleOpenRank(t), won = save.titles.includes(t.id);
+    return { id: t.id, name: t.name, season: t.season, day: t.day, format: t.format, foes: t.foes, limits: entryLimits(t), won,
+      today: s === today.season && t.day === today.day, past: past(t.day), open, ...(open ? {} : { openRank: rankName(titleOpenRank(t)) }), checkable: open && !won };
+  });
+  if (s === CHAMP_SEASON) {
+    const final = isFinalYear(today.year), ticket = hasFinalTicket(save);
+    const base = { season: CHAMP_SEASON, day: CHAMP_DAY, format: 3, limits: '', won: false, today: today.season === CHAMP_SEASON && today.day === CHAMP_DAY, past: past(CHAMP_DAY) };
+    if (final) out.push({ ...base, id: 'final', name: '챔피언십 본선', open: ticket, checkable: ticket, note: ticket ? `3 VS 3 ×${FINAL_ROUNDS.length} 연속` : '예선 우승이 있어야 출전' });
+    else { const open = rank >= PRELIM_MIN_RANK || ticket; out.push({ ...base, id: 'prelim', name: '챔피언십 예선', open, checkable: open, ...(open ? {} : { openRank: rankName(PRELIM_MIN_RANK) }), note: `3 VS 3 ×${PRELIM_ROUNDS.length} 연속` }); }
+  }
+  return out.sort((a, b) => a.day - b.day);
+}
+
 export function upcoming(save: SaveData): string[] {
   const rank = tamerRank(save);
   // 61개를 다 늘어놓지 않고, 오늘부터 가까운 순서로 6개만

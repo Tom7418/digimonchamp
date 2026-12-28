@@ -19,7 +19,7 @@ import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogre
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches } from '../src/core/titles';
+import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
@@ -1759,6 +1759,25 @@ describe('day flow', () => {
     expect((calendarMarks(bronze, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
     expect(calendarMarks({ ...bronze, titleChecks: ['prelim'] }, 2, 1)[5]).toContainEqual({ name: '챔피언십 예선', checked: true });
     expect((calendarMarks({ ...freshSave(0), titleChecks: ['prelim'] }, 2, 1)[5] ?? []).some((x) => x.name.startsWith('챔피언십'))).toBe(false);
+  });
+  it('스케줄: 계절을 골라 그 계절 대회를 날짜 순으로 모두 본다 (원작 txt_list #1810, 형규 지정 2026-12-28)', () => {
+    const s = { ...freshSave(0), clock: 2 * 1440 + 8 * 60, titles: ['m8'] }; // 봄 3일, 그린 테이머
+    for (let season = 0; season < 4; season++) {
+      const list = seasonSchedule(s, season);
+      expect(list.filter((m) => !['prelim', 'final'].includes(m.id))).toHaveLength(TITLES.filter((t) => t.season === season).length);
+      expect(list.map((m) => m.day)).toEqual([...list.map((m) => m.day)].sort((a, b) => a - b));
+      for (const m of list) if (!m.open) { expect(m.openRank).toMatch(/테이머$/); expect(m.checkable).toBe(false); }
+    }
+    const spring = seasonSchedule(s, 0);
+    expect(spring.find((m) => m.id === 'm8')).toMatchObject({ won: true, checkable: false, open: true });
+    expect(spring.some((m) => m.past)).toBe(spring.some((m) => m.day < 3));
+    expect(seasonSchedule(s, 1).every((m) => !m.past && !m.today)).toBe(true);
+    // 가을에는 챔피언십 예선 (브론즈부터)
+    expect(seasonSchedule(s, 2).find((m) => m.id === 'prelim')).toMatchObject({ day: 5, open: false, openRank: rankName(5) });
+    expect(seasonSchedule({ ...s, titles: rankUp(5) }, 2).find((m) => m.id === 'prelim')).toMatchObject({ open: true, checkable: true });
+    // 랭크가 오르면 더 많이 열린다
+    const openCount = (x: typeof s) => [0, 1, 2, 3].flatMap((k) => seasonSchedule(x, k)).filter((m) => m.open).length;
+    expect(openCount({ ...s, titles: rankUp(5) })).toBeGreaterThan(openCount(s));
   });
   it('육성 화면 타이틀 칸: 가까운 타이틀 6개 + 챔피언십, 오늘·획득 표시, 난이도는 프리 배틀 별 눈금', () => {
     const s = { ...freshSave(0), clock: 2 * 1440 + 8 * 60, titles: ['m8'] };

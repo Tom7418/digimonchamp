@@ -4632,6 +4632,63 @@ var ChampCore = (function(exports) {
 		});
 		return out;
 	}
+	function seasonSchedule(save, season) {
+		const rank = tamerRank(save);
+		const today = dateOf(save.clock);
+		const s = (season % 4 + 4) % 4;
+		const past = (day) => s === today.season && day < today.day;
+		const out = TITLES.filter((t) => t.season === s).map((t) => {
+			const open = rank >= titleOpenRank(t), won = save.titles.includes(t.id);
+			return {
+				id: t.id,
+				name: t.name,
+				season: t.season,
+				day: t.day,
+				format: t.format,
+				foes: t.foes,
+				limits: entryLimits(t),
+				won,
+				today: s === today.season && t.day === today.day,
+				past: past(t.day),
+				open,
+				...open ? {} : { openRank: rankName(titleOpenRank(t)) },
+				checkable: open && !won
+			};
+		});
+		if (s === 2) {
+			const final = isFinalYear(today.year), ticket = hasFinalTicket(save);
+			const base = {
+				season: 2,
+				day: 5,
+				format: 3,
+				limits: "",
+				won: false,
+				today: today.season === 2 && today.day === 5,
+				past: past(5)
+			};
+			if (final) out.push({
+				...base,
+				id: "final",
+				name: "챔피언십 본선",
+				open: ticket,
+				checkable: ticket,
+				note: ticket ? `3 VS 3 ×${FINAL_ROUNDS.length} 연속` : "예선 우승이 있어야 출전"
+			});
+			else {
+				const open = rank >= 5 || ticket;
+				out.push({
+					...base,
+					id: "prelim",
+					name: "챔피언십 예선",
+					open,
+					checkable: open,
+					...open ? {} : { openRank: rankName(5) },
+					note: `3 VS 3 ×${PRELIM_ROUNDS.length} 연속`
+				});
+			}
+		}
+		return out.sort((a, b) => a.day - b.day);
+	}
 	function upcoming(save) {
 		const rank = tamerRank(save);
 		const today = dateOf(save.clock);
@@ -21879,6 +21936,7 @@ var ChampCore = (function(exports) {
 	exports.runBattle = runBattle;
 	exports.sceneMail = sceneMail;
 	exports.sceneMailOf = sceneMailOf;
+	exports.seasonSchedule = seasonSchedule;
 	exports.seedMailLog = seedMailLog;
 	exports.seedMemory = seedMemory;
 	exports.seeded = seeded;

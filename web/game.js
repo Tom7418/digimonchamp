@@ -24,6 +24,7 @@
   let cageEditing = false; // 케이지 편집 화면인지 (board.onEditChange가 바꾼다. board가 만들어지기 전에도 render가 읽을 수 있게 따로 둔다)
   let boardRef = null, lastUnlockCredits = null; // render가 케이지 편집 단추(해금 칸 수)를 다시 맞출 때 쓴다
   let capacityWarned = false; // 사육 용량 초과 토스트를 한 번만
+  let schedSeason = null; // 오른쪽 타이틀 칸 스케줄에서 보고 있는 계절 (null = 이번 계절, 저장하지 않음)
   const pendingNames = []; // 사냥에서 잡아 와 이름을 지을 디지몬 uid
   // 예전 '원본 투척 효과 불러오기'가 브라우저에 담아 둔 원본 파일 사본. 이제 변환한 그림을 함께 배포하므로 지운다.
   try { localStorage.removeItem('champion-battle-lob-files-v1'); } catch { /* 저장소를 쓸 수 없는 환경 */ }
@@ -346,7 +347,7 @@
     } else if (e.type === 'blocked')
       log(
         e.reason === 'rank'
-          ? `${e.name}: 테이머 랭크가 낮아 진화하지 못했습니다. 타이틀 매치에서 이기세요.`
+          ? `${e.name}: 진화하지 못했습니다. 테이머 랭크가 부족합니다.`
           : `${e.name}: 사육 용량이 부족해 진화하지 못했습니다.`,
       );
   }
@@ -655,7 +656,7 @@
         setHtml(
           '#evo',
           (sp.stage + 1 > maxStage && hs.length
-            ? `<p class="warn">테이머 랭크가 낮아 ${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 타이틀 매치에서 이기세요.</p>`
+            ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
             : '') +
             (hs.length
               ? hs
@@ -681,14 +682,21 @@
     const next = C.upcomingMatches(save);
     const first = next.find((m) => !m.won) ?? next[0];
     setText('#milestone', first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!');
-    setHtml('#schedule', next.map((m) => {
-      const when = `${m.year ? `${m.year}년차 ` : ''}${['봄', '여름', '가을', '겨울'][m.season]} ${m.day}일${m.today ? ' (오늘)' : ''}`;
-      const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits].filter(Boolean).join(' · ');
+    // 스케줄 (원작 txt_list #1810 '올해 열리는 대회의 스케줄입니다. 옆으로 이동하여 계절을 변경할 수 있습니다.', 형규 지정 2026-12-28):
+    // ◀ ▶로 계절을 바꿔 그 계절 대회를 날짜 순으로 모두 본다. 랭크가 모자란 대회는 잠금과 필요한 랭크를 보인다
+    const nowSeason = C.dateOf(save.clock).season, shownSeason = schedSeason ?? nowSeason;
+    const SEASONS = ['봄', '여름', '가을', '겨울'];
+    { const ahead = (shownSeason - nowSeason + 4) % 4; setHtml('#sched-season-name', `${SEASONS[shownSeason]} 스케줄<small>${['이번 계절', '다음 계절', '2계절 뒤', '3계절 뒤'][ahead]}</small>`); }
+    const sched = C.seasonSchedule(save, shownSeason);
+    setHtml('#schedule', sched.length ? sched.map((m) => {
+      const when = `${SEASONS[m.season]} ${m.day}일${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
+      const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits, m.open ? '' : `${m.openRank}부터`].filter(Boolean).join(' · ');
       const level = C.titleListEntry(m.id)?.stars ?? 0; // 원작 타이틀 표의 별 (배틀 → 타이틀 매치 목록과 같은 값)
       const check = m.won ? '<span class="title-owned">획득</span>'
+        : !m.open ? '<span class="title-locked">잠김</span>'
         : m.checkable ? `<button type="button" class="title-check" data-title-check="${esc(m.id)}" aria-pressed="${C.isTitleChecked(save, m.id)}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다"><img src="assets/day-result/${C.isTitleChecked(save, m.id) ? 'checked' : 'unchecked'}.png" alt="">참가</button>` : '';
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.checkable ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
-    }).join(''));
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.open ? '' : ' locked'}${m.past ? ' past' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.open ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
+    }).join('') : '<li class="hint">이 계절에는 대회가 없습니다.</li>');
 
     renderJournal(view.logs);
     // 상점에서 사지 않은 시설은 설치 목록에서 잠근다
@@ -4828,6 +4836,14 @@
   $('#stats')?.addEventListener('click', potentialTip);
   $('#stats')?.addEventListener('keydown', potentialTip);
   // 육성 화면 오른쪽 '타이틀' 칸의 참가 체크 (형규 지정 2026-12-21: 배틀 메뉴가 아니라 여기서 체크)
+  $('#sched-season').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sched-step]');
+    if (!b) return;
+    const now = C.dateOf(save.clock).season;
+    schedSeason = (((schedSeason ?? now) + +b.dataset.schedStep) % 4 + 4) % 4;
+    globalThis.ChampSound?.play('menu');
+    render();
+  });
   $('#schedule').addEventListener('click', (e) => {
     const b = e.target.closest('[data-title-check]');
     if (!b) return;

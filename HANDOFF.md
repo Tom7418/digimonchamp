@@ -520,3 +520,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - DAY_END_HOUR 22 (원본). napBlocked는 DAY_END_MINUTE 기준이라 21:30~21:59로 자동. 튜토리얼·환영 메일·사냥 종료 글 22시.
 - 지운 그림 목록은 커밋 메시지·roadmap 189. tools/prepare_cage_art.py·prepare_cage_scenes.py·unify_cage_fences.py·prepare_reviewed_art.py는 지운 중간 그림(polished/CNN 등)을 입력으로 쓰던 지난 작업용이라 다시 돌리려면 git 이력에서 꺼내야 한다. docs/cage-art-refresh.json·cage-fence-audit.json·cage-scene-audit.json도 이력으로만 남김.
 
+## 2026-12-28 Claude (0.60.3 · 0.61.0)
+- 0.60.3: 가로 폰 머리 띠(다음 날·소지금 flex:none, 띠만 밀기), 진화·타이틀·일지 쪽에서 디지몬 그림·체력 숨김.
+- 0.61.0: titles.ts seasonSchedule + 테스트, game.js 타이틀 쪽 스케줄(schedSeason, #sched-season ◀▶), 진화 막힘 글, 가로 폰 정보 칸 CSS(partner-tabs 가로, evo-row 그림 숨김).
+
