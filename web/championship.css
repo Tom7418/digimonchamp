@@ -858,6 +858,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  /* 진화·타이틀·일지 쪽에서는 디지몬 고르기 줄과 이름만 남기고 그림·체력·내성·능력치는 건너뛰어 바로 아래에 그 쪽 내용을 보인다 (형규 지정 2026-12-28) */
  aside:not([data-pane="digimon"]) .side-body>.partner>:not(.partner-tabs):not(.partner-name){display:none!important}
  aside:not([data-pane="digimon"]) .side-body>.partner{margin-bottom:4px}
+ /* 타이틀 쪽에는 디지몬 정보가 필요 없다 (형규 지정 2026-12-28) */
+ aside[data-pane="title"] .side-body>.partner{display:none!important}
  /* 좁은 칸에서 디지몬 이름이 한 글자씩 세로로 꺾이지 않게: 이름 단추는 가로로 한 줄, 넘치면 옆으로 민다 (형규 지정 2026-12-28) */
  .partner-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:3px!important}
  .partner-tabs::-webkit-scrollbar{display:none}
@@ -1257,3 +1259,11 @@ button.dex-evo-card.unknown{cursor:help}
 .schedule .title-sched.locked{opacity:.55}
 .schedule .title-sched.past{opacity:.5}
 .title-locked{font-size:11px;color:#9fb5bf;white-space:nowrap}
+/* 계절 글 색 (형규 지정 2026-12-28): 봄 벚꽃 분홍 · 여름 싱그러운 초록 · 가을 단풍 주황 · 겨울 눈빛 하늘 */
+.season-0{color:#ffa3c7}.season-1{color:#7ee07a}.season-2{color:#ffa24a}.season-3{color:#a9dcff}
+.sched-season b .season-0,.sched-season b .season-1,.sched-season b .season-2,.sched-season b .season-3{font-weight:900}
+/* 타이틀 참가 조건은 노란 꼬리표로 따로 (형규 지정: 조건이 잘 안 보였음) */
+.title-limits{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.title-limits i{font-style:normal;font-size:11px;font-weight:700;color:#3a2600;background:#ffd36a;border-radius:3px;padding:1px 5px;line-height:1.35}
+/* RANK 별 그림은 작게 */
+.title-sched-info .rank-stars{height:14px}

@@ -679,22 +679,25 @@
     // 다가오는 타이틀 매치: 원작 타이틀 표의 별(목록 칸과 같은 그림)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
     const next = C.upcomingMatches(save);
     const first = next.find((m) => !m.won) ?? next[0];
-    setText('#milestone', first ? `${first.name} · ${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일` : '모든 타이틀 획득!');
+    setHtml('#milestone', first ? `${esc(first.name)} · <span class="season-${first.season}">${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일</span>` : '모든 타이틀 획득!');
     // 스케줄 (원작 txt_list #1810 '올해 열리는 대회의 스케줄입니다. 옆으로 이동하여 계절을 변경할 수 있습니다.', 형규 지정 2026-12-28):
     // ◀ ▶로 계절을 바꿔 그 계절 대회를 날짜 순으로 모두 본다. 랭크가 모자란 대회는 잠금과 필요한 랭크를 보인다
     const nowSeason = C.dateOf(save.clock).season, shownSeason = schedSeason ?? nowSeason;
     const SEASONS = ['봄', '여름', '가을', '겨울'];
-    { const ahead = (shownSeason - nowSeason + 4) % 4; setHtml('#sched-season-name', `${SEASONS[shownSeason]} 스케줄<small>${['이번 계절', '다음 계절', '2계절 뒤', '3계절 뒤'][ahead]}</small>`); }
-    const sched = C.seasonSchedule(save, shownSeason);
+    { const ahead = (shownSeason - nowSeason + 4) % 4; setHtml('#sched-season-name', `<span class="season-${shownSeason}">${SEASONS[shownSeason]}</span> 스케줄<small>${['이번 계절', '다음 계절', '2계절 뒤', '3계절 뒤'][ahead]}</small>`); }
+    // 테이머 랭크가 모자라 아직 열리지 않은 대회는 보이지 않는다 (형규 지정 2026-12-28)
+    const sched = C.seasonSchedule(save, shownSeason).filter((m) => m.open);
     setHtml('#schedule', sched.length ? sched.map((m) => {
-      const when = `${SEASONS[m.season]} ${m.day}일${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
-      const detail = [when, m.note ?? `${m.format} VS ${m.foes ?? m.format}`, m.limits, m.open ? '' : `${m.openRank}부터`].filter(Boolean).join(' · ');
+      // 날짜는 계절 색, 참가 조건(세대·속성 한정 등)은 따로 한 줄로 눈에 띄게 (형규 지정 2026-12-28)
+      const when = `<span class="season-${m.season}">${SEASONS[m.season]} ${m.day}일</span>${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
+      const detail = `${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}`;
+      const limits = m.limits ? `<span class="title-limits">${m.limits.split(' · ').map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
       const level = C.titleListEntry(m.id)?.stars ?? 0; // 원작 타이틀 표의 별 (배틀 → 타이틀 매치 목록과 같은 값)
       const check = m.won ? '<span class="title-owned">획득</span>'
         : !m.open ? '<span class="title-locked">잠김</span>'
         : m.checkable ? `<button type="button" class="title-check" data-title-check="${esc(m.id)}" aria-pressed="${C.isTitleChecked(save, m.id)}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다"><img src="assets/day-result/${C.isTitleChecked(save, m.id) ? 'checked' : 'unchecked'}.png" alt="">참가</button>` : '';
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.open ? '' : ' locked'}${m.past ? ' past' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${esc(detail)}</small>${level && m.open ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
-    }).join('') : '<li class="hint">이 계절에는 대회가 없습니다.</li>');
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.open ? '' : ' locked'}${m.past ? ' past' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${detail}</small>${limits}${level && m.open ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
+    }).join('') : '<li class="hint">이 계절에는 지금 랭크로 나갈 수 있는 대회가 없습니다.</li>');
 
     renderJournal(view.logs);
     // 상점에서 사지 않은 시설은 설치 목록에서 잠근다
