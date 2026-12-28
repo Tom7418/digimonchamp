@@ -151,10 +151,50 @@
     salve: { cls: 'hurt', label: '부상 치료', icon: 'assets/ui/tool_heal.png' },
   };
   const useOf = (it) => USE_TAG[it.id.split(':')[0]];
+  // 목록 그림 (형규 지정 2026-12-29): 모든 상품 줄 앞에 작은 그림. 육성 용품은 도구 줄과 같은 그림, 그 밖은 설명 칸과 같은 원작 상점 그림
+  const ROW_ICON = { meat: 'assets/items/meat.png', bigmeat: 'assets/items/big_0.png', pill: 'assets/items/pill.png' };
+  function rowIcon(C, save, it) {
+    const kind = it.id.split(':')[0];
+    const src = useOf(it)?.icon ?? ROW_ICON[kind];
+    if (src) return `<img class="shop-row-art" src="${src}" alt="">`;
+    const m = /<img ([^>]*)>/.exec(root.shopItemInfo(C, save, it).art);
+    return m ? `<img class="shop-row-art" ${m[1]}>` : '<span class="shop-row-art" aria-hidden="true"></span>';
+  }
+  /** 목록 그림: 잘라 쓸 칸(data-crop)과 투명 여백을 잘라 24px 칸에 맞춘다 */
+  root.fitShopRowIcons = function (list) {
+    list?.querySelectorAll('img.shop-row-art').forEach((img) => {
+      const fit = () => {
+        if (!img.isConnected) return;
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return;
+        const c = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];
+        const src = document.createElement('canvas');
+        src.width = c[2]; src.height = c[3];
+        const sx = src.getContext('2d');
+        sx.drawImage(img, c[0], c[1], c[2], c[3], 0, 0, c[2], c[3]);
+        let x0 = c[2], y0 = c[3], x1 = -1, y1 = -1;
+        try {
+          const a = sx.getImageData(0, 0, c[2], c[3]).data;
+          for (let y = 0; y < c[3]; y++) for (let x = 0; x < c[2]; x++) if (a[(y * c[2] + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        } catch { x0 = 0; y0 = 0; x1 = c[2] - 1; y1 = c[3] - 1; }
+        if (x1 < 0) return;
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1, side = Math.max(cw, ch);
+        // 작은 그림은 정수 배로 키우고, 큰 그림은 칸에 맞게 줄인다 (화면에는 CSS 24px로 보인다)
+        const k = side <= 48 ? Math.max(1, Math.floor(48 / side)) : 48 / side;
+        const out = document.createElement('canvas');
+        out.width = 48; out.height = 48; out.className = 'shop-row-art';
+        const ox = out.getContext('2d');
+        ox.imageSmoothingEnabled = k < 1;
+        ox.drawImage(src, x0, y0, cw, ch, Math.round((48 - cw * k) / 2), Math.round((48 - ch * k) / 2), cw * k, ch * k);
+        img.replaceWith(out);
+      };
+      if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+    });
+  };
   const useTag = (u) => (u ? `<em class="shop-use ${u.cls}">${u.label}</em>` : '');
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
-    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${useOf(it) ? `<img class="shop-row-art" src="${useOf(it).icon}" alt="">` : ''}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
+    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
     return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
   };
 })(globalThis);

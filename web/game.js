@@ -1790,6 +1790,7 @@
     showModal('상점', globalThis.shopViewHtml(C, save, items, shopPick), 'SHOP');
     const body = $('#modal-body');
     globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+    globalThis.fitShopRowIcons?.(body.querySelector('.shop-list'));
     // 다시 그려도 목록 스크롤 위치를 지킨다
     if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
     const wireBuy = () => {

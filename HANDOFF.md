@@ -535,3 +535,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-29 Claude (0.64.0 유대 하트 · 약 구별)
 - 0.63.0 유대 칩을 빼고 이름 옆 #bond-btn(하트 SVG) + #bond-pop(수치·막대·50 기준선·연장 안내). 바깥을 누르면 닫힘, 고른 디지몬이 바뀌면 닫힘(bondOpenUid).
 - shop-view.js USE_TAG: medicine=병 치료(보라), salve=부상 치료(주황), 목록에 도구 줄 그림(tool_shot/tool_heal). 설명에 듣지 않는 경우도 적음.
+- 0.64.1: shop-view.js rowIcon/fitShopRowIcons — 모든 상품 줄 앞 24px 그림(육성 용품은 도구 줄 그림, 나머지는 shopItemInfo의 원작 상점 그림을 잘라 맞춤). game.js shopMenu에서 호출.
