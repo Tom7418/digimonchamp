@@ -362,7 +362,29 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  toolbar.innerHTML='<div class="cage-toolbar-head"><button id="edit-cages">케이지 편집</button><button id="rotate-cage">↻ 회전</button><button id="remove-cage">선택 케이지 철거</button><button id="unlock-cell" hidden>🔓 해금</button></div><div class="cage-palette">'+Object.entries(L.types).map(([k,t])=>`<button data-build="${k}" draggable="false"><img loading="lazy" src="assets/facilities/${t.img||k}.png" alt="${t.name} 시설">${footprint(k)}${t.name}<small>${t.cells.length}칸 · 정원 ${k==='free'?'원본 미확인':t.capacity}</small></button>`).join('')+'</div><p id="cage-instruction"></p>';
  canvas.closest('.canvas-wrap').after(toolbar);
  const instruction=toolbar.querySelector('#cage-instruction');
- function status(){toolbar.classList.toggle('editing',editing);document.body?.classList?.toggle('cage-editing',editing);if(editing!==wasEditing){wasEditing=editing;onEditChange?.(editing);}const credits=L.unlockCredits?.()??0;if(!credits||!editing)pendingUnlock=null;toolbar.querySelector('#edit-cages').textContent=editing?'✓ 편집 완료':credits?`케이지 편집 · 해금 ${credits}칸`:'케이지 편집';const unlock=toolbar.querySelector('#unlock-cell');unlock.hidden=!editing||!credits;unlock.disabled=!pendingUnlock;unlock.textContent=pendingUnlock?`🔓 이 칸 해금 (남은 ${credits}칸)`:`🔓 해금할 잠긴 칸을 고르세요 (${credits}칸)`;instruction.textContent=editing?'종류 선택 → 빈 칸에 배치 · 설치된 케이지는 끌어서 이동 · 회전 후 배치 · 빈 곳을 눌러 선택 해제':'디지몬을 케이지로 끌어 넣으세요. 디지몬을 누르면 선택하고, 끌어 놓으면 이동합니다. 빈 바닥을 누르면 선택이 풀립니다. 빈 곳에 놓으면 가까운 케이지로 튕겨 이동합니다. 휠: 확대/축소 · 빈 바닥 드래그: 화면 이동.';if(editing&&credits)instruction.textContent=`잠긴 칸을 눌러 해금할 칸을 고르세요(남은 ${credits}칸) · `+instruction.textContent;if(getState().storedCages?.length)instruction.textContent+=` · 보관 시설 ${getState().storedCages.length}개: 해당 종류를 선택해 다시 설치하세요.`;toolbar.querySelector('#rotate-cage').disabled=!editing;toolbar.querySelector('#remove-cage').disabled=!editing||!selected;toolbar.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('active',b.dataset.build===tool));}
+ // 배틀 중 쌓인 시간이 반영돼도 같은 안내 글을 다시 쓰면 캔버스를 그릴 때 강제 배치가 일어난다.
+ function status(){
+   toolbar.classList.toggle('editing',editing);
+   document.body?.classList?.toggle('cage-editing',editing);
+   if(editing!==wasEditing){wasEditing=editing;onEditChange?.(editing);}
+   const credits=L.unlockCredits?.()??0;
+   if(!credits||!editing)pendingUnlock=null;
+   const edit=toolbar.querySelector('#edit-cages'),unlock=toolbar.querySelector('#unlock-cell');
+   const label=editing?'✓ 편집 완료':credits?`케이지 편집 · 해금 ${credits}칸`:'케이지 편집';
+   if(edit.textContent!==label)edit.textContent=label;
+   unlock.hidden=!editing||!credits;
+   unlock.disabled=!pendingUnlock;
+   const prompt=pendingUnlock?`🔓 이 칸 해금 (남은 ${credits}칸)`:`🔓 해금할 잠긴 칸을 고르세요 (${credits}칸)`;
+   if(unlock.textContent!==prompt)unlock.textContent=prompt;
+   let hint=editing?'종류 선택 → 빈 칸에 배치 · 설치된 케이지는 끌어서 이동 · 회전 후 배치 · 빈 곳을 눌러 선택 해제':'디지몬을 케이지로 끌어 넣으세요. 디지몬을 누르면 선택하고, 끌어 놓으면 이동합니다. 빈 바닥을 누르면 선택이 풀립니다. 빈 곳에 놓으면 가까운 케이지로 튕겨 이동합니다. 휠: 확대/축소 · 빈 바닥 드래그: 화면 이동.';
+   if(editing&&credits)hint=`잠긴 칸을 눌러 해금할 칸을 고르세요(남은 ${credits}칸) · `+hint;
+   const stored=getState().storedCages?.length;
+   if(stored)hint+=` · 보관 시설 ${stored}개: 해당 종류를 선택해 다시 설치하세요.`;
+   if(instruction.textContent!==hint)instruction.textContent=hint;
+   toolbar.querySelector('#rotate-cage').disabled=!editing;
+   toolbar.querySelector('#remove-cage').disabled=!editing||!selected;
+   toolbar.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('active',b.dataset.build===tool));
+ }
  function migrateRankArea(s){
    if(L.space==null||s.rankAreaVersion===1)return;
    const originals=(s.layout||[]).map(c=>({...c}));s.rankAreaBackup=JSON.parse(JSON.stringify({layout:s.layout,team:s.team,foods:s.foods,poops:s.poops,floorItems:s.floorItems}));

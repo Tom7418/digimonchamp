@@ -479,23 +479,22 @@
       persist();
     }));
   }
-  function render({evolutionChecked = false, journalOnly = false, battleReturn = false} = {}) {
+  function render({evolutionChecked = false, journalOnly = false} = {}) {
     // 선택하지 않은 개체의 훈련 수치만 달라졌다. 머리 위 문구·HP는 drawFarm에서 갱신한다.
     if (journalOnly) {
       renderJournal(view.logs);
       globalThis.setTimeout?.(checkJogress, 0);
       return;
     }
-    // 일반·친선 모두 finishBattle에서 결과를 반영하고 전체 화면을 갱신한다.
-    // 결과창이 떠 있는 동안 시간은 멈추므로 닫을 때는 장면 표시와 입력만 복원한다.
-    if (!battleReturn) {
-      syncTeam();
-      if (!evolutionChecked) checkReadyEvolutions();
-      syncPoops();
-      renderTray();
-    }
-    globalThis.setTimeout?.(checkJogress, 0); // 결과창을 닫아야 조그레스 안내를 열 수 있다.
+    syncTeam();
+    if (!evolutionChecked) checkReadyEvolutions();
+    syncPoops();
+    renderTray();
+    globalThis.setTimeout?.(checkJogress, 0);
     const d = current();
+    // 결과창은 모달이라 뒤쪽 사육장을 조작할 수 없다. 결과 반영과 함께 복귀 상태를 준비해
+    // 닫는 순간 정보 띠와 조작부를 다시 배치하지 않는다. 배틀 객체는 닫을 때까지 유지한다.
+    const arenaActive = !!battle && !battle.done;
     const date = C.dateOf(save.clock);
     huntPrep?.refresh(date);
     const rank = C.tamerRank(save);
@@ -508,7 +507,7 @@
         `<b>${date.seasonName}</b>`,
         `${date.day}일`,
         `${date.year}년차`,
-        `<b>${battle ? '배틀' : hunt ? '사냥' : '육성'}</b>`,
+        `<b>${arenaActive ? '배틀' : hunt ? '사냥' : '육성'}</b>`,
         `${pad(date.hour)}:${pad(date.minute - date.minute % 10)}`,
         `${esc(C.rankName(rank))}`,
         overCap > 0 ? `<b class="cap-over" title="사육 용량 초과">용량 ${usedCap} / ${capacity}G ⚠</b>` : `용량 ${usedCap} / ${capacity}G`,
@@ -517,20 +516,19 @@
         .map((x) => `<span>${x}</span>`)
         .join(''),
     );
-    setText('#scene-title', battle ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장');
+    setText('#scene-title', arenaActive ? '배틀 아레나' : hunt ? `사냥터 · ${hunt.field.id}` : cageEditing ? '케이지 편집' : '사육장');
     // 사육 용량 초과 안내 (형규 지정 2026-12-26). 0.49에서 용량이 원작 값(+33, 알 12G)으로 바뀌어 옛 저장이 넘칠 수 있다.
     // 넘친 디지몬은 그대로 두고 진화·사냥 포획·조그레스만 막히므로, 사육장에서 눈에 띄게 알리고 한 번 토스트로도 알린다
     const capWarn = $('#capacity-warning');
     if (capWarn) {
-      capWarn.hidden = !(overCap > 0) || !!battle || !!hunt || cageEditing;
+      capWarn.hidden = !(overCap > 0) || arenaActive || !!hunt || cageEditing;
       if (overCap > 0) setText('#capacity-warning-text', `사육 용량을 ${overCap}G 넘었습니다 (${usedCap} / ${capacity}G). 넘친 만큼 비울 때까지 진화·사냥 포획·조그레스가 막힙니다.`);
     }
     if (overCap > 0 && !capacityWarned) { capacityWarned = true; toast(`사육 용량 ${overCap}G 초과 · 진화·포획이 막혀요`); }
     if (overCap <= 0) capacityWarned = false;
-    $('#next-day').disabled = !!battle || titleOpen || dayEnding;
-    $('#training-info').disabled = !d || !!battle || !!hunt;
-    document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = !!battle || !!hunt));
-    if (battleReturn) return;
+    $('#next-day').disabled = arenaActive || titleOpen || dayEnding;
+    $('#training-info').disabled = !d || arenaActive || !!hunt;
+    document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = arenaActive || !!hunt));
 
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
@@ -562,7 +560,7 @@
       setText('#xp-heading', '');
       setText('#mood', '키우는 디지몬이 없습니다. 사냥터에서 디지몬을 잡아 다시 시작하세요.');
       setText('#xp-label', '');
-      $('#xp-bar').style.width = '0%';
+      $('#xp-bar').style.transform = 'scaleX(0)';
       const warnEl = $('#life-warn');
       if (warnEl) warnEl.hidden = true;
       setText('#cage-status', '');
@@ -594,7 +592,7 @@
           + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
         setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
       }
-      $('#xp-bar').style.width = `${clamp((d.stageAge / life) * 100)}%`;
+      $('#xp-bar').style.transform = `scaleX(${clamp(d.stageAge / life, 0, 1)})`;
       // 수명 끝 경고 (형규 지정 2026-12-25): 수명 90%가 지났는데 이대로면 진화도 디지에그화도 못 하고 사라질 때
       const warn = d.isEgg ? null : C.lifeEndWarning?.(save, d.uid);
       const warnEl = $('#life-warn');
@@ -1672,7 +1670,7 @@
     if (battle) {
       battle = null;
       globalThis.ChampSound?.setMusic?.(null);
-      render({battleReturn: true});
+      globalThis.setTimeout?.(checkJogress, 0); // 모달이 닫힌 뒤에만 조그레스 안내를 열 수 있다.
       persist();
     }
   }

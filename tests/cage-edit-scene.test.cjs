@@ -10,6 +10,16 @@ function editor(blocked=false){
  const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop,setPointerCapture:noop,getBoundingClientRect:()=>({left:0,top:0,width:960,height:560})};
  return {view,layout:window.CageLayout,board:window.createCageEditor(canvas,()=>view,noop,noop,()=>blocked),nodes,bodyClasses};
 }
+test('사육장 갱신은 바뀌지 않은 케이지 단추의 글자 노드를 다시 만들지 않는다',()=>{
+ const {board,nodes}=editor();
+ let writes=0;
+ for(const key of ['#edit-cages','#unlock-cell']){
+  const el=nodes[key];let value=el.textContent;
+  Object.defineProperty(el,'textContent',{get:()=>value,set:next=>{value=next;writes++;}});
+ }
+ board.refresh();board.refresh();assert.equal(writes,0);
+ board.open();assert.equal(nodes['#edit-cages'].textContent,'✓ 편집 완료');assert.equal(writes,1);
+});
 test('케이지 편집기 close(): 켜져 있으면 끄고 단추 글자를 되돌린다, 꺼져 있으면 그대로',()=>{
  const {board,nodes}=editor();
  board.open();assert.equal(board.editing,true);assert.equal(nodes['#edit-cages'].textContent,'✓ 편집 완료');

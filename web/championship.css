@@ -1149,6 +1149,8 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 /* 사육 용량 초과 안내 (0.53.0) */
 .capacity-warning{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 8px 7px 12px;border:1px solid #d0575f;border-radius:10px;background:#3a1820ee;color:#ffd9dc;font-size:13px;line-height:1.4;box-shadow:0 4px 14px #0007}
 .capacity-warning[hidden]{display:none}
+/* 수명 막대는 위치와 너비를 고정해 매 프레임 정보 칸의 배치를 다시 계산하지 않는다. */
+#xp-bar{transform-origin:left center;transform:scaleX(0);transition:transform .3s}
 .capacity-warning span{min-width:0}
 .capacity-warning button{flex:none;padding:4px 10px;border:1px solid #ff9aa2;border-radius:7px;background:#5a2129;color:#fff;font-weight:700;cursor:pointer}
 .capacity-warning button:hover,.capacity-warning button:focus-visible{background:#7a2c36}
