@@ -826,6 +826,11 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-top .band{flex-wrap:nowrap!important;gap:3px!important}
  .world-top .band>*{font-size:10px!important;padding:1px 6px!important;white-space:nowrap}
  .world-top .wallet{padding:0 8px!important}.world-top .wallet strong{font-size:14px!important}
+ /* 머리 띠가 길어도 '다음 날'·소지금은 줄어들거나 겹치지 않게 하고, 띠만 옆으로 밀어 보게 한다 (형규 지정 2026-12-28: 가로 폰에서 깨짐) */
+ .world-top .band{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+ .world-top .band::-webkit-scrollbar{display:none}
+ .world-top .band>*{flex:none}
+ .world-top #next-day,.world-top .wallet{flex:none;white-space:nowrap}
  .canvas-wrap{flex:1;min-height:120px;container-type:size;align-items:center;border-width:0!important}
  #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh!important}
  .canvas-wrap>.tray{position:absolute!important;padding:2px 4px!important;gap:3px!important}
@@ -850,6 +855,9 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .side-tabs button{padding:3px 0!important;font-size:11px!important}
  .side-body{flex:1;min-height:0;overflow:auto;max-height:none!important;font-size:11px}
  .side-body>.partner{padding:6px 8px!important;display:block!important;border-width:2px!important}
+ /* 진화·타이틀·일지 쪽에서는 디지몬 고르기 줄과 이름만 남기고 그림·체력·내성·능력치는 건너뛰어 바로 아래에 그 쪽 내용을 보인다 (형규 지정 2026-12-28) */
+ aside:not([data-pane="digimon"]) .side-body>.partner>:not(.partner-tabs):not(.partner-name){display:none!important}
+ aside:not([data-pane="digimon"]) .side-body>.partner{margin-bottom:4px}
  .partner .portrait{height:100px!important;place-content:end center!important;padding-bottom:16px}
  /* 칸 높이를 줄여도 그림이 칸 밖으로 넘쳐 아래 글자와 겹치지 않게 그림도 칸에 맞춘다 */
  .partner .portrait #portrait{height:78px!important;width:auto!important;max-width:100%}
