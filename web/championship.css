@@ -1267,3 +1267,6 @@ button.dex-evo-card.unknown{cursor:help}
 .title-limits i{font-style:normal;font-size:11px;font-weight:700;color:#3a2600;background:#ffd36a;border-radius:3px;padding:1px 5px;line-height:1.35}
 /* RANK 별 그림은 작게 */
 .title-sched-info .rank-stars{height:14px}
+/* 디지몬 이름 단추: 디지몬이 많아도 이름이 한 글자씩 세로로 꺾이지 않게 줄을 바꿔 늘어놓는다 (PC, 형규 지정 2026-12-28). 가로 폰은 위에서 한 줄 옆으로 밀기 */
+.partner-tabs{flex-wrap:wrap}
+.partner-tabs button{flex:1 1 auto;white-space:nowrap;padding:6px 10px}
