@@ -28,6 +28,13 @@
     const band = Math.max(0, Math.min(4, entry.grade)) + 1;
     return `<img class="entry-plate-bg" src="${PLATE}title_${band}.png${PV}" alt=""><span class="entry-plate-parts" aria-hidden="true">${part(TITLE, `digit_${entry.day % 10}`, -109, -6, 16, 16)}${part(TITLE, 'day', -99, -5, 16, 16)}${part(TITLE, 'rank', -82, 0, 32, 16)}${starParts(TITLE, entry.stars, -56).join('')}${part(TITLE, 'coin', -4, 0, 16, 16)}${moneyParts(TITLE, entry.prize, 6).join('')}${part(TITLE, 'bit', 65, -1, 24, 16)}</span>`;
   };
+  // 육성 화면 '타이틀' 칸 스케줄도 배틀 → 타이틀 매치와 같은 원작 목록 칸으로 그린다 (형규 지정 2026-12-28).
+  // 판은 누르는 단추가 아니고, 오른쪽 체크(딴 타이틀은 메달)만 누른다. 체크는 육성 화면의 [data-title-check] 처리를 그대로 쓴다
+  root.titleScheduleHtml = function ({ entry, name, id, won, checked, checkable }) {
+    const mark = won ? `<img class="entry-title-medal" src="${PLATE}medal.png${PV}" alt="획득" title="이미 딴 타이틀" style="${root.titleCheckStyle}">`
+      : checkable ? `<button type="button" class="entry-title-check" data-title-check="${id}" aria-pressed="${checked}" aria-label="${name} 참가 체크" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다" style="${root.titleCheckStyle}"><img src="${PLATE}${checked ? 'check_on' : 'check_off'}.png${PV}" alt=""></button>` : '';
+    return `<div class="entry-title-plate"><div class="entry-plate" role="img" aria-label="${name} · ${entry.day}일 · 별 ${entry.stars}개 · 상금 ${entry.prize}">${root.titlePlateHtml(entry)}<b class="entry-plate-name">${name}</b></div>${mark}</div>`;
+  };
   root.titleCheckStyle = `left:${((TITLE.cx + 99 - 12) / TITLE.w * 100).toFixed(3)}%;top:${((TITLE.cy - 12) / TITLE.h * 100).toFixed(3)}%;width:${(24 / TITLE.w * 100).toFixed(3)}%`;
 
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, challengeOnly = false }) {

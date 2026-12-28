@@ -688,15 +688,12 @@
     // 테이머 랭크가 모자라 아직 열리지 않은 대회는 보이지 않는다 (형규 지정 2026-12-28)
     const sched = C.seasonSchedule(save, shownSeason).filter((m) => m.open);
     setHtml('#schedule', sched.length ? sched.map((m) => {
-      // 날짜는 계절 색, 참가 조건(세대·속성 한정 등)은 따로 한 줄로 눈에 띄게 (형규 지정 2026-12-28)
+      // 원작 목록 칸(배틀 → 타이틀 매치와 같은 판) + 아래에 계절 색 날짜·형식, 참가 조건 노란 꼬리표 (형규 지정 2026-12-28)
+      const entry = { ...(C.titleListEntry(m.id) ?? { stars: 1, grade: 0, prize: 0 }), day: m.day };
       const when = `<span class="season-${m.season}">${SEASONS[m.season]} ${m.day}일</span>${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
-      const detail = `${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}`;
       const limits = m.limits ? `<span class="title-limits">${m.limits.split(' · ').map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
-      const level = C.titleListEntry(m.id)?.stars ?? 0; // 원작 타이틀 표의 별 (배틀 → 타이틀 매치 목록과 같은 값)
-      const check = m.won ? '<span class="title-owned">획득</span>'
-        : !m.open ? '<span class="title-locked">잠김</span>'
-        : m.checkable ? `<button type="button" class="title-check" data-title-check="${esc(m.id)}" aria-pressed="${C.isTitleChecked(save, m.id)}" title="참가 체크: 딸 때까지 경기 날 아침에 엔트리 안내가 오고 하루 결과 달력에 체크로 표시됩니다"><img src="assets/day-result/${C.isTitleChecked(save, m.id) ? 'checked' : 'unchecked'}.png" alt="">참가</button>` : '';
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.open ? '' : ' locked'}${m.past ? ' past' : ''}"><div class="title-sched-info"><b>${esc(m.name)}</b><small>${detail}</small>${limits}${level && m.open ? window.difficultyStarsHtml?.(level, `별 ${level}개`, `타이틀 별 ${level}개`) ?? '' : ''}</div>${check}</li>`;
+      const plate = window.titleScheduleHtml?.({ entry, name: esc(m.name), id: esc(m.id), won: m.won, checked: C.isTitleChecked(save, m.id), checkable: m.checkable }) ?? `<b>${esc(m.name)}</b>`;
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.past ? ' past' : ''}">${plate}<small class="entry-title-meta">${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}</small>${limits}</li>`;
     }).join('') : '<li class="hint">이 계절에는 지금 랭크로 나갈 수 있는 대회가 없습니다.</li>');
 
     renderJournal(view.logs);
