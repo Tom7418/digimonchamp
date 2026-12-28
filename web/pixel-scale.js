@@ -71,7 +71,8 @@
  // 화면 위치·크기 캐시 (형규 지정 2026-12-26 최적화, 30마리 기준): 매 프레임 getBoundingClientRect를 부르면 그 프레임에 바뀐
  // 글자(시계·상태 칸) 때문에 브라우저가 레이아웃을 그 자리에서 다시 계산한다. 창 크기·스크롤·요소 크기가 바뀌면 바로,
  // 그 밖에는 0.25초마다 다시 잰다(위쪽 요소 높이가 바뀌어 위치만 밀린 경우)
- const rects=new Map(),RECT_TTL=250;let rectEpoch=0;
+ // 경기장과 문자 레이어는 배틀마다 교체된다. 수명이 끝난 요소를 크기 캐시가 붙잡지 않도록 한다.
+ const rects=new WeakMap(),RECT_TTL=250;let rectEpoch=0;
  const bump=()=>{rectEpoch++;};
  const resizeObs=typeof ResizeObserver!=='undefined'?new ResizeObserver(bump):null;
  if(root.addEventListener){

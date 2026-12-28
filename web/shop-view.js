@@ -91,6 +91,8 @@
     const img = box?.querySelector('.shop-art img');
     if (!img) return;
     const fit = () => {
+      // 상품을 바꾸거나 상점을 닫은 뒤 늦게 도착한 그림은 캔버스를 만들 필요가 없다.
+      if (!img.isConnected || !box.contains(img)) return;
       const w = img.naturalWidth, h = img.naturalHeight;
       if (!w || !h) return;
       const crop = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];

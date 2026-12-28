@@ -1792,12 +1792,18 @@
         } else toast(r.message);
       };
     };
+    let picked = body.querySelector('[data-shop-pick][aria-pressed="true"]');
     body.querySelectorAll('[data-shop-pick]').forEach((b) => {
       b.onclick = () => {
         // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
         shopPick = +b.dataset.shopPick;
         globalThis.shopQty = 1; // 다른 상품을 고르면 개수는 1부터
-        body.querySelectorAll('[data-shop-pick]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        // 상품을 고를 때 목록 전체를 다시 꾸미지 않고 바뀐 두 단추만 갱신한다.
+        if (picked !== b) {
+          picked?.setAttribute('aria-pressed', 'false');
+          b.setAttribute('aria-pressed', 'true');
+          picked = b;
+        }
         body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, 1);
         globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
         globalThis.ChampSound?.play('menu');
@@ -4842,11 +4848,21 @@
     e.preventDefault();
     closeModal();
   });
+  // 세 화면은 열 때마다 본문을 새로 만든다. 닫힌 뒤에도 마지막 캔버스와 버튼의
+  // 이벤트 함수가 본문·ID 캐시·공용 확인 버튼을 통해 남지 않도록 한다.
+  function releaseSceneModal() {
+    const kind = $('#modal-kicker').textContent;
+    if (!['HUNT', 'SHOP', 'BATTLE ENTRY', 'AUTO BATTLE', 'TITLE MATCH RESULT'].includes(kind)) return;
+    $('#modal-ok').onclick = closeModal;
+    $('#modal-body').replaceChildren();
+    for (const [id, node] of byId) if (!node.isConnected) byId.delete(id);
+  }
   // 창이 닫히면 메뉴 창의 배경곡을 내리고 기본 화면 곡으로 돌아간다
   $('#modal').addEventListener('close', () => {
     if ($('#modal').open) return;
     huntPrep?.destroy();
     huntPrep=null;
+    releaseSceneModal();
     globalThis.ChampSound?.setMenu?.(null);
   });
   $('#pause').onclick = () => {
