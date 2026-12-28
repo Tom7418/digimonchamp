@@ -86,6 +86,42 @@
     const tag = { rope: 'ROPE', plugin: 'PLUG-IN', card: 'MEMORY' }[kind] ?? 'ITEM';
     return { art: art || `<span class="shop-art-none" aria-hidden="true">${tag}</span>`, text };
   };
+  // 목록과 설명에서 같은 그림을 쓴다. 시트의 칸별로 불투명 영역 숫자만 남기고
+  // 이미지·캔버스·닫힌 창은 보관하지 않는다. 배율은 실제 표시 칸에 맞춰 매번 정한다.
+  const boundsCache = new Map();
+  function cropCanvas(img, left, top, width, height) {
+    const src = document.createElement('canvas');
+    src.width = width; src.height = height;
+    src.getContext('2d').drawImage(img, left, top, width, height, 0, 0, width, height);
+    return src;
+  }
+  function iconBounds(img) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return null;
+    const key = `${img.currentSrc || img.src}|${w}x${h}|${img.dataset.crop ?? ''}`;
+    if (boundsCache.has(key)) return boundsCache.get(key);
+    const [left, top, width, height] = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];
+    const ctx = cropCanvas(img, left, top, width, height).getContext('2d');
+    let x0 = width, y0 = height, x1 = -1, y1 = -1;
+    try {
+      const data = ctx.getImageData(0, 0, width, height).data;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] <= 8) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    } catch {
+      // 일시적인 읽기 실패는 저장하지 않는다.
+      return { x: left, y: top, cw: width, ch: height, left, top, width, height };
+    }
+    const bounds = x1 < 0 ? null : { x: left + x0, y: top + y0, cw: x1 - x0 + 1, ch: y1 - y0 + 1, left, top, width, height };
+    if (boundsCache.size >= 128) boundsCache.delete(boundsCache.keys().next().value);
+    boundsCache.set(key, bounds);
+    return bounds;
+  }
+
   /** 그림의 투명한 여백을 잘라 내고 칸에 맞게 정수 배로 키운다 (작은 아이콘도 또렷하게) */
   root.fitShopArt = function (box) {
     const img = box?.querySelector('.shop-art img');
@@ -93,27 +129,16 @@
     const fit = () => {
       // 상품을 바꾸거나 상점을 닫은 뒤 늦게 도착한 그림은 캔버스를 만들 필요가 없다.
       if (!img.isConnected || !box.contains(img)) return;
-      const w = img.naturalWidth, h = img.naturalHeight;
-      if (!w || !h) return;
-      const crop = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];
-      const src = document.createElement('canvas');
-      src.width = crop[2]; src.height = crop[3];
-      const sx = src.getContext('2d');
-      sx.drawImage(img, crop[0], crop[1], crop[2], crop[3], 0, 0, crop[2], crop[3]);
-      const W = crop[2], H = crop[3];
-      let x0 = W, y0 = H, x1 = -1, y1 = -1;
-      try {
-        const a = sx.getImageData(0, 0, W, H).data;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      } catch { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
-      if (x1 < 0) return;
-      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, max = box.querySelector('.shop-art').clientWidth > 100 ? [128, 108] : [88, 88];
+      const bounds = iconBounds(img);
+      if (!bounds) return;
+      const { x, y, cw, ch } = bounds;
+      const max = box.querySelector('.shop-art').clientWidth > 100 ? [128, 108] : [88, 88];
       const k = Math.max(1, Math.floor(Math.min(max[0] / cw, max[1] / ch)));
       const out = document.createElement('canvas');
       out.width = cw * k; out.height = ch * k; out.className = 'shop-art-canvas';
       const ox = out.getContext('2d');
       ox.imageSmoothingEnabled = false;
-      ox.drawImage(src, x0, y0, cw, ch, 0, 0, cw * k, ch * k);
+      ox.drawImage(img, x, y, cw, ch, 0, 0, cw * k, ch * k);
       img.replaceWith(out);
     };
     if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
@@ -165,27 +190,21 @@
     list?.querySelectorAll('img.shop-row-art').forEach((img) => {
       const fit = () => {
         if (!img.isConnected) return;
-        const w = img.naturalWidth, h = img.naturalHeight;
-        if (!w || !h) return;
-        const c = img.dataset.crop?.split(',').map(Number) ?? [0, 0, w, h];
-        const src = document.createElement('canvas');
-        src.width = c[2]; src.height = c[3];
-        const sx = src.getContext('2d');
-        sx.drawImage(img, c[0], c[1], c[2], c[3], 0, 0, c[2], c[3]);
-        let x0 = c[2], y0 = c[3], x1 = -1, y1 = -1;
-        try {
-          const a = sx.getImageData(0, 0, c[2], c[3]).data;
-          for (let y = 0; y < c[3]; y++) for (let x = 0; x < c[2]; x++) if (a[(y * c[2] + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        } catch { x0 = 0; y0 = 0; x1 = c[2] - 1; y1 = c[3] - 1; }
-        if (x1 < 0) return;
-        const cw = x1 - x0 + 1, ch = y1 - y0 + 1, side = Math.max(cw, ch);
+        const bounds = iconBounds(img);
+        if (!bounds) return;
+        const { x, y, cw, ch } = bounds;
+        const side = Math.max(cw, ch);
         // 작은 그림은 정수 배로 키우고, 큰 그림은 칸에 맞게 줄인다 (화면에는 CSS 24px로 보인다)
         const k = side <= 48 ? Math.max(1, Math.floor(48 / side)) : 48 / side;
         const out = document.createElement('canvas');
         out.width = 48; out.height = 48; out.className = 'shop-row-art';
         const ox = out.getContext('2d');
         ox.imageSmoothingEnabled = k < 1;
-        ox.drawImage(src, x0, y0, cw, ch, Math.round((48 - cw * k) / 2), Math.round((48 - ch * k) / 2), cw * k, ch * k);
+        // 축소 보간은 같은 시트의 옆 칸을 섞을 수 있어 먼저 원래 칸을 분리한다.
+        const { left, top, width, height } = bounds;
+        const source = k < 1 ? cropCanvas(img, left, top, width, height) : img;
+        ox.drawImage(source, k < 1 ? x - left : x, k < 1 ? y - top : y, cw, ch,
+          Math.round((48 - cw * k) / 2), Math.round((48 - ch * k) / 2), cw * k, ch * k);
         img.replaceWith(out);
       };
       if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });

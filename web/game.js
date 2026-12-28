@@ -480,6 +480,37 @@
       persist();
     }));
   }
+  // 화면에는 한 계절만 남긴다. 날짜·랭크 외에도 획득/참가 체크, 본선 자격,
+  // 펼쳐 둔 대회의 반복 상금이 바뀌면 즉시 새로 만든다. 시각만 바뀌면 재사용한다.
+  let scheduleKey;
+  function renderSchedule(date, rank) {
+    const key = JSON.stringify([date.year, date.season, date.day, rank, save.titles, save.titleChecks,
+      save.qualifiedYear, save.champion, schedSeason, schedOpen,
+      schedOpen ? C.titleRepeatPrizesLeft(save, schedOpen) : null]);
+    if (key === scheduleKey) return;
+    // 다가오는 타이틀 매치: 원작 타이틀 표의 별(목록 칸과 같은 그림)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
+    const next = C.upcomingMatches(save);
+    const first = next.find((m) => !m.won) ?? next[0];
+    setHtml('#milestone', first ? `${esc(first.name)} · <span class="season-${first.season}">${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일</span>` : '모든 타이틀 획득!');
+    // 스케줄 (원작 txt_list #1810 '올해 열리는 대회의 스케줄입니다. 옆으로 이동하여 계절을 변경할 수 있습니다.', 형규 지정 2026-12-28):
+    // ◀ ▶로 계절을 바꿔 그 계절 대회를 날짜 순으로 모두 본다. 현재 랭크로 열리는 대회만 보인다
+    const nowSeason = date.season, shownSeason = schedSeason ?? nowSeason;
+    const SEASONS = ['봄', '여름', '가을', '겨울'];
+    { const ahead = (shownSeason - nowSeason + 4) % 4; setHtml('#sched-season-name', `<span class="season-${shownSeason}">${SEASONS[shownSeason]}</span> 스케줄<small>${['이번 계절', '다음 계절', '2계절 뒤', '3계절 뒤'][ahead]}</small>`); }
+    // 테이머 랭크가 모자라 아직 열리지 않은 대회는 보이지 않는다 (형규 지정 2026-12-28)
+    const sched = C.seasonSchedule(save, shownSeason).filter((m) => m.open);
+    setHtml('#schedule', sched.length ? sched.map((m) => {
+      // 원작 목록 칸(배틀 → 타이틀 매치와 같은 판) + 아래에 계절 색 날짜·형식, 참가 조건 노란 꼬리표 (형규 지정 2026-12-28)
+      const entry = { ...(C.titleListEntry(m.id) ?? { stars: 1, grade: 0, prize: 0 }), day: m.day };
+      const when = `<span class="season-${m.season}">${SEASONS[m.season]} ${m.day}일</span>${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
+      const limits = m.limits ? `<span class="title-limits">${m.limits.split(' · ').map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
+      const plate = window.titleScheduleHtml?.({ entry, name: esc(m.name), id: esc(m.id), won: m.won, checked: C.isTitleChecked(save, m.id), checkable: m.checkable }) ?? `<b>${esc(m.name)}</b>`;
+      const open = schedOpen === m.id;
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.past ? ' past' : ''}${open ? ' open' : ''}" data-sched-open="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 설명 보기">${plate}<div class="sched-info"><small class="entry-title-meta">${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}</small>${limits}</div>${open ? titleDetailHtml(m) : ''}</li>`;
+    }).join('') : '<li class="hint">이 계절에는 지금 랭크로 나갈 수 있는 대회가 없습니다.</li>');
+    scheduleKey = key;
+  }
+
   // 스케줄에서 누른 타이틀의 설명 (형규 지정 2026-12-29): 원작 설명 글(⎋…⎋는 원작처럼 노란 글자) + 접수 시간·형식·상금·참가비·조건.
   // 상대 팀 이름·디지몬은 원작 목록·스케줄에 없고 경기 로비에서야 나오므로 넣지 않는다(형규 지적 2026-12-29, overlay9_10 0x2113B14가 로비를 꾸릴 때 팀 표 0x020EC0B4를 읽음)
   function titleDetailHtml(m) {
@@ -516,7 +547,10 @@
     const d = current();
     // 결과창은 모달이라 뒤쪽 사육장을 조작할 수 없다. 결과 반영과 함께 복귀 상태를 준비해
     // 닫는 순간 정보 띠와 조작부를 다시 배치하지 않는다. 배틀 객체는 닫을 때까지 유지한다.
-    const arenaActive = !!battle && !battle.done;
+    // 가로 폰의 경기장은 화면 전체를 덮는다(championship.css의 .battle-modal).
+    // 모달과 farmInputBlocked가 입력을 막으므로 뒤쪽 정보 띠·단추는 육성 상태 그대로 둔다.
+    const arenaActive = !!battle && !battle.done &&
+      !mediaMatches(LANDSCAPE_PHONE);
     const date = C.dateOf(save.clock);
     huntPrep?.refresh(date);
     const rank = C.tamerRank(save);
@@ -550,7 +584,10 @@
     if (overCap <= 0) capacityWarned = false;
     $('#next-day').disabled = arenaActive || titleOpen || dayEnding;
     $('#training-info').disabled = !d || arenaActive || !!hunt;
-    document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = arenaActive || !!hunt));
+    const locked = arenaActive || !!hunt;
+    document.querySelectorAll('[data-action]').forEach((b) => {
+      if (b.disabled !== locked) b.disabled = locked;
+    });
 
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
@@ -700,26 +737,7 @@
     }
 
     setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
-    // 다가오는 타이틀 매치: 원작 타이틀 표의 별(목록 칸과 같은 그림)과 참가 체크(원작 +0xBC — 체크한 못 딴 타이틀만 경기 날 아침 안내·달력 체크)
-    const next = C.upcomingMatches(save);
-    const first = next.find((m) => !m.won) ?? next[0];
-    setHtml('#milestone', first ? `${esc(first.name)} · <span class="season-${first.season}">${['봄', '여름', '가을', '겨울'][first.season]} ${first.day}일</span>` : '모든 타이틀 획득!');
-    // 스케줄 (원작 txt_list #1810 '올해 열리는 대회의 스케줄입니다. 옆으로 이동하여 계절을 변경할 수 있습니다.', 형규 지정 2026-12-28):
-    // ◀ ▶로 계절을 바꿔 그 계절 대회를 날짜 순으로 모두 본다. 랭크가 모자란 대회는 잠금과 필요한 랭크를 보인다
-    const nowSeason = C.dateOf(save.clock).season, shownSeason = schedSeason ?? nowSeason;
-    const SEASONS = ['봄', '여름', '가을', '겨울'];
-    { const ahead = (shownSeason - nowSeason + 4) % 4; setHtml('#sched-season-name', `<span class="season-${shownSeason}">${SEASONS[shownSeason]}</span> 스케줄<small>${['이번 계절', '다음 계절', '2계절 뒤', '3계절 뒤'][ahead]}</small>`); }
-    // 테이머 랭크가 모자라 아직 열리지 않은 대회는 보이지 않는다 (형규 지정 2026-12-28)
-    const sched = C.seasonSchedule(save, shownSeason).filter((m) => m.open);
-    setHtml('#schedule', sched.length ? sched.map((m) => {
-      // 원작 목록 칸(배틀 → 타이틀 매치와 같은 판) + 아래에 계절 색 날짜·형식, 참가 조건 노란 꼬리표 (형규 지정 2026-12-28)
-      const entry = { ...(C.titleListEntry(m.id) ?? { stars: 1, grade: 0, prize: 0 }), day: m.day };
-      const when = `<span class="season-${m.season}">${SEASONS[m.season]} ${m.day}일</span>${m.today ? ' (오늘)' : m.past ? ' (지남)' : ''}`;
-      const limits = m.limits ? `<span class="title-limits">${m.limits.split(' · ').map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
-      const plate = window.titleScheduleHtml?.({ entry, name: esc(m.name), id: esc(m.id), won: m.won, checked: C.isTitleChecked(save, m.id), checkable: m.checkable }) ?? `<b>${esc(m.name)}</b>`;
-      const open = schedOpen === m.id;
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.past ? ' past' : ''}${open ? ' open' : ''}" data-sched-open="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 설명 보기">${plate}<div class="sched-info"><small class="entry-title-meta">${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}</small>${limits}</div>${open ? titleDetailHtml(m) : ''}</li>`;
-    }).join('') : '<li class="hint">이 계절에는 지금 랭크로 나갈 수 있는 대회가 없습니다.</li>');
+    renderSchedule(date, rank);
 
     renderJournal(view.logs);
     // 상점에서 사지 않은 시설은 설치 목록에서 잠근다
@@ -727,8 +745,8 @@
       const t = L.types[b.dataset.build];
       const owned = b.dataset.build === 'free' || save.cages.includes(t.core);
       // 원작 시설이 40종 가까이 되므로 가진 것만 보여 준다
-      b.hidden = !owned;
-      b.disabled = !owned;
+      if (b.hidden !== !owned) b.hidden = !owned;
+      if (b.disabled !== !owned) b.disabled = !owned;
     });
   }
 
@@ -4849,8 +4867,8 @@
     pop.hidden = !open;
     if (!open) return;
     const v = d.bond ?? 0, ok = v >= C.BOND.extend;
-    pop.innerHTML = `<b>유대 ${v}</b><small> / ${C.BOND.max}</small><span class="bond-bar"><i style="width:${v}%"></i><em style="left:${C.BOND.extend}%"></em></span>`
-      + `<small class="bond-note">${d.lifeExtended ? '이번 세대는 이미 수명이 늘어났습니다.' : ok ? '수명이 다할 때 한 번 늘어날 수 있습니다.' : `${C.BOND.extend} 이상이면 수명이 다할 때 한 번 늘어납니다.`}</small>`;
+    setHtml('#bond-pop', `<b>유대 ${v}</b><small> / ${C.BOND.max}</small><span class="bond-bar"><i style="width:${v}%"></i><em style="left:${C.BOND.extend}%"></em></span>`
+      + `<small class="bond-note">${d.lifeExtended ? '이번 세대는 이미 수명이 늘어났습니다.' : ok ? '수명이 다할 때 한 번 늘어날 수 있습니다.' : `${C.BOND.extend} 이상이면 수명이 다할 때 한 번 늘어납니다.`}</small>`);
   }
   $('#bond-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
