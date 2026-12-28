@@ -1289,3 +1289,9 @@ button.dex-evo-card.unknown{cursor:help}
 .sched-detail dt{color:#8fb3c7;white-space:nowrap}
 .sched-detail dd{margin:0;color:#eef6f8}
 .objective .sched-detail p{color:#d8e8f0;font-size:11px}
+/* 스케줄 한 칸 = 판 + 그 아래 정보를 한 묶음 테두리로 (형규 지적 2026-12-29: 조건 꼬리표가 아래 타이틀의 것처럼 보였음) */
+.schedule .title-sched{background:#0d2333!important;border:1px solid #2f5770!important;border-radius:8px!important;padding:5px 5px 6px!important;margin:0 0 12px -18px!important;gap:4px!important}
+.schedule .title-sched.today{border-color:#ffd36a!important}
+.schedule .sched-info{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:0 3px}
+.schedule .sched-info .entry-title-meta{padding:0}
+.schedule .sched-info .title-limits{margin:0;padding:0}

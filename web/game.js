@@ -716,7 +716,7 @@
       const limits = m.limits ? `<span class="title-limits">${m.limits.split(' · ').map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
       const plate = window.titleScheduleHtml?.({ entry, name: esc(m.name), id: esc(m.id), won: m.won, checked: C.isTitleChecked(save, m.id), checkable: m.checkable }) ?? `<b>${esc(m.name)}</b>`;
       const open = schedOpen === m.id;
-      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.past ? ' past' : ''}${open ? ' open' : ''}" data-sched-open="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 설명 보기">${plate}<small class="entry-title-meta">${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}</small>${limits}${open ? titleDetailHtml(m) : ''}</li>`;
+      return `<li class="title-sched${m.today ? ' today' : ''}${m.won ? ' won' : ''}${m.past ? ' past' : ''}${open ? ' open' : ''}" data-sched-open="${esc(m.id)}" role="button" tabindex="0" aria-expanded="${open}" title="눌러서 설명 보기">${plate}<div class="sched-info"><small class="entry-title-meta">${when} · ${esc(m.note ?? `${m.format} VS ${m.foes ?? m.format}`)}</small>${limits}</div>${open ? titleDetailHtml(m) : ''}</li>`;
     }).join('') : '<li class="hint">이 계절에는 지금 랭크로 나갈 수 있는 대회가 없습니다.</li>');
 
     renderJournal(view.logs);
