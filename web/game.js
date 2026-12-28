@@ -480,15 +480,15 @@
       persist();
     }));
   }
-  // 스케줄에서 누른 타이틀의 설명 (형규 지정 2026-12-29): 원작 설명 글(⎋…⎋는 원작처럼 노란 글자) + 날짜·접수 시간·형식·상금·참가비·조건·상대 팀
+  // 스케줄에서 누른 타이틀의 설명 (형규 지정 2026-12-29): 원작 설명 글(⎋…⎋는 원작처럼 노란 글자) + 날짜·접수 시간·형식·상금·참가비·조건.
+  // 상대 팀 이름·디지몬은 원작 목록·스케줄에 없고 경기 로비에서야 나오므로 넣지 않는다(형규 지적 2026-12-29, overlay9_10 0x2113B14가 로비를 꾸릴 때 팀 표 0x020EC0B4를 읽음)
   function titleDetailHtml(m) {
     const SEASONS = ['봄', '여름', '가을', '겨울'];
     const text = window.TITLE_TEXT?.[m.id] ?? (m.id === 'prelim' || m.id === 'final' ? '최고의 디지몬을 결정하는 가을의 특별한 대회. 본선은 4년에 1번, 예선은 1년마다 열린다.' : '');
     const lines = text.split('\n');
     const story = lines.filter((l) => !l.includes('⎋')).join(' ');
     const rules = lines.filter((l) => l.includes('⎋')).map((l) => `<span>${esc(l).replace(/⎋([^⎋]*)⎋/g, '<em>$1</em>')}</span>`).join('');
-    const t = C.TITLES.find((x) => x.id === m.id), holder = C.titleHolder?.(m.id);
-    const foes = holder ? `${esc(holder.name)} — ${holder.members.map((f) => esc(C.getSpecies(f.speciesId).name)).join(' · ')}` : '';
+    const t = C.TITLES.find((x) => x.id === m.id);
     const left = C.titleRepeatPrizesLeft(save, m.id);
     const rows = [
       ['날짜', `<span class="season-${m.season}">${SEASONS[m.season]} ${m.day}일</span> · 접수 ${String(C.ENTRY_OPEN_HOUR).padStart(2, '0')}:00~${C.ENTRY_CLOSE_HOUR}:00`],
@@ -496,7 +496,6 @@
       ['상금', `${(t?.prize ?? C.titleListEntry(m.id)?.prize ?? 0).toLocaleString('ko-KR')} bit`],
       t?.fee ? ['참가비', `${t.fee.toLocaleString('ko-KR')} bit`] : null,
       ['참가 조건', m.limits ? esc(m.limits) : '없음'],
-      foes ? ['상대', foes] : null,
       m.won ? ['획득', left === null ? '이미 딴 타이틀' : `이미 딴 타이틀 · 오늘 반복 상금 ${left}회 남음`] : null,
     ].filter(Boolean);
     return `<div class="sched-detail">${story ? `<p>${esc(story)}</p>` : ''}${rules ? `<p class="sched-rules">${rules}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;

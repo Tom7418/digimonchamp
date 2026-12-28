@@ -26,6 +26,8 @@ test('육성 화면 스케줄: 타이틀을 누르면 설명이 펼쳐지고 체
   const src = fs.readFileSync(path.join(__dirname, '../web/game.js'), 'utf8');
   assert.match(src, /data-sched-open/);
   assert.match(src, /function titleDetailHtml/);
+  // 상대 팀은 원작처럼 로비에서야 보인다 (형규 지적 2026-12-29)
+  assert.doesNotMatch(src.slice(src.indexOf('function titleDetailHtml'), src.indexOf('function render(')), /titleHolder|'상대'/);
   assert.match(src, /if \(e\.target\.closest\('\[data-title-check\]'\)\) return;/);
   assert.match(fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8'), /assets\/title-text\.js/);
 });
