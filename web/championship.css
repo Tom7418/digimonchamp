@@ -1120,12 +1120,11 @@ dialog#modal.guide-modal{width:min(calc(100vw - 24px),880px);max-width:none}
 #stats .potential[data-potential-tip]:focus-visible{outline:2px solid #ffe399;outline-offset:1px}
 
 /* 디지몬 정보 정리 (0.52.0, 형규 지정): 성격·배틀·페널티 칸, 종족·속성 수치와 내성 칸 */
-#mood.personality{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px;margin:6px 0 12px;font-size:inherit;color:inherit}
+#mood.personality{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px;margin:6px 0 12px;font-size:inherit;color:inherit}
 .mood-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border:1px solid #33515f;border-radius:8px;background:#132c3b;min-width:0}
 .mood-chip small{font-size:11px;color:#8fb0c4}
 .mood-chip b{font-size:15px;color:#f2f8fb;line-height:1.15;white-space:nowrap}
 .mood-chip.warn{border-color:#a8833b}.mood-chip.warn b{color:#ffd36a}
-.mood-chip.good{border-color:#3f8a55}.mood-chip.good b{color:#8ef0a4}
 .mood-chip.bad{grid-column:span 2;flex-direction:row;justify-content:center;border-color:#b4474f;background:#3a1820}.mood-chip.bad b{color:#ff9aa2;font-size:13px}
 #ap.ap{display:grid;gap:10px;margin:10px 0}
 .ap-block h4,.resist-block h4{margin:0 0 6px;font-size:12px;color:#a8c3d8;font-weight:700}
@@ -1296,3 +1295,23 @@ button.dex-evo-card.unknown{cursor:help}
 .schedule .sched-info{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:0 3px}
 .schedule .sched-info .entry-title-meta{padding:0}
 .schedule .sched-info .title-limits{margin:0;padding:0}
+
+/* 유대 하트 단추와 수치 창 (0.64.0) */
+.partner-name{position:relative}
+.partner-name .bond-btn{min-width:0;padding:2px 5px;margin-left:2px;line-height:0;border-radius:6px;vertical-align:middle}
+.partner-name .bond-btn svg{width:16px;height:14px;fill:#ff7fa8;stroke:#7a2346;stroke-width:1}
+.partner-name .bond-btn[aria-expanded="true"]{background:#3a1d2c;border-color:#ff7fa8}
+.partner-name .bond-btn[hidden]{display:none}
+.bond-pop{position:absolute;left:0;top:100%;z-index:20;margin-top:4px;min-width:210px;padding:8px 10px;border:1px solid #ff7fa8;border-radius:8px;background:#1c1522;box-shadow:0 4px 12px #0008;font-size:13px;color:#f4e8ee}
+.bond-pop[hidden]{display:none}
+.bond-pop>b{font-size:16px;color:#ffb3cb}
+.bond-pop small{color:#c9b0bd}
+.bond-bar{position:relative;display:block;height:7px;margin:6px 0 5px;border-radius:4px;background:#3a2a33;overflow:visible}
+.bond-bar i{display:block;height:100%;border-radius:4px;background:#ff7fa8}
+.bond-bar em{position:absolute;top:-3px;width:2px;height:13px;background:#ffe08a}
+.bond-note{display:block;line-height:1.35}
+/* 상점: 약과 상처약 구별 (0.64.0) */
+.shop-list .shop-row-art{display:inline-block;width:22px;height:22px;margin-right:6px;vertical-align:middle;image-rendering:pixelated;object-fit:contain}
+.shop-use{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-style:normal;font-size:12px;font-weight:700;vertical-align:middle;line-height:1.5;white-space:nowrap}
+.shop-use.sick{background:#4a2a6e;color:#e2c6ff;border:1px solid #a978e8}
+.shop-use.hurt{background:#6b3816;color:#ffd4a8;border:1px solid #e8955a}

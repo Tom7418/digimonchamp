@@ -10,8 +10,8 @@
     meat: { src: 'assets/items/meat.png', text: '사육장에 놓아 주는 기본 먹이. 디지몬이 다가와 먹으면 포만감이 차고 HP도 조금 회복된다.' },
     bigmeat: { src: 'assets/items/big_0.png', text: '고기 2개분의 큰 고기. 도구 줄의 ‘큰 고기’로 사육장에 놓는다.' },
     pill: { src: 'assets/items/pill.png', text: '알약(프로틴). 먹은 디지몬은 다음 배틀을 분노 상태로 시작한다. 대신 부상 위험이 조금 쌓인다.' },
-    medicine: { src: 'assets/ui/tool_shot.png', text: '병에 걸린 디지몬에게 놓는 약. 병을 고치고 스트레스도 풀린다.' },
-    salve: { src: 'assets/ui/tool_heal.png', text: '다친 디지몬에게 바르는 상처약. 부상을 고친다.' },
+    medicine: { src: 'assets/ui/tool_shot.png', text: '병에 걸린 디지몬(정보에 ‘병’ 표시)에게 놓는 주사. 병을 고치고 스트레스도 풀린다. 부상에는 듣지 않는다.' },
+    salve: { src: 'assets/ui/tool_heal.png', text: '다친 디지몬(정보에 ‘부상’ 표시)에게 바르는 상처약. 부상과 부상 위험을 없앤다. 병에는 듣지 않는다.' },
     wire: { icon: 'wire2', text: '사냥터에 쳐서 디지몬이 지나가지 못하게 막는 와이어.' },
   };
   const GEAR_TEXT = {
@@ -143,11 +143,18 @@
     const qtyRow = sel.stock && most > 0
       ? `<div class="shop-qty" role="group" aria-label="개수">${[1, 5, 10].map((v) => `<button type="button" data-shop-qty="${v}" aria-pressed="${n === v}"${v > most ? ' disabled' : ''}>${v}</button>`).join('')}<label>개수 <input type="number" inputmode="numeric" min="1" max="${most}" step="1" value="${n}" data-shop-qty-input aria-label="원하는 개수"></label><small>최대 ${most}${(sel.stock.add || 1) > 1 ? '묶음' : '개'}</small></div>`
       : '';
-    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b><p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿${sel.stock ? ` <small>/ ${(sel.stock.add || 1) > 1 ? `1묶음(${sel.stock.add}개)` : '1개'}</small>` : ''}</p>${qtyRow}<button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${root.shopBuyLabel(C, save, sel, n)}</button></div>`;
+    return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b>${useTag(useOf(sel))}<p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿${sel.stock ? ` <small>/ ${(sel.stock.add || 1) > 1 ? `1묶음(${sel.stock.add}개)` : '1개'}</small>` : ''}</p>${qtyRow}<button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${root.shopBuyLabel(C, save, sel, n)}</button></div>`;
   };
+  // 약과 상처약 구별 (형규 지정 2026-12-29): 목록과 설명에 작은 그림과 쓰는 곳 꼬리표(병 치료 보라, 부상 치료 주황)를 단다
+  const USE_TAG = {
+    medicine: { cls: 'sick', label: '병 치료', icon: 'assets/ui/tool_shot.png' },
+    salve: { cls: 'hurt', label: '부상 치료', icon: 'assets/ui/tool_heal.png' },
+  };
+  const useOf = (it) => USE_TAG[it.id.split(':')[0]];
+  const useTag = (u) => (u ? `<em class="shop-use ${u.cls}">${u.label}</em>` : '');
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
-    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${esc(it.name)}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
+    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${useOf(it) ? `<img class="shop-row-art" src="${useOf(it).icon}" alt="">` : ''}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
     return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
   };
 })(globalThis);

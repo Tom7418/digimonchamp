@@ -577,6 +577,7 @@
     if (!d) {
       setText('#name', '디지몬 없음');
       const renameBtn = $('#rename'); if (renameBtn) renameBtn.hidden = true;
+      bondView(null);
       setText('#level', '');
       setText('#stage', '');
       setText('#xp-heading', '');
@@ -595,6 +596,7 @@
       setText('#name', nameOf(d));
       setText('#level', d.isEgg ? '부화 대기' : d.nick ? `${sp.name} · ${C.STAGE_LABEL[sp.stage]}` : C.STAGE_LABEL[sp.stage]);
       const renameBtn = $('#rename'); if (renameBtn) renameBtn.hidden = !!d.isEgg;
+      bondView(d.isEgg ? null : d);
       setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.cap}G`);
       const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
       setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
@@ -607,11 +609,11 @@
           : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
         setText('#xp-label', `${Math.min(d.stageAge, life) * tm}분 / ${life * tm}분`);
       } else {
-        // 성격·배틀·유대·페널티를 칸으로 나눠 잘 보이게 (형규 지정 2026-12-25, 유대 수치 2026-12-29). 유대 50 이상은 초록, 빈사·병·부상은 빨간 칸
+        // 성격·배틀·페널티를 칸으로 나눠 잘 보이게 (형규 지정 2026-12-25). 빈사·병·부상은 빨간 칸. 유대는 이름 옆 하트 단추로 따로 본다
         const moodChip = (label, value, cls = '') => `<span class="mood-chip${cls}"><small>${label}</small><b>${value}</b></span>`;
         const flags = [d.dying && '빈사', d.sick && '병', d.injured && '부상'].filter(Boolean);
         setHtml('#mood', moodChip('성격', esc(d.personality)) + moodChip('배틀', `${d.battles}회`) + moodChip('승리', `${d.wins}회`)
-          + moodChip('유대', d.bond ?? 0, (d.bond ?? 0) >= C.BOND.extend ? ' good' : '') + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
+          + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
         setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
       }
       $('#xp-bar').style.transform = `scaleX(${clamp(d.stageAge / life, 0, 1)})`;
@@ -4835,6 +4837,33 @@
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
   $('#rename')?.addEventListener('click', () => renameMenu());
+  // 유대 (형규 지정 2026-12-29): 늘 보이지 않고 이름 옆 하트를 누르면 수치를 보인다. 원작은 유대를 화면에 보이지 않는다(웹판 표시)
+  let bondOpenUid = null;
+  function bondView(d) {
+    const btn = $('#bond-btn'), pop = $('#bond-pop');
+    if (!btn || !pop) return;
+    btn.hidden = !d;
+    const open = !!d && bondOpenUid === d.uid;
+    btn.setAttribute('aria-expanded', String(open));
+    pop.hidden = !open;
+    if (!open) return;
+    const v = d.bond ?? 0, ok = v >= C.BOND.extend;
+    pop.innerHTML = `<b>유대 ${v}</b><small> / ${C.BOND.max}</small><span class="bond-bar"><i style="width:${v}%"></i><em style="left:${C.BOND.extend}%"></em></span>`
+      + `<small class="bond-note">${d.lifeExtended ? '이번 세대는 이미 수명이 늘어났습니다.' : ok ? '수명이 다할 때 한 번 늘어날 수 있습니다.' : `${C.BOND.extend} 이상이면 수명이 다할 때 한 번 늘어납니다.`}</small>`;
+  }
+  $('#bond-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const d = current();
+    bondOpenUid = d && bondOpenUid !== d.uid ? d.uid : null;
+    bondView(d && !d.isEgg ? d : null);
+    globalThis.ChampSound?.play('menu');
+  });
+  document.addEventListener('click', (e) => {
+    if (bondOpenUid === null || e.target.closest?.('#bond-pop,#bond-btn')) return;
+    bondOpenUid = null;
+    const pop = $('#bond-pop'); if (pop) pop.hidden = true;
+    $('#bond-btn')?.setAttribute('aria-expanded', 'false');
+  });
   // 사냥에서 잡아 온 디지몬 이름 짓기 (형규 지정 2026-12-26): 사냥을 마치면 목록에 넣고, 사육장이 한가할 때(창·메일·하루 마감·
   // 진화 연출·케이지 편집이 없을 때) 한 마리씩 이름 창을 띄운다. 창이 열린 동안만 게임 시간이 멈춘다
   function askCaughtName() {
