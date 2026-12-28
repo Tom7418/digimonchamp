@@ -776,7 +776,9 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .shop-copy p{margin:6px 0;font-size:13px;line-height:1.5;color:#d6e6ee}
 .shop-copy .shop-price{font-weight:700;color:#ffd36a}
 .shop-copy .shop-held{margin:2px 0;color:#cfe3ff;font-size:.92em}
-.shop-list{max-height:42vh;overflow:auto}
+.shop-list{max-height:42vh;overflow:auto;grid-template-columns:minmax(0,1fr)}
+/* 보통 한 줄은 58px, 간격은 6px. 실제 높이를 한 번 잰 뒤에는 줄바꿈까지 반영한 값을 쓴다. */
+.shop-rows{display:grid;gap:6px;grid-template-columns:minmax(0,1fr);content-visibility:auto;contain-intrinsic-block-size:auto calc(var(--rows) * 64px - 6px);overflow-clip-margin:5px}
 .shop-list button[aria-pressed="true"]{border-color:#ffd36a;background:#1f4258}
 .shop-list button.short b{opacity:.6}
 @media (max-width:560px){.shop-detail{grid-template-columns:96px 1fr}.shop-art{width:96px;height:96px}.shop-art img{max-width:88px;max-height:88px}}
@@ -1311,6 +1313,8 @@ button.dex-evo-card.unknown{cursor:help}
 .bond-bar em{position:absolute;top:-3px;width:2px;height:13px;background:#ffe08a}
 .bond-note{display:block;line-height:1.35}
 /* 상점: 약과 상처약 구별 (0.64.0) */
+/* 원본 시트 전체가 잠시 보이지 않도록 그림이 준비될 때까지 같은 크기의 자리를 둔다. */
+.shop-list img.shop-row-art{visibility:hidden}
 .shop-list .shop-row-art{display:inline-block;width:24px;height:24px;margin-right:7px;vertical-align:middle;image-rendering:pixelated;object-fit:contain;flex:none}
 .shop-use{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-style:normal;font-size:12px;font-weight:700;vertical-align:middle;line-height:1.5;white-space:nowrap}
 .shop-use.sick{background:#4a2a6e;color:#e2c6ff;border:1px solid #a978e8}

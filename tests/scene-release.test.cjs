@@ -151,3 +151,32 @@ test('상점에서 큰 아이콘을 줄일 때는 옆 그림의 색이 섞이지
  }
  assert.equal(reads,1);
 });
+
+test('상점은 가까운 상품부터 읽고 구매·닫기 뒤에 예전 목록의 알림을 무시한다',()=>{
+ let watch;
+ const ctx={IntersectionObserver:class{
+  constructor(fn,opt){this.fn=fn;this.targets=new Set();this.root=opt.root;watch=this;}
+  observe(el){this.targets.add(el);}
+  unobserve(el){this.targets.delete(el);}
+  disconnect(){this.targets.clear();}
+  notify(target,isIntersecting=true){this.fn([{target,isIntersecting}],this);}
+ }};
+ vm.runInNewContext(read('shop-view.js'),ctx);
+ const icons=()=>Array.from({length:25},(_,i)=>({dataset:{src:'item'+i},isConnected:true,complete:false,addEventListener(){}}));
+ const imgs=icons(),list={scrollTop:0,clientHeight:144,querySelectorAll:()=>imgs};
+ ctx.fitShopRowIcons(list);
+ assert.equal(watch.root,list);
+ assert.equal(imgs.filter(x=>x.src).length,5);
+ const prev=watch;
+ prev.notify(imgs[24],false);assert.equal(imgs[24].src,undefined);
+ prev.notify(imgs[24]);assert.equal(imgs[24].src,'item24');assert.equal(prev.targets.size,19);
+ const next=icons();
+ ctx.fitShopRowIcons({...list,scrollTop:900,querySelectorAll:()=>next});
+ assert.equal(prev.targets.size,0);
+ prev.notify(imgs[15]);assert.equal(imgs[15].src,undefined);
+ watch.notify(next[15]);assert.equal(next[15].src,'item15');assert.equal(next[0].src,undefined);
+ ctx.releaseShopRows();assert.equal(watch.targets.size,0);
+ watch.notify(next[16]);assert.equal(next[16].src,undefined);
+ delete ctx.IntersectionObserver;
+ ctx.fitShopRowIcons(list);assert.ok(imgs.every(x=>x.src));
+});

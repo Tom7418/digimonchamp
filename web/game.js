@@ -1808,9 +1808,10 @@
     showModal('상점', globalThis.shopViewHtml(C, save, items, shopPick), 'SHOP');
     const body = $('#modal-body');
     globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
-    globalThis.fitShopRowIcons?.(body.querySelector('.shop-list'));
     // 다시 그려도 목록 스크롤 위치를 지킨다
     if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
+    const shopList = body.querySelector('.shop-list');
+    globalThis.fitShopRowIcons?.(shopList);
     const wireBuy = () => {
       const buyButton = body.querySelector('[data-shop-buy]');
       if (!buyButton) return;
@@ -1847,23 +1848,24 @@
       };
     };
     let picked = body.querySelector('[data-shop-pick][aria-pressed="true"]');
-    body.querySelectorAll('[data-shop-pick]').forEach((b) => {
-      b.onclick = () => {
-        // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
-        shopPick = +b.dataset.shopPick;
-        globalThis.shopQty = 1; // 다른 상품을 고르면 개수는 1부터
-        // 상품을 고를 때 목록 전체를 다시 꾸미지 않고 바뀐 두 단추만 갱신한다.
-        if (picked !== b) {
-          picked?.setAttribute('aria-pressed', 'false');
-          b.setAttribute('aria-pressed', 'true');
-          picked = b;
-        }
-        body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, 1);
-        globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
-        globalThis.ChampSound?.play('menu');
-        wireBuy();
-      };
-    });
+    // 상품마다 클릭 함수를 만들지 않고 목록에서 한 번만 처리한다.
+    shopList.onclick = (event) => {
+      const b = event.target.closest('[data-shop-pick]');
+      if (!b || !shopList.contains(b)) return;
+      // 고르면 위의 그림·설명만 바꾼다(목록은 그대로)
+      shopPick = +b.dataset.shopPick;
+      globalThis.shopQty = 1; // 다른 상품을 고르면 개수는 1부터
+      // 상품을 고를 때 목록 전체를 다시 꾸미지 않고 바뀐 두 단추만 갱신한다.
+      if (picked !== b) {
+        picked?.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-pressed', 'true');
+        picked = b;
+      }
+      body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, 1);
+      globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+      globalThis.ChampSound?.play('menu');
+      wireBuy();
+    };
     wireBuy();
   }
 
@@ -4952,6 +4954,7 @@
     const kind = $('#modal-kicker').textContent;
     if (!['HUNT', 'SHOP', 'BATTLE ENTRY', 'AUTO BATTLE', 'TITLE MATCH RESULT'].includes(kind)) return;
     $('#modal-ok').onclick = closeModal;
+    globalThis.releaseShopRows?.();
     $('#modal-body').replaceChildren();
     for (const [id, node] of byId) if (!node.isConnected) byId.delete(id);
   }
@@ -5429,6 +5432,7 @@
       if(window.evolutionScene?.busy&&board.editing&&!battle&&!$('#modal').open)board.close?.();
       if(window.evolutionScene?.busy&&!titleOpen&&!battle&&!hunt&&!mailOpen&&!dayEnding&&!board.editing&&!$('#modal').open)
         window.evolutionScene.update(paused?0:dt);
+      const paintFarm = !battle && !($('#modal').open && $('#modal-kicker').textContent === 'SHOP');
       if (hunt) {
         const active = !titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && !$('#modal').open;
         // 입장 후 시간이 18시를 지나면 같은 사냥 세션 안에서도 야간 환경음으로 바꾼다.
@@ -5441,13 +5445,13 @@
       } else {
         farmSounds(dt);
         farmPan(dt);
-        // 배틀 창 뒤의 육성 화면은 이미 일시 정지 상태다. 닫힌 첫 프레임에 배율과 초상을 다시 맞춘다.
-        if (!battle) {
+        // 배틀과 상점 뒤의 사육장은 일시 정지 상태다. 닫힌 첫 프레임부터 다시 그린다.
+        if (paintFarm) {
           globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
           drawFarm(now / 1000, dt);
         }
       }
-      if (!battle) drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0);
+      if (paintFarm) drawPortrait(!titleOpen && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0);
     }
     requestAnimationFrame(frame);
   }

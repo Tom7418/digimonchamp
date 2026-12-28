@@ -181,39 +181,75 @@
   function rowIcon(C, save, it) {
     const kind = it.id.split(':')[0];
     const src = useOf(it)?.icon ?? ROW_ICON[kind];
-    if (src) return `<img class="shop-row-art" src="${src}" alt="">`;
+    if (src) return `<img class="shop-row-art" data-src="${src}" alt="">`;
     const m = /<img ([^>]*)>/.exec(root.shopItemInfo(C, save, it).art);
-    return m ? `<img class="shop-row-art" ${m[1]}>` : '<span class="shop-row-art" aria-hidden="true"></span>';
+    return m ? `<img class="shop-row-art" ${m[1].replace('src=', 'data-src=')}>` : '<span class="shop-row-art" aria-hidden="true"></span>';
   }
   /** 목록 그림: 잘라 쓸 칸(data-crop)과 투명 여백을 잘라 24px 칸에 맞춘다 */
+  function loadRowIcon(img) {
+    if (img.dataset.src) img.src = img.dataset.src;
+    const fit = () => {
+      if (!img.isConnected) return;
+      const bounds = iconBounds(img);
+      if (!bounds) return;
+      const { x, y, cw, ch } = bounds;
+      const side = Math.max(cw, ch);
+      // 작은 그림은 정수 배로 키우고, 큰 그림은 칸에 맞게 줄인다 (화면에는 CSS 24px로 보인다)
+      const k = side <= 48 ? Math.max(1, Math.floor(48 / side)) : 48 / side;
+      const out = document.createElement('canvas');
+      out.width = 48; out.height = 48; out.className = 'shop-row-art';
+      const ox = out.getContext('2d');
+      ox.imageSmoothingEnabled = k < 1;
+      // 축소 보간은 같은 시트의 옆 칸을 섞을 수 있어 먼저 원래 칸을 분리한다.
+      const { left, top, width, height } = bounds;
+      const source = k < 1 ? cropCanvas(img, left, top, width, height) : img;
+      ox.drawImage(source, k < 1 ? x - left : x, k < 1 ? y - top : y, cw, ch,
+        Math.round((48 - cw * k) / 2), Math.round((48 - ch * k) / 2), cw * k, ch * k);
+      img.replaceWith(out);
+    };
+    if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+  }
+
+  // 상품명과 가격은 모두 남겨 키보드 탐색과 검색을 유지한다. 그림은 목록의 위아래
+  // 약 세 줄까지 미리 준비하고, 한 번 그린 칸은 더 이상 관찰하지 않는다.
+  let rowObserver;
+  root.releaseShopRows = function () {
+    rowObserver?.disconnect();
+    rowObserver = null;
+  };
   root.fitShopRowIcons = function (list) {
-    list?.querySelectorAll('img.shop-row-art').forEach((img) => {
-      const fit = () => {
-        if (!img.isConnected) return;
-        const bounds = iconBounds(img);
-        if (!bounds) return;
-        const { x, y, cw, ch } = bounds;
-        const side = Math.max(cw, ch);
-        // 작은 그림은 정수 배로 키우고, 큰 그림은 칸에 맞게 줄인다 (화면에는 CSS 24px로 보인다)
-        const k = side <= 48 ? Math.max(1, Math.floor(48 / side)) : 48 / side;
-        const out = document.createElement('canvas');
-        out.width = 48; out.height = 48; out.className = 'shop-row-art';
-        const ox = out.getContext('2d');
-        ox.imageSmoothingEnabled = k < 1;
-        // 축소 보간은 같은 시트의 옆 칸을 섞을 수 있어 먼저 원래 칸을 분리한다.
-        const { left, top, width, height } = bounds;
-        const source = k < 1 ? cropCanvas(img, left, top, width, height) : img;
-        ox.drawImage(source, k < 1 ? x - left : x, k < 1 ? y - top : y, cw, ch,
-          Math.round((48 - cw * k) / 2), Math.round((48 - ch * k) / 2), cw * k, ch * k);
-        img.replaceWith(out);
-      };
-      if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+    root.releaseShopRows();
+    if (!list) return;
+    const icons = list.querySelectorAll('img.shop-row-art');
+    if (!root.IntersectionObserver || icons.length <= 10) {
+      icons.forEach(loadRowIcon);
+      return;
+    }
+    rowObserver = new root.IntersectionObserver((entries, observer) => {
+      if (observer !== rowObserver) return;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (entry.target.isConnected) loadRowIcon(entry.target);
+      }
+    }, { root: list, rootMargin: '180px 0px' });
+    // 처음 보일 줄은 관찰 콜백을 기다리지 않는다. 구매 후에는 복원한 스크롤 위치를 따른다.
+    const first = list.scrollTop ? 0 : Math.ceil(list.clientHeight / 48) + 2;
+    icons.forEach((img, i) => {
+      if (i < first) loadRowIcon(img);
+      else rowObserver.observe(img);
     });
   };
   const useTag = (u) => (u ? `<em class="shop-use ${u.cls}">${u.label}</em>` : '');
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
-    const list = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`).join('');
+    const rows = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`);
+    // 한 묶음에 8줄. 모든 상품 단추는 문서에 두되 먼 묶음의 배치는 브라우저가 미룬다.
+    let list = '';
+    for (let i = 0; i < rows.length; i += 8) {
+      const block = rows.slice(i, i + 8);
+      list += `<div class="shop-rows" style="--rows:${block.length}">${block.join('')}</div>`;
+    }
     return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
   };
 })(globalThis);
