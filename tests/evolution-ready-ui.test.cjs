@@ -1,12 +1,12 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(){
  const src=fs.readFileSync('web/game.js','utf8'),events=[],nodes={},noop=()=>{};let persisted=0;
- const ctx=vm.createContext({leaveFarm:()=>{},$:key=>nodes[key]??={},syncTeam:noop,logEvent:e=>events.push(e),showModal:noop,log:noop,toast:noop,closeModal:noop,
+ const ctx=vm.createContext({leaveFarm:()=>{},$:key=>nodes[key]??={},syncTeam:noop,syncPoops:noop,renderTray:noop,logEvent:e=>events.push(e),showModal:noop,log:noop,toast:noop,closeModal:noop,
   persist:()=>persisted++,esc:String,feeding:new Map(),view:{selected:0,foods:[]}});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext(`const C=ChampCore;globalThis.save=C.freshSave(0);globalThis.current=()=>save.digimon[0];globalThis.nameOf=d=>d.speciesId;`,ctx);
  // 실제 화면 갱신의 진화 검사까지 실행한다. 그 뒤의 DOM 표 그리기만 생략한다.
- const a=src.indexOf('  function checkReadyEvolutions()'),b=src.indexOf('    syncPoops();',a);
+ const a=src.indexOf('  function checkReadyEvolutions()'),b=src.indexOf('    const d = current();',src.indexOf('  function render(',a));
  vm.runInContext(src.slice(a,b)+'}',ctx);
  return {src,ctx,nodes,events,get persisted(){return persisted;}};
 }

@@ -478,19 +478,22 @@
       persist();
     }));
   }
-  function render({evolutionChecked = false, journalOnly = false} = {}) {
+  function render({evolutionChecked = false, journalOnly = false, battleReturn = false} = {}) {
     // 선택하지 않은 개체의 훈련 수치만 달라졌다. 머리 위 문구·HP는 drawFarm에서 갱신한다.
     if (journalOnly) {
       renderJournal(view.logs);
       globalThis.setTimeout?.(checkJogress, 0);
       return;
     }
-    syncTeam();
-    // 돌보기/놓아주기/상점/타이틀로 조건이나 제한이 바뀐 직후, 시간 진행 없이 전체를 재평가한다.
-    if (!evolutionChecked) checkReadyEvolutions();
-    globalThis.setTimeout?.(checkJogress, 0); // 렌더가 끝난 뒤 조그레스 확인 (웹판)
-    syncPoops();
-    renderTray();
+    // 일반·친선 모두 finishBattle에서 결과를 반영하고 전체 화면을 갱신한다.
+    // 결과창이 떠 있는 동안 시간은 멈추므로 닫을 때는 장면 표시와 입력만 복원한다.
+    if (!battleReturn) {
+      syncTeam();
+      if (!evolutionChecked) checkReadyEvolutions();
+      syncPoops();
+      renderTray();
+    }
+    globalThis.setTimeout?.(checkJogress, 0); // 결과창을 닫아야 조그레스 안내를 열 수 있다.
     const d = current();
     const date = C.dateOf(save.clock);
     huntPrep?.refresh(date);
@@ -523,6 +526,11 @@
     }
     if (overCap > 0 && !capacityWarned) { capacityWarned = true; toast(`사육 용량 ${overCap}G 초과 · 진화·포획이 막혀요`); }
     if (overCap <= 0) capacityWarned = false;
+    $('#next-day').disabled = !!battle || titleOpen || dayEnding;
+    $('#training-info').disabled = !d || !!battle || !!hunt;
+    document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = !!battle || !!hunt));
+    if (battleReturn) return;
+
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
     if (lastUnlockCredits !== null && unlockCredits > lastUnlockCredits) {
@@ -531,7 +539,6 @@
     }
     lastUnlockCredits = unlockCredits;
     boardRef?.refresh?.();
-    $('#next-day').disabled = !!battle || titleOpen || dayEnding;
     if(hunt)refreshGear();
 
     setHtml(
@@ -557,7 +564,6 @@
       $('#xp-bar').style.width = '0%';
       const warnEl = $('#life-warn');
       if (warnEl) warnEl.hidden = true;
-      $('#training-info').disabled = true;
       setText('#cage-status', '');
       setHtml('#vitals', '');
       setHtml('#stats', '');
@@ -596,7 +602,6 @@
         warnEl.hidden = !warn;
         if (warn) warnEl.textContent = `⚠ 수명이 얼마 남지 않았어요. ${why}, 이대로 수명이 다하면 사라집니다. 배틀을 ${warn.battlesNeeded}회 더 하면(배틀 10회) 디지에그로 돌아갑니다.`;
       }
-      $('#training-info').disabled=!!battle||!!hunt;
       const where = view.team[view.selected];
       const cageStatus = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';
       const eggTrainingNote = d.isEgg && where?.cageId ? C.trainingBlocker(d) : null;
@@ -686,7 +691,6 @@
     }).join(''));
 
     renderJournal(view.logs);
-    document.querySelectorAll('[data-action]').forEach((b) => (b.disabled = !!battle || !!hunt));
     // 상점에서 사지 않은 시설은 설치 목록에서 잠근다
     document.querySelectorAll('[data-build]').forEach((b) => {
       const t = L.types[b.dataset.build];
@@ -1660,7 +1664,7 @@
     if (battle) {
       battle = null;
       globalThis.ChampSound?.setMusic?.(null);
-      render();
+      render({battleReturn: true});
       persist();
     }
   }

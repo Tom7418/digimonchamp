@@ -57,3 +57,27 @@ test('상점을 닫거나 다른 상품을 고른 뒤에 로드된 그림을 다
   loaded();
  }
 });
+
+test('배틀 복귀는 사육장 조작과 조그레스 확인을 복원하고 결과를 다시 계산하지 않고 저장한다',()=>{
+ const src=read('game.js'),nodes={},actions=[{disabled:true}];
+ const $=key=>nodes[key]??={};
+ $('#modal').close=()=>{$('#modal').open=false;};
+ let writes=0,checks=0;
+ const context={$,battle:{done:false},hunt:null,titleOpen:false,dayEnding:false,cageEditing:false,
+  document:{querySelectorAll:key=>{assert.equal(key,'[data-action]');return actions;}},
+  save:{bits:0},huntPrep:null,current:()=>({}),usedCells:()=>1,
+  C:{dateOf:()=>({minute:0}),tamerRank:()=>1,capacityOf:()=>100,usedCapacity:()=>101,rankName:()=>'',cageSpaceOf:()=>14},
+  capacityWarned:true,setText:(k,v)=>$(k).textContent=v,setHtml:(k,v)=>$(k).innerHTML=v,esc:String,pad:String,
+  persist(){writes++;},checkJogress(){checks++;},setTimeout:fn=>fn(),
+ };
+ for(const name of ['render','closeModal']){
+  const start=src.indexOf('  function '+name+'(');
+  vm.runInNewContext(src.slice(start,src.indexOf('\n  }',start)+4),context);
+ }
+ context.closeModal();assert.equal(writes,0);assert.ok(actions[0].disabled);
+ context.battle.done=true;context.closeModal();
+ assert.equal(context.battle,null);assert.equal(writes,1);assert.equal(checks,1);
+ assert.match($('#band').innerHTML,/육성/);assert.equal($('#scene-title').textContent,'사육장');
+ for(const button of [...actions,$('#next-day'),$('#training-info')])assert.equal(button.disabled,false);
+ assert.equal($('#capacity-warning').hidden,false);
+});

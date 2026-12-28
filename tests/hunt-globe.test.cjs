@@ -74,3 +74,35 @@ test('확대 중 입장이 막히면 표식이 돌아오고 다시 출발할 수
  gate.destroy();
  assert.equal(frames.size,0);
 });
+
+test('지구본은 기본 지표면만 재입장 때 공유하고 회전·야간 그림·시각이 바뀌면 다시 그린다',()=>{
+ let frame,painted,night,projections=0;
+ const context={
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  getImageData:()=>({data:new Uint8ClampedArray(256*256*4).fill(night ? 180 : 30)}),
+  drawImage(){},putImageData(img){painted=img;},beginPath(){},arc(){},stroke(){},fillRect(){},
+ };
+ const window={HUNT_GLOBE:G,ChampCore:{globeSunAngle:h=>h<<11}};
+ const math=Object.create(Math);
+ math.acos=x=>{projections++;return Math.acos(x);};
+ vm.runInNewContext(fs.readFileSync('web/hunt-globe.js','utf8'),{
+  window,Math:math,document:{createElement:()=>({setAttribute(){},addEventListener(){},getContext:()=>context})},
+  Image:class{set src(path){if(path.includes('night'))night=this.onload;else this.onload?.();}},
+  requestAnimationFrame(fn){frame=fn;return 1;},cancelAnimationFrame(){frame=null;},
+ });
+ const open=()=>window.HuntGlobe.mount({replaceChildren(){}},{fields:G.gates.map(g=>({id:g.field})),hour:9});
+ const first=open();frame(10);
+ const dayOnly=painted;
+ night();frame(30);
+ assert.notEqual(painted,dayOnly);
+ const initial=painted,original=initial.data.slice(),count=projections;
+ frame(50);assert.equal(projections,count);
+ first.pick(0);frame(100);frame(150);
+ assert.notEqual(painted,initial);assert.deepEqual(initial.data,original);
+ first.destroy();
+ const second=open(),rotated=projections;frame(200);
+ assert.equal(painted,initial);assert.equal(projections,rotated);
+ second.setHour(21);frame(220);
+ assert.notDeepEqual(painted.data,original);
+ second.destroy();
+});

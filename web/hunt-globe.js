@@ -68,6 +68,8 @@
   // A3I5 알파 3비트 → 5비트(a×4 + a÷2) → 0~1
   const ALPHA5 = [0, 1, 2, 3, 4, 5, 6, 7].map((a) => (a * 4 + (a >> 1)) / 31);
 
+  // 재입장용으로 기본 자세의 지표면 한 장만 보관한다. 캔버스·표식·이벤트는 창마다 새로 만든다.
+  let initialSurface = null;
   function mount(host, opt) {
     const G = root.HUNT_GLOBE;
     if (!G || !host) return null;
@@ -82,11 +84,12 @@
     canvas.setAttribute('aria-label', '사냥터 지구본: 끌어서 돌리고, 표식을 눌러 고른 뒤 한 번 더 누르면 출발');
     host.replaceChildren(canvas);
     const ctx = canvas.getContext('2d');
-    const img = ctx.createImageData(SIZE, SIZE);
+    let workingImage = null, lastSurface = null;
     const R = SIZE / 2 - 6, K = DS_R / R; // 캔버스 px × K = 원본 px
     const sunAt = (hour) => root.ChampCore?.globeSunAngle?.(hour) ?? 0x6000;
     let sun = sunAt(opt.hour ?? 12);
-    let M = START.map((r) => r.slice());
+    const initialMatrix = START.map((r) => r.slice());
+    let M = initialMatrix;
     let selected = null, turn = null, spin = null, drag = null, go = null, alive = true, raf = 0, last = 0, clock = 0, iconAt = 0;
 
     function setSpin(next) {
@@ -127,37 +130,55 @@
       last = now;
       clock += dt * 60;
       step(dt * 60);
+      if (!alive) return; // 출발 콜백에서 창을 닫았으면 다음 프레임도 예약하지 않는다.
       draw();
       raf = requestAnimationFrame(frame);
     }
 
-    function draw() {
-      const day = textures['globe-day']?.data, night = textures['globe-night']?.data, out = img.data;
-      const r = R / (go?.scale ?? 1);
-      if (day) {
-        const U0 = G.U0, light = [-0.35, 0.45, 0.82], [m0, m1, m2] = M;
-        for (let py = 0; py < SIZE; py++) {
-          const ny = -(py + 0.5 - SIZE / 2) / r;
-          for (let px = 0; px < SIZE; px++) {
-            const o = (py * SIZE + px) * 4, nx = (px + 0.5 - SIZE / 2) / r, rr = nx * nx + ny * ny;
-            if (rr > 1) { out[o + 3] = 0; continue; }
-            const nz = Math.sqrt(1 - rr);
-            // 화면 → 원본: Mᵀ
-            const wx = m0[0] * nx + m1[0] * ny + m2[0] * nz, wy = m0[1] * nx + m1[1] * ny + m2[1] * nz, wz = m0[2] * nx + m1[2] * ny + m2[2] * nz;
-            let u = U0 + Math.atan2(wx, wz) / (2 * Math.PI); u -= Math.floor(u);
-            const v = Math.acos(Math.max(-1, Math.min(1, wy))) / Math.PI;
-            const col = Math.min(255, u * 256 | 0), ti = ((Math.min(255, v * 256 | 0) * 256) + col) * 4;
-            let rC = day[ti], gC = day[ti + 1], bC = day[ti + 2];
-            const a = night ? ALPHA5[nightAlpha(col, sun)] : 0;
-            if (a) { rC += (night[ti] - rC) * a; gC += (night[ti + 1] - gC) * a; bC += (night[ti + 2] - bC) * a; }
-            // 음영은 웹판 값(원본 빛 설정은 design.md에 기록. 화면 확인 전이라 쓰지 않음)
-            const shade = (0.6 + 0.45 * Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])) * (0.85 + 0.15 * nz);
-            out[o] = Math.min(255, rC * shade); out[o + 1] = Math.min(255, gC * shade); out[o + 2] = Math.min(255, bC * shade);
-            out[o + 3] = rr > 0.985 ? 200 : 255;
-          }
+    function project(out, day, night, r) {
+      const U0 = G.U0, light = [-0.35, 0.45, 0.82], [m0, m1, m2] = M;
+      for (let py = 0; py < SIZE; py++) {
+        const ny = -(py + 0.5 - SIZE / 2) / r;
+        for (let px = 0; px < SIZE; px++) {
+          const o = (py * SIZE + px) * 4, nx = (px + 0.5 - SIZE / 2) / r, rr = nx * nx + ny * ny;
+          if (rr > 1) { out[o + 3] = 0; continue; }
+          const nz = Math.sqrt(1 - rr);
+          // 화면 → 원본: Mᵀ
+          const wx = m0[0] * nx + m1[0] * ny + m2[0] * nz, wy = m0[1] * nx + m1[1] * ny + m2[1] * nz, wz = m0[2] * nx + m1[2] * ny + m2[2] * nz;
+          let u = U0 + Math.atan2(wx, wz) / (2 * Math.PI); u -= Math.floor(u);
+          const v = Math.acos(Math.max(-1, Math.min(1, wy))) / Math.PI;
+          const col = Math.min(255, u * 256 | 0), ti = ((Math.min(255, v * 256 | 0) * 256) + col) * 4;
+          let rC = day[ti], gC = day[ti + 1], bC = day[ti + 2];
+          const a = night ? ALPHA5[nightAlpha(col, sun)] : 0;
+          if (a) { rC += (night[ti] - rC) * a; gC += (night[ti + 1] - gC) * a; bC += (night[ti + 2] - bC) * a; }
+          // 음영은 웹판 값(원본 빛 설정은 design.md에 기록. 화면 확인 전이라 쓰지 않음)
+          const shade = (0.6 + 0.45 * Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])) * (0.85 + 0.15 * nz);
+          out[o] = Math.min(255, rC * shade); out[o + 1] = Math.min(255, gC * shade); out[o + 2] = Math.min(255, bC * shade);
+          out[o + 3] = rr > 0.985 ? 200 : 255;
         }
-        ctx.putImageData(img, 0, 0);
-      } else ctx.clearRect(0, 0, SIZE, SIZE);
+      }
+    }
+
+    function surface(day, night, r) {
+      // 회전은 M을 새 행렬로 교체한다. 시각·확대율·늦게 도착한 야간 그림도 바뀔 때만 다시 투영한다.
+      const initial = M === initialMatrix && r === R;
+      const prev = initial ? initialSurface : lastSurface;
+      if (prev && (initial || prev.matrix === M) && prev.r === r && prev.sun === sun &&
+          prev.day === day && prev.night === night && prev.u0 === G.U0) return prev.img;
+      // 회전할 때 공용 지표면을 덮어쓰지 않도록 작업용 한 장을 재사용한다.
+      const img = initial ? ctx.createImageData(SIZE, SIZE) : (workingImage ??= ctx.createImageData(SIZE, SIZE));
+      project(img.data, day, night, r);
+      const next = { img, day, night, sun, r, u0: G.U0, matrix: M };
+      if (initial) initialSurface = next;
+      else lastSurface = next;
+      return img;
+    }
+
+    function draw() {
+      const day = textures['globe-day']?.data, night = textures['globe-night']?.data;
+      const r = R / (go?.scale ?? 1);
+      if (day) ctx.putImageData(surface(day, night, r), 0, 0);
+      else ctx.clearRect(0, 0, SIZE, SIZE);
       if (!go || go.stage === 'icon') {
         ctx.strokeStyle = 'rgba(150,200,255,.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(SIZE / 2, SIZE / 2, r + 1, 0, Math.PI * 2); ctx.stroke();
