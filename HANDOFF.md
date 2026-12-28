@@ -524,3 +524,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.60.3: 가로 폰 머리 띠(다음 날·소지금 flex:none, 띠만 밀기), 진화·타이틀·일지 쪽에서 디지몬 그림·체력 숨김.
 - 0.61.0: titles.ts seasonSchedule + 테스트, game.js 타이틀 쪽 스케줄(schedSeason, #sched-season ◀▶), 진화 막힘 글, 가로 폰 정보 칸 CSS(partner-tabs 가로, evo-row 그림 숨김).
 
+## 2026-12-29 Claude (타이틀 스케줄 설명 펼치기)
+- tools/extract_title_text.py(원작 txt_list → web/assets/title-text.js, 이름으로 짝지음 — titles.txt 12·51 번호가 원작 이름 순서와 다름). game.js titleDetailHtml·schedOpen, #schedule 클릭(체크 단추 제외)·Enter로 펼침. tests/title-text.test.cjs.
+

@@ -1278,3 +1278,14 @@ button.dex-evo-card.unknown{cursor:help}
 .schedule .entry-title-plate .entry-plate-name{font-size:max(4.3cqw,8px)}
 .schedule .entry-title-meta{padding:0 2px;font-size:11px}
 .schedule .title-limits{padding:0 2px}
+/* 스케줄 타이틀 설명 펼치기 (형규 지정 2026-12-29) */
+.schedule .title-sched{cursor:pointer}
+.schedule .title-sched.open,.schedule .title-sched.open.won,.schedule .title-sched.open.past{opacity:1}
+.sched-detail{margin:2px 0 0;padding:7px 9px;border:1px solid #4f7f97;border-radius:6px;background:#0b2030;color:#d8e8f0;font-size:11px;line-height:1.5;cursor:default}
+.sched-detail p{margin:0 0 5px}
+.sched-detail .sched-rules span{display:block}
+.sched-detail em{font-style:normal;font-weight:700;color:#ffd36a}
+.sched-detail dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:0}
+.sched-detail dt{color:#8fb3c7;white-space:nowrap}
+.sched-detail dd{margin:0;color:#eef6f8}
+.objective .sched-detail p{color:#d8e8f0;font-size:11px}
