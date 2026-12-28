@@ -544,3 +544,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2026-12-29 Claude (0.66.0 진화 조건 가리기 임시 옵션)
 - game.js evoHidden()/syncEvoToggle(), 옵션 창 [data-evo-hide-toggle]. 이 기기 localStorage champion-hide-evo. 저장 형식(champion-web-v2)은 그대로.
+- 0.66.1: 진화 칸 그림을 dexPortraitHtml fit [80,64,2]로(EVO_FIT). 가로 휴대폰은 예전처럼 그림 숨김(.dex-fit 포함).

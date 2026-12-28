@@ -712,6 +712,8 @@
         const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
         const maxStage = C.maxStageForRank(rank);
         const hs = C.hints(d, seen);
+        // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
+        const EVO_FIT = [80, 64, 2];
         const hideEvo = evoHidden(); // 임시 옵션 (형규 지정 2026-12-29): 켜면 진화 조건을 ???로 가린다
         setHtml(
           '#evo',
@@ -723,7 +725,7 @@
                   .map(
                     (h) =>
                       // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                      `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+                      `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                   )
                   .join('')
               : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
@@ -731,7 +733,7 @@
             (C.jogressPartnersOf?.(sp.id) ?? []).map(({ partner, result }) => {
               const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
               const together = save.digimon.some((o) => o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance && o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress);
-              return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result) }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
+              return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
             }).join(''),
         );
       }

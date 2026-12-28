@@ -871,7 +871,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .evo-head h2{white-space:nowrap;font-size:13px!important}
  .evo-head>span{display:none}
  .evo-row{padding:4px 6px!important;gap:4px!important}
- .evo-row>.dex-portrait,.evo-row>.dex-unknown{display:none!important}
+ .evo-row>.dex-portrait,.evo-row>.dex-unknown,.evo-row>.dex-fit{display:none!important}
  .evo-row ul{padding-left:10px!important;font-size:10px!important}
  .evo-row li{overflow-wrap:normal;word-break:keep-all}
  .evo-row small{margin-left:3px!important;font-size:9px}
@@ -1322,3 +1322,4 @@ button.dex-evo-card.unknown{cursor:help}
 
 /* 진화 조건 가리기 (임시 옵션 0.66.0) */
 .evo-row li.evo-hidden{color:#8fa3ad;letter-spacing:2px}
+.evo-row>.dex-fit{margin:0 2px 0 -2px}
