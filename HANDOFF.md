@@ -527,3 +527,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-29 Claude (타이틀 스케줄 설명 펼치기)
 - tools/extract_title_text.py(원작 txt_list → web/assets/title-text.js, 이름으로 짝지음 — titles.txt 12·51 번호가 원작 이름 순서와 다름). game.js titleDetailHtml·schedOpen, #schedule 클릭(체크 단추 제외)·Enter로 펼침. tests/title-text.test.cjs.
 
+
+## 2026-12-29 Claude (0.63.0 유대 표시)
+- 디지몬 정보 칸에 유대(0~100) 칩 추가, 50 이상 초록(.mood-chip.good). 칩 최소 폭 64→54px로 5칸 한 줄.
+- 가이드(tutorial.js) 유대 항목에 오르내리는 값(훈련 +1, 치료 +2, 조건 진화 +10, 쓰다듬기 6분 +1, 배틀 승리, 부상·스트레스 병 −5, 빈사 −1)과 수명 연장 조건, 동거 12시간 정산을 적음.

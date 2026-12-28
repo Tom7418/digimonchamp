@@ -607,11 +607,11 @@
           : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
         setText('#xp-label', `${Math.min(d.stageAge, life) * tm}분 / ${life * tm}분`);
       } else {
-        // 성격·배틀·페널티를 칸으로 나눠 잘 보이게 (형규 지정 2026-12-25). 빈사·병·부상은 빨간 칸
+        // 성격·배틀·유대·페널티를 칸으로 나눠 잘 보이게 (형규 지정 2026-12-25, 유대 수치 2026-12-29). 유대 50 이상은 초록, 빈사·병·부상은 빨간 칸
         const moodChip = (label, value, cls = '') => `<span class="mood-chip${cls}"><small>${label}</small><b>${value}</b></span>`;
         const flags = [d.dying && '빈사', d.sick && '병', d.injured && '부상'].filter(Boolean);
         setHtml('#mood', moodChip('성격', esc(d.personality)) + moodChip('배틀', `${d.battles}회`) + moodChip('승리', `${d.wins}회`)
-          + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
+          + moodChip('유대', d.bond ?? 0, (d.bond ?? 0) >= C.BOND.extend ? ' good' : '') + moodChip('페널티', d.penalties, d.penalties ? ' warn' : '') + flags.map((f) => `<span class="mood-chip bad"><b>${f}</b></span>`).join(''));
         setText('#xp-label', `${Math.floor((d.stageAge * C.CARE_TICK_MINUTES) / 60)}시간 / ${Math.floor((life * C.CARE_TICK_MINUTES) / 60)}시간`);
       }
       $('#xp-bar').style.transform = `scaleX(${clamp(d.stageAge / life, 0, 1)})`;
