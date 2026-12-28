@@ -1319,3 +1319,6 @@ button.dex-evo-card.unknown{cursor:help}
 .shop-use{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-style:normal;font-size:12px;font-weight:700;vertical-align:middle;line-height:1.5;white-space:nowrap}
 .shop-use.sick{background:#4a2a6e;color:#e2c6ff;border:1px solid #a978e8}
 .shop-use.hurt{background:#6b3816;color:#ffd4a8;border:1px solid #e8955a}
+
+/* 진화 조건 가리기 (임시 옵션 0.66.0) */
+.evo-row li.evo-hidden{color:#8fa3ad;letter-spacing:2px}

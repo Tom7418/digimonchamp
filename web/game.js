@@ -712,6 +712,7 @@
         const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
         const maxStage = C.maxStageForRank(rank);
         const hs = C.hints(d, seen);
+        const hideEvo = evoHidden(); // 임시 옵션 (형규 지정 2026-12-29): 켜면 진화 조건을 ???로 가린다
         setHtml(
           '#evo',
           (sp.stage + 1 > maxStage && hs.length
@@ -722,7 +723,7 @@
                   .map(
                     (h) =>
                       // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                      `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+                      `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id) }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
                   )
                   .join('')
               : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
@@ -4992,6 +4993,21 @@
     render();
     persist();
   };
+  // 진화 조건 가리기 (임시 옵션, 형규 지정 2026-12-29): 이 기기에만 저장. 켜면 진화 칸의 조건이 ???로 보인다.
+  // 경로별 공개 규칙(docs/roadmap.md '진화 조건 숨기기')이 정해지기 전 시험용이다.
+  const HIDE_EVO_KEY = 'champion-hide-evo';
+  function evoHidden() { try { return localStorage.getItem(HIDE_EVO_KEY) === '1'; } catch { return false; } }
+  function syncEvoToggle() {
+    const on = evoHidden();
+    globalThis.document?.querySelectorAll?.('[data-evo-hide-toggle]').forEach((b) => { b.textContent = on ? '진화 조건 가림' : '진화 조건 보임'; b.setAttribute('aria-pressed', String(on)); });
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target?.closest?.('[data-evo-hide-toggle]')) return;
+    try { localStorage.setItem(HIDE_EVO_KEY, evoHidden() ? '0' : '1'); } catch { /* 저장 못 하면 그대로 */ }
+    syncEvoToggle();
+    globalThis.ChampSound?.play('menu');
+    render();
+  });
   // 상점 선택·사냥 지구본·배틀을 그대로 둔 채 그 위에 옵션만 연다.
   // 공용 창을 다시 그리거나 장면의 배경곡을 바꾸지 않는다. 음량 저장과 적용은 game-audio.js가 맡는다.
   const optionsDialog = $('#options-dialog');
@@ -5010,7 +5026,10 @@
       <div class="opt-line opt-steps"><button type="button" class="opt-btn" data-footstep-toggle aria-label="사냥 발소리"></button><span class="opt-note">사냥터 야생 디지몬 발소리 (켜면 효과음 음량을 따름)</span></div>
       <h3>화면</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
+      <h3>게임</h3>
+      <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 칸의 조건이 ???로 가려집니다 (시험 중)</span></div>
     `;
+    if (typeof syncEvoToggle === 'function') syncEvoToggle(); // 옵션 창만 떼어 시험할 때는 없음
     if (hunt) {
       hunt.rapidShot = null;
       globalThis.ChampSound?.setLoop?.('draw', false);

@@ -541,3 +541,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - web/manifest.webmanifest + assets/app/icon-192·512·maskable-512·apple-touch-icon·favicon-32. index.html에 manifest·apple 메타. 크롬 CDP로 설치 가능(installabilityErrors 없음), 서비스 워커 등록 확인.
 - 가이드 app 항목: 안드로이드·아이폰 설치 방법, 아이폰은 사파리와 저장 공간이 따로라 계정 로그인·기록 백업으로 옮기라는 안내.
 - 남은 확인: 아이폰 홈 화면 앱에서 구글 로그인(GIS) 동작은 실기기로 봐야 함.
+
+## 2026-12-29 Claude (0.66.0 진화 조건 가리기 임시 옵션)
+- game.js evoHidden()/syncEvoToggle(), 옵션 창 [data-evo-hide-toggle]. 이 기기 localStorage champion-hide-evo. 저장 형식(champion-web-v2)은 그대로.
