@@ -536,3 +536,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.63.0 유대 칩을 빼고 이름 옆 #bond-btn(하트 SVG) + #bond-pop(수치·막대·50 기준선·연장 안내). 바깥을 누르면 닫힘, 고른 디지몬이 바뀌면 닫힘(bondOpenUid).
 - shop-view.js USE_TAG: medicine=병 치료(보라), salve=부상 치료(주황), 목록에 도구 줄 그림(tool_shot/tool_heal). 설명에 듣지 않는 경우도 적음.
 - 0.64.1: shop-view.js rowIcon/fitShopRowIcons — 모든 상품 줄 앞 24px 그림(육성 용품은 도구 줄 그림, 나머지는 shopItemInfo의 원작 상점 그림을 잘라 맞춤). game.js shopMenu에서 호출.
+
+## 2026-12-29 Claude (0.65.0 홈 화면 설치)
+- web/manifest.webmanifest + assets/app/icon-192·512·maskable-512·apple-touch-icon·favicon-32. index.html에 manifest·apple 메타. 크롬 CDP로 설치 가능(installabilityErrors 없음), 서비스 워커 등록 확인.
+- 가이드 app 항목: 안드로이드·아이폰 설치 방법, 아이폰은 사파리와 저장 공간이 따로라 계정 로그인·기록 백업으로 옮기라는 안내.
+- 남은 확인: 아이폰 홈 화면 앱에서 구글 로그인(GIS) 동작은 실기기로 봐야 함.

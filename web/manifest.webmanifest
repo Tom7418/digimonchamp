@@ -1,0 +1,19 @@
+{
+  "name": "디지몬 챔피언십 웹판 (비공식 팬게임)",
+  "short_name": "디지몬챔피언십",
+  "description": "NDS 디지몬 챔피언십을 브라우저로 옮긴 비공식 비영리 팬게임",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0d1620",
+  "theme_color": "#172a27",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
