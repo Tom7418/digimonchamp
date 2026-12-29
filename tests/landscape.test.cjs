@@ -27,5 +27,5 @@ test('세로 폰: 가로로 돌리기 안내와 건너뛰기',()=>{
 });
 test('배틀 중에도 게임 시간이 1:75로 흐르고(일시 정지·결과 화면 제외), 끝난 뒤 한꺼번에 처리한다 (형규 지정 2026-12-04)',()=>{
  const g=fs.readFileSync('web/game.js','utf8');
- assert.match(g,/if \(battle && !battle\.paused && !battle\.state\?\.over && !titleOpen && !dayEnding\) clock \+= elapsed \* speed \* MINUTES_PER_SECOND;/);
+ assert.match(g,/if \(battle && !battle\.paused && !battle\.state\?\.over && !titleOpen && !dayEnding\) clock \+= elapsed \* speed \* MINUTES_PER_SECOND \* \(globalThis\.ChampBattleSpeed \?\? 1\);/);
 });

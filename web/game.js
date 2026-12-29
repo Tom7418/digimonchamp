@@ -5626,9 +5626,10 @@
       if (battle) {
         battleTick(dt);
         // 배틀 중에도 게임 시간은 육성과 같은 속도(원작 400ms/분)로 흐른다(형규 지정 2026-12-04, 예전에는 배틀 동안 멈춤).
-        // 배틀 속도 옵션과 무관하게 현실 시간 기준이고, 일시 정지·결과 화면에서는 멈춘다. 사육장 변화(배고픔·똥 등)는
+        // 1.5배속이면 게임 시간도 1.5배로 흐른다(형규 지정 2026-12-29: 배속이 시간상 유리하지 않게, 한 배틀에 드는 게임 시간은 배속과 같다).
+        // 일시 정지·결과 화면에서는 멈춘다. 사육장 변화(배고픔·똥 등)는
         // 배틀 화면이 닫힌 뒤 첫 프레임에 쌓인 분만큼 한꺼번에 처리한다(아래 while, '다음 날'과 같은 방식)
-        if (battle && !battle.paused && !battle.state?.over && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND;
+        if (battle && !battle.paused && !battle.state?.over && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND * (globalThis.ChampBattleSpeed ?? 1);
       }
       // 메뉴 창이 열린 동안 게임 시간은 멈춘다(형규 지정 2026-12-14). 원작: 장면을 들어가고 나갈 때 시계를 멈추고(arm9 0x0207A2A4·0x0207A380 → 0x0207B004)
       // 다시 켜는 곳은 육성(overlay9_18)·사냥(overlay9_0 0x0211A21C)·배틀(overlay9_19 0x021136A0)뿐이다. 상점·도감·사냥터 지구본(overlay12)·케이지 편집(overlay15) 등은 시계가 멈춘 채로 돈다
