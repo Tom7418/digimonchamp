@@ -189,6 +189,9 @@
     used.add(page);
     priority?.add(page);
     const local = cell - page.start;
+    if (page.boxes) {
+      return `<canvas class="shop-row-art shop-tile" width="0" height="0" data-sheet="${page.key}" data-cell="${local}" aria-hidden="true"></canvas>`;
+    }
     const x = local % sheet.columns, y = Math.floor(local / sheet.columns);
     return `<span class="shop-row-art shop-tile" data-sheet="${page.key}" aria-hidden="true" style="background-image:var(--shop-${page.key});background-position:${-24*x}px ${-24*y}px"></span>`;
   }
@@ -228,72 +231,35 @@
     if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
   }
 
-  // 첫 화면과 실제 목록의 맨 아래를 먼저 받는다. 진열 순서가 달라져도 같은 규칙을 쓴다.
-  // 중간으로 먼저 이동하면 해당 묶음도 바로 요청한다. 나머지는 첫 외부 파일이 끝난 뒤 이어 받는다.
-  let stopSheets;
-  function scheduleSheets(list, sources) {
-    const pending = new Map(), leading = [];
-    for (const img of sources) {
-      if (img.dataset?.pending) pending.set(img.dataset.sheet, img);
-      else if (img.dataset?.sheet !== 'first') leading.push(img);
-    }
-    if (!pending.size) return;
-    let observer, timer;
-    const start = key => {
-      const img = pending.get(key);
-      if (!img || !img.isConnected) return;
-      pending.delete(key);
-      img.src = img.dataset.pending;
-      list.style.setProperty('--shop-' + key, `url('${img.dataset.pending}')`);
-      delete img.dataset.pending;
-    };
-    const stop = () => {
-      observer?.disconnect();
-      if (timer) root.clearTimeout(timer);
-      for (const img of leading) {
-        img.removeEventListener('load', finish);
-        img.removeEventListener('error', finish);
-      }
-      stopSheets = null;
-    };
-    const finish = () => {
-      if (stopSheets !== stop) return;
-      stop();
-      for (const key of pending.keys()) start(key);
-    };
-    stopSheets = stop;
-    if (!leading.length || leading.some(img => img.complete)) return finish();
-    for (const img of leading) {
-      img.addEventListener('load', finish);
-      img.addEventListener('error', finish);
-    }
-    // 느린 연결에서도 0.6초 이내에 나머지 요청을 시작해 마지막 그림 수신과 다음 요청의 왕복을 겹친다.
-    timer = root.setTimeout(finish, 600);
-    if (root.IntersectionObserver) {
-      observer = new root.IntersectionObserver(entries => {
-        if (stopSheets !== stop) return;
-        for (const entry of entries) if (entry.isIntersecting) start(entry.target.dataset.sheet);
-      }, { root: list });
-      for (const tile of list.querySelectorAll('.shop-tile')) {
-        if (pending.has(tile.dataset.sheet)) observer.observe(tile);
-      }
-    }
-  }
-
   // 상품명과 가격은 모두 남겨 키보드 탐색과 검색을 유지한다. 그림은 목록의 위아래
   // 약 세 줄까지 미리 준비하고, 한 번 그린 칸은 더 이상 관찰하지 않는다.
-  let rowObserver;
+  let rowObserver, cancelSheets;
   root.releaseShopRows = function () {
-    stopSheets?.();
+    cancelSheets?.();
     rowObserver?.disconnect();
     rowObserver = null;
   };
+  // 케이지의 원래 색으로 전송하고 빌드 때 계산한 좌표로만 그린다.
+  // 브라우저에서 여백을 찾기 위해 픽셀을 다시 읽거나 상품마다 파일을 요청하지 않는다.
+  function paintCages(list, source) {
+    if (!source.isConnected) return;
+    const key = source.dataset.sheet;
+    const page = root.SHOP_ROWS.pages.find(p => p.key === key);
+    for (const canvas of list.querySelectorAll(`canvas.shop-tile[data-sheet="${key}"]`)) {
+      const [x, y, w, h] = page.boxes[+canvas.dataset.cell];
+      const k = 48 / Math.max(w, h);
+      canvas.width = canvas.height = 48;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = k < 1;
+      ctx.drawImage(source, x, y, w, h,
+        Math.round((48 - w * k) / 2), Math.round((48 - h * k) / 2), w * k, h * k);
+    }
+  }
   root.fitShopRowIcons = function (list, C, save, items) {
     root.releaseShopRows();
     if (!list) return;
     // 일부 파일이 실패해도 이미 표시 중인 다른 묶음은 건드리지 않는다.
     const sources = items ? list.querySelectorAll('.shop-source') : [];
-    scheduleSheets(list, sources);
     for (const source of sources) {
       const recover = () => {
         if (!source.isConnected) return;
@@ -305,12 +271,41 @@
       };
       if (!source.dataset?.pending && source.complete) {
         if (!source.naturalWidth) recover();
+        else if (source.dataset?.raw) paintCages(list, source);
       } else {
+        if (source.dataset?.raw) source.addEventListener('load', () => paintCages(list, source), { once: true });
         source.addEventListener('error', () => {
           if (!source.isConnected) return;
           recover();
           observeIndividualIcons(list);
         }, { once: true });
+      }
+    }
+    // 작은 끝 묶음과 장비가 먼저 대역폭을 쓴다. 210ms 안에 큰 묶음도 요청해
+    // 느린 망에서 왕복 지연을 겹치고, 캐시 적중 시에는 기다리지 않는다.
+    const later = Array.from(sources).filter(s => s.dataset?.pending);
+    if (later.length) {
+      const lead = Array.from(sources).find(s => s.dataset?.raw && !s.dataset.pending);
+      const start = () => {
+        cancelSheets?.();
+        if (!list.isConnected) return;
+        for (const img of later) {
+          if (!img.dataset.pending) continue;
+          img.src = img.dataset.pending;
+          delete img.dataset.pending;
+        }
+      };
+      if (!lead || lead.complete) start();
+      else {
+        const timer = root.setTimeout(start, 210);
+        cancelSheets = () => {
+          root.clearTimeout(timer);
+          lead.removeEventListener('load', start);
+          lead.removeEventListener('error', start);
+          cancelSheets = null;
+        };
+        lead.addEventListener('load', start, { once: true });
+        lead.addEventListener('error', start, { once: true });
       }
     }
     observeIndividualIcons(list);
@@ -343,16 +338,16 @@
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
     const used = new Set(), priority = new Set();
-    // 900px 높이 PC에서 보이는 6줄 기준. 더 큰 화면은 관찰 콜백으로 나머지도 즉시 요청한다.
+    // PC 한 화면에 들어가는 여섯 줄을 기준으로 현재 진열된 양 끝 상품을 먼저 요청한다.
     const edge = 6;
     const rows = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it, used, i < edge || i >= items.length - edge ? priority : null)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`);
     // 한 묶음에 8줄. 모든 상품 단추는 문서에 두되 먼 묶음의 배치는 브라우저가 미룬다.
     // 그날 파는 상품에 해당하는 묶음만 한 번씩 요청한다.
-    const pages = [...used];
-    const immediate = p => priority.has(p) || !p.key.startsWith('cage');
-    const urls = pages.filter(immediate).map(p => `--shop-${p.key}:url('${p.src}')`).join(';');
+    // 현재 목록의 양 끝을 먼저 요청한다. 장비는 케이지보다 앞에 있어서 바로 불러온다.
+    const pages = [...used].sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)));
+    const urls = pages.filter(p => !p.boxes).map(p => `--shop-${p.key}:url('${p.src}')`).join(';');
     const background = pages.length ? ` style="${urls};--sheet-width:${root.SHOP_ROWS.columns * 24}px"` : '';
-    let list = pages.map(p => `<img class="shop-source" data-sheet="${p.key}" hidden ${immediate(p) ? 'src' : 'data-pending'}="${p.src}" alt="">`).join('');
+    let list = pages.map(p => `<img class="shop-source" data-sheet="${p.key}" hidden ${p.boxes ? 'data-raw="1" ' : ''}fetchpriority="${priority.has(p) ? 'high' : 'auto'}" ${p.boxes && !priority.has(p) ? 'data-pending' : 'src'}="${p.src}" alt="">`).join('');
     for (let i = 0; i < rows.length; i += 8) {
       const block = rows.slice(i, i + 8);
       list += `<div class="shop-rows" style="--rows:${block.length}">${block.join('')}</div>`;

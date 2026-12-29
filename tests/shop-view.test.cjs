@@ -82,12 +82,26 @@ test('목록 그림은 순서가 달라도 같은 상품과 케이지 레벨 업
   const [first, ...rest] = sheet.pages;
   assert.equal(first.start, 0);
   assert.match(first.src, /^data:image\/webp;base64,/);
-  for (const page of rest) assert.ok(fs.existsSync('web/' + page.src.split('?')[0]));
+  for (const [i, page] of rest.entries()) {
+    assert.ok(fs.existsSync('web/' + page.src.split('?')[0]));
+    if (!page.key.startsWith('cage')) continue;
+    // 각 원본 칸은 64×48이다. 잘못된 좌표로 옆 상품이 섞여 보이는 것을 막는다.
+    const end = rest[i + 1]?.start ?? Object.keys(sheet.cells).length;
+    assert.equal(page.boxes.length, end - page.start);
+    page.boxes.forEach(([x, y, w, h], cell) => {
+      assert.ok(w > 0 && x >= cell * 64 && x + w <= (cell + 1) * 64);
+      assert.ok(h > 0 && y >= 0 && y + h <= 48);
+    });
+  }
   const numbers = Object.values(sheet.cells);
   assert.equal(new Set(numbers).size, numbers.length);
   const item = id => ({ id, name: id, price: 10 });
   const html = ids => view.shopViewHtml(C, { bits: 100 }, ids.map(item), -1);
-  const positions = ids => Array.from(html(ids).matchAll(/background-image:var\(--shop-([a-z0-9]+)\);background-position:([^"]+)/g), m => m[1] + m[2]);
+  const positions = ids => Array.from(html(ids).matchAll(/class="shop-row-art shop-tile"[^>]+/g), m => {
+    const key = m[0].match(/data-sheet="([^"]+)"/)[1];
+    const cell = m[0].match(/data-cell="([^"]+)"/)?.[1] ?? m[0].match(/background-position:([^"]+)/)[1];
+    return key + ':' + cell;
+  });
   const opening = html(['meat', 'bigmeat', 'pill', 'medicine', 'salve', 'wire', 'gear:hand1', 'gear:bait1']);
   assert.equal((opening.match(/class="shop-source"/g) ?? []).length, 1);
   assert.doesNotMatch(opening, /rows-.*webp/);
@@ -120,45 +134,68 @@ test('상점은 실제로 진열한 마지막 여섯 상품에 맞게 우선 그
   }
   const ids = Object.keys(view.SHOP_ROWS.cells);
   const html = keys => view.shopViewHtml(C, { bits: 100 }, keys.map(id => ({id, name:id, price:1})), -1);
-  const immediate = keys => Array.from(html(keys).matchAll(/class="shop-source" data-sheet="([^"]+)" hidden src=/g), m => m[1]);
-  assert.deepEqual(immediate(ids), ['first', 'gear', 'cage5']);
-  assert.deepEqual(immediate(ids.slice(0, -6)), ['first', 'gear', 'cage4']);
-  assert.deepEqual(immediate(ids.slice(0, -1)), ['first', 'gear', 'cage4', 'cage5']);
-  assert.deepEqual(immediate(ids.slice(-4)), ['cage5']);
+  const priority = keys => Array.from(html(keys).matchAll(/class="shop-source" data-sheet="([^"]+)"[^>]*fetchpriority="high" src=/g), m => m[1]);
+  assert.deepEqual(priority(ids), ['first', 'cageEnd']);
+  assert.deepEqual(priority(ids.slice(0, -6)), ['first', 'cages']);
+  assert.deepEqual(priority(ids.slice(0, -1)), ['first', 'cages', 'cageEnd']);
+  assert.deepEqual(priority(ids.slice(-4)), ['cageEnd']);
+  assert.equal((html(ids).match(/class="shop-source"[^>]+ (?:src|data-pending)="assets/g) || []).length, 3);
+  assert.equal((html(ids).match(/data-pending=/g) || []).length, 1);
 });
 
-test('상점의 중간 묶음은 보이는 즉시 받고, 나머지는 첫 응답이나 제한 시간까지 기다린다', () => {
-  let timer, observer;
+test('케이지 묶음은 저장된 좌표로 그리며 목록이 닫힌 뒤에는 그리지 않는다', () => {
+  const view = {SHOP_ROWS:{pages:[{key:'cages',boxes:[[1,0,62,48],[64,0,48,48]]}]}};
+  vm.runInNewContext(fs.readFileSync('web/shop-view.js','utf8'),view);
+  const draws=[];
+  const tiles = [0,1].map(cell=>({dataset:{cell},getContext:()=>({drawImage(...args){draws.push(args.slice(1));}})}));
+  const source = {dataset:{sheet:'cages',raw:'1'},isConnected:true,complete:false,
+    addEventListener(type, fn){this[type]=fn;}};
+  const list={querySelectorAll:sel=>sel==='.shop-source'?[source]:sel.startsWith('canvas.')?tiles:[]};
+  view.fitShopRowIcons(list,C,{},[]);
+  source.isConnected=false;
+  source.load();
+  assert.equal(draws.length,0);
+  source.isConnected=true;
+  source.complete=true;
+  source.naturalWidth=128;
+  view.fitShopRowIcons(list,C,{},[]);
+  assert.deepEqual(draws[0].slice(0,6),[1,0,62,48,0,5]);
+  assert.deepEqual(draws[1],[64,0,48,48,0,0,48,48]);
+  assert.ok(tiles.every(tile=>tile.width===48&&tile.height===48));
+});
+
+test('중간 묶음은 끝 그림을 받거나 210ms가 지나면 한 번만 요청하고 닫힌 화면은 취소한다', () => {
+  let timer;
   const view = {
-    setTimeout(fn, ms) { assert.equal(ms, 600); timer = fn; return 1; },
+    SHOP_ROWS:{pages:[{key:"cageEnd"}]},
+    setTimeout(fn, ms) { assert.equal(ms, 210); timer = fn; return 1; },
     clearTimeout() { timer = null; },
-    IntersectionObserver: class {
-      constructor(fn) { observer = this; this.fn = fn; }
-      observe() {}
-      disconnect() { this.closed = true; }
-    },
   };
-  vm.runInNewContext(fs.readFileSync('web/shop-view.js', 'utf8'),view);
+  vm.runInNewContext(fs.readFileSync('web/shop-view.js','utf8'), view);
   function mount() {
-    const main = { dataset:{sheet:'gear'}, isConnected:true, complete:false,
-      addEventListener(type,fn) { if(type==='load') this.load = fn; }, removeEventListener() {} };
-    const pending = sheet => ({dataset:{sheet,pending:sheet+'.webp'},complete:true,isConnected:true,addEventListener() {}});
-    const a=pending('cage0'), b=pending('cage1');
-    const nodes={'.shop-source':[main,a,b],'.shop-tile':[a,b]};
-    view.fitShopRowIcons({style:{setProperty(){}},querySelectorAll:s=>nodes[s]||[]},C,{},[]);
-    return {main,a,b};
+    const events = new Map();
+    const lead = {
+      dataset: {sheet:'cageEnd', raw:'1'}, complete:false, isConnected:true,
+      addEventListener(k,fn) { if(!events.has(k)) events.set(k,new Set()); events.get(k).add(fn); },
+      removeEventListener(k,fn) { events.get(k).delete(fn); },
+    };
+    const later = {dataset:{sheet:'cages',raw:'1',pending:'middle.webp'},complete:true,addEventListener(){}};
+    const list = {isConnected:true,querySelectorAll:sel=>sel==='.shop-source'?[lead,later]:[]};
+    view.fitShopRowIcons(list,C,{},[]);
+    return {later,events,list,lead};
   }
-  const {main,a,b}=mount();
-  assert.equal(a.src,undefined);
-  observer.fn([{isIntersecting:true,target:a}]);
-  assert.equal(a.src,'cage0.webp');assert.equal(b.src,undefined);
-  main.load();
-  assert.equal(b.src,'cage1.webp');assert.equal(timer,null);assert.ok(observer.closed);
-  const expired=mount();
-  timer();assert.equal(expired.b.src,'cage1.webp');
-  const closed=mount(), late=timer;
+  const a=mount();
+  assert.equal(a.later.src,undefined);
+  timer();
+  assert.equal(a.later.src,'middle.webp');
+  assert.equal(timer,null);
+  const b=mount();
+  for(const fn of b.events.get('load')) fn();
+  assert.equal(b.later.src,'middle.webp');
+  assert.equal(timer,null);
+  const c=mount();
+  c.list.isConnected=false;
   view.releaseShopRows();
-  assert.equal(timer,null);assert.ok(observer.closed);
-  late();closed.main.load();observer.fn([{isIntersecting:true,target:closed.a}]);
-  assert.equal(closed.a.src,undefined);
+  assert.equal(timer,null);
+  assert.equal(c.later.src,undefined);
 });
