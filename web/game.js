@@ -689,7 +689,7 @@
       const potentialTag = (k) => {
         if (d.isEgg || d.potential?.[k] === undefined) return '';
         const g = C.potentialGrade(d.potential[k]), cap = C.digimonBounds(d, d.speciesId, k).max, base = C.statBounds(d.speciesId, k).max;
-        const tip = `${C.STAT_LABEL[k]} 개체값 ${g} — 최대 ${cap}${cap > base ? ` (보통 ${base}보다 +${cap - base})` : ''}`;
+        const tip = `${C.STAT_LABEL[k]} 개체값 ${g} — 최대 ${cap}${cap !== base ? ` (보통 ${base}보다 ${cap > base ? '+' : ''}${cap - base})` : ' (보통과 같음)'}`;
         // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
         return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
       };

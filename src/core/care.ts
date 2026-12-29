@@ -1,6 +1,6 @@
 import { applyTraining } from './training';
 import facilityEffects from '../data/facility-effects.json';
-import { digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
+import { bestCap, digimonBounds, evolvedResistance, evolvedStats, potentialFromStats, upgradeStats } from './stats';
 import { EGG_CAP, CARE_TICK_MINUTES, careTickIndex, isCareTick, hasOriginalCapacity, type Cage, CAGE_LEVEL_FACTOR, CAGE_LEVEL_ROWS, CAGE_LEVEL_SIDE_FACTOR, CAGE_SHOP, CAGE_RENAMES, CAGES, SPECIES, dateOf, DAY_END_MINUTE, DAY_START_HOUR, EGG_MINUTES, EGG_TAPS, initialResistance, initialStats, potentialFromRolls, getCage, getSpecies, originalSpecies, MIN_PER_DAY, START_CAGES, START_CLOCK, STAGE_LABEL, statBounds, isJogressCurve } from './data';
 import { endOfLife, findEvolution, lifespanOf, maxStageForRank, type EvoResult } from './evolution';
 import { defaultRng, pick, roll103, type Rng } from './rng';
@@ -346,11 +346,14 @@ function tickRestCycle(d: Digimon, rng: Rng, night: boolean, clock?: number): bo
   return isSleeping(d);
 }
 
-function clampToOriginal(d: Digimon): Digimon {
+function clampToOriginal(d: Digimon, keepTrained = false): Digimon {
   let changed = false;
   const stats = { ...d.stats };
   for (const k of STAT_KEYS) {
-    const { max } = digimonBounds(d, d.speciesId, k);
+    // keepTrained: 잠재력 폭을 90~110%로 넓힌 뒤(2026-12-29) 잠재력이 낮은 개체가 예전에 키운 값은 깎지 않는다 —
+    // 이 종이 가질 수 있는 가장 높은 최대값(잠재력 1)으로만 자른다. 잠재력이 없는 옛 디지몬은 예전처럼 종 최대값
+    const own = digimonBounds(d, d.speciesId, k).max;
+    const max = keepTrained && d.potential ? Math.max(own, bestCap(statBounds(d.speciesId, k).max, k)) : own;
     if (stats[k] > max) { stats[k] = max; changed = true; }
   }
   if (!changed) return d;
@@ -436,7 +439,7 @@ export function upgradeSave(save: SaveData): SaveData {
   // (넘긴 만큼은 이제 보너스로 늘 붙는다). 보너스가 없는 개체는 그대로
   s.digimon = s.digimon.map((d) => (d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d));
   // 2026-12-14 조그레스 종 등급·능력치별 끝 칸(형규 지정): 새 최고치를 넘은 능력치는 불러올 때 새 최고치로 깎는다(낮아진 최저치로 올리지는 않음)
-  s.digimon = s.digimon.map((d) => (!d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d));
+  s.digimon = s.digimon.map((d) => (!d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d, true) : d));
   // 2026-12-18 개체 잠재력(형규 지정): 잠재력이 없는 예전 디지몬은 지금 능력치가 종 범위에서 어디쯤인지로 정한다 (알은 부화할 때). 예전 규칙 자르기 뒤에 해야 넘긴 몫이 잠재력으로 둔갑하지 않는다
   s.digimon = s.digimon.map((d) => (!d.isEgg && !d.potential && SPECIES[d.speciesId] ? { ...d, potential: potentialFromStats(d) } : d));
   // 2026-12-03 디지에그화 보너스가 '디지에그화 횟수 × 1%'로 바뀌어 예전 칸(ceilingBonus, 생마다 진행도 × 10%)은 쓰지 않는다

@@ -116,7 +116,8 @@
       const values = C.STAT_KEYS.map(k => {
         const p = d.potential?.[k], n = d.stats[k];
         if (p !== undefined && (!Number.isFinite(p) || p < 0 || p > 1)) reject();
-        if (!uint(n, d.isEgg ? 0 : C.digimonBounds(d, d.speciesId, k).max)) reject();
+        // 잠재력 폭이 90~110%가 된 뒤(2026-12-29) 낮은 개체가 예전에 키운 값은 개체 최대보다 클 수 있어, 종의 가장 높은 최대값(잠재력 1)까지 받는다
+        if (!uint(n, d.isEgg ? 0 : Math.max(C.digimonBounds(d, d.speciesId, k).max, C.potentialCap(C.statBounds(d.speciesId, k).max, 1, k)))) reject();
         d.stats[k] = null;
         return n;
       });

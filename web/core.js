@@ -3479,17 +3479,23 @@ var ChampCore = (function(exports) {
 		perEgg: .25,
 		maxEggs: 100
 	};
-	/** 잠재력이 다 차면 종 최대값의 +10% (형규 지정 2026-12-18) */
+	/**
+	* 개체 잠재력의 최대값 폭 (웹판). 잠재력 0 → 종 최대값의 90%, 0.5 → 100%(원작 최대), 1 → 110%.
+	* 2026-12-18 처음에는 100~110%였으나 낮은 개체와 중간 개체가 다 키우면 거의 같아져 변별력이 없어(형규 지적 2026-12-29) 아래로도 넓혔다.
+	*/
+	var POTENTIAL_MIN = -.1;
 	var POTENTIAL_MAX = .1;
 	/** 잠재력 p(0~1)를 받은 개체의 최대값. HP는 10 단위로 내림 */
 	function potentialCap(max, p, key) {
-		const raw = max * (1 + POTENTIAL_MAX * Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0)));
-		return Math.max(max, key === "hp" ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9));
+		const raw = max * (.9 + .2 * Math.max(0, Math.min(1, Number.isFinite(p) ? p : .5)));
+		return key === "hp" ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9);
 	}
-	/** 잠재력 등급: S 9% 이상, A 7%, B 4%, C 1% 이상, D 그 아래 (잠재력 × 10%) */
+	/** 이 종 개체가 가질 수 있는 가장 높은 최대값 (잠재력 1). 통신·클라우드 검사와 옛 규칙 자르기에 쓴다 */
+	var bestCap = (max, key) => potentialCap(max, 1, key);
+	/** 잠재력 등급: S 0.9 이상(최대 +8% 이상), A 0.7, B 0.4, C 0.1 이상, D 그 아래 */
 	function potentialGrade(p) {
-		const pct = Math.max(0, Math.min(1, p ?? 0)) * POTENTIAL_MAX * 100;
-		return pct >= 9 ? "S" : pct >= 7 ? "A" : pct >= 4 ? "B" : pct >= 1 ? "C" : "D";
+		const q = Math.max(0, Math.min(1, p ?? 0));
+		return q >= .9 ? "S" : q >= .7 ? "A" : q >= .4 ? "B" : q >= .1 ? "C" : "D";
 	}
 	/** 예전 저장의 디지몬: 지금 능력치가 종 범위(최저~최대)에서 어디쯤인지로 잠재력을 정한다 */
 	function potentialFromStats(d) {
@@ -3504,7 +3510,7 @@ var ChampCore = (function(exports) {
 		if (typeof id !== "string" || p === void 0) return b;
 		return {
 			min: b.min,
-			max: potentialCap(b.max, p, key)
+			max: Math.max(b.min, potentialCap(b.max, p, key))
 		};
 	}
 	/** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 0.25% (100번 = 25%). 조그레스 몸은 짝과 큰 쪽 */
@@ -7944,11 +7950,12 @@ var ChampCore = (function(exports) {
 		}
 		return isSleeping(d);
 	}
-	function clampToOriginal(d) {
+	function clampToOriginal(d, keepTrained = false) {
 		let changed = false;
 		const stats = { ...d.stats };
 		for (const k of STAT_KEYS) {
-			const { max } = digimonBounds(d, d.speciesId, k);
+			const own = digimonBounds(d, d.speciesId, k).max;
+			const max = keepTrained && d.potential ? Math.max(own, bestCap(statBounds(d.speciesId, k).max, k)) : own;
 			if (stats[k] > max) {
 				stats[k] = max;
 				changed = true;
@@ -8059,7 +8066,7 @@ var ChampCore = (function(exports) {
 			cage: renamed(d.cage)
 		} : d);
 		s.digimon = s.digimon.map((d) => d.ceilingBonus && !d.isEgg ? clampToOriginal(d) : d);
-		s.digimon = s.digimon.map((d) => !d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d) : d);
+		s.digimon = s.digimon.map((d) => !d.isEgg && isJogressCurve(d.speciesId) ? clampToOriginal(d, true) : d);
 		s.digimon = s.digimon.map((d) => !d.isEgg && !d.potential && SPECIES[d.speciesId] ? {
 			...d,
 			potential: potentialFromStats(d)
@@ -21526,6 +21533,7 @@ var ChampCore = (function(exports) {
 	exports.POOP_INTERVAL_BY_STAGE = POOP_INTERVAL_BY_STAGE;
 	exports.POOP_MAX = POOP_MAX;
 	exports.POTENTIAL_MAX = POTENTIAL_MAX;
+	exports.POTENTIAL_MIN = POTENTIAL_MIN;
 	exports.PRELIM = PRELIM;
 	exports.PRELIM_MIN_RANK = PRELIM_MIN_RANK;
 	exports.PRELIM_PRIZE = PRELIM_PRIZE;
@@ -21657,6 +21665,7 @@ var ChampCore = (function(exports) {
 	exports.battleMapFor = battleMapFor;
 	exports.battleSkills = battleSkills;
 	exports.bellyAdd = bellyAdd;
+	exports.bestCap = bestCap;
 	exports.bestRope = bestRope;
 	exports.bestSkillFor = bestSkillFor;
 	exports.biteFloorFood = biteFloorFood;

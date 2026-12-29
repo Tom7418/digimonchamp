@@ -547,3 +547,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 0.66.1: 진화 칸 그림을 dexPortraitHtml fit [80,64,2]로(EVO_FIT). 가로 휴대폰은 예전처럼 그림 숨김(.dex-fit 포함).
 - 0.67.0: askEvoHideOnce — 튜토리얼 offerOnce처럼 한 번 묻기. 키 champion-hide-evo-asked. 바쁘면(창·메일·타이틀·튜토리얼 진행) 2초마다 최대 10분 기다림.
 - 0.67.1: 도전 메일·매입 제안·조그레스 창의 단추를 .tbtn small yellow/blue(.tbtn-row)로 통일. 예전에는 기본 단추라 거절이 흰색이었다.
+
+## 2026-12-29 Claude (0.68.0 개체값 폭 90~110%)
+- stats.ts potentialCap: max × (0.9 + 0.2p), POTENTIAL_MIN −0.1. bestCap(max,k)=잠재력 1. digimonBounds 최대는 종 최소 아래로 안 내려감.
+- 낮은 개체가 예전에 키운 값 보존: 훈련은 원래 범위 밖 값 보존, upgradeSave 조그레스 자르기 clampToOriginal(d,true)는 잠재력 1 최대값까지, cloud-save.js 검사도 잠재력 1 최대값.
+- 통신 대전 서버 상한·NPC는 그대로(위쪽 끝 110% 변화 없음).

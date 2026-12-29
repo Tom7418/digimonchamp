@@ -21,18 +21,24 @@ export function rebirthPercent(eggs: number): number {
  */
 export const CEILING_BONUS = { perEgg: 0.25, maxEggs: 100 } as const;
 
-/** 잠재력이 다 차면 종 최대값의 +10% (형규 지정 2026-12-18) */
+/**
+ * 개체 잠재력의 최대값 폭 (웹판). 잠재력 0 → 종 최대값의 90%, 0.5 → 100%(원작 최대), 1 → 110%.
+ * 2026-12-18 처음에는 100~110%였으나 낮은 개체와 중간 개체가 다 키우면 거의 같아져 변별력이 없어(형규 지적 2026-12-29) 아래로도 넓혔다.
+ */
+export const POTENTIAL_MIN = -0.1;
 export const POTENTIAL_MAX = 0.1;
 /** 잠재력 p(0~1)를 받은 개체의 최대값. HP는 10 단위로 내림 */
 export function potentialCap(max: number, p: number | undefined, key: StatKey): number {
-  const q = Math.max(0, Math.min(1, Number.isFinite(p) ? (p as number) : 0));
-  const raw = max * (1 + POTENTIAL_MAX * q);
-  return Math.max(max, key === 'hp' ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9));
+  const q = Math.max(0, Math.min(1, Number.isFinite(p) ? (p as number) : 0.5));
+  const raw = max * (1 + POTENTIAL_MIN + (POTENTIAL_MAX - POTENTIAL_MIN) * q);
+  return key === 'hp' ? Math.floor(raw / 10) * 10 : Math.floor(raw + 1e-9);
 }
-/** 잠재력 등급: S 9% 이상, A 7%, B 4%, C 1% 이상, D 그 아래 (잠재력 × 10%) */
+/** 이 종 개체가 가질 수 있는 가장 높은 최대값 (잠재력 1). 통신·클라우드 검사와 옛 규칙 자르기에 쓴다 */
+export const bestCap = (max: number, key: StatKey) => potentialCap(max, 1, key);
+/** 잠재력 등급: S 0.9 이상(최대 +8% 이상), A 0.7, B 0.4, C 0.1 이상, D 그 아래 */
 export function potentialGrade(p: number | undefined): 'S' | 'A' | 'B' | 'C' | 'D' {
-  const pct = Math.max(0, Math.min(1, p ?? 0)) * POTENTIAL_MAX * 100;
-  return pct >= 9 ? 'S' : pct >= 7 ? 'A' : pct >= 4 ? 'B' : pct >= 1 ? 'C' : 'D';
+  const q = Math.max(0, Math.min(1, p ?? 0));
+  return q >= 0.9 ? 'S' : q >= 0.7 ? 'A' : q >= 0.4 ? 'B' : q >= 0.1 ? 'C' : 'D';
 }
 /** 예전 저장의 디지몬: 지금 능력치가 종 범위(최저~최대)에서 어디쯤인지로 잠재력을 정한다 */
 export function potentialFromStats(d: Pick<Digimon, 'speciesId' | 'stats'>): Record<StatKey, number> {
@@ -46,7 +52,7 @@ export function potentialFromStats(d: Pick<Digimon, 'speciesId' | 'stats'>): Rec
 export function digimonBounds(d: object | null | undefined, id: string | number, key: StatKey): { min: number; max: number } {
   const b = statBounds(id, key), p = (d as { potential?: Digimon['potential'] } | null | undefined)?.potential?.[key];
   if (typeof id !== 'string' || p === undefined) return b;
-  return { min: b.min, max: potentialCap(b.max, p, key) };
+  return { min: b.min, max: Math.max(b.min, potentialCap(b.max, p, key)) };
 }
 
 type BonusSource = { eggs?: number; jogress?: { partner?: { eggs?: number } } } | null | undefined;

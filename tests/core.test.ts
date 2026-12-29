@@ -2233,7 +2233,9 @@ describe('원본 능력치 생성·진화·저장 이전', () => {
     expect(JSON.stringify(d)).toBe(before);
     for (const key of ['hp','tp','atk','def','int','spd'] as const) d.stats[key] = 100000;
     const limited = evolvedStats(d, '아구몬', 100, () => 0.999);
-    for (const key of ['hp','tp','atk','def','int','spd'] as const) expect(limited[key]).toBe(statBounds('아구몬', key).max);
+    // 잠재력 0(난수 0)인 개체라 종 최대값의 90%에서 멈춘다 (2026-12-29 잠재력 폭 90~110%)
+    for (const key of ['hp','tp','atk','def','int','spd'] as const) expect(limited[key]).toBe(digimonBounds(d, '아구몬', key).max);
+    expect(limited.hp).toBe(960); // 1070 × 0.9 → 10 단위 내림
   });
   it('재탄생 횟수 보정과 원본99 경계도 보존한다', () => {
     expect([0,1,6,10,19,20,98,99,100,101].map(rebirthPercent)).toEqual([0,5,8,10,20,25,25,99,50,50]);
@@ -3545,15 +3547,16 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toBe(mailText(112, { name: '아구몬', num: 6480 }));
     expect(offerText({ id: 0x64, uid: 1, price: 6480, from: '디지몬 콜렉터' }, '아구몬')).toContain('6,480bit');
   });
-  it('개체 잠재력 (형규 지정 2026-12-18): 처음 굴린 위치로 능력치마다 정하고, 최대값을 최대 10% 올린다', () => {
+  it('개체 잠재력 (형규 지정 2026-12-18, 폭 2026-12-29): 처음 굴린 위치로 능력치마다 정하고, 최대값을 종 최대의 90~110%로 정한다', () => {
     // 아구몬 HP는 600~710(10 단위 12칸) — 650은 5/11 위치
     const seq = (...v: number[]) => { let i = 0; return () => v[Math.min(i++, v.length - 1)]; };
     const d = newDigimon(1, '아구몬', seq(0, 5 / 12 + 0.001, 0, 0, 0.999, 0.5, 0.999, 0.5)); // 성격, HP·TP·공격·방어·지능·민첩
     expect(d.stats.hp).toBe(650);
     expect(d.potential!.hp).toBeCloseTo(5 / 11);
-    expect(digimonBounds(d, '아구몬', 'hp').max).toBe(1110); // 1070 × 1.045 → 10 단위 내림
+    expect(digimonBounds(d, '아구몬', 'hp').max).toBe(1060); // 1070 × (0.9 + 0.2 × 5/11) → 10 단위 내림
     expect(d.potential!.atk).toBe(0);
-    expect(digimonBounds(d, '아구몬', 'atk').max).toBe(53);
+    expect(digimonBounds(d, '아구몬', 'atk').max).toBe(47); // 잠재력 0 → 53 × 0.9
+    expect(digimonBounds({ ...d, potential: { ...d.potential!, atk: 0.5 } }, '아구몬', 'atk').max).toBe(53); // 중간 개체 = 원작 최대
     expect(digimonBounds(d, '아구몬', 'def').max).toBe(58);
     expect(potentialGrade(1)).toBe('S');
     expect(potentialGrade(0.75)).toBe('A');
@@ -3570,6 +3573,17 @@ describe('아침 메일 (원본 0x21120E4·0x2129944)', () => {
     expect(t.stats.atk).toBe(58); // 종 최대 53을 넘어 이 개체 최대 58까지
     applyTraining(t, getCage('체육관'), 0, seq(0, 0.5, 0.5));
     expect(t.stats.atk).toBe(58);
+    // 잠재력이 낮아 개체 최대보다 이미 높은 값(예전에 키운 값)은 훈련해도 깎이지 않는다
+    const low = { ...full, potential: { ...full.potential, atk: 0 }, stats: { ...full.stats, atk: 52 } };
+    applyTraining(low, getCage('체육관'), 0, seq(0, 0.5, 0.5));
+    expect(low.stats.atk).toBe(52);
+    // 불러올 때도 조그레스 자르기는 잠재력 1 최대값까지만 자른다 (예전에 키운 값 보존)
+    const zero = { hp: 0, tp: 0, atk: 0, def: 0, int: 0, spd: 0 };
+    const tou = { ...newDigimon(5, '토우몬', () => 0.5), potential: zero };
+    tou.stats.atk = statBounds('토우몬', 'atk').max;
+    const kept = upgradeSave({ ...freshEggSave(0), digimon: [tou] }).digimon[0];
+    expect(kept.stats.atk).toBe(statBounds('토우몬', 'atk').max);
+    expect(digimonBounds(kept, '토우몬', 'atk').max).toBeLessThan(kept.stats.atk);
   });
   it('개체 잠재력: 처음 알은 부화할 때 정하고, 디지에그화로 다시 태어나면 원래 잠재력을 그대로 쓴다', () => {
     const s0 = freshEggSave(0, () => 0.5);
