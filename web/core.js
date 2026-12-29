@@ -9326,6 +9326,27 @@ var ChampCore = (function(exports) {
 	function cleanDigimonName(name) {
 		return [...String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim()].slice(0, 8).join("");
 	}
+	/** 팀 이름 최대 글자 수 (웹판 임시: 원작 팀 이름 칸 길이는 미확인, NPC 팀 이름은 6글자 안팎) */
+	var TEAM_NAME_MAX = 8;
+	/** 내 팀 이름 바꾸기. 빈 이름이면 기본('우리')으로 되돌린다. 끝의 '팀'은 중계가 붙이므로 뗀다 */
+	function renameTeam(save, name) {
+		const raw = String(name ?? "").trim().replace(/\s*팀$/, "");
+		if ([...raw].length > 8) return fail(save, `팀 이름은 8글자까지 정할 수 있어요.`);
+		const team = [...raw.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ")].slice(0, 8).join("");
+		const { teamName: _old, ...rest } = save;
+		return team ? {
+			ok: true,
+			message: `팀 이름을 「${team}팀」으로 정했습니다.`,
+			save: {
+				...rest,
+				teamName: team
+			}
+		} : {
+			ok: true,
+			message: "팀 이름을 기본으로 되돌렸습니다.",
+			save: rest
+		};
+	}
 	function renameDigimon(save, uid, name) {
 		const d = save.digimon.find((x) => x.uid === uid);
 		if (!d) return fail(save, "디지몬을 찾을 수 없습니다.");
@@ -21602,6 +21623,7 @@ var ChampCore = (function(exports) {
 	exports.STRESS = STRESS;
 	exports.SUMMER = SUMMER;
 	exports.TEAM_FACE_FOES = TEAM_FACE_FOES;
+	exports.TEAM_NAME_MAX = TEAM_NAME_MAX;
 	exports.TERRAIN_HIT = TERRAIN_HIT;
 	exports.THINK_INT_MAX = THINK_INT_MAX;
 	exports.THINK_MIN_SECONDS = THINK_MIN_SECONDS;
@@ -21915,6 +21937,7 @@ var ChampCore = (function(exports) {
 	exports.relocate = relocate;
 	exports.remember = remember;
 	exports.renameDigimon = renameDigimon;
+	exports.renameTeam = renameTeam;
 	exports.reqScale = reqScale;
 	exports.resistBounds = resistBounds;
 	exports.resistTrainedRatio = resistTrainedRatio;

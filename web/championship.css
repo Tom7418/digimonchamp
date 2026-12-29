@@ -1368,3 +1368,10 @@ aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!importa
 .battle-skip{position:absolute;right:1.5%;bottom:2.5%;padding:3px 9px;border:1.5px solid #e8b52a;border-radius:3px;background:rgba(20,26,24,.72);color:#fff3c2;font-size:clamp(9px,1.05vw,12px);font-weight:700;cursor:pointer}
 .battle-skip:hover{background:rgba(60,48,10,.85)}
 .battle-skip[hidden]{display:none}
+.battle-announce.under-board{visibility:hidden}
+.entry-team-head{display:flex;align-items:center;gap:8px}
+.entry-team-rename{padding:1px 7px;border:1px solid #e8b52a;border-radius:3px;background:#2a2a1a;color:#ffe9a8;font-size:11px;cursor:pointer}
+.entry-team-edit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 6px}
+.entry-team-edit input{width:9em;padding:3px 6px}
+.entry-team-edit small{flex-basis:100%;color:#cfd8d4}
+.entry-team-edit[hidden]{display:none}

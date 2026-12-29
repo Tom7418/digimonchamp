@@ -1435,6 +1435,16 @@ export const DIGIMON_NAME_MAX = 8;
 export function cleanDigimonName(name: string): string {
   return [...String(name ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, DIGIMON_NAME_MAX).join('');
 }
+/** 팀 이름 최대 글자 수 (웹판 임시: 원작 팀 이름 칸 길이는 미확인, NPC 팀 이름은 6글자 안팎) */
+export const TEAM_NAME_MAX = 8;
+/** 내 팀 이름 바꾸기. 빈 이름이면 기본('우리')으로 되돌린다. 끝의 '팀'은 중계가 붙이므로 뗀다 */
+export function renameTeam(save: SaveData, name: string): ActionResult {
+  const raw = String(name ?? '').trim().replace(/\s*팀$/, '');
+  if ([...raw].length > TEAM_NAME_MAX) return fail(save, `팀 이름은 ${TEAM_NAME_MAX}글자까지 정할 수 있어요.`);
+  const team = [...raw.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ')].slice(0, TEAM_NAME_MAX).join('');
+  const { teamName: _old, ...rest } = save;
+  return team ? { ok: true, message: `팀 이름을 「${team}팀」으로 정했습니다.`, save: { ...rest, teamName: team } } : { ok: true, message: '팀 이름을 기본으로 되돌렸습니다.', save: rest };
+}
 export function renameDigimon(save: SaveData, uid: number, name: string): ActionResult {
   const d = save.digimon.find((x) => x.uid === uid);
   if (!d) return fail(save, '디지몬을 찾을 수 없습니다.');

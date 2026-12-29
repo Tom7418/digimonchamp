@@ -1989,7 +1989,7 @@
   }
   function battleMenu(challengeOnly = false) {
     leaveFarm();
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();}});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다
@@ -2029,7 +2029,7 @@
     if (typeof board !== 'undefined') board.close?.();
     battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
     // 배틀 시작·끝 연출 (원본 overlay9_19 배틀 단계, battle-intro.js). '짧게'는 READY!·FIGHT!만 (웹판 옵션)
-    battle.teams=[0,1].map(t=>{const us=state.units.filter(u=>u.team===t);return {name:t===0&&!tamer?'우리':battle.names[t],ids:us.map(u=>u.id),names:us.map(u=>u.name)};});
+    battle.teams=[0,1].map(t=>{const us=state.units.filter(u=>u.team===t);return {name:t===0?(save.teamName||tamer||'우리'):battle.names[t],ids:us.map(u=>u.id),names:us.map(u=>u.name)};});
     battle.intro=window.createBattleIntro?.({mode:battleIntroMode(),mapId:map?.id??0,teams:battle.teams})??null;
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
@@ -2086,22 +2086,14 @@
     syncBattleIntroToggle();
     globalThis.ChampSound?.play('menu');
   });
-  // 중계 줄을 위쪽 글상자에 보인다(원작 전광판 중계). 끝나면 최근 전투 기록 두 줄로 돌아간다.
-  function showBattleTicker(b, line) {
-    const box = $('#battle-announce');
-    const key = line ? line.text : null;
-    if (!box || b.tickerKey === key) return;
-    b.tickerKey = key;
-    if (line) {
-      const cls = line.team === 0 ? ' ticker-own' : line.team === 1 ? ' ticker-foe' : '';
-      box.innerHTML = `<p class="ticker${cls}">${esc(line.text)}</p>`;
-    } else box.innerHTML = (b.announce ?? []).map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
-  }
   function syncBattleSkip(b) {
     const btn = $('#battle-skip');
     if (!btn) return;
     const show = !!((b.intro && !b.intro.started) || (b.outro && !b.outro.done));
     if (btn.hidden === show) btn.hidden = !show;
+    // 중계 전광판이 떠 있는 동안 위쪽 기록 글상자는 감춘다(같은 자리)
+    const box = $('#battle-announce'), cover = show || !!b.intro?.board?.visible;
+    if (box?.classList && box.classList.contains('under-board') !== cover) box.classList.toggle('under-board', cover);
   }
   const BATTLE_SPEED_KEY = 'champion-web-battle-speed';
   function battleSpeed() {
@@ -2248,7 +2240,7 @@
     }
     // 끝 연출(FINISH!/TIME UP! → WIN!/LOSE!)이 끝나면 결과로 넘어간다
     if(b.outro&&!b.done){
-      b.outro.tick(dt);showBattleTicker(b,b.outro.ticker);syncBattleSkip(b);
+      b.outro.tick(dt);syncBattleSkip(b);
       tickBattleArt(b,dt);drawArena(dt);
       if(b.outro.done)finishBattle();
       return;
@@ -2257,7 +2249,7 @@
     if(b.intro&&!b.intro.done){
       b.intro.tick(dt);
       if(b.intro.takeStart())battleLog('배틀 스타트!'); // 원작 txt_list 1850
-      showBattleTicker(b,b.intro.ticker);syncBattleSkip(b); // 맵 중계는 FIGHT! 뒤에도 마저 흐른다
+      syncBattleSkip(b);
       if(!b.intro.started){tickBattleArt(b,dt);drawArena(dt);return;}
     }
     // 강조 중에는 다음 전투 틱을 보류하고 컷인 공격의 명중만 처리한다.
@@ -2359,7 +2351,7 @@
     // 마지막 명중의 HP 감소를 보여 준 뒤 결과로 넘어간다. 대기 중 엔진 틱은 진행하지 않는다.
     if (finishReady()) {
       const outro=globalThis.createBattleOutro?.({timeUp:b.state.reason==='timeout',winner:b.state.winner,teams:b.teams??[],elapsed:b.state.t});
-      if(outro&&b.teams){b.outro=outro;showBattleTicker(b,outro.ticker);syncBattleSkip(b);}
+      if(outro&&b.teams){b.outro=outro;syncBattleSkip(b);}
       else finishBattle();
     }
   }
@@ -2374,7 +2366,6 @@
     const box = $('#battle-announce');
     if (box && typeof battle !== 'undefined' && battle) {
       battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-2);
-      if (battle.tickerKey) return; // 중계 줄이 나오는 동안은 기록만 쌓는다
       box.innerHTML = battle.announce.map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
     }
   }
@@ -2690,6 +2681,7 @@
     }
   }
   // 전광판(READY!·FIGHT!·FINISH!·TIME UP!·WIN!·LOSE!), 창 열림, 화면 번쩍임 — 화면 좌표
+  let boardFont = null;
   function drawBattleBoard(ctx, el) {
     const intro = battle.intro, outro = battle.outro;
     if (intro && intro.curtain < 1) {
@@ -2699,7 +2691,8 @@
     }
     const board = outro?.board ?? intro?.board;
     if (!board) return;
-    board.draw(ctx, introSheet(), el.width / 2, el.height * 0.45, 1.4);
+    // 경기장 위쪽, 원본 판(256×64)의 1.55배 — 중계 3줄이 들어가는 크기 (웹판, 형규 지정 2026-12-29)
+    board.draw(ctx, introSheet(), el.width / 2, el.height * 0.235, 1.55, boardFont ??= (globalThis.getComputedStyle?.(document.body)?.fontFamily || 'sans-serif'));
     if (board.flash) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, 0, el.width, el.height); }
   }
   function drawBattleRecord(units, shownHp, downLabel) {
