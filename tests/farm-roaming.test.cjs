@@ -316,10 +316,10 @@ test('선택하지 않은 디지몬의 훈련만 끝나면 일지만 갱신하�
 
 test('사육장 정보와 최근 일지는 달라진 텍스트만 교체하며 새 게임에는 기록을 비운다',()=>{
  const source=fs.readFileSync('web/game.js','utf8');
- let writes=0;
+ let writes=0,reads=0;
  class Node {
   children=[];
-  get textContent(){return this.text;}
+  get textContent(){reads++;return this.text;}
   set textContent(text){this.text=text;writes++;}
   get lastElementChild(){return this.children.at(-1);}
   append(...nodes){for(const n of nodes){this.children.push(n);n.remove=()=>this.children.splice(this.children.indexOf(n),1);}}
@@ -330,13 +330,36 @@ test('사육장 정보와 최근 일지는 달라진 텍스트만 교체하며 �
  const logs=Array.from({length:9},(_,i)=>({time:'08:00',text:'기록 '+i}));
  c.setText('#name','테스트');c.renderJournal(logs);
  assert.equal(journal.children.length,8);
- const first=journal.children[0],n=writes;
+ const first=journal.children[0],n=writes,oldReads=reads;
  c.setText('#name','테스트');c.renderJournal(logs);
  assert.equal(writes,n);
+ assert.equal(reads,oldReads+1); // 이름 한 번만 읽고 일지의 16개 텍스트는 다시 읽지 않는다.
  logs[0].text='<b>변화</b>';c.renderJournal(logs);
  assert.equal(writes,n+1);assert.equal(journal.children[0],first);
  assert.equal(first.children[1].textContent,logs[0].text);
  c.renderJournal([]);assert.equal(journal.children.length,0);
+});
+
+test('디지몬 탭은 같은 단추의 이름·상태·선택을 고치고 팀이 줄면 남은 단추를 제거한다',()=>{
+ const code=fs.readFileSync('web/game.js','utf8'),buttons=[];
+ const c=vm.createContext({
+  save:{digimon:[{nick:'첫째'},{nick:'둘째',poop:3}]},view:{selected:0},nameOf:d=>d.nick,
+  $:()=>({append:b=>buttons.push(b)}),
+  document:{createElement:()=>({dataset:{},classList:{toggle(k,v){this[k]=v;}},
+   setAttribute(k,v){this[k]=v;},remove(){buttons.splice(buttons.indexOf(this),1);}})}
+ });
+ vm.runInContext(code.slice(code.indexOf('  const partnerTabs ='),code.indexOf('  let lastVitals;')),c);
+ c.renderPartnerTabs();
+ const [a,b]=buttons;
+ assert.equal(b.textContent,'둘째 ●');
+ c.view.selected=1;
+ c.save.digimon[1]={nick:'<b>이름</b>',injured:true};
+ c.renderPartnerTabs();
+ assert.equal(buttons[1],b);
+ assert.equal(b.textContent,'<b>이름</b> ✚');
+ assert.equal(a['aria-pressed'],'false');
+ assert.equal(b['aria-pressed'],'true');
+ c.save.digimon=[];c.renderPartnerTabs();assert.equal(buttons.length,0);
 });
 
 test('훈련 문구는 그리기 함수를 재사용하면서 이동과 남은 시간에 따라 위치와 투명도를 갱신한다',()=>{

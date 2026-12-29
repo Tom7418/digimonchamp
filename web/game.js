@@ -421,20 +421,24 @@
     const node = $(sel);
     if (node.textContent !== text) node.textContent = text;
   }
-  // 최근 기록 여덟 줄은 재사용한다. 사용자 이름 등이 포함되므로 텍스트로만 채운다.
+  // 최근 여덟 줄만 보관한다. 같은 배열 안에서 문구가 바뀌어도 감지하도록 값만 비교한다.
+  const journalRows = [];
   function renderJournal(logs) {
-    const list = $('#journal'), count = Math.min(8, logs.length);
-    while (list.children.length > count) list.lastElementChild.remove();
+    const count = Math.min(8, logs.length);
+    while (journalRows.length > count) journalRows.pop().row.remove();
     for (let i = 0; i < count; i++) {
-      let row = list.children[i];
-      if (!row) {
-        row = document.createElement('li');
-        row.append(document.createElement('time'), document.createElement('span'));
-        list.append(row);
+      const log = logs[i];
+      let line = journalRows[i];
+      if (!line) {
+        const row = document.createElement('li');
+        const time = document.createElement('time'), message = document.createElement('span');
+        row.append(time, message);
+        $('#journal').append(row);
+        line = { row, time, message };
+        journalRows.push(line);
       }
-      const [time, message] = row.children;
-      if (time.textContent !== logs[i].time) time.textContent = logs[i].time;
-      if (message.textContent !== logs[i].text) message.textContent = logs[i].text;
+      if (line.stamp !== log.time) line.time.textContent = line.stamp = log.time;
+      if (line.text !== log.text) line.message.textContent = line.text = log.text;
     }
   }
   function checkReadyEvolutions() {
@@ -533,6 +537,125 @@
     return `<div class="sched-detail">${story ? `<p>${esc(story)}</p>` : ''}${rules ? `<p class="sched-rules">${rules}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
   }
 
+  // 순서와 선택은 syncTeam에서 맞춘다. 이름·상태 표시만 고쳐 가로 스크롤과 포커스를 유지한다.
+  const partnerTabs = [];
+  function renderPartnerTabs() {
+    const team = save.digimon;
+    while (partnerTabs.length > team.length) partnerTabs.pop().button.remove();
+    for (let i = 0; i < team.length; i++) {
+      const d = team[i], active = i === view.selected;
+      const label = nameOf(d) + (d.sick || d.injured ? ' ✚' : d.poop >= 3 ? ' ●' : '');
+      let tab = partnerTabs[i];
+      if (!tab) {
+        const button = document.createElement('button');
+        button.dataset.partner = String(i);
+        $('#partner-tabs').append(button);
+        tab = { button };
+        partnerTabs.push(tab);
+      }
+      if (tab.label !== label) tab.button.textContent = tab.label = label;
+      if (tab.active !== active) {
+        tab.active = active;
+        tab.button.classList.toggle('active', active);
+        tab.button.setAttribute('aria-pressed', String(active));
+      }
+    }
+  }
+
+  // HP와 포만감이 변해도 움직이는 HP 막대를 새로 만들지 않는다.
+  let lastVitals;
+  function renderVitals(d) {
+    const max = d.isEgg ? 0 : C.effectiveStats(d).hp;
+    const hp = d.isEgg ? 0 : Math.round(C.hpOf(d) * max / Math.max(1, d.stats.hp));
+    const hunger = d.hunger;
+    let v = lastVitals;
+    if (!v || v.uid !== d.uid) {
+      const bar = window.hpBarHtml?.(hp, max, farmHealth?.sample(d.uid, hp, max) ?? hp)
+        ?? '<div class="track"><i></i></div>';
+      setHtml('#vitals', `<div class="vital" data-pet-hp="${d.uid}"><span>HP</span>${bar}<span class="hp-number"></span></div>`
+        + '<div class="vital"><span>포만감</span><div class="track"><i></i></div><span></span></div>');
+      const [health, food] = $('#vitals').children;
+      v = lastVitals = { uid: d.uid, hpText: health.lastElementChild, fallback: health.querySelector('.track i'),
+        foodText: food.lastElementChild, fill: food.querySelector('i') };
+    }
+    if (v.hp !== hp || v.max !== max) {
+      v.hp = hp;
+      v.max = max;
+      v.hpText.textContent = `${hp} / ${max}`;
+      if (v.fallback) v.fallback.style.width = `${max ? clamp(hp / max * 100, 0, 100) : 0}%`;
+    }
+    if (v.hunger !== hunger) {
+      v.hunger = hunger;
+      v.foodText.textContent = `${Math.round(hunger)} / 100`;
+      v.fill.style.width = `${clamp(hunger, 0, 100)}%`;
+    }
+  }
+
+  let statsKey;
+  function renderStats(d) {
+    // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
+    const key = JSON.stringify([d.speciesId, d.isEgg, C.eggBonusPercent(d), d.stats, d.potential, d.ap, d.resistance]);
+    if (statsKey === key) return;
+    // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
+    // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
+    // 개체 잠재력 등급(형규 지정 2026-12-18): 능력치마다 S~D, 마우스를 올리면 이 개체의 최대값
+    const potentialTag = (k) => {
+      if (d.isEgg || d.potential?.[k] === undefined) return '';
+      const g = C.potentialGrade(d.potential[k]), cap = C.digimonBounds(d, d.speciesId, k).max, base = C.statBounds(d.speciesId, k).max;
+      const tip = `${C.STAT_LABEL[k]} 개체값 ${g} — 최대 ${cap}${cap !== base ? ` (보통 ${base}보다 ${cap > base ? '+' : ''}${cap - base})` : ' (보통과 같음)'}`;
+      // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
+      return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
+    };
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
+    const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
+    // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
+    const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
+    setHtml(
+      '#ap',
+      `<div class="ap-block"><h4>종족·속성 수치</h4><div class="ap-chips">${ap.length
+        ? ap.map(([k, v]) => `<span>${esc(k)} <b>${Math.floor(v)}</b></span>`).join('')
+        : '<span class="muted">아직 없음 — 훈련 케이지에 넣어 올리세요</span>'}</div></div>`
+      + (d.isEgg ? '' : `<div class="resist-block"><h4>내성 <small>그 속성 필살기를 맞을 때 방어 대신 쓰임</small></h4><div class="resist-grid">${Object.entries(C.digimonResist(d))
+        .map(([k, v]) => `<div class="resist-cell resist-${RESIST_CLASS[k] ?? 'etc'}" title="${esc(k)} 내성: 종 기본값 + 훈련으로 얻은 값. ${esc(k)} 속성 필살기를 맞을 때 방어 대신 쓰입니다."><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div></div>`),
+    );
+    statsKey = key;
+  }
+
+  function renderEvolutionHints(d, rank) {
+    const sp = C.getSpecies(d.speciesId);
+    // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화
+    if (d.isEgg) setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
+    else {
+      const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
+      const maxStage = C.maxStageForRank(rank);
+      const hs = C.hints(d, seen);
+      // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
+      const EVO_FIT = [80, 64, 2];
+      const hideEvo = evoHidden(); // 임시 옵션 (형규 지정 2026-12-29): 켜면 진화 조건을 ???로 가린다
+      setHtml(
+        '#evo',
+        (sp.stage + 1 > maxStage && hs.length
+          ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
+          : '') +
+          (hs.length
+            ? hs
+                .map(
+                  (h) =>
+                    // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
+                    `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+                )
+                .join('')
+            : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
+          // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
+          (C.jogressPartnersOf?.(sp.id) ?? []).map(({ partner, result }) => {
+            const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
+            const together = save.digimon.some((o) => o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance && o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress);
+            return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
+          }).join(''),
+      );
+    }
+  }
+
   function render({evolutionChecked = false, journalOnly = false} = {}) {
     // 선택하지 않은 개체의 훈련 수치만 달라졌다. 머리 위 문구·HP는 drawFarm에서 갱신한다.
     if (journalOnly) {
@@ -609,16 +732,7 @@
     boardRef?.refresh?.();
     if(hunt)refreshGear();
 
-    setHtml(
-      '#partner-tabs',
-      view.team
-        .map((p, i) => {
-          const x = digi(p.uid);
-          const flag = x.sick ? ' ✚' : x.injured ? ' ✚' : x.poop >= 3 ? ' ●' : '';
-          return `<button class="${i === view.selected ? 'active' : ''}" data-partner="${i}" aria-pressed="${i === view.selected}">${esc(nameOf(x))}${flag}</button>`;
-        })
-        .join(''),
-    );
+    renderPartnerTabs();
 
     // 디지몬이 한 마리도 없을 때 (원작처럼 마지막 한 마리도 로스트 — 형규 지정 2026-12-25): 사냥에서 다시 잡아 이어 간다
     if (!d) {
@@ -628,12 +742,15 @@
       setText('#level', '');
       setText('#stage', '');
       setText('#xp-heading', '');
+      htmlCache.delete('#mood');
       setText('#mood', '키우는 디지몬이 없습니다. 사냥터에서 디지몬을 잡아 다시 시작하세요.');
       setText('#xp-label', '');
       $('#xp-bar').style.transform = 'scaleX(0)';
       const warnEl = $('#life-warn');
       if (warnEl) warnEl.hidden = true;
       setText('#cage-status', '');
+      lastVitals = null;
+      statsKey = null;
       setHtml('#vitals', '');
       setHtml('#stats', '');
       setHtml('#ap', '');
@@ -651,6 +768,7 @@
         const taps = clamp(d.eggTaps ?? 0, 0, C.EGG_TAPS);
         // 나이·수명은 사육 틱(게임 2분) 단위 → 화면에는 게임 분·시간으로
         const tm = C.CARE_TICK_MINUTES, remaining = Math.max(0, life - d.stageAge) * tm;
+        htmlCache.delete('#mood');
         setText('#mood', !remaining || taps === C.EGG_TAPS
           ? '부화 준비 완료'
           : `부화까지 게임 ${remaining}분 · 알 두드리기 ${taps}/${C.EGG_TAPS}회`);
@@ -676,77 +794,11 @@
       const cageStatus = where?.cageId ? `${L.types[where.cage]?.name} 안에서 지내는 중` : '자유 활동 (훈련 없음)';
       const eggTrainingNote = d.isEgg && where?.cageId ? C.trainingBlocker(d) : null;
       setText('#cage-status', eggTrainingNote ? `${cageStatus} · ${eggTrainingNote}` : cageStatus);
-      setHtml(
-        '#vitals',
-        [
-          // 현재 HP (원본 +0x50). 배틀·훈련으로 줄고 쉬면 찬다
-          // 디지에그화 보너스(웹판)가 있으면 최대 HP에 늘 더해 보이고 현재 HP도 같은 비율
-          ['HP', d.isEgg ? 0 : Math.round(C.hpOf(d) * C.effectiveStats(d).hp / Math.max(1, d.stats.hp)), d.isEgg ? 0 : C.effectiveStats(d).hp],
-          ['포만감', d.hunger, 100],
-          // 청결 막대는 형규 지정(2026-12-25)으로 화면에서 뺐다. 똥 수와 병 규칙은 그대로
-        ]
-          .map(
-            ([n, v, max]) =>
-              n==='HP'&&window.hpBarHtml
-                ? `<div class="vital" data-pet-hp="${d.uid}"><span>HP</span>${window.hpBarHtml(v,max,farmHealth?.sample(d.uid,v,max)??v)}<span class="hp-number">${Math.round(v)} / ${max}</span></div>`
-                : `<div class="vital"><span>${n}</span><div class="track"><i style="width:${clamp(max ? (v / max) * 100 : 0)}%"></i></div><span>${Math.round(v)} / ${max}</span></div>`,
-          )
-          .join(''),
-      );
-      // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
-      // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
-      // 개체 잠재력 등급(형규 지정 2026-12-18): 능력치마다 S~D, 마우스를 올리면 이 개체의 최대값
-      const potentialTag = (k) => {
-        if (d.isEgg || d.potential?.[k] === undefined) return '';
-        const g = C.potentialGrade(d.potential[k]), cap = C.digimonBounds(d, d.speciesId, k).max, base = C.statBounds(d.speciesId, k).max;
-        const tip = `${C.STAT_LABEL[k]} 개체값 ${g} — 최대 ${cap}${cap !== base ? ` (보통 ${base}보다 ${cap > base ? '+' : ''}${cap - base})` : ' (보통과 같음)'}`;
-        // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
-        return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
-      };
-      setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
-      const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
-      // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
-      const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
-      setHtml(
-        '#ap',
-        `<div class="ap-block"><h4>종족·속성 수치</h4><div class="ap-chips">${ap.length
-          ? ap.map(([k, v]) => `<span>${esc(k)} <b>${Math.floor(v)}</b></span>`).join('')
-          : '<span class="muted">아직 없음 — 훈련 케이지에 넣어 올리세요</span>'}</div></div>`
-        + (d.isEgg ? '' : `<div class="resist-block"><h4>내성 <small>그 속성 필살기를 맞을 때 방어 대신 쓰임</small></h4><div class="resist-grid">${Object.entries(C.digimonResist(d))
-          .map(([k, v]) => `<div class="resist-cell resist-${RESIST_CLASS[k] ?? 'etc'}" title="${esc(k)} 내성: 종 기본값 + 훈련으로 얻은 값. ${esc(k)} 속성 필살기를 맞을 때 방어 대신 쓰입니다."><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div></div>`),
-      );
-
-      // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화
-      if (d.isEgg) setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
-      else {
-        const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
-        const maxStage = C.maxStageForRank(rank);
-        const hs = C.hints(d, seen);
-        // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
-        const EVO_FIT = [80, 64, 2];
-        const hideEvo = evoHidden(); // 임시 옵션 (형규 지정 2026-12-29): 켜면 진화 조건을 ???로 가린다
-        setHtml(
-          '#evo',
-          (sp.stage + 1 > maxStage && hs.length
-            ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
-            : '') +
-            (hs.length
-              ? hs
-                  .map(
-                    (h) =>
-                      // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                      `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
-                  )
-                  .join('')
-              : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
-            // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
-            (C.jogressPartnersOf?.(sp.id) ?? []).map(({ partner, result }) => {
-              const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
-              const together = save.digimon.some((o) => o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance && o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress);
-              return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
-            }).join(''),
-        );
-      }
+      renderVitals(d);
+      // 최대치 보너스와 능력치 설명은 관련 값이 바뀔 때만 만든다.
+      renderStats(d);
+      // 진화 힌트: 닫힌 탭은 열 때 최신 상태로 채운다. 진화 판정 자체는 항상 실행한다.
+      if ($('aside')?.dataset.pane === 'evo') renderEvolutionHints(d, rank);
     }
 
     setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
@@ -5011,6 +5063,10 @@
       aside.dataset.pane = b.dataset.pane;
       document.querySelectorAll('.side-tabs button').forEach((x) => x.classList.toggle('on', x === b));
       aside.querySelector('.side-body').scrollTop = 0;
+      if (b.dataset.pane === 'evo') {
+        const d = current();
+        if (d) renderEvolutionHints(d, C.tamerRank(save));
+      }
       if (b.dataset.pane === 'log') {
         const j = $('#journal');
         j.scrollTop = j.scrollHeight;
