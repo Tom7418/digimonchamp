@@ -179,12 +179,17 @@
   // 목록 그림 (형규 지정 2026-12-29): 모든 상품 줄 앞에 작은 그림. 육성 용품은 도구 줄과 같은 그림, 그 밖은 설명 칸과 같은 원작 상점 그림
   const ROW_ICON = { meat: 'assets/items/meat.png', bigmeat: 'assets/items/big_0.png', pill: 'assets/items/pill.png' };
   // 상품 순서는 보유 상태·랭크에 따라 달라진다. 같은 케이지의 레벨 업도 구매와 같은 칸을 쓴다.
-  function rowIcon(C, save, it) {
+  function rowIcon(C, save, it, used) {
     const sheet = root.SHOP_ROWS;
     const cell = sheet?.cells[it.id.replace(/^cagelv:/, 'cage:')];
-    if (!Number.isInteger(cell)) return individualIcon(C, save, it);
-    const x = cell % sheet.columns, y = Math.floor(cell / sheet.columns);
-    return `<span class="shop-row-art shop-tile" aria-hidden="true" style="background-position:${-24*x}px ${-24*y}px"></span>`;
+    if (!Number.isInteger(cell) || !sheet.pages) return individualIcon(C, save, it);
+    // 묶음별 좌표는 0부터 시작한다. 첫 줄은 목록 정보에 들어 있어 다른 요청을 기다리지 않는다.
+    let page = sheet.pages[0];
+    for (const group of sheet.pages) if (group.start <= cell) page = group;
+    used.add(page);
+    const local = cell - page.start;
+    const x = local % sheet.columns, y = Math.floor(local / sheet.columns);
+    return `<span class="shop-row-art shop-tile" data-sheet="${page.key}" aria-hidden="true" style="background-image:var(--shop-${page.key});background-position:${-24*x}px ${-24*y}px"></span>`;
   }
   function individualIcon(C, save, it) {
     const kind = it.id.split(':')[0];
@@ -195,7 +200,11 @@
   }
   /** 목록 그림: 잘라 쓸 칸(data-crop)과 투명 여백을 잘라 24px 칸에 맞춘다 */
   function loadRowIcon(img) {
-    if (img.dataset.src) img.src = img.dataset.src;
+    // 다른 묶음의 복구로 관찰을 다시 시작해도 이미 요청한 그림은 그대로 기다린다.
+    if (img.dataset.src) {
+      if (img.src) return;
+      img.src = img.dataset.src;
+    }
     const fit = () => {
       if (!img.isConnected) return;
       const bounds = iconBounds(img);
@@ -228,20 +237,25 @@
   root.fitShopRowIcons = function (list, C, save, items) {
     root.releaseShopRows();
     if (!list) return;
-    // 묶음 파일이 손상됐거나 아직 배포되지 않은 경우 기존 개별 그림 경로로 복구한다.
-    const source = list.querySelector?.('.shop-source');
-    if (source) {
+    // 일부 파일이 실패해도 이미 표시 중인 다른 묶음은 건드리지 않는다.
+    if (items) for (const source of list.querySelectorAll('.shop-source')) {
       const recover = () => {
         if (!source.isConnected) return;
         source.remove();
-        list.querySelectorAll('.shop-tile').forEach((tile) => {
+        list.querySelectorAll(`.shop-tile[data-sheet="${source.dataset.sheet}"]`).forEach((tile) => {
           const item = items[+tile.closest('[data-shop-pick]').dataset.shopPick];
           tile.outerHTML = individualIcon(C, save, item);
         });
-        root.fitShopRowIcons(list);
       };
-      if (source.complete && !source.naturalWidth) return recover();
-      if (!source.complete) source.addEventListener('error', recover, { once: true });
+      if (source.complete) {
+        if (!source.naturalWidth) recover();
+      } else {
+        source.addEventListener('error', () => {
+          if (!source.isConnected) return;
+          recover();
+          root.fitShopRowIcons(list);
+        }, { once: true });
+      }
     }
     // 묶음에 아직 없는 신규 상품만 스크롤 위치에 맞춰 읽는다.
     const icons = list.querySelectorAll('img.shop-row-art');
@@ -267,11 +281,14 @@
   const useTag = (u) => (u ? `<em class="shop-use ${u.cls}">${u.label}</em>` : '');
   /** 상점 창 본문 */
   root.shopViewHtml = function (C, save, items, selected) {
-    const rows = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`);
+    const used = new Set();
+    const rows = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it, used)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`);
     // 한 묶음에 8줄. 모든 상품 단추는 문서에 두되 먼 묶음의 배치는 브라우저가 미룬다.
-    const sheet = root.SHOP_ROWS;
-    const background = sheet ? ` style="--shop-sheet:url('${sheet.src}');--sheet-width:${sheet.columns * 24}px"` : '';
-    let list = sheet ? `<img class="shop-source" hidden src="${sheet.src}" alt="">` : '';
+    // 그날 파는 상품에 해당하는 묶음만 한 번씩 요청한다.
+    const pages = [...used];
+    const urls = pages.map(p => `--shop-${p.key}:url('${p.src}')`).join(';');
+    const background = pages.length ? ` style="${urls};--sheet-width:${root.SHOP_ROWS.columns * 24}px"` : '';
+    let list = pages.map(p => `<img class="shop-source" data-sheet="${p.key}" hidden src="${p.src}" alt="">`).join('');
     for (let i = 0; i < rows.length; i += 8) {
       const block = rows.slice(i, i + 8);
       list += `<div class="shop-rows" style="--rows:${block.length}">${block.join('')}</div>`;

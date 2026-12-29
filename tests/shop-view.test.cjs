@@ -79,12 +79,19 @@ test('목록 그림은 순서가 달라도 같은 상품과 케이지 레벨 업
     vm.runInNewContext(fs.readFileSync('web/' + path, 'utf8'), Object.assign(view, { window: view }));
   }
   const sheet = view.SHOP_ROWS;
-  assert.ok(fs.existsSync('web/' + sheet.src.split('?')[0]));
+  const [first, ...rest] = sheet.pages;
+  assert.equal(first.start, 0);
+  assert.match(first.src, /^data:image\/webp;base64,/);
+  for (const page of rest) assert.ok(fs.existsSync('web/' + page.src.split('?')[0]));
   const numbers = Object.values(sheet.cells);
   assert.equal(new Set(numbers).size, numbers.length);
   const item = id => ({ id, name: id, price: 10 });
   const html = ids => view.shopViewHtml(C, { bits: 100 }, ids.map(item), -1);
-  const positions = ids => Array.from(html(ids).matchAll(/background-position:([^"]+)/g), m => m[1]);
+  const positions = ids => Array.from(html(ids).matchAll(/background-image:var\(--shop-([a-z]+)\);background-position:([^"]+)/g), m => m[1] + m[2]);
+  const opening = html(['meat', 'bigmeat', 'pill', 'medicine', 'salve', 'wire', 'gear:hand1', 'gear:bait1']);
+  assert.equal((opening.match(/class="shop-source"/g) ?? []).length, 1);
+  assert.doesNotMatch(opening, /rows-.*webp/);
+  assert.equal(new Set(positions(Object.keys(sheet.cells))).size, numbers.length);
   const pair = positions(['meat', 'cage:미니 체육관']);
   assert.equal(pair.length, 2);
   assert.notEqual(pair[0], pair[1]);
@@ -96,10 +103,11 @@ test('목록 그림은 순서가 달라도 같은 상품과 케이지 레벨 업
 
 test('묶음 그림을 읽지 못하면 해당 상품의 개별 그림으로 복구한다', () => {
   const tile = { closest: () => ({ dataset: { shopPick: '1' } }) };
-  let source = { complete: true, naturalWidth: 0, isConnected: true, remove() { source = null; } };
+  const source = { dataset: { sheet: 'first' }, complete: true, naturalWidth: 0, isConnected: true, remove() {} };
+  const ready = { complete: true, naturalWidth: 576, isConnected: true };
   ctx.fitShopRowIcons({
-    querySelector: () => source,
-    querySelectorAll: sel => sel === '.shop-tile' ? [tile] : [],
+    querySelectorAll: sel => sel === '.shop-source' ? [source, ready]
+      : sel === '.shop-tile[data-sheet="first"]' ? [tile] : [],
   }, C, {}, [{ id: 'medicine' }, { id: 'salve' }]);
   assert.match(tile.outerHTML, /tool_heal\.png/);
 });
