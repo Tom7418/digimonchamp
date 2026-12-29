@@ -462,7 +462,7 @@
     showModal('조그레스할까요?', `<div class="jogress-ask">${window.dexPortraitHtml?.(body.speciesId) ?? ''}<b>+</b>${window.dexPortraitHtml?.(partner.speciesId) ?? ''}<b>→</b>${window.dexPortraitHtml?.(result.id) ?? ''}</div>
       <p><b>${esc(nameOf(body))}</b>와(과) <b>${esc(nameOf(partner))}</b>가 조그레스해 <b>${esc(result.name)}</b>(${esc(C.STAGE_LABEL[result.stage])})이(가) 될 수 있습니다.</p>
       <p class="hint">먼저 케이지에 들어온 ${esc(nameOf(body))}이(가) 몸이 되고(이름·성격·유대), ${esc(nameOf(partner))}은(는) 몸 안에서 함께 지냅니다. 되돌릴 수 없으며, 수명이 다하면 둘 다 각자 디지에그로 돌아갑니다.</p>
-      <p><button class="primary" data-jogress="yes">조그레스</button></p>`, 'JOGRESS', '나중에');
+      <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-jogress="yes">조그레스</button></div>`, 'JOGRESS', '나중에');
     const decline = () => { if (!answered) { answered = true; view.jogressDeclined.push(jogressKey(pair)); persist(); } };
     $('#modal').addEventListener('close', decline, { once: true });
     $('#modal-body').querySelectorAll('[data-jogress]').forEach((btn) => (btn.onclick = () => {
@@ -818,7 +818,7 @@
   function offerPrompt() {
     const o = save.npcOffer, d = o && save.digimon.find((x) => x.uid === o.uid);
     if (!d) return;
-    showModal('디지몬을 건네겠습니까?', `<p>${esc(o.from)}에게 <b>${esc(nameOf(d))}</b>(을)를 ${o.price.toLocaleString('ko-KR')} ฿에 건넵니다. 건넨 디지몬은 돌아오지 않습니다.</p><p><button class="primary" data-offer="yes">건넨다</button> <button data-offer="no">거절한다</button></p>`, 'MAIL', '나중에 답하기');
+    showModal('디지몬을 건네겠습니까?', `<p>${esc(o.from)}에게 <b>${esc(nameOf(d))}</b>(을)를 ${o.price.toLocaleString('ko-KR')} ฿에 건넵니다. 건넨 디지몬은 돌아오지 않습니다.</p><div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="yes">건넨다</button><button type="button" class="tbtn small blue" data-offer="no">거절한다</button></div>`, 'MAIL', '나중에 답하기');
     $('#modal-body').querySelectorAll('[data-offer]').forEach((b) => (b.onclick = () => {
       const yes = b.dataset.offer === 'yes';
       save = C.answerNpcOffer(save, yes);
@@ -837,7 +837,7 @@
       persist();
       const e = r.event;
       setTimeout(() => {
-        showModal('도전을 받겠습니까?', `<p>${esc(e.from)}의 팀 「${esc(e.battle.name)}」(${C.npcTeam(e.battle.team).members.length}마리)와 배틀합니다. 이기면 ${e.battle.prize.toLocaleString('ko-KR')} ฿.</p><p><button class="primary" data-challenge="yes">받는다</button> <button data-challenge="no">거절한다</button></p>`, 'CHALLENGE', '닫기');
+        showModal('도전을 받겠습니까?', `<p>${esc(e.from)}의 팀 「${esc(e.battle.name)}」(${C.npcTeam(e.battle.team).members.length}마리)와 배틀합니다. 이기면 ${e.battle.prize.toLocaleString('ko-KR')} ฿.</p><div class="tbtn-row"><button type="button" class="tbtn small yellow" data-challenge="yes">받는다</button><button type="button" class="tbtn small blue" data-challenge="no">거절한다</button></div>`, 'CHALLENGE', '닫기');
         $('#modal-body').querySelectorAll('[data-challenge]').forEach((b) => (b.onclick = () => {
           if (b.dataset.challenge === 'no') { log(`${e.from}의 도전을 거절했습니다.`); $('#modal').close(); return; }
           save = { ...save, challenge: { id: e.id, ...e.battle, from: e.from } };

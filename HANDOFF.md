@@ -546,3 +546,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - game.js evoHidden()/syncEvoToggle(), 옵션 창 [data-evo-hide-toggle]. 이 기기 localStorage champion-hide-evo. 저장 형식(champion-web-v2)은 그대로.
 - 0.66.1: 진화 칸 그림을 dexPortraitHtml fit [80,64,2]로(EVO_FIT). 가로 휴대폰은 예전처럼 그림 숨김(.dex-fit 포함).
 - 0.67.0: askEvoHideOnce — 튜토리얼 offerOnce처럼 한 번 묻기. 키 champion-hide-evo-asked. 바쁘면(창·메일·타이틀·튜토리얼 진행) 2초마다 최대 10분 기다림.
+- 0.67.1: 도전 메일·매입 제안·조그레스 창의 단추를 .tbtn small yellow/blue(.tbtn-row)로 통일. 예전에는 기본 단추라 거절이 흰색이었다.
