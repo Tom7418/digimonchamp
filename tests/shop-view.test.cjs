@@ -143,6 +143,32 @@ test('상점은 실제로 진열한 마지막 여섯 상품에 맞게 우선 그
   assert.equal((html(ids).match(/data-pending=/g) || []).length, 1);
 });
 
+test('장비 묶음은 일반 상품과 긴 플러그인을 한 번에 받고 다른 칸을 침범하지 않는다', () => {
+  const view = {};
+  view.window = view;
+  for (const path of ['assets/shop/rows.js', 'shop-view.js']) {
+    vm.runInNewContext(fs.readFileSync('web/' + path, 'utf8'), view);
+  }
+  const { cells, pages, columns } = view.SHOP_ROWS;
+  const gear = pages.find(p => p.key === 'gear');
+  const items = Object.keys(cells).map(id => ({id, name:id, price:1}));
+  const html = view.shopViewHtml(C, {bits:100}, items, -1);
+  assert.match(html, /--shop-gear:url/);
+  assert.match(html, /data-sheet="gear" hidden data-raw="1" fetchpriority="auto" src=/);
+  assert.equal(gear.boxes.length, items.filter(it => it.id.startsWith('plugin:')).length);
+  assert.equal((html.match(/<canvas [^>]*data-sheet="gear"/g) || []).length, gear.boxes.length);
+  assert.equal((html.match(/<span [^>]*data-sheet="gear"/g) || []).length, gear.boxStart);
+  const top = Math.ceil(gear.boxStart / columns) * 48;
+  for (const {id} of items.filter(it => it.id.startsWith('plugin:'))) {
+    const i = cells[id] - gear.start - gear.boxStart;
+    const [x, y, w, h] = gear.boxes[i];
+    assert.ok(x >= 1 && y > top && x + w < columns * 48);
+    assert.ok(w > 48 && w <= 64 && h > 0 && h <= 16);
+    const row = view.shopViewHtml(C, {bits:100}, [{id, name:id, price:1}], -1);
+    assert.ok(row.includes(`data-sheet="gear" data-cell="${i}"`));
+  }
+});
+
 test('케이지 묶음은 저장된 좌표로 그리며 목록이 닫힌 뒤에는 그리지 않는다', () => {
   const view = {SHOP_ROWS:{pages:[{key:'cages',boxes:[[1,0,62,48],[64,0,48,48]]}]}};
   vm.runInNewContext(fs.readFileSync('web/shop-view.js','utf8'),view);

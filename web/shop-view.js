@@ -189,8 +189,10 @@
     used.add(page);
     priority?.add(page);
     const local = cell - page.start;
-    if (page.boxes) {
-      return `<canvas class="shop-row-art shop-tile" width="0" height="0" data-sheet="${page.key}" data-cell="${local}" aria-hidden="true"></canvas>`;
+    // 장비 묶음 앞쪽은 CSS 배경, 뒤쪽 플러그인은 원래 비율로 저장된 그림이다.
+    const box = local - (page.boxStart ?? 0);
+    if (page.boxes && box >= 0) {
+      return `<canvas class="shop-row-art shop-tile" width="0" height="0" data-sheet="${page.key}" data-cell="${box}" aria-hidden="true"></canvas>`;
     }
     const x = local % sheet.columns, y = Math.floor(local / sheet.columns);
     return `<span class="shop-row-art shop-tile" data-sheet="${page.key}" aria-hidden="true" style="background-image:var(--shop-${page.key});background-position:${-24*x}px ${-24*y}px"></span>`;
@@ -239,9 +241,9 @@
     rowObserver?.disconnect();
     rowObserver = null;
   };
-  // 케이지의 원래 색으로 전송하고 빌드 때 계산한 좌표로만 그린다.
+  // 케이지와 플러그인의 원래 색으로 전송하고 빌드 때 계산한 좌표로만 그린다.
   // 브라우저에서 여백을 찾기 위해 픽셀을 다시 읽거나 상품마다 파일을 요청하지 않는다.
-  function paintCages(list, source) {
+  function paintRowBoxes(list, source) {
     if (!source.isConnected) return;
     const key = source.dataset.sheet;
     const page = root.SHOP_ROWS.pages.find(p => p.key === key);
@@ -271,9 +273,9 @@
       };
       if (!source.dataset?.pending && source.complete) {
         if (!source.naturalWidth) recover();
-        else if (source.dataset?.raw) paintCages(list, source);
+        else if (source.dataset?.raw) paintRowBoxes(list, source);
       } else {
-        if (source.dataset?.raw) source.addEventListener('load', () => paintCages(list, source), { once: true });
+        if (source.dataset?.raw) source.addEventListener('load', () => paintRowBoxes(list, source), { once: true });
         source.addEventListener('error', () => {
           if (!source.isConnected) return;
           recover();
@@ -285,7 +287,7 @@
     // 느린 망에서 왕복 지연을 겹치고, 캐시 적중 시에는 기다리지 않는다.
     const later = Array.from(sources).filter(s => s.dataset?.pending);
     if (later.length) {
-      const lead = Array.from(sources).find(s => s.dataset?.raw && !s.dataset.pending);
+      const lead = Array.from(sources).find(s => s.dataset?.raw && s.dataset.sheet !== 'gear' && !s.dataset.pending);
       const start = () => {
         cancelSheets?.();
         if (!list.isConnected) return;
@@ -345,9 +347,9 @@
     // 그날 파는 상품에 해당하는 묶음만 한 번씩 요청한다.
     // 현재 목록의 양 끝을 먼저 요청한다. 장비는 케이지보다 앞에 있어서 바로 불러온다.
     const pages = [...used].sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)));
-    const urls = pages.filter(p => !p.boxes).map(p => `--shop-${p.key}:url('${p.src}')`).join(';');
+    const urls = pages.filter(p => !p.boxes || p.boxStart).map(p => `--shop-${p.key}:url('${p.src}')`).join(';');
     const background = pages.length ? ` style="${urls};--sheet-width:${root.SHOP_ROWS.columns * 24}px"` : '';
-    let list = pages.map(p => `<img class="shop-source" data-sheet="${p.key}" hidden ${p.boxes ? 'data-raw="1" ' : ''}fetchpriority="${priority.has(p) ? 'high' : 'auto'}" ${p.boxes && !priority.has(p) ? 'data-pending' : 'src'}="${p.src}" alt="">`).join('');
+    let list = pages.map(p => `<img class="shop-source" data-sheet="${p.key}" hidden ${p.boxes ? 'data-raw="1" ' : ''}fetchpriority="${priority.has(p) ? 'high' : 'auto'}" ${p.key.startsWith('cage') && !priority.has(p) ? 'data-pending' : 'src'}="${p.src}" alt="">`).join('');
     for (let i = 0; i < rows.length; i += 8) {
       const block = rows.slice(i, i + 8);
       list += `<div class="shop-rows" style="--rows:${block.length}">${block.join('')}</div>`;
