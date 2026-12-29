@@ -16,9 +16,10 @@ test('도움말 탭은 원작 차례(번호 순)로 모은다',()=>{
  assert.match(c.window.mailboxHtml([],{dateOf,esc}),/아직 받은 메일이 없습니다/);
  assert.match(c.window.mailboxHtml(list,{kind:'season',dateOf,totals:{season:16},esc}),/아직 받지 않았습니다/);
 });
-test('메일함 단추는 머리말과 가로 폰 아래 줄에 있고 game.js가 연결한다',()=>{
+test('메일함 단추는 폰 아래 줄·메뉴에 있고 game.js가 연결한다',()=>{
  const html=fs.readFileSync('web/index.html','utf8'),game=fs.readFileSync('web/game.js','utf8');
- assert.equal((html.match(/data-open-mailbox/g)||[]).length,2);assert.equal((html.match(/data-open-guide/g)||[]).length,2);
+ // 폰 아래 줄·아래 '메뉴' 펼침 (0.69.0, 머리말 메일함은 없앰)
+ assert.equal((html.match(/data-open-mailbox/g)||[]).length,2);assert.equal((html.match(/data-open-guide/g)||[]).length,3);
  assert.ok(html.indexOf('mailbox-view.js?v=')<html.indexOf('game.js?v='));
  assert.match(game,/C\.mailArchive\(save\)/);
 });

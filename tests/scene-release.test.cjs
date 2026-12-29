@@ -82,7 +82,7 @@ test('배틀 결과가 나오면 복귀 표시를 준비하고 닫을 때 재계
  assert.equal($('#capacity-warning').hidden,true);
  context.battle.done=true;context.render();
  assert.ok($('#modal').open);assert.equal(checks,0);
- assert.match($('#band').innerHTML,/육성/);assert.equal($('#scene-title').textContent,'사육장');
+ assert.doesNotMatch($('#band').innerHTML,/육성/);assert.equal($('#scene-title').textContent,'사육장');
  for(const button of [...actions,$('#next-day'),$('#training-info')])assert.equal(button.disabled,false);
  assert.equal($('#capacity-warning').hidden,false);
  context.closeModal();assert.equal(context.battle,null);assert.equal(writes,1);assert.equal(checks,1);

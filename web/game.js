@@ -560,14 +560,15 @@
     setHtml(
       '#band',
       [
+        // 계절 · 년차 · 일 순서 (형규 지정 2026-12-29). '육성/배틀/사냥' 칸은 장면 제목과 겹쳐 없앴고,
+        // 케이지 칸 수는 케이지 편집 화면에서만 보인다 (테이머 정보에도 있음)
         `<b>${date.seasonName}</b>`,
-        `${date.day}일`,
         `${date.year}년차`,
-        `<b>${arenaActive ? '배틀' : hunt ? '사냥' : '육성'}</b>`,
+        `${date.day}일`,
         `${pad(date.hour)}:${pad(date.minute - date.minute % 10)}`,
         `${esc(C.rankName(rank))}`,
         overCap > 0 ? `<b class="cap-over" title="사육 용량 초과">용량 ${usedCap} / ${capacity}G ⚠</b>` : `용량 ${usedCap} / ${capacity}G`,
-        `케이지 ${usedCells()} / ${C.cageSpaceOf(save)}칸`,
+        ...(cageEditing ? [`케이지 ${usedCells()} / ${C.cageSpaceOf(save)}칸`] : []),
       ]
         .map((x) => `<span>${x}</span>`)
         .join(''),
@@ -588,6 +589,10 @@
     document.querySelectorAll('[data-action]').forEach((b) => {
       if (b.disabled !== locked) b.disabled = locked;
     });
+    const relBtn = $('#release-btn');
+    if (relBtn) { relBtn.hidden = !d; relBtn.disabled = locked; }
+    const moreBtnEl = $('#more-btn');
+    if (moreBtnEl) { moreBtnEl.disabled = locked; if (locked) { const mm = $('#more-menu'); if (mm) mm.hidden = true; moreBtnEl.setAttribute?.('aria-expanded', 'false'); } }
 
     // 랭크가 올라 해금할 칸이 생기면 한 번 알리고, 케이지 편집 단추에 남은 칸 수를 보인다
     const unlockCredits = L.unlockCredits();
@@ -596,6 +601,10 @@
       toast(`케이지 칸 ${unlockCredits}칸 해금 가능 · 케이지 편집에서 고르세요`);
     }
     lastUnlockCredits = unlockCredits;
+    // 해금할 칸이 있으면 메뉴의 케이지 편집과 메뉴 단추에 알린다 (케이지 편집 단추가 메뉴 안으로 들어가서)
+    const cageItem = $('#more-cage .action-label');
+    if (cageItem) { const t = unlockCredits ? `케이지 편집 · 해금 ${unlockCredits}칸` : '케이지 편집'; if (cageItem.textContent !== t) cageItem.textContent = t; }
+    $('#more-btn')?.classList?.toggle('has-news', unlockCredits > 0);
     boardRef?.refresh?.();
     if(hunt)refreshGear();
 
@@ -1051,7 +1060,6 @@
       '<button class="tray-item tool" data-item="select" aria-pressed="' + (selectedItem === null) + '" title="선택 / 이동 / 쓰다듬기"><img src="assets/ui/tool_hand.png" alt=""><b>선택</b></button>' +
         ITEMS.map((it) => `<button class="tray-item tool" data-item="${it.kind}" aria-pressed="${selectedItem === it.kind}"${it.count() > 0 ? '' : ' disabled'} title="${it.label}"><img src="${TOOL_ICON[it.kind]}" alt=""><b>${it.label}</b><small>×${Math.max(0, it.count())}</small></button>`).join('') +
         '<button class="tray-item tool" data-item="broom" aria-pressed="' + (selectedItem === 'broom') + '" title="빗자루: 똥·남은 먹이를 클릭하거나 드래그해 치우기"><img src="assets/ui/broom_1.png" alt=""><b>빗자루</b>' + (view.poops.length ? `<small>${view.poops.length}</small>` : '') + '</button>' +
-        '<button class="tray-item tool" data-tool="cage" title="케이지 편집"><img src="assets/facilities/cm01.png" alt=""><b>케이지</b></button>' +
         '<span class="tray-hint">' + (selectedItem === 'broom' ? '똥부터 치우세요 · 겹친 먹이는 다음 청소에서 치워집니다 · Esc로 취소' : selectedItem === 'meat' ? '사육장 바닥을 터치해 고기를 놓으세요 · Esc로 취소' : selectedItem === 'big' ? '사육장 바닥을 터치해 큰 고기(고기 2개분)를 놓으세요 · Esc로 취소' : selectedItem === 'pill' ? '바닥에 알약(프로틴)을 놓으면 디지몬이 먹고 다음 배틀을 분노 상태(공격↑)로 시작합니다 · 1개 10초·2개 20초·3개 30초 · 과식 주의' : selectedItem === 'shot' ? '병에 걸린 디지몬을 터치해 주사를 놓으세요 · Esc로 취소' : selectedItem === 'heal' ? '다친 디지몬을 터치해 상처약을 바르세요 · Esc로 취소' : '고기·알약 → 바닥 터치 · 약·상처약 → 디지몬 터치') + '</span>',
     );
     if (!rebuilt) return;
@@ -1388,11 +1396,6 @@
   }
   function initFarmInput() {
     $('#tray').addEventListener('click', (e) => {
-      if (e.target.closest?.('[data-tool]')?.dataset?.tool === 'cage' && !farmInputBlocked()) {
-        const b = document.querySelector('#edit-cages');
-        if (b) b.click();
-        return;
-      }
       const b = e.target.closest('[data-item]');
       if (!b || b.disabled || farmInputBlocked()) return;
       selectedItem = b.dataset.item === 'select' || selectedItem === b.dataset.item ? null : b.dataset.item;
@@ -1451,6 +1454,20 @@
         &&!farmInputBlocked()){
         const button=$('#tray').querySelectorAll('button')[Number(e.key)-1];
         if(button&&!button.disabled){e.preventDefault();button.click();}
+        return;
+      }
+
+      // [ · ] 로 디지몬 정보 칸의 디지몬을 왼쪽·오른쪽으로 한 칸씩 바꾼다 (형규 지정 2026-12-29). 끝에서는 반대쪽 끝으로 돈다
+      if ((e.key === '[' || e.key === ']' || e.code === 'BracketLeft' || e.code === 'BracketRight') && !e.ctrlKey && !e.altKey && !e.metaKey
+        && !e.target?.closest?.('input,textarea,select,[contenteditable="true"]') && !document.querySelector('dialog[open]')) {
+        const tabs = [...document.querySelectorAll('#partner-tabs [data-partner]')];
+        if (tabs.length > 1) {
+          e.preventDefault();
+          const step = (e.key === '[' || e.code === 'BracketLeft') ? -1 : 1;
+          const at = tabs.findIndex((t) => +t.dataset.partner === view.selected);
+          tabs[((at < 0 ? 0 : at) + step + tabs.length) % tabs.length].click();
+          tabs[0].closest('#partner-tabs')?.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        }
         return;
       }
 
@@ -1656,7 +1673,7 @@
     const d = C.dateOf(save.clock), rank = C.tamerRank(save);
     const battles = save.digimon.reduce((n, x) => n + (x.battles || 0), 0), wins = save.digimon.reduce((n, x) => n + (x.wins || 0), 0);
     const open = C.huntFields(save).filter((f) => f.minRank <= rank && (!f.needTitle || save.titles.includes(f.needTitle))).length;
-    const field = (x, y, w, text, cls = '') => `<span class="info-field ${cls}" style="left:${(x / 256) * 100}%;top:${(y / 192) * 100}%;width:${(w / 256) * 100}%">${esc(String(text))}</span>`;
+    const field = (x, y, w, text, cls = '', h = 0) => `<span class="info-field ${cls}" style="left:${(x / 256) * 100}%;top:${(y / 192) * 100}%;width:${(w / 256) * 100}%${h ? `;height:${(h / 192) * 100}%` : ''}">${esc(String(text))}</span>`;
     const body =
       `<div class="info-screen" style="background-image:url(assets/ui/tamer_info.png)">` +
       field(10, 40, 112, '테이머', 'name') +
@@ -1666,12 +1683,13 @@
       field(154, 117, 94, `${C.STAGE_LABEL[C.maxStageForRank(rank)]}까지`) +
       field(44, 157, 92, `${C.usedCapacity(save)} / ${C.capacityOf(save)}G`) +
       field(154, 157, 94, `${C.cageSpaceOf(save)}칸`) +
+      // 달성률·배틀 데이터 칸: 그림의 짙은 초록 칸(y 26~37·48~59·70~81·113~124·135~146) 한가운데에 맞춘다 (형규 지적 2026-12-29 '숫자가 살짝 떠 있다')
       `</div><div class="info-screen" style="background-image:url(assets/ui/achievement.png)">` +
-      field(118, 23, 100, `${save.titles.length} / ${C.TITLES.length}`) +
-      field(118, 47, 100, `${C.dexCount(save)} / ${C.DEX_ORDER.length}`) +
-      field(118, 68, 100, `${open} / ${C.FIELDS.length}`) +
-      field(118, 111, 100, `${battles}회`) +
-      field(118, 132, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-') +
+      field(118, 26, 100, `${save.titles.length} / ${C.TITLES.length}`, '', 12) +
+      field(118, 48, 100, `${C.dexCount(save)} / ${C.DEX_ORDER.length}`, '', 12) +
+      field(118, 70, 100, `${open} / ${C.FIELDS.length}`, '', 12) +
+      field(118, 113, 100, `${battles}회`, '', 12) +
+      field(118, 135, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-', '', 12) +
       `</div><p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
     showModal('테이머 정보', body, 'TAMER INFO');
     $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
@@ -1873,14 +1891,78 @@
   }
 
   $('#capacity-release')?.addEventListener('click', () => releaseMenu());
+  // 사육장과 정보 칸 사이를 끌어 정보 칸 넓이를 바꾼다 (형규 지정 2026-12-29, PC 화면만). 이 기기에 기억한다.
+  // 최소 넓이는 정보 칸 글이 깨지지 않는 넓이(SIDE_MIN), 최대는 화면 절반
+  const SIDE_KEY = 'champion-side-width', SIDE_MIN = 300;
+  (function initSideResizer() {
+    const handle = $('#side-resizer'), layout = document.querySelector('.layout');
+    if (!handle || !layout) return;
+    const maxW = () => Math.max(SIDE_MIN, Math.floor(layout.getBoundingClientRect().width / 2));
+    const apply = (w, save) => {
+      if (!Number.isFinite(w)) { layout.style.removeProperty('--side-w'); try { localStorage.removeItem(SIDE_KEY); } catch { /* 무시 */ } return; }
+      const v = Math.round(Math.max(SIDE_MIN, Math.min(maxW(), w)));
+      layout.style.setProperty('--side-w', `${v}px`);
+      handle.setAttribute('aria-valuenow', String(v));
+      if (save) { try { localStorage.setItem(SIDE_KEY, String(v)); } catch { /* 무시 */ } }
+    };
+    try { const saved = Number(localStorage.getItem(SIDE_KEY)); if (saved) apply(saved, false); } catch { /* 무시 */ }
+    handle.setAttribute('aria-valuemin', String(SIDE_MIN));
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      handle.setPointerCapture?.(e.pointerId);
+      document.body.classList.add('side-resizing');
+      const right = layout.getBoundingClientRect().right;
+      const move = (ev) => apply(right - ev.clientX - 5, false);
+      const up = (ev) => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', up);
+        document.body.classList.remove('side-resizing');
+        apply(right - ev.clientX - 5, true);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+      handle.addEventListener('pointercancel', up);
+    });
+    handle.addEventListener('dblclick', () => apply(NaN));
+    handle.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const now = document.querySelector('aside')?.getBoundingClientRect().width || SIDE_MIN;
+      apply(now + (e.key === 'ArrowLeft' ? 20 : -20), true);
+    });
+    // 창 크기가 바뀌어 기억한 넓이가 화면 절반을 넘으면 다시 맞춘다
+    window.addEventListener('resize', () => { const w = parseFloat(layout.style.getPropertyValue('--side-w')); if (w > maxW()) apply(w, false); });
+  })();
+  // 놓아주기는 디지몬 정보의 이름 줄로 옮겼다(형규 지정 2026-12-29). 누르면 경고 창에서 '놓아준다'를 눌러야 놓아준다
+  $('#release-btn')?.addEventListener('click', () => act('release'));
+  // 아래 단추 줄 줄이기(형규 지정 2026-12-29): 배틀·사냥·상점은 그대로 두고 도감·테이머 정보·메일함·플레이 가이드는 '메뉴'에 묶는다
+  const moreBtn = $('#more-btn'), moreMenu = $('#more-menu');
+  const setMore = (open) => {
+    if (!moreBtn || !moreMenu) return;
+    moreMenu.hidden = !open;
+    moreBtn.setAttribute('aria-expanded', String(open));
+  };
+  moreBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setMore(moreMenu.hidden);
+    globalThis.ChampSound?.play('menu');
+    if (!moreMenu.hidden) moreMenu.querySelector('button')?.focus({ preventScroll: true });
+  });
+  moreMenu?.addEventListener('click', (e) => { if (e.target.closest('button')) setMore(false); });
+  // 케이지 편집도 메뉴로 옮겼다(형규 지정 2026-12-29, 도구 줄의 '케이지'와 숫자 단축키는 없앰). 편집 중에는 사육장 아래 '✓ 편집 완료'로 끝낸다
+  $('#more-cage')?.addEventListener('click', () => { if (!farmInputBlocked() && !board.editing) $('#edit-cages')?.click(); });
+  document.addEventListener('click', (e) => { if (moreMenu && !moreMenu.hidden && !e.target.closest?.('#more-menu,#more-btn')) setMore(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreMenu && !moreMenu.hidden) { setMore(false); moreBtn?.focus(); } });
   function releaseMenu() {
     leaveFarm();
     const d = current();
     if (!d) return toast('키우는 디지몬이 없습니다.');
     showModal(
       '디지몬을 놓아줄까요?',
-      `<p>${esc(nameOf(d))}을(를) 놓아주면 되돌릴 수 없습니다. 사육 용량이 그만큼 비워집니다.</p>${d.isEgg?'':'<p class="hint">놓아준 디지몬은 가끔 사냥터에서 다시 만날 수 있습니다. 최근에 놓아준 3마리까지 기억합니다.</p>'}${d.jogress ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<button class="primary" id="confirm-release" style="background:#ad654d">놓아주기</button>`,
-      'RELEASE',
+      `<p class="release-warn">⚠ <b>${esc(nameOf(d))}</b>을(를) 놓아주면 <b>되돌릴 수 없습니다.</b> 키운 능력치와 진행이 함께 사라지고, 사육 용량이 그만큼 비워집니다.</p>${d.isEgg?'':'<p class="hint">놓아준 디지몬은 가끔 사냥터에서 다시 만날 수 있습니다. 최근에 놓아준 3마리까지 기억합니다.</p>'}${d.jogress ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<div class="tbtn-row"><button type="button" class="tbtn small red" id="confirm-release">놓아준다</button></div>`,
+      'RELEASE', '그만둔다',
     );
     $('#confirm-release').onclick = () => {
       const r = C.release(save, d.uid);

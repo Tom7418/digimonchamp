@@ -240,11 +240,11 @@ header{height:62px;overflow:visible}
   font: 600 15px/1 'Segoe UI Symbol', system-ui, sans-serif;
   text-shadow: none;
 }
-@media (min-width:700px) and (max-width:999px), (min-width:1120px) {
-  .dock .actions {grid-template-columns: repeat(6, minmax(0, 1fr))}
-}
+/* 0.69.0: 배틀·사냥·상점·메뉴 네 단추를 어느 화면에서나 한 줄에 (형규 지정 2026-12-29) */
+.dock .actions {grid-template-columns: repeat(4, minmax(0, 1fr))}
 @media (max-width:380px) {
-  .dock .actions {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .dock .actions button{gap:4px;padding:5px 3px}
+  .dock .actions .action-icon{width:18px;height:18px;font-size:12px}
 }
 @media (prefers-reduced-motion: reduce) {
   .dock .actions button {transition: none}
@@ -257,7 +257,7 @@ dialog p,dialog li{color:#e3f2ff}
 .primary{background:linear-gradient(#4b93ff,#2563e8);border:2px solid #0b1d4a;border-radius:6px;font-weight:900;box-shadow:inset 0 -4px #1640a8}
 /* 테이머 정보: 원작 화면 위에 값 */
 .info-screen{position:relative;width:100%;aspect-ratio:256/192;background:center/100% 100% no-repeat;image-rendering:pixelated;margin:8px 0;border:2px solid #0b1d4a}
-.info-field{position:absolute;height:6.5%;display:flex;align-items:center;justify-content:center;color:#d8ffd0;font-weight:900;font-size:clamp(10px,2.6vw,15px);text-shadow:0 1px 0 #000;white-space:nowrap}
+.info-field{position:absolute;height:6.5%;display:flex;align-items:center;justify-content:center;line-height:1;color:#d8ffd0;font-weight:900;font-size:clamp(10px,2.6vw,15px);text-shadow:0 1px 0 #000;white-space:nowrap}
 .info-field.name{justify-content:flex-start;padding-left:3%}
 /* 디지몬 정보 패널: 원작 색 */
 .partner{background:linear-gradient(135deg,#0d3f86,#0a2b62);border-color:#f2b13a}
@@ -324,7 +324,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  header{height:46px!important;flex:none;padding-top:0;padding-bottom:0}
  header .brand-logo{height:36px}
  main{flex:1;min-height:0;max-width:none!important;width:100%;padding:8px 12px 2px!important;display:flex;flex-direction:column}
- .layout{flex:1;min-height:0;display:grid!important;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);gap:10px}
+ .layout{flex:1;min-height:0;display:grid!important;grid-template-columns:minmax(0,1fr) var(--side-w,clamp(320px,26vw,400px));gap:10px}
  .world-panel{display:flex;flex-direction:column;min-height:0}
  .world-top{flex:none}
  .canvas-wrap{flex:1;min-height:180px;container-type:size;align-items:center}
@@ -846,7 +846,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-panel{position:relative}
  .cage-toolbar:not(.editing){position:absolute;top:30px;left:6px;z-index:4;background:transparent!important;border:0!important;padding:0!important}
  .cage-toolbar:not(.editing) button{font-size:10px!important;padding:2px 6px!important}
- .dock .actions{grid-template-columns:repeat(6,1fr)!important;gap:3px!important;padding:3px 4px!important}
+ .dock .actions{grid-template-columns:repeat(4,1fr)!important;gap:3px!important;padding:3px 4px!important}
  .dock .actions button{padding:3px 2px!important;flex-direction:row!important;gap:3px;font-size:11px}
  .dock .actions .action-icon{width:18px!important;height:18px!important;font-size:12px!important;margin:0!important}
  .dock .actions small{display:none}
@@ -1014,7 +1014,6 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .canvas-wrap>.tray{position:fixed!important;left:0;right:0;bottom:0;z-index:20;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:4px!important;border-top:3px solid #f2b13a;background:linear-gradient(#3a3f46f2,#1d2126)!important;justify-content:flex-start;overflow:hidden!important;flex:none!important;width:auto!important}
  .canvas-wrap>.tray .tray-item.tool{flex:1 1 0;min-width:0!important;height:56px!important;padding:2px 1px!important}
  /* 한 줄에 다 들어오게: 케이지 편집은 사육장 아래 '케이지 편집' 단추로 연다 */
- .canvas-wrap>.tray [data-tool="cage"]{display:none!important}
  .canvas-wrap>.tray .tray-item.tool small{font-size:10px!important;right:2px!important}
  .canvas-wrap>.tray .tray-item.tool img{width:28px!important;height:28px!important}
  .canvas-wrap>.tray .tray-item.tool b{font-size:11px!important}
@@ -1040,6 +1039,11 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  body:not(.hunting):not(.cage-editing) .dock{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:4px;padding:2px 0}
  body:not(.hunting):not(.cage-editing) .dock .actions{grid-template-columns:1fr!important;padding:0!important;gap:3px!important}
  body:not(.hunting):not(.cage-editing) .dock .actions button{justify-content:flex-start;min-height:0!important;height:34px;padding:2px 4px!important;font-size:11px}
+ body:not(.hunting):not(.cage-editing) .dock .more-menu{bottom:auto;top:0;right:calc(100% + 6px);min-width:150px}
+ .partner-name{flex-wrap:wrap;row-gap:3px}
+ .partner-name h2,.partner-name #level{white-space:nowrap}
+ .partner-name #level{margin-left:6px!important}
+ .partner-name .release-btn{font-size:10px;padding:1px 5px;margin-left:auto}
  body:not(.hunting):not(.cage-editing) .world-bottom{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0!important;border:0!important;background:none!important}
  body:not(.hunting):not(.cage-editing) .world-bottom>span{display:none!important}
  body:not(.hunting):not(.cage-editing) .world-bottom .sound-controls{margin:0}
@@ -1323,3 +1327,35 @@ button.dex-evo-card.unknown{cursor:help}
 /* 진화 조건 가리기 (임시 옵션 0.66.0) */
 .evo-row li.evo-hidden{color:#8fa3ad;letter-spacing:2px}
 .evo-row>.dex-fit{margin:0 2px 0 -2px}
+
+/* 메뉴 단추와 펼침 목록 (0.69.0) */
+.dock{position:relative}
+.dock .actions{position:relative}
+.more-menu{position:absolute;right:8px;bottom:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;gap:5px;min-width:180px;padding:7px;border:1px solid #6d94d6;border-radius:10px;background:#142446f2;box-shadow:0 6px 18px #000a}
+.more-menu[hidden]{display:none}
+.dock .actions .more-menu button{justify-content:flex-start;min-height:38px}
+.dock .actions .more-btn[aria-expanded="true"]{border-color:#ffe29a;background:linear-gradient(180deg,#4361a8,#2e4888 55%,#293969)}
+/* 놓아주기 단추 (이름 줄 오른쪽 끝) */
+.partner-name .release-btn{order:9;margin-left:8px;padding:2px 8px;font-size:12px;border:1px solid #8a5a4c;border-radius:6px;background:#3a2020;color:#ffc9b8;line-height:1.5;white-space:nowrap}
+.partner-name .release-btn:hover:not(:disabled){background:#552a26;border-color:#d07a62}
+.partner-name .release-btn[hidden]{display:none}
+.release-warn{color:#ffd9c8}
+aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!important}
+/* 케이지 편집은 메뉴에서 연다 (0.69.0): 편집 중이 아니면 사육장 아래 '케이지 편집' 단추를 숨기고, 편집 중에는 '✓ 편집 완료'로 보인다 */
+.cage-toolbar:not(.editing) #edit-cages{display:none}
+.more-btn.has-news{position:relative}
+.more-btn.has-news::after{content:'';position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:#ff5f5f;box-shadow:0 0 0 2px #1c2d5c}
+/* 휴대폰은 편집 중이 아닐 때 케이지 줄이 빈 칸으로만 남아 숨긴다 (0.69.0, 사육장을 넓게) */
+@media (orientation:portrait) and (max-width:700px),(orientation:landscape) and (max-height:540px){.cage-toolbar:not(.editing){display:none!important}}
+/* 사육장과 정보 칸 사이 넓이 조절 (0.69.0, 형규 지정 2026-12-29): PC 화면에서만. 정보 칸 최소 넓이는 game.js SIDE_MIN */
+.side-resizer{display:none}
+@media (min-width:1000px) and (min-height:560px){
+ aside{position:relative}
+ .side-resizer{display:block;position:absolute;left:-11px;top:0;bottom:0;width:12px;cursor:col-resize;z-index:5;touch-action:none}
+ .side-resizer::after{content:'';position:absolute;left:4px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:3px;background:#6d94d6;opacity:0;transition:opacity .15s}
+ .side-resizer:hover::after,.side-resizer:focus-visible::after,body.side-resizing .side-resizer::after{opacity:.9}
+ body.side-resizing,body.side-resizing *{cursor:col-resize!important;user-select:none!important}
+ .cage-editing .side-resizer,.hunting .side-resizer{display:none}
+}
+/* PC: 정보 칸을 좁혀도 성격·배틀·승리·페널티 네 칸은 한 줄에서 같이 줄어든다 (0.69.0) */
+@media (min-width:1000px) and (min-height:560px){#mood.personality{grid-template-columns:repeat(4,minmax(0,1fr))}.mood-chip b{font-size:clamp(12px,1.1vw,15px)}}
