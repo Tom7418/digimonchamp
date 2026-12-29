@@ -1319,6 +1319,8 @@ button.dex-evo-card.unknown{cursor:help}
 /* 상점: 약과 상처약 구별 (0.64.0) */
 /* 원본 시트 전체가 잠시 보이지 않도록 그림이 준비될 때까지 같은 크기의 자리를 둔다. */
 .shop-list img.shop-row-art{visibility:hidden}
+/* 48px 원본을 24px로 표시한다. 스크롤할 때는 묶음의 위치만 달라진다. */
+.shop-list .shop-tile{background-image:var(--shop-sheet);background-size:var(--sheet-width) auto;background-repeat:no-repeat}
 .shop-list .shop-row-art{display:inline-block;width:24px;height:24px;margin-right:7px;vertical-align:middle;image-rendering:pixelated;object-fit:contain;flex:none}
 .shop-use{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-style:normal;font-size:12px;font-weight:700;vertical-align:middle;line-height:1.5;white-space:nowrap}
 .shop-use.sick{background:#4a2a6e;color:#e2c6ff;border:1px solid #a978e8}

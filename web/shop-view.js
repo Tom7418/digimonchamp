@@ -178,7 +178,15 @@
   const useOf = (it) => USE_TAG[it.id.split(':')[0]];
   // 목록 그림 (형규 지정 2026-12-29): 모든 상품 줄 앞에 작은 그림. 육성 용품은 도구 줄과 같은 그림, 그 밖은 설명 칸과 같은 원작 상점 그림
   const ROW_ICON = { meat: 'assets/items/meat.png', bigmeat: 'assets/items/big_0.png', pill: 'assets/items/pill.png' };
+  // 상품 순서는 보유 상태·랭크에 따라 달라진다. 같은 케이지의 레벨 업도 구매와 같은 칸을 쓴다.
   function rowIcon(C, save, it) {
+    const sheet = root.SHOP_ROWS;
+    const cell = sheet?.cells[it.id.replace(/^cagelv:/, 'cage:')];
+    if (!Number.isInteger(cell)) return individualIcon(C, save, it);
+    const x = cell % sheet.columns, y = Math.floor(cell / sheet.columns);
+    return `<span class="shop-row-art shop-tile" aria-hidden="true" style="background-position:${-24*x}px ${-24*y}px"></span>`;
+  }
+  function individualIcon(C, save, it) {
     const kind = it.id.split(':')[0];
     const src = useOf(it)?.icon ?? ROW_ICON[kind];
     if (src) return `<img class="shop-row-art" data-src="${src}" alt="">`;
@@ -217,9 +225,25 @@
     rowObserver?.disconnect();
     rowObserver = null;
   };
-  root.fitShopRowIcons = function (list) {
+  root.fitShopRowIcons = function (list, C, save, items) {
     root.releaseShopRows();
     if (!list) return;
+    // 묶음 파일이 손상됐거나 아직 배포되지 않은 경우 기존 개별 그림 경로로 복구한다.
+    const source = list.querySelector?.('.shop-source');
+    if (source) {
+      const recover = () => {
+        if (!source.isConnected) return;
+        source.remove();
+        list.querySelectorAll('.shop-tile').forEach((tile) => {
+          const item = items[+tile.closest('[data-shop-pick]').dataset.shopPick];
+          tile.outerHTML = individualIcon(C, save, item);
+        });
+        root.fitShopRowIcons(list);
+      };
+      if (source.complete && !source.naturalWidth) return recover();
+      if (!source.complete) source.addEventListener('error', recover, { once: true });
+    }
+    // 묶음에 아직 없는 신규 상품만 스크롤 위치에 맞춰 읽는다.
     const icons = list.querySelectorAll('img.shop-row-art');
     if (!root.IntersectionObserver || icons.length <= 10) {
       icons.forEach(loadRowIcon);
@@ -245,11 +269,13 @@
   root.shopViewHtml = function (C, save, items, selected) {
     const rows = items.map((it, i) => `<button type="button" data-shop-pick="${i}" aria-pressed="${i === selected}"${save.bits < it.price ? ' class="short"' : ''}><b>${rowIcon(C, save, it)}${esc(it.name)}${useTag(useOf(it))}</b><small>${it.price.toLocaleString('ko-KR')} ฿</small></button>`);
     // 한 묶음에 8줄. 모든 상품 단추는 문서에 두되 먼 묶음의 배치는 브라우저가 미룬다.
-    let list = '';
+    const sheet = root.SHOP_ROWS;
+    const background = sheet ? ` style="--shop-sheet:url('${sheet.src}');--sheet-width:${sheet.columns * 24}px"` : '';
+    let list = sheet ? `<img class="shop-source" hidden src="${sheet.src}" alt="">` : '';
     for (let i = 0; i < rows.length; i += 8) {
       const block = rows.slice(i, i + 8);
       list += `<div class="shop-rows" style="--rows:${block.length}">${block.join('')}</div>`;
     }
-    return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list">${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
+    return `<p>소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿</p><div class="shop-detail" aria-live="polite">${root.shopDetailHtml(C, save, items, selected, root.shopQty ?? 1)}</div><div class="menu-list shop-list"${background}>${list}</div><p class="hint">케이지를 사면 사육장 아래 \u2018케이지 편집\u2019에서 설치할 수 있습니다. 랭크가 오르면 상품이 늘어납니다.</p>`;
   };
 })(globalThis);

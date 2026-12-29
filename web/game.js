@@ -1832,7 +1832,7 @@
     // 다시 그려도 목록 스크롤 위치를 지킨다
     if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
     const shopList = body.querySelector('.shop-list');
-    globalThis.fitShopRowIcons?.(shopList);
+    globalThis.fitShopRowIcons?.(shopList, C, save, items);
     const wireBuy = () => {
       const buyButton = body.querySelector('[data-shop-buy]');
       if (!buyButton) return;

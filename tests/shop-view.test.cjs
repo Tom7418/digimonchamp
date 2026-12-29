@@ -72,3 +72,34 @@ test('육성 용품은 1·5·10 단추와 원하는 개수 칸, 구매 단추에
   assert.match(src, /C\.buyMany\(save, item,/);
 });
 
+
+test('목록 그림은 순서가 달라도 같은 상품과 케이지 레벨 업에 같은 칸을 쓴다', () => {
+  const view = {};
+  for (const path of ['assets/shop/rows.js', 'shop-view.js']) {
+    vm.runInNewContext(fs.readFileSync('web/' + path, 'utf8'), Object.assign(view, { window: view }));
+  }
+  const sheet = view.SHOP_ROWS;
+  assert.ok(fs.existsSync('web/' + sheet.src.split('?')[0]));
+  const numbers = Object.values(sheet.cells);
+  assert.equal(new Set(numbers).size, numbers.length);
+  const item = id => ({ id, name: id, price: 10 });
+  const html = ids => view.shopViewHtml(C, { bits: 100 }, ids.map(item), -1);
+  const positions = ids => Array.from(html(ids).matchAll(/background-position:([^"]+)/g), m => m[1]);
+  const pair = positions(['meat', 'cage:미니 체육관']);
+  assert.equal(pair.length, 2);
+  assert.notEqual(pair[0], pair[1]);
+  assert.deepEqual(positions(['cagelv:미니 체육관', 'meat']), pair.reverse());
+  assert.equal(positions(Object.keys(sheet.cells)).length, numbers.length);
+  delete sheet.cells.pill;
+  assert.match(html(['meat', 'pill']), /shop-tile.*data-src="assets\/items\/pill.png"/);
+});
+
+test('묶음 그림을 읽지 못하면 해당 상품의 개별 그림으로 복구한다', () => {
+  const tile = { closest: () => ({ dataset: { shopPick: '1' } }) };
+  let source = { complete: true, naturalWidth: 0, isConnected: true, remove() { source = null; } };
+  ctx.fitShopRowIcons({
+    querySelector: () => source,
+    querySelectorAll: sel => sel === '.shop-tile' ? [tile] : [],
+  }, C, {}, [{ id: 'medicine' }, { id: 'salve' }]);
+  assert.match(tile.outerHTML, /tool_heal\.png/);
+});
