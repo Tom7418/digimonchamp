@@ -65,6 +65,8 @@
    * opts: {mode:'full'|'short', mapId, teams:[{name, ids:[unitId], names:[string]}×2]}
    * 상태: hidden(id) 아직 소환 전 / popups() 빛 소환 효과 / camera() 카메라 목표 / started(FIGHT 시작=전투 진행) / done
    */
+  /** 시작 연출 재생 배율 (형규 지정 2026-12-29: 지금 속도의 1.2배). 소환·카메라·중계·READY/FIGHT가 모두 같은 배율로 빨라진다 */
+  root.BATTLE_INTRO_SPEED=1.2;
   root.createBattleIntro=function(opts){
     const data=opts.data||root.BATTLE_INTRO_DATA;
     const full=opts.mode!=='short';
@@ -122,7 +124,7 @@
       takeStart(){if(f>=fight&&!startedOnce){startedOnce=true;return true;}return false;},
       skip(){if(f>=fight)return;skipped=true;f=fight;board.show('FIGHT',{instant:true});},
       tick(dt){
-        const before=f;f+=dt*F;
+        const before=f;f+=dt*F*(f<fight?(opts.speed??root.BATTLE_INTRO_SPEED):1);
         const n=Math.floor(f)-Math.floor(before);
         // READY! (상태 1~3): 8프레임 뒤 한 줄씩(0x2133780=1) 9줄, 30프레임 유지
         if(f>=ready&&f<fight){

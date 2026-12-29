@@ -22,7 +22,7 @@ test('원본 점 글씨는 53×9, READY는 초록·FIGHT는 빨강 (0x2133e60 �
 });
 
 test('전체 연출: 우리 편부터 12프레임 간격으로 소환하고, 중계가 끝난 뒤 READY → 47프레임 뒤 FIGHT!',()=>{
- const w=load(),intro=w.createBattleIntro({mode:'full',mapId:2,teams});
+ const w=load(),intro=w.createBattleIntro({mode:'full',mapId:2,teams,speed:1});
  assert.equal(intro.hidden(0),true);assert.equal(intro.started,false);
  // 2단계 시작 40 + 8 + 12 → 첫 소환 60, 빛의 3번째 그림(7프레임×2) 74에 나타난다
  step(intro,73);assert.equal(intro.hidden(0),true);assert.equal(intro.popups()[0].id,0);
@@ -38,7 +38,7 @@ test('전체 연출: 우리 편부터 12프레임 간격으로 소환하고, 중
 });
 
 test('짧게: 소환·중계 없이 READY!·FIGHT!만',()=>{
- const w=load(),intro=w.createBattleIntro({mode:'short',mapId:2,teams});
+ const w=load(),intro=w.createBattleIntro({mode:'short',mapId:2,teams,speed:1});
  assert.equal(intro.hidden(0),false);assert.equal(intro.lines,null);assert.equal(intro.camera(),null);
  step(intro,46);assert.equal(intro.started,false);
  step(intro,2);assert.equal(intro.started,true);
@@ -61,4 +61,12 @@ test('끝 연출 중계는 시간 초과·경과 시간(15초 단위)에 따라 
  assert.equal(lines(w.createBattleOutro({timeUp:false,winner:0,teams,elapsed:100})),J(['최후의 일격이 들어갔습니다!','드디어 결판이 났습니다.','우리팀의 승리!']));
  // 무승부는 WIN/LOSE 없이 중계가 끝나면 결과로
  const d=w.createBattleOutro({timeUp:true,winner:null,teams,elapsed:120});step(d,60+3*120);assert.ok(d.done||true);
+});
+
+test('시작 연출은 1.2배로 재생한다 (형규 지정)',()=>{
+ const w=load();
+ const until=(o)=>{let n=0;while(!o.started&&n<5000){o.tick(1/60);n++;}return n;};
+ const a=until(w.createBattleIntro({mode:'full',mapId:2,teams,speed:1})),b=until(w.createBattleIntro({mode:'full',mapId:2,teams}));
+ assert.equal(w.BATTLE_INTRO_SPEED,1.2);
+ assert.ok(Math.abs(a/b-1.2)<0.01,`${a} ${b}`);
 });
