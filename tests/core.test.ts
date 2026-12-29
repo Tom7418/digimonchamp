@@ -4084,6 +4084,22 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const alone = tickFarm(farm([mon(1, '아구몬', { mateMinutes: 10 })]), seeded(1)).save.digimon[0];
     expect(alone.mateMinutes).toBe(9);
   });
+  it('같은 종류의 시설도 구분하고 알과 자기 자신은 동거 스트레스·전염에서 제외한다', () => {
+    const a = mon(1, '아구몬', { personality: '제멋대로', sick: true, contagionMinutes: 10 });
+    const b = mon(2, '아구몬', { personality: '솔직', contagionMinutes: 10 });
+    const c = mon(3, '아구몬', { cageInstance: 'c2', mateMinutes: 20, contagionMinutes: 10 });
+    const egg = mon(4, '아구몬', { cageInstance: 'c2', isEgg: true, sick: true, personality: '제멋대로' });
+    const start = farm([a, b, c, egg]);
+    const snapshot = structuredClone(start);
+    const [one, two, three] = tickFarm(start, seeded(5)).save.digimon;
+    expect(one.socialStress?.added).toBe(0);
+    expect(one.contagionMinutes).toBe(9);
+    expect(two.socialStress?.added).toBeGreaterThan(0);
+    expect(two.contagionMinutes).toBe(11);
+    expect(three.socialStress?.added).toBe(0);
+    expect(three).toMatchObject({mateMinutes: 19, contagionMinutes: 9});
+    expect(start).toEqual(snapshot);
+  });
   it('병 전염: 병든 동거 디지몬 수 × 20% 확률로 4시간마다 스트레스 100 → 병 (0x2118514)', () => {
     const sick = mon(2, '아구몬', { sick: true });
     const hit = tickFarm(farm([mon(1, '아구몬', { contagionMinutes: CONTAGION.period }), sick]), () => 0.1).save.digimon[0];

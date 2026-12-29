@@ -38,6 +38,32 @@ test('상점 창은 고른 상품 그림을 보여 주고 구매 버튼으로 �
   assert.match(fs.readFileSync('web/index.html', 'utf8'), /shop-view\.js/);
 });
 
+test('재구매는 목록을 유지하며 잔액·재고·부족 표시만 갱신하고 품절이면 다시 만든다', () => {
+  const src = fs.readFileSync('web/game.js', 'utf8');
+  const amount = {}, detail = {}, row = {dataset:{shopPick:'0'}, classList:{toggle(k,v){ this[k]=v; }}};
+  const list = {querySelectorAll: () => [row]};
+  const button = {dataset:{shopBuy:'0'}};
+  const body = {querySelector: s => ({'.shop-list':list, '.shop-detail':detail,
+    '[data-shop-buy]':button, '[data-shop-bits]':amount})[s], querySelectorAll:()=>[]};
+  const item = {id:'a', price:50, name:'약'};
+  let builds=0;
+  const noop=()=>{};
+  const game = {save:{bits:80, count:0}, $:()=>body, shopPick:0,
+    C:{shopItems:s=>s.count===2?[]:[item], buy:s=>({ok:true,save:{bits:30,count:s.count+1}})},
+    shopViewHtml:()=>{ builds++; }, shopDetailHtml:(_,s)=>String(s.count),
+    leaveFarm:noop,showModal:noop,render:noop,persist:noop,log:noop,toast:noop};
+  vm.runInNewContext(src.slice(src.indexOf('  function shopMenu('),src.indexOf("  $('#capacity-release')")) + '\nshopMenu();',game);
+  button.onclick();
+  assert.equal(builds,1);
+  assert.equal(detail.innerHTML,'1');
+  assert.match(amount.textContent,/30/);
+  assert.equal(row.classList.short,true);
+  game.save.bits=100;
+  button.onclick();
+  assert.equal(builds,2);
+  assert.equal(game.shopPick,-1);
+});
+
 test('변환한 원본 상점 그림 좌표가 실제 웹판 상품 이름을 모두 덮는다', () => {
   const box = {}; vm.runInNewContext(fs.readFileSync('web/assets/shop/shop-art.js', 'utf8'), { window: box });
   const icons = box.SHOP_ICONS, names = fs.readFileSync('src/data/shop.txt', 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('|')[0]);

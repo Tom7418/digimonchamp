@@ -365,30 +365,31 @@
     return { uid, x, y, target: x, direction: 1, cageId: null, cage: 'free' };
   }
   function syncTeam() {
-    const old = new Map(view.team.map((p) => [p.uid, p]));
-    // 이미 있는 디지몬 수부터 세어 새 디지몬끼리 가운데에 겹치지 않게 둘레로 벌린다
-    let fresh = old.size;
-    view.team = save.digimon.map(
-      (d) => old.get(d.uid) || spawnPet(d.uid, fresh++),
-    );
+    // 대개 매 분 같은 순서다. 포획·로스트·재정렬 때만 UID로 자리를 다시 맞춘다.
+    const team = save.digimon;
+    if (view.team.length !== team.length || team.some((d, i) => view.team[i].uid !== d.uid)) {
+      const old = new Map(view.team.map(p => [p.uid, p]));
+      let fresh = old.size;
+      view.team = team.map(d => old.get(d.uid) || spawnPet(d.uid, fresh++));
+    }
     view.selected = clamp(view.selected, 0, view.team.length - 1);
-    if (view.pickedUid != null && !view.team.some((p) => p.uid === view.pickedUid)) view.pickedUid = null;
-    const coreCage = new Map(view.team.map((p) => [p.uid, (p.cageId && L.types[p.cage]?.core) || '기본 케이지']));
-    const cageInstances=new Map(view.team.map(p=>[p.uid,p.cageId??null]));
-    // 다른 케이지로 옮겨 놓으면 새 훈련을 시작한다. 훈련 케이지인데 못 하면 이유를 알려 준다.
-    save = { ...save, digimon: save.digimon.map((d) => {
-      const next = C.relocate(d, coreCage.get(d.uid), cageInstances.get(d.uid));
-      if (next !== d && next.cageInstance !== d.cageInstance) {
-        const pet = view.team.find((p) => p.uid === d.uid);
-        if (pet) pet.enteredAt = Date.now(); // 조그레스 케이지에 먼저 넣은 쪽이 몸 (docs/jogress.md)
-      }
-      if (next !== d && d.cageInstance !== undefined && next.cageInstance !== d.cageInstance) {
-        delete old.get(d.uid)?.training;
+    if (view.pickedUid != null && !view.team.some(p => p.uid === view.pickedUid)) view.pickedUid = null;
+    // 케이지 이동은 순서가 그대로여도 확인한다. 변경이 생겨야만 저장 배열을 복사한다.
+    let moved;
+    for (let i = 0; i < team.length; i++) {
+      const d = team[i], pet = view.team[i];
+      const next = C.relocate(d, (pet.cageId && L.types[pet.cage]?.core) || '기본 케이지', pet.cageId ?? null);
+      if (next === d) continue;
+      (moved ??= team.slice())[i] = next;
+      if (next.cageInstance === d.cageInstance) continue;
+      pet.enteredAt = Date.now(); // 조그레스 케이지에 먼저 넣은 쪽이 몸
+      if (d.cageInstance !== undefined) {
+        delete pet.training;
         const why = C.trainingBlocker(next);
         if (why) toast(`${nameOf(next)}: ${why}`);
       }
-      return next;
-    }) };
+    }
+    if (moved) save = { ...save, digimon: moved };
   }
 
   // ---------- 케이지 규칙 연결 ----------
@@ -1822,7 +1823,8 @@
   function shopMenu(keepId) {
     leaveFarm();
     if (keepId === undefined) globalThis.shopQty = 1; // 상점을 새로 열면 개수 1
-    const items = C.shopItems(save).filter((item) => item.id !== 'rotten');
+    const catalog = () => C.shopItems(save).filter(item => item.id !== 'rotten');
+    let items = catalog();
     if (keepId !== undefined) shopPick = items.findIndex((it) => it.id === keepId);
     if (!(shopPick < items.length)) shopPick = -1;
     const listTop = $('#modal-body .shop-list')?.scrollTop ?? 0, pageTop = $('#modal-body')?.scrollTop ?? 0;
@@ -1833,6 +1835,12 @@
     if (keepId !== undefined) { body.scrollTop = pageTop; const list = body.querySelector('.shop-list'); if (list) list.scrollTop = listTop; }
     const shopList = body.querySelector('.shop-list');
     globalThis.fitShopRowIcons?.(shopList, C, save, items);
+    const refreshDetail = () => {
+      const detail = body.querySelector('.shop-detail');
+      detail.innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, globalThis.shopQty);
+      globalThis.fitShopArt?.(detail);
+      wireBuy();
+    };
     const wireBuy = () => {
       const buyButton = body.querySelector('[data-shop-buy]');
       if (!buyButton) return;
@@ -1856,6 +1864,7 @@
       }
       buyButton.onclick = () => {
         const item = items[+buyButton.dataset.shopBuy];
+        const previousBits = save.bits;
         const r = item.stock ? C.buyMany(save, item, setQty(input?.value ?? globalThis.shopQty ?? 1)) : C.buy(save, item);
         if (r.ok) {
           save = r.save;
@@ -1864,7 +1873,21 @@
           render();
           persist();
           toast(r.message);
-          shopMenu(item.id); // 산 뒤에도 같은 상품을 계속 보여 준다(다 팔려 사라지면 선택 해제)
+          // 장비가 품절되거나 케이지가 레벨 업 상품으로 바뀔 때만 목록을 다시 만든다.
+          // 같은 진열이면 내려받는 중인 그림과 스크롤을 보존하고 바뀐 가격 표시만 고친다.
+          const next = catalog();
+          if (next.length !== items.length || next.some((it, i) =>
+              it.id !== items[i].id || it.name !== items[i].name || it.price !== items[i].price)) {
+            shopMenu(item.id);
+            return;
+          }
+          items = next;
+          body.querySelector('[data-shop-bits]').textContent = `소지 비트 ${save.bits.toLocaleString('ko-KR')} ฿`;
+          for (const row of shopList.querySelectorAll('[data-shop-pick]')) {
+            const price = items[+row.dataset.shopPick].price;
+            if ((previousBits < price) !== (save.bits < price)) row.classList.toggle('short', save.bits < price);
+          }
+          refreshDetail();
         } else toast(r.message);
       };
     };
@@ -1882,10 +1905,8 @@
         b.setAttribute('aria-pressed', 'true');
         picked = b;
       }
-      body.querySelector('.shop-detail').innerHTML = globalThis.shopDetailHtml(C, save, items, shopPick, 1);
-      globalThis.fitShopArt?.(body.querySelector('.shop-detail'));
+      refreshDetail();
       globalThis.ChampSound?.play('menu');
-      wireBuy();
     };
     wireBuy();
   }

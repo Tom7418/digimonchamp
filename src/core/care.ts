@@ -1015,9 +1015,15 @@ export function completeTraining(save: SaveData, uids: ReadonlySet<number>, rng:
   return { save: evolved.save, events: [...events, ...evolved.events] };
 }
 
-/** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
-function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clock: number; sleep?: boolean; tick?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; mates?: readonly Digimon[]; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
-  let d: Digimon = { ...prev, stats: { ...prev.stats }, ap: { ...prev.ap } };
+// 같은 분에는 먼저 처리한 개체가 변해도 동거 판정에 분 시작 때의 상태와 순서를 쓴다.
+interface CageGroup {
+  members: Digimon[];
+  sick: number;
+  selfish: number;
+}
+
+/** tickFarm이 복사한 개체를 게임 시간 1분 진행한다. null이면 로스트 */
+function tickOne(d: Digimon, ctx: { rank: number; free: number; rng: Rng; clock: number; sleep?: boolean; tick?: boolean; season?: number; dirty?: boolean; cageLevels?: Record<string, number>; group?: CageGroup; petting?: boolean; caged?: boolean; dirt?: number; over?: number; training: 'clock' | 'animation'; poopReady?: (uid: number) => boolean; poopRoom?: boolean }, events: FarmEvent[]): Digimon | null {
   // 사육 틱(게임 2분, data.ts CARE_TICK_MINUTES): 원본 0x2118058처럼 아래 타이머는 틱이 도는 분에만 오른다.
   // 밤(하루 마감 ~ 아침)은 원본 시계가 멈춰 틱이 없다 — 낮잠 주기만 비운다.
   // 틱이 아닌 분에는 화면 없는 훈련 시간(TRAINING_MINUTES, 웹판 게임 분)만 센다.
@@ -1046,6 +1052,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clo
     }
     return d;
   }
+  const wasSleeping = isSleeping(d);
   d.stageAge += 1;
 
   if (d.isEgg) {
@@ -1069,7 +1076,6 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clo
 
   const sp = getSpecies(d.speciesId);
   const cage = getCage(d.cage);
-  const wasSleeping = isSleeping(prev);
   const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep, ctx.clock) || !!ctx.sleep;
   // 현재 HP 자연 회복: HP_REGEN_EVERY분마다 최대의 1%
   const maxHp = d.stats.hp;
@@ -1090,16 +1096,17 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clo
     else addBond(d, e.amount);
   }
   // 동거 (0x21182CC~0x211848C): 같은 케이지에 다른 디지몬이 있으면 +0x1AC가 매분 늘고 720을 넘으면 0으로 돌리며 정산, 혼자면 줄어든다
-  const mates = ctx.mates ?? [];
-  if (mates.length) {
+  const together = ctx.group && ctx.group.members.length > 1 ? ctx.group : undefined;
+  if (together) {
     d.mateMinutes = (d.mateMinutes ?? 0) + 1;
     if (d.mateMinutes > BOND.matePeriod) {
       d.mateMinutes = 0;
-      settleMates(d, mates);
+      // 정산하는 분에만 자기 자신을 뺀 목록이 필요하다.
+      settleMates(d, together.members.filter(other => other.uid !== d.uid));
     }
   } else d.mateMinutes = Math.max(0, (d.mateMinutes ?? 0) - 1);
   // 병 전염 (0x2118514~0x21185BC): 병든 동거 디지몬이 있고 자신은 병이 아니면 +0x1B0이 늘고, 240을 넘으면 판정. 아무도 병이 아니면 줄어든다
-  const sickMates = mates.filter((m) => m.sick).length;
+  const sickMates = ctx.group ? ctx.group.sick - (d.sick ? 1 : 0) : 0;
   if (sickMates > 0) {
     if (!d.sick) {
       d.contagionMinutes = (d.contagionMinutes ?? 0) + 1;
@@ -1110,7 +1117,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clo
     }
   } else d.contagionMinutes = Math.max(0, (d.contagionMinutes ?? 0) - 1);
   // 혼자인 겁쟁이 · 좁은 케이지의 완전체·궁극체 (0x21182DC·0x2118490·0x21184C0, 판정 0x211AF30~0x211AFD0)
-  if (d.personality === '겁쟁이') d.lonelyMinutes = ctx.caged && !mates.length ? (d.lonelyMinutes ?? 0) + 1 : Math.max(0, (d.lonelyMinutes ?? 0) - 1);
+  if (d.personality === '겁쟁이') d.lonelyMinutes = ctx.caged && !together ? (d.lonelyMinutes ?? 0) + 1 : Math.max(0, (d.lonelyMinutes ?? 0) - 1);
   if (sp.stage >= 5) d.crampedMinutes = ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity && !getCage(d.cage).jogress ? (d.crampedMinutes ?? 0) + 1 : Math.max(0, (d.crampedMinutes ?? 0) - 1);
   // 더러움 (+0x1A0, 0x2118254): 케이지에 똥·상한 먹이가 있는 동안(그것들이 1초마다 0x8C를 보내 +0x408이 켜짐) 매분 +1, 없으면 -1
   const dirt = ctx.dirt ?? 0, over = ctx.over ?? 0;
@@ -1135,7 +1142,7 @@ function tickOne(prev: Digimon, ctx: { rank: number; free: number; rng: Rng; clo
       d.crampedMinutes = 0;
       grumbleReaction(d);
       events.push({ type: 'grumble', uid: d.uid, name: sp.name, reason: 'cramped' });
-    } else if (d.personality === '겁쟁이' && ctx.caged && !mates.length && (d.lonelyMinutes ?? 0) > GRUMBLE.after) {
+    } else if (d.personality === '겁쟁이' && ctx.caged && !together && (d.lonelyMinutes ?? 0) > GRUMBLE.after) {
       d.lonelyMinutes = 0;
       grumbleReaction(d);
       events.push({ type: 'grumble', uid: d.uid, name: sp.name, reason: 'lonely' });
@@ -1279,29 +1286,40 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
   let nextUid = save.nextUid;
   const seen = new Set(save.seen);
   // 케이지별 인원(정원 초과, 0x211A1C0)과 더러운 것(똥 + 상한 먹이, 0x211AE20~0x211AE88)
-  const headcount = new Map<string, number>();
+  const groups = new Map<string, CageGroup>();
+  const spoiled = new Map<string, number>();
+  for (const id of dirtyCages) spoiled.set(id, (spoiled.get(id) ?? 0) + 1);
   const poops = new Map<string, number>();
   for (const d of save.digimon) {
     const k = group(d);
-    if (!d.isEgg && k) headcount.set(k, (headcount.get(k) ?? 0) + 1);
+    if (!d.isEgg && k !== null) {
+      let occupants = groups.get(k);
+      if (!occupants) {
+        occupants = { members: [], sick: 0, selfish: 0 };
+        groups.set(k, occupants);
+      }
+      occupants.members.push(d);
+      if (d.sick) occupants.sick++;
+      if (d.personality === '제멋대로') occupants.selfish++;
+    }
     poops.set(dirtKey(d), (poops.get(dirtKey(d)) ?? 0) + (d.poop ?? 0));
   }
   save.digimon.forEach((d, i) => {
     const before = d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap;
     const key = group(d), old = d.socialStress;
     const social = old?.day === socialDay ? {...old} : {day:socialDay,added:0};
-    const sharing = !d.isEgg && key !== null && save.digimon.some(other => other.uid !== d.uid && !other.isEgg && other.personality === '제멋대로' && group(other) === key);
+    const occupants = key === null || d.isEgg ? undefined : groups.get(key);
+    const sharing = occupants && occupants.selfish > (d.personality === '제멋대로' ? 1 : 0);
     const extra = sharing ? Math.max(0,Math.min(10 - social.added,10 / MIN_PER_DAY)) : 0;
     social.added = Math.min(10,social.added + extra);
-    const candidate = {...d,socialStress:social};
+    const candidate = { ...d, stats: { ...d.stats }, ap: { ...d.ap }, socialStress: social };
     if(extra>0)addStress(candidate,extra);
-    const inCage = key ? headcount.get(key) ?? 0 : 0;
+    const inCage = occupants?.members.length ?? 0;
     const over = key && !d.isEgg ? Math.max(0, inCage - getCage(d.cage).capacity) : 0;
     const dk = dirtKey(d);
-    const dirt = (poops.get(dk) ?? 0) + dirtyCages.filter((id) => id === dk).length;
-    const dirty = !!d.cageInstance && dirtyCages.includes(d.cageInstance);
-    const mates = key === null || d.isEgg ? [] : save.digimon.filter((o) => o.uid !== d.uid && !o.isEgg && group(o) === key);
-    const r = tickOne(candidate, { rank, free, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, mates, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    const dirt = (poops.get(dk) ?? 0) + (spoiled.get(dk) ?? 0);
+    const dirty = !!d.cageInstance && spoiled.has(d.cageInstance);
+    const r = tickOne(candidate, { rank, free, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, group: occupants, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
     // 같은 분에 같은 시설 디지몬이 차례로 눠도 상한을 넘지 않게 합계를 바로 고친다
     if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
     if (!r) {

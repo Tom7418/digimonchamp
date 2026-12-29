@@ -8809,13 +8809,8 @@ var ChampCore = (function(exports) {
 			events: [...events, ...evolved.events]
 		};
 	}
-	/** 디지몬 한 마리의 게임 시간 1분. null이면 로스트 */
-	function tickOne(prev, ctx, events) {
-		let d = {
-			...prev,
-			stats: { ...prev.stats },
-			ap: { ...prev.ap }
-		};
+	/** tickFarm이 복사한 개체를 게임 시간 1분 진행한다. null이면 로스트 */
+	function tickOne(d, ctx, events) {
 		if (!(ctx.tick ?? !ctx.sleep)) {
 			if (d.isEgg) return d;
 			if (ctx.sleep) {
@@ -8844,6 +8839,7 @@ var ChampCore = (function(exports) {
 			}
 			return d;
 		}
+		const wasSleeping = isSleeping(d);
 		d.stageAge += 1;
 		if (d.isEgg) {
 			if (d.stageAge >= 60 || (d.eggTaps ?? 0) >= 3) {
@@ -8882,7 +8878,6 @@ var ChampCore = (function(exports) {
 		}
 		const sp = getSpecies(d.speciesId);
 		const cage = getCage(d.cage);
-		const wasSleeping = isSleeping(prev);
 		const sleeping = tickRestCycle(d, ctx.rng, !!ctx.sleep, ctx.clock) || !!ctx.sleep;
 		const maxHp = d.stats.hp;
 		let hp = hpOf(d);
@@ -8900,15 +8895,15 @@ var ChampCore = (function(exports) {
 			else if (e.kind === "stress") addStress(d, e.amount);
 			else addBond(d, e.amount);
 		}
-		const mates = ctx.mates ?? [];
-		if (mates.length) {
+		const together = ctx.group && ctx.group.members.length > 1 ? ctx.group : void 0;
+		if (together) {
 			d.mateMinutes = (d.mateMinutes ?? 0) + 1;
 			if (d.mateMinutes > BOND.matePeriod) {
 				d.mateMinutes = 0;
-				settleMates(d, mates);
+				settleMates(d, together.members.filter((other) => other.uid !== d.uid));
 			}
 		} else d.mateMinutes = Math.max(0, (d.mateMinutes ?? 0) - 1);
-		const sickMates = mates.filter((m) => m.sick).length;
+		const sickMates = ctx.group ? ctx.group.sick - (d.sick ? 1 : 0) : 0;
 		if (sickMates > 0) {
 			if (!d.sick) {
 				d.contagionMinutes = (d.contagionMinutes ?? 0) + 1;
@@ -8918,7 +8913,7 @@ var ChampCore = (function(exports) {
 				}
 			}
 		} else d.contagionMinutes = Math.max(0, (d.contagionMinutes ?? 0) - 1);
-		if (d.personality === "겁쟁이") d.lonelyMinutes = ctx.caged && !mates.length ? (d.lonelyMinutes ?? 0) + 1 : Math.max(0, (d.lonelyMinutes ?? 0) - 1);
+		if (d.personality === "겁쟁이") d.lonelyMinutes = ctx.caged && !together ? (d.lonelyMinutes ?? 0) + 1 : Math.max(0, (d.lonelyMinutes ?? 0) - 1);
 		if (sp.stage >= 5) d.crampedMinutes = ctx.caged && getCage(d.cage).capacity <= GRUMBLE.crampedCapacity && !getCage(d.cage).jogress ? (d.crampedMinutes ?? 0) + 1 : Math.max(0, (d.crampedMinutes ?? 0) - 1);
 		const dirt = ctx.dirt ?? 0, over = ctx.over ?? 0;
 		d.dirtMinutes = dirt > 0 ? (d.dirtMinutes ?? 0) + 1 : Math.max(0, (d.dirtMinutes ?? 0) - 1);
@@ -8953,7 +8948,7 @@ var ChampCore = (function(exports) {
 					name: sp.name,
 					reason: "cramped"
 				});
-			} else if (d.personality === "겁쟁이" && ctx.caged && !mates.length && (d.lonelyMinutes ?? 0) > GRUMBLE.after) {
+			} else if (d.personality === "겁쟁이" && ctx.caged && !together && (d.lonelyMinutes ?? 0) > GRUMBLE.after) {
 				d.lonelyMinutes = 0;
 				grumbleReaction(d);
 				events.push({
@@ -9137,11 +9132,26 @@ var ChampCore = (function(exports) {
 		const next = [];
 		let nextUid = save.nextUid;
 		const seen = new Set(save.seen);
-		const headcount = /* @__PURE__ */ new Map();
+		const groups = /* @__PURE__ */ new Map();
+		const spoiled = /* @__PURE__ */ new Map();
+		for (const id of dirtyCages) spoiled.set(id, (spoiled.get(id) ?? 0) + 1);
 		const poops = /* @__PURE__ */ new Map();
 		for (const d of save.digimon) {
 			const k = group(d);
-			if (!d.isEgg && k) headcount.set(k, (headcount.get(k) ?? 0) + 1);
+			if (!d.isEgg && k !== null) {
+				let occupants = groups.get(k);
+				if (!occupants) {
+					occupants = {
+						members: [],
+						sick: 0,
+						selfish: 0
+					};
+					groups.set(k, occupants);
+				}
+				occupants.members.push(d);
+				if (d.sick) occupants.sick++;
+				if (d.personality === "제멋대로") occupants.selfish++;
+			}
 			poops.set(dirtKey(d), (poops.get(dirtKey(d)) ?? 0) + (d.poop ?? 0));
 		}
 		save.digimon.forEach((d, i) => {
@@ -9151,19 +9161,21 @@ var ChampCore = (function(exports) {
 				day: socialDay,
 				added: 0
 			};
-			const extra = !d.isEgg && key !== null && save.digimon.some((other) => other.uid !== d.uid && !other.isEgg && other.personality === "제멋대로" && group(other) === key) ? Math.max(0, Math.min(10 - social.added, 10 / MIN_PER_DAY)) : 0;
+			const occupants = key === null || d.isEgg ? void 0 : groups.get(key);
+			const extra = occupants && occupants.selfish > (d.personality === "제멋대로" ? 1 : 0) ? Math.max(0, Math.min(10 - social.added, 10 / MIN_PER_DAY)) : 0;
 			social.added = Math.min(10, social.added + extra);
 			const candidate = {
 				...d,
+				stats: { ...d.stats },
+				ap: { ...d.ap },
 				socialStress: social
 			};
 			if (extra > 0) addStress(candidate, extra);
-			const inCage = key ? headcount.get(key) ?? 0 : 0;
+			const inCage = occupants?.members.length ?? 0;
 			const over = key && !d.isEgg ? Math.max(0, inCage - getCage(d.cage).capacity) : 0;
 			const dk = dirtKey(d);
-			const dirt = (poops.get(dk) ?? 0) + dirtyCages.filter((id) => id === dk).length;
-			const dirty = !!d.cageInstance && dirtyCages.includes(d.cageInstance);
-			const mates = key === null || d.isEgg ? [] : save.digimon.filter((o) => o.uid !== d.uid && !o.isEgg && group(o) === key);
+			const dirt = (poops.get(dk) ?? 0) + (spoiled.get(dk) ?? 0);
+			const dirty = !!d.cageInstance && spoiled.has(d.cageInstance);
 			const r = tickOne(candidate, {
 				rank,
 				free,
@@ -9174,7 +9186,7 @@ var ChampCore = (function(exports) {
 				clock: save.clock + 1,
 				dirty,
 				cageLevels: save.cageLevels,
-				mates,
+				group: occupants,
 				petting: petting.has(d.uid),
 				caged: key !== null,
 				dirt,
