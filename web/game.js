@@ -2550,7 +2550,8 @@
         battle.statusEffects.draw(ctx,u,s.t,bounds,s.over);
       }
       ctx.globalAlpha = 1;
-      const label = downLabel(u);
+      // 쓰러진 디지몬 머리 위 '전투 불능' 글은 띄우지 않는다(형규 지정 2026-12-29). 기상 판정까지 남은 초만 보인다
+      const label = downLabel(u) === '전투 불능' ? '' : downLabel(u);
       if (label) {
         ctx.font = 'bold 10px sans-serif';
         ctx.textAlign = 'center';
