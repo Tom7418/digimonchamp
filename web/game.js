@@ -1989,7 +1989,7 @@
   }
   function battleMenu(challengeOnly = false) {
     leaveFarm();
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();}});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다
@@ -2028,13 +2028,16 @@
     // 배틀로 생긴 진화 연출이 끝나지 않아 화면이 멈췄다(형규 제보 2026-12-05). (board가 없는 화면 시험 환경에서도 돌도록 typeof로 확인)
     if (typeof board !== 'undefined') board.close?.();
     battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
+    // 배틀 시작·끝 연출 (원본 overlay9_19 배틀 단계, battle-intro.js). '짧게'는 READY!·FIGHT!만 (웹판 옵션)
+    battle.teams=[0,1].map(t=>{const us=state.units.filter(u=>u.team===t);return {name:t===0?(save.teamName||tamer||'우리'):battle.names[t],ids:us.map(u=>u.id),names:us.map(u=>u.name)};});
+    battle.intro=window.createBattleIntro?.({mode:battleIntroMode(),mapId:map?.id??0,teams:battle.teams})??null;
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
     log(`${setup.title} 출전: ${team.map(nameOf).join(', ')}`);
     showModal(
       setup.title,
       // 위에 낮은 띠로 팀 발판·HP/TP(battle-hud.js), 아래 배틀 화면을 크게(메인). 전체 기록은 '전투 기록' 버튼으로 펼친다 (형규 지정 2026-12-03)
-      '<div class="battle-layout ds"><div class="battle-hud-wrap"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><button type="button" id="battle-speed-hud" class="battle-speed-hud" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">▶▶ 1.5배속</button></div><canvas id="battle-hud-l" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div></div><canvas id="battle-hud-r" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
+      '<div class="battle-layout ds"><div class="battle-hud-wrap"><canvas id="battle-hud" width="832" height="208" aria-label="두 팀의 발판과 HP·TP"></canvas><button type="button" id="battle-speed-hud" class="battle-speed-hud" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">▶▶ 1.5배속</button></div><canvas id="battle-hud-l" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-stage"><canvas id="arena" width="416" height="272" aria-label="배틀 경기장"></canvas><div class="battle-announce" id="battle-announce" aria-hidden="true"></div><button type="button" id="battle-skip" class="battle-skip" hidden>건너뛰기 ▶▶</button></div><canvas id="battle-hud-r" class="battle-hud-half" width="416" height="208" aria-hidden="true"></canvas><div class="battle-map-info"><span class="battle-title-line"><b id="battle-title-label"></b> · <b id="battle-map-name"></b></span><div class="battle-controls"><span id="battle-time"></span><button type="button" id="battle-speed" aria-controls="arena" aria-pressed="false" title="배틀을 1.5배 빠르게 진행합니다 (웹판 편의 기능)">1.5배속</button><button type="button" id="battle-pause" aria-controls="arena">일시 정지</button><button type="button" id="battle-log-toggle" aria-controls="battle-record" aria-expanded="false">전투 기록</button></div></div><div class="battle-side" id="battle-record" hidden><div class="battle-health" id="battle-hp"></div><div class="battle-log-panel"><div class="battle-log-controls"><b id="battle-log-label">전투 기록</b><div class="battle-log-buttons"><button type="button" id="battle-log-filter" aria-controls="battle-log" aria-pressed="false">주요 기록만</button><button type="button" id="battle-log-latest" aria-controls="battle-log">최신 기록 ↓</button></div></div><div class="battle-log" id="battle-log" role="region" aria-labelledby="battle-log-label" tabindex="0"></div></div></div></div>',
       'AUTO BATTLE',
       '결과 확인',
     );
@@ -2061,9 +2064,42 @@
       battle.paused = !battle.paused;
       pauseButton.textContent = battle.paused ? '계속 진행' : '일시 정지';
     };
+    // 시작·끝 연출 건너뛰기: 단추나 경기장을 누르면 바로 전투(또는 결과)로 넘어간다 (웹판 편의)
+    const skipShow = () => { const b = battle; if (!b) return; if (b.outro && !b.outro.done) b.outro.skip(); else if (b.intro && !b.intro.started) b.intro.skip(); };
+    const skipButton = $('#battle-skip');
+    if (skipButton) skipButton.onclick = skipShow;
+    const arenaEl = $('#arena');
+    if (arenaEl) arenaEl.onclick = skipShow;
     $('#modal-ok').disabled = true;
     $('#close-modal').disabled = true;
     render();
+  }
+  const BATTLE_INTRO_KEY = 'champion-battle-intro';
+  function battleIntroMode() { try { return localStorage.getItem(BATTLE_INTRO_KEY) === 'short' ? 'short' : 'full'; } catch { return 'full'; } }
+  function syncBattleIntroToggle() {
+    const short = battleIntroMode() === 'short';
+    globalThis.document?.querySelectorAll?.('[data-battle-intro-toggle]').forEach((b) => { b.textContent = short ? '배틀 시작 연출: 짧게' : '배틀 시작 연출: 전체'; b.setAttribute('aria-pressed', String(short)); });
+  }
+  globalThis.document?.addEventListener?.('click', (e) => {
+    if (!e.target?.closest?.('[data-battle-intro-toggle]')) return;
+    try { localStorage.setItem(BATTLE_INTRO_KEY, battleIntroMode() === 'short' ? 'full' : 'short'); } catch { /* 저장 못 하면 그대로 */ }
+    syncBattleIntroToggle();
+    globalThis.ChampSound?.play('menu');
+  });
+  // 중계 줄을 위쪽 기록 글상자에 최대 3줄로 보인다(형규 지정: 맵 설명·배틀 로그가 나오는 곳). 끝나면 최근 전투 기록으로 돌아간다
+  function showBattleLines(b, lines) {
+    const box = $('#battle-announce');
+    const key = lines ? lines.map((l) => l.text).join('\n') : null;
+    if (!box || b.linesKey === key) return;
+    b.linesKey = key;
+    if (lines) box.innerHTML = lines.map((l, i) => `<p class="ticker${l.team === 0 ? ' ticker-own' : l.team === 1 ? ' ticker-foe' : ''}${i < lines.length - 1 ? ' old' : ''}">${esc(l.text)}</p>`).join('');
+    else box.innerHTML = (b.announce ?? []).map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
+  }
+  function syncBattleSkip(b) {
+    const btn = $('#battle-skip');
+    if (!btn) return;
+    const show = !!((b.intro && !b.intro.started) || (b.outro && !b.outro.done));
+    if (btn.hidden === show) btn.hidden = !show;
   }
   const BATTLE_SPEED_KEY = 'champion-web-battle-speed';
   function battleSpeed() {
@@ -2208,6 +2244,21 @@
       (b.effects.ready===false||b.statusEffects?.ready===false||battleBackdrop.status(b.map)==='loading'||b.state.units.some(u=>{const a=spriteOf(u.speciesId,false);return a&&!a.image.complete;}))){
       b.assetWait=(b.assetWait??0)+dt;drawArena(0);return;
     }
+    // 끝 연출(FINISH!/TIME UP! → WIN!/LOSE!)이 끝나면 결과로 넘어간다
+    if(b.outro&&!b.done){
+      b.outro.tick(dt);showBattleLines(b,b.outro.lines);syncBattleSkip(b);
+      tickBattleArt(b,dt);drawArena(dt);
+      if(b.outro.done){showBattleLines(b,null);finishBattle();}
+      return;
+    }
+    // 시작 연출: FIGHT!가 뜰 때까지 전투 틱을 멈춘다. FIGHT! 뒤 번쩍임·판 닫힘은 전투와 함께 흐른다
+    if(b.intro&&!b.intro.done){
+      b.intro.tick(dt);
+      showBattleLines(b,b.intro.lines);
+      if(b.intro.takeStart())battleLog('배틀 스타트!'); // 원작 txt_list 1850
+      syncBattleSkip(b);
+      if(!b.intro.started){tickBattleArt(b,dt);drawArena(dt);return;}
+    }
     // 강조 중에는 다음 전투 틱을 보류하고 컷인 공격의 명중만 처리한다.
     if(b.presentation?.busy){
       const focus=b.presentation.snapshot(),step=dt;
@@ -2305,7 +2356,11 @@
     }
     drawArena(dt);
     // 마지막 명중의 HP 감소를 보여 준 뒤 결과로 넘어간다. 대기 중 엔진 틱은 진행하지 않는다.
-    if (finishReady()) finishBattle();
+    if (finishReady()) {
+      const outro=globalThis.createBattleOutro?.({timeUp:b.state.reason==='timeout',winner:b.state.winner,teams:b.teams??[],elapsed:b.state.t});
+      if(outro&&b.teams){b.outro=outro;syncBattleSkip(b);}
+      else finishBattle();
+    }
   }
   function battleLog(t, routine = false) {
     const el = $('#battle-log');
@@ -2317,7 +2372,8 @@
     // 원작처럼 배틀 화면 위쪽 글상자에 최근 글 두 줄 (웹판: 전체 기록은 '전투 기록'에서)
     const box = $('#battle-announce');
     if (box && typeof battle !== 'undefined' && battle) {
-      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-2);
+      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-3);
+      if (battle.linesKey) return; // 중계 줄이 나오는 동안은 기록만 쌓는다
       box.innerHTML = battle.announce.map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
     }
   }
@@ -2495,6 +2551,17 @@
       const ty=Math.max(el.height*(1-zoom),Math.min(0,(el.height/2-py)*pan+py*(1-zoom)));
       camera={tx,ty,zoom};
       ctx.translate(tx,ty);ctx.scale(zoom,zoom);
+    } else if(battle.intro&&!battle.intro.started){
+      // 시작 연출 카메라 (원본 0x2111f..: 우리 편 → 상대 → 가운데로 부드럽게 이동). 웹판은 경기장 전체가 보이므로 1.6배로 다가가서 비춘다
+      const v=battleBackdrop.viewport,team=battle.intro.camera();
+      const us=team===null?[]:units.filter(u=>u.team===team);
+      const goal=us.length?{x:v.x+us.reduce((a,u)=>a+u.x,0)/us.length*v.scale,y:v.y+(us.reduce((a,u)=>a+u.y,0)/us.length-15)*v.scale,zoom:1.6}:{x:el.width/2,y:el.height/2,zoom:1};
+      const cam=battle.introCam??={...goal};
+      const k=1-Math.pow(0.9,Math.max(0,dt)*60);
+      for(const key of ['x','y','zoom'])cam[key]+=(goal[key]-cam[key])*k;
+      const zoom=cam.zoom,tx=Math.max(el.width*(1-zoom),Math.min(0,el.width/2-cam.x*zoom)),ty=Math.max(el.height*(1-zoom),Math.min(0,el.height/2-cam.y*zoom));
+      camera={tx,ty,zoom};
+      ctx.translate(tx,ty);ctx.scale(zoom,zoom);
     }
     const backgroundReady=battleBackdrop.draw(ctx,battle.map,el.width,el.height);
     if(focus){ctx.fillStyle=`rgba(0,0,0,${focus.dim})`;ctx.fillRect(0,0,el.width,el.height);}
@@ -2510,6 +2577,7 @@
     battle.effects.drawGround?.(ctx,1/viewport.scale);
     // 아래쪽 개체를 나중에 그려 뒤쪽 디지몬이 앞쪽을 덮지 않게 한다.
     for (const u of [...units].sort((a,b)=>a.y-b.y||a.id-b.id)) {
+      if (battle.intro?.hidden(u.id)) continue; // 시작 연출: 빛 소환 3번째 그림(원본 0x2133788)에서 나타난다
       // 형규 지정: 쓰러진 디지몬도 반투명하게 하지 않는다(원래 그림 그대로)
       ctx.globalAlpha = focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
       const m=battle.done?{dx:0,dy:0}:battle.motion.get(u.id)||{dx:u.team===0?0.001:-0.001,dy:0};
@@ -2564,6 +2632,7 @@
       // 체력은 위쪽 HUD에 있으므로 경기장 디지몬 아래 체력 바는 그리지 않는다(형규 지정 2026-12-09)
     }
     battle.effects.draw(ctx,1/viewport.scale);
+    drawIntroPopups(ctx,units,viewport);
     battle.flashes = battle.flashes.filter((f) => f.until > now);
     for (const f of battle.flashes) {
       const u = units[f.id];
@@ -2580,6 +2649,7 @@
     }
     ctx.restore();
     ctx.restore();
+    drawBattleBoard(ctx,el);
     if(focus){
       ctx.fillStyle='#071a2ddd';ctx.fillRect(0,0,el.width,30);
       ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff0b5';
@@ -2604,6 +2674,34 @@
     battle.updateRecord = () => drawBattleRecord(units, shownHp, downLabel);
     if (!$('#battle-record')?.hidden) battle.updateRecord();
     window.HDText?.end(ctx);
+  }
+  const introSheet = (() => { let img = null; return () => { const src = window.BATTLE_INTRO_DATA?.sheet; if (!img && src && typeof Image !== 'undefined') { img = new Image(); img.src = src; } return img; }; })();
+  // 빛 소환 효과 (원본 common/e003_battle_popup, 7그림 × 7프레임). 크기는 웹판 경기장에 맞춰 1.5배(임시)
+  function drawIntroPopups(ctx, units, viewport) {
+    const pops = battle.intro?.popups?.() ?? [];
+    if (!pops.length) return;
+    const P = window.BATTLE_INTRO_DATA.popup, img = introSheet();
+    if (!img?.complete || !img.naturalWidth) return;
+    const sc = 1.5 / viewport.scale;
+    for (const p of pops) {
+      const u = units.find((x) => x.id === p.id);
+      if (!u || p.frame >= P.frames) continue;
+      ctx.drawImage(img, p.frame * P.w, 0, P.w, P.h, u.x - P.ox * sc, u.y + 14 - P.oy * sc, P.w * sc, P.h * sc);
+    }
+  }
+  // 전광판(READY!·FIGHT!·FINISH!·TIME UP!·WIN!·LOSE!), 창 열림, 화면 번쩍임 — 화면 좌표
+  let boardFont = null;
+  function drawBattleBoard(ctx, el) {
+    const intro = battle.intro, outro = battle.outro;
+    if (intro && intro.curtain < 1) {
+      // 원본 WIN0 창이 가운데에서 위아래로 열린다(0x2112ab8)
+      const h = el.height * (1 - intro.curtain) / 2;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, el.width, Math.ceil(h)); ctx.fillRect(0, el.height - Math.ceil(h), el.width, Math.ceil(h));
+    }
+    const board = outro?.board ?? intro?.board;
+    if (!board) return;
+    board.draw(ctx, introSheet(), el.width / 2, el.height * 0.47, 1.4, boardFont ??= (globalThis.getComputedStyle?.(document.body)?.fontFamily || 'sans-serif'));
+    if (board.flash) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, 0, el.width, el.height); }
   }
   function drawBattleRecord(units, shownHp, downLabel) {
     const team = (t) => units.filter((u) => u.team === t);
@@ -5137,7 +5235,9 @@
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
       <h3>게임</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 칸의 조건이 ???로 가려집니다 (시험 중)</span></div>
+      <div class="opt-line"><button type="button" class="opt-btn" data-battle-intro-toggle></button><span class="opt-note">짧게: 소환·중계 없이 READY!·FIGHT!만 (배틀 중 화면을 누르면 언제든 건너뜀)</span></div>
     `;
+    if (typeof syncBattleIntroToggle === 'function') syncBattleIntroToggle();
     if (typeof syncEvoToggle === 'function') syncEvoToggle(); // 옵션 창만 떼어 시험할 때는 없음
     if (hunt) {
       hunt.rapidShot = null;

@@ -561,4 +561,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-29 Claude (0.70.0 밤 나이·7시 시작·프리 배틀 경기장)
 - care.ts endDay: 알이 아닌 디지몬 stageAge += NIGHT_AGE_TICKS(270). data.ts START_CLOCK = 7×60.
 - battle-entry.js 로비: 프리 배틀이면 경기장 버튼(무작위 + BATTLE_MAPS 11곳), localStorage champion-free-map, prepared.map을 바꿔 lobbyStep 다시 그림.
-- 배틀 시작·끝 연출·팀 이름은 claude/battle-intro 브랜치(배포 금지, 형규 지정). core의 renameTeam·SaveData.teamName은 이미 main에 들어감(화면에서는 아직 안 씀).
+- 배틀 시작·끝 연출·팀 이름은 0.71.0에서 main에 합쳐 배포(형규 지정).
+## 2026-12-29 Claude (0.70.0 배틀 시작·끝 연출)
+- web/battle-intro.js: createBattleIntro(시간표·소환·카메라·중계·전광판), createBattleOutro(FINISH!/TIME UP! → WIN!/LOSE!, 끝 중계). 시간은 원본 프레임.
+- game.js startBattle에서 battle.teams·battle.intro를 만들고, battleTick은 FIGHT! 전까지 전투 틱을 멈춘다. finishReady 뒤 battle.outro가 끝나면 finishBattle. drawArena: 시작 카메라(battle.introCam), 소환 전 개체 숨김, drawIntroPopups, drawBattleBoard.
+- 중계 줄은 #battle-announce에 보인다(battle.tickerKey가 있는 동안 battleLog는 기록만 쌓음). #battle-skip 단추·경기장 클릭으로 건너뛰기. 옵션 data-battle-intro-toggle(champion-battle-intro = short).
+- 자료 다시 만들기: common/e003_battle_popup 셀 0~6을 box(-16,-29,32,37)로, battle/obj_battle 셀 0을 아래에 붙여 assets/battle/intro.png. 점 글씨 53×9는 overlay9_19 주소에서 읽음(docs/design.md 표).
