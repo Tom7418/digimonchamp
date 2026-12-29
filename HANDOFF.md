@@ -557,3 +557,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - index.html: .dock .actions에 배틀·사냥·상점·#more-btn, #more-menu(도감·테이머 정보·#more-cage·메일함·가이드). 머리말 #mailbox 삭제. 이름 줄에 #release-btn. aside에 #side-resizer.
 - game.js: 메뉴 열고 닫기(바깥 클릭·Esc), #more-cage → #edit-cages 클릭, 해금 칸이 있으면 .has-news. 놓아주기 경고 창(#confirm-release, 닫기 단추 = 그만둔다). 도구 줄 data-tool=cage와 클릭 처리 삭제(숫자 키 1~7). initSideResizer(SIDE_MIN 300). [ ] 키 디지몬 전환. 정보 줄 순서·육성 삭제·케이지 칸 수는 cageEditing일 때만. 테이머 정보 달성률 칸 y 26·48·70·113·135 높이 12.
 - 튜토리얼 케이지·메일함 단계는 #more-btn을 짚는다(tests/tutorial.test.cjs 갱신).
+
+## 2026-12-29 Claude (0.70.0 배틀 시작·끝 연출)
+- web/battle-intro.js: createBattleIntro(시간표·소환·카메라·중계·전광판), createBattleOutro(FINISH!/TIME UP! → WIN!/LOSE!, 끝 중계). 시간은 원본 프레임.
+- game.js startBattle에서 battle.teams·battle.intro를 만들고, battleTick은 FIGHT! 전까지 전투 틱을 멈춘다. finishReady 뒤 battle.outro가 끝나면 finishBattle. drawArena: 시작 카메라(battle.introCam), 소환 전 개체 숨김, drawIntroPopups, drawBattleBoard.
+- 중계 줄은 #battle-announce에 보인다(battle.tickerKey가 있는 동안 battleLog는 기록만 쌓음). #battle-skip 단추·경기장 클릭으로 건너뛰기. 옵션 data-battle-intro-toggle(champion-battle-intro = short).
+- 자료 다시 만들기: common/e003_battle_popup 셀 0~6을 box(-16,-29,32,37)로, battle/obj_battle 셀 0을 아래에 붙여 assets/battle/intro.png. 점 글씨 53×9는 overlay9_19 주소에서 읽음(docs/design.md 표).

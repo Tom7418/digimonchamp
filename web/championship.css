@@ -1361,3 +1361,10 @@ aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!importa
 }
 /* PC: 정보 칸을 좁혀도 성격·배틀·승리·페널티 네 칸은 한 줄에서 같이 줄어든다 (0.69.0) */
 @media (min-width:1000px) and (min-height:560px){#mood.personality{grid-template-columns:repeat(4,minmax(0,1fr))}.mood-chip b{font-size:clamp(12px,1.1vw,15px)}}
+/* 배틀 시작·끝 중계 줄 (원작 전광판 중계) · 건너뛰기 단추 */
+.battle-announce p.ticker{color:#ffe36a;font-weight:700;text-align:center}
+.battle-announce p.ticker-own{color:#8fd8ff}
+.battle-announce p.ticker-foe{color:#ff9a8a}
+.battle-skip{position:absolute;right:1.5%;bottom:2.5%;padding:3px 9px;border:1.5px solid #e8b52a;border-radius:3px;background:rgba(20,26,24,.72);color:#fff3c2;font-size:clamp(9px,1.05vw,12px);font-weight:700;cursor:pointer}
+.battle-skip:hover{background:rgba(60,48,10,.85)}
+.battle-skip[hidden]{display:none}
