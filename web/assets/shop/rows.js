@@ -133,9 +133,34 @@ window.SHOP_ROWS = {
       "src": "assets/shop/rows-gear.webp?v=c183f7a2"
     },
     {
-      "key": "cage",
+      "key": "cage0",
       "start": 82,
-      "src": "assets/shop/rows-cage.webp?v=0ab0abcc"
+      "src": "assets/shop/rows-cage0.webp?v=58dc6220"
+    },
+    {
+      "key": "cage1",
+      "start": 88,
+      "src": "assets/shop/rows-cage1.webp?v=e64a3af6"
+    },
+    {
+      "key": "cage2",
+      "start": 94,
+      "src": "assets/shop/rows-cage2.webp?v=b6ba5720"
+    },
+    {
+      "key": "cage3",
+      "start": 100,
+      "src": "assets/shop/rows-cage3.webp?v=6be0e36e"
+    },
+    {
+      "key": "cage4",
+      "start": 106,
+      "src": "assets/shop/rows-cage4.webp?v=77739864"
+    },
+    {
+      "key": "cage5",
+      "start": 112,
+      "src": "assets/shop/rows-cage5.webp?v=7580cd23"
     }
   ]
 };

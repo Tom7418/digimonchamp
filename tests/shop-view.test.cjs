@@ -87,7 +87,7 @@ test('목록 그림은 순서가 달라도 같은 상품과 케이지 레벨 업
   assert.equal(new Set(numbers).size, numbers.length);
   const item = id => ({ id, name: id, price: 10 });
   const html = ids => view.shopViewHtml(C, { bits: 100 }, ids.map(item), -1);
-  const positions = ids => Array.from(html(ids).matchAll(/background-image:var\(--shop-([a-z]+)\);background-position:([^"]+)/g), m => m[1] + m[2]);
+  const positions = ids => Array.from(html(ids).matchAll(/background-image:var\(--shop-([a-z0-9]+)\);background-position:([^"]+)/g), m => m[1] + m[2]);
   const opening = html(['meat', 'bigmeat', 'pill', 'medicine', 'salve', 'wire', 'gear:hand1', 'gear:bait1']);
   assert.equal((opening.match(/class="shop-source"/g) ?? []).length, 1);
   assert.doesNotMatch(opening, /rows-.*webp/);
@@ -110,4 +110,55 @@ test('묶음 그림을 읽지 못하면 해당 상품의 개별 그림으로 복
       : sel === '.shop-tile[data-sheet="first"]' ? [tile] : [],
   }, C, {}, [{ id: 'medicine' }, { id: 'salve' }]);
   assert.match(tile.outerHTML, /tool_heal\.png/);
+});
+
+test('상점은 실제로 진열한 마지막 여섯 상품에 맞게 우선 그림을 고른다', () => {
+  const view = {};
+  view.window = view;
+  for (const path of ['assets/shop/rows.js', 'shop-view.js']) {
+    vm.runInNewContext(fs.readFileSync('web/' + path, 'utf8'), view);
+  }
+  const ids = Object.keys(view.SHOP_ROWS.cells);
+  const html = keys => view.shopViewHtml(C, { bits: 100 }, keys.map(id => ({id, name:id, price:1})), -1);
+  const immediate = keys => Array.from(html(keys).matchAll(/class="shop-source" data-sheet="([^"]+)" hidden src=/g), m => m[1]);
+  assert.deepEqual(immediate(ids), ['first', 'gear', 'cage5']);
+  assert.deepEqual(immediate(ids.slice(0, -6)), ['first', 'gear', 'cage4']);
+  assert.deepEqual(immediate(ids.slice(0, -1)), ['first', 'gear', 'cage4', 'cage5']);
+  assert.deepEqual(immediate(ids.slice(-4)), ['cage5']);
+});
+
+test('상점의 중간 묶음은 보이는 즉시 받고, 나머지는 첫 응답이나 제한 시간까지 기다린다', () => {
+  let timer, observer;
+  const view = {
+    setTimeout(fn, ms) { assert.equal(ms, 600); timer = fn; return 1; },
+    clearTimeout() { timer = null; },
+    IntersectionObserver: class {
+      constructor(fn) { observer = this; this.fn = fn; }
+      observe() {}
+      disconnect() { this.closed = true; }
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('web/shop-view.js', 'utf8'),view);
+  function mount() {
+    const main = { dataset:{sheet:'gear'}, isConnected:true, complete:false,
+      addEventListener(type,fn) { if(type==='load') this.load = fn; }, removeEventListener() {} };
+    const pending = sheet => ({dataset:{sheet,pending:sheet+'.webp'},complete:true,isConnected:true,addEventListener() {}});
+    const a=pending('cage0'), b=pending('cage1');
+    const nodes={'.shop-source':[main,a,b],'.shop-tile':[a,b]};
+    view.fitShopRowIcons({style:{setProperty(){}},querySelectorAll:s=>nodes[s]||[]},C,{},[]);
+    return {main,a,b};
+  }
+  const {main,a,b}=mount();
+  assert.equal(a.src,undefined);
+  observer.fn([{isIntersecting:true,target:a}]);
+  assert.equal(a.src,'cage0.webp');assert.equal(b.src,undefined);
+  main.load();
+  assert.equal(b.src,'cage1.webp');assert.equal(timer,null);assert.ok(observer.closed);
+  const expired=mount();
+  timer();assert.equal(expired.b.src,'cage1.webp');
+  const closed=mount(), late=timer;
+  view.releaseShopRows();
+  assert.equal(timer,null);assert.ok(observer.closed);
+  late();closed.main.load();observer.fn([{isIntersecting:true,target:closed.a}]);
+  assert.equal(closed.a.src,undefined);
 });

@@ -43,6 +43,10 @@ PACK = """async () => {
     if (!cell) throw Error(id);
     groups[first.has(id) ? 'first' : id.startsWith('cage:') ? 'cage' : 'gear'].push({id, cell});
   });
+  // PC 목록 한 화면(약 6칸)씩 분리한다. 마지막 상품을 볼 때 나머지 케이지까지 기다리지 않는다.
+  const cages = groups.cage;
+  delete groups.cage;
+  for (let i = 0; i < cages.length; i += 6) groups['cage' + (i / 6)] = cages.slice(i, i + 6);
   const columns = 12, cells = {}, pages = [];
   for (const [key, entries] of Object.entries(groups)) {
     const sheet = document.createElement('canvas');
