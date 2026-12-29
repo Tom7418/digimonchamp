@@ -557,3 +557,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - index.html: .dock .actions에 배틀·사냥·상점·#more-btn, #more-menu(도감·테이머 정보·#more-cage·메일함·가이드). 머리말 #mailbox 삭제. 이름 줄에 #release-btn. aside에 #side-resizer.
 - game.js: 메뉴 열고 닫기(바깥 클릭·Esc), #more-cage → #edit-cages 클릭, 해금 칸이 있으면 .has-news. 놓아주기 경고 창(#confirm-release, 닫기 단추 = 그만둔다). 도구 줄 data-tool=cage와 클릭 처리 삭제(숫자 키 1~7). initSideResizer(SIDE_MIN 300). [ ] 키 디지몬 전환. 정보 줄 순서·육성 삭제·케이지 칸 수는 cageEditing일 때만. 테이머 정보 달성률 칸 y 26·48·70·113·135 높이 12.
 - 튜토리얼 케이지·메일함 단계는 #more-btn을 짚는다(tests/tutorial.test.cjs 갱신).
+
+## 2026-12-29 Claude (0.70.0 밤 나이·7시 시작·프리 배틀 경기장)
+- care.ts endDay: 알이 아닌 디지몬 stageAge += NIGHT_AGE_TICKS(270). data.ts START_CLOCK = 7×60.
+- battle-entry.js 로비: 프리 배틀이면 경기장 버튼(무작위 + BATTLE_MAPS 11곳), localStorage champion-free-map, prepared.map을 바꿔 lobbyStep 다시 그림.
+- 배틀 시작·끝 연출·팀 이름은 claude/battle-intro 브랜치(배포 금지, 형규 지정). core의 renameTeam·SaveData.teamName은 이미 main에 들어감(화면에서는 아직 안 씀).

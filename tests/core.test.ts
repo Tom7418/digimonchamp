@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
 import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
-import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , buyMany, shopMaxBuy, relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit } from '../src/core/care';
+import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , buyMany, shopMaxBuy, relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit, renameTeam, NIGHT_AGE_TICKS } from '../src/core/care';
 import { STAGE_CAP_MAX, jogressCap, naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
 import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
@@ -1853,7 +1853,7 @@ describe('day flow', () => {
     expect(dateOf(r.save.clock)).toMatchObject({ day: 2, hour: 7, minute: 0 });
     expect(only(r.save).hunger).toBe(50);
     expect(only(r.save).poop).toBe(0);
-    expect(only(r.save).stageAge).toBe(100); // 원본: 밤에는 시계가 멈춰 나이가 오르지 않는다 (LIFE_TICK_MINUTES)
+    expect(only(r.save).stageAge).toBe(100 + NIGHT_AGE_TICKS); // 2026-12-29: 밤 9시간만큼 나이만 오른다(형규 원작 확인). 예전: 밤에는 시계가 멈춰 나이가 오르지 않는다 (LIFE_TICK_MINUTES)
     expect(isNight(r.save)).toBe(false);
   });
   it('training reports what changed, and poop is cleaned one at a time', () => {
@@ -4143,7 +4143,7 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     expect([only(one).stageAge, only(two).stageAge]).toEqual([11, 11]);
     expect([only(one).poopTimer, only(two).poopTimer]).toEqual([1, 1]);
     expect(only(advance(day, 120, seeded(1)).save).stageAge).toBe(70);
-    expect(only(endDay({ ...day, clock: 23 * 60 }, seeded(1)).save).stageAge).toBe(10);
+    expect(only(endDay({ ...day, clock: 23 * 60 }, seeded(1)).save).stageAge).toBe(10 + NIGHT_AGE_TICKS);
     // 낮 16시간(7~23시) 기준 성숙기는 36일 = 한 해(32일)보다 길다
     expect((LIFE[4] * CARE_TICK_MINUTES) / (16 * 60)).toBe(36);
   });
@@ -5595,5 +5595,35 @@ describe('도감 프로필: 웹판 추가 디지몬 (형규 지정 2026-12-28)',
     }
     expect(dexDetail('아구몬').addedProfile).toBeNull();
     expect(dexDetail('파일드라몬').addedProfile).toMatch(/엑스브이몬과 스팅몬/);
+  });
+});
+
+describe('팀 이름 (원작 배틀 로비 txt_list 1819)', () => {
+  it('8글자까지, 끝의 팀은 떼고 빈 이름이면 기본으로', () => {
+    const s = freshEggSave(0, () => 0.5);
+    const a = renameTeam(s, ' 그린 테이머팀 ');
+    expect(a.ok).toBe(true); expect(a.save.teamName).toBe('그린 테이머');
+    expect(renameTeam(s, '아주아주긴팀이름이다').ok).toBe(false);
+    expect('teamName' in renameTeam(a.save, '  ').save).toBe(false);
+    expect(renameTeam(s, '<b>불꽃').save.teamName).toBe('b불꽃');
+  });
+});
+
+describe('밤에도 나이가 오른다 (형규 원작 확인 2026-12-29: 깜몬이 3일차 아침 시간 진화로 코로몬)', () => {
+  it('밤 9시간 = 270틱, 1일차 아침 부화 → 3일차 같은 시각 진화', () => {
+    expect(NIGHT_AGE_TICKS).toBe(270);
+    let s = freshEggSave(0, seeded(3));
+    s = { ...s, digimon: s.digimon.map((d) => ({ ...d, eggTaps: 3 })) };
+    let hatched = -1, evolved = -1;
+    for (let i = 0; i < 4 * 1440 && evolved < 0; i++) {
+      if (isNight(s)) { s = endDay(s, seeded(i)).save; continue; }
+      s = { ...s, digimon: s.digimon.map((d) => ({ ...d, hunger: 80 })) };
+      const r = tickFarm(s, seeded(i));
+      s = r.save;
+      for (const e of r.events) { if (e.type === 'hatched') hatched = s.clock; if (e.type === 'evolved') evolved = s.clock; }
+    }
+    expect(dateOf(hatched).day).toBe(1);
+    expect(dateOf(evolved).day).toBe(3);
+    expect(evolved - hatched).toBe(2 * 1440);
   });
 });

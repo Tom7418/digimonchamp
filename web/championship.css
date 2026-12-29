@@ -1361,3 +1361,8 @@ aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!importa
 }
 /* PC: 정보 칸을 좁혀도 성격·배틀·승리·페널티 네 칸은 한 줄에서 같이 줄어든다 (0.69.0) */
 @media (min-width:1000px) and (min-height:560px){#mood.personality{grid-template-columns:repeat(4,minmax(0,1fr))}.mood-chip b{font-size:clamp(12px,1.1vw,15px)}}
+/* 프리 배틀 경기장 고르기 (웹판, 형규 지정 2026-12-29) */
+.entry-map-pick{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 8px;font-size:12px}
+.entry-map-pick b{margin-right:4px;color:#ffe9a8}
+.entry-map-pick button{padding:2px 7px;border:1px solid #4a6a7a;border-radius:3px;background:#112430;color:#dfeaf0;cursor:pointer}
+.entry-map-pick button[aria-pressed="true"]{border-color:#e8b52a;background:#3a3010;color:#fff3c2}

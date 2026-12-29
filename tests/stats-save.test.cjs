@@ -30,7 +30,7 @@ test('창을 닫아 둔 동안 게임 시간은 멈추고, 미완료10초 구간
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext(`const C=ChampCore,MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;
    globalThis.stored=JSON.stringify({save:C.freshSave(1000),view:{logs:[],timeRemainder:5}});`+source.slice(a,b),ctx);
- ctx.load();assert.equal(ctx.save.clock,480);assert.equal(ctx.clock,5);
+ ctx.load();assert.equal(ctx.save.clock,420);assert.equal(ctx.clock,5); // 새 게임 7:00 (원본 부팅 시각)
  const old=JSON.parse(ctx.stored);old.view.timeRemainder=4;ctx.stored=JSON.stringify(old);
- ctx.load();assert.equal(ctx.save.clock,480);assert.equal(ctx.clock,4);
+ ctx.load();assert.equal(ctx.save.clock,420);assert.equal(ctx.clock,4);
 });

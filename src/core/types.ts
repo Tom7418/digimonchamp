@@ -165,6 +165,8 @@ export interface SaveData {
   version: 2;
   /** 게임 내 총 경과 분 */
   clock: number;
+  /** 내 팀 이름 (원작: 배틀 로비에서 '팀 명·작전을 바꿀 수도 있습니다' txt_list 1819, 배틀 중계 '○○팀'에 쓰인다). 없으면 '우리' */
+  teamName?: string;
   bits: number;
   meat: number;
   /** 큰 고기 재고(웹판 상점, 형규 지정 2026-12-02). 원작은 메일 선물로만 받는다. 없으면 0 — 옛 저장은 그대로 읽힌다.
