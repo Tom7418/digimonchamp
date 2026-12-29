@@ -5643,3 +5643,27 @@ describe('밤에도 나이가 오른다 (형규 원작 확인 2026-12-29: 깜몬
     expect(evolved - hatched).toBe(2 * 1440);
   });
 });
+
+describe('일반 공격은 근처 상대를 모두 맞힌다 (형규 지정 2026-12-29, 원본 0x2120FB8 판정 상자 검사)', () => {
+  const e = { speciesId: '아구몬', stats: { hp: 10000, tp: 0, atk: 50, def: 10, int: 10, spd: 10 }, personality: '솔직' as const, mode: '일반' as const };
+  it('붙어 있는 세 마리는 한 번에 맞고, 등 뒤나 멀리 있는 상대는 맞지 않는다', () => {
+    const state = createBattle([e], [e, e, e]);
+    const [me, a, b, c] = state.units;
+    me.x = 100; me.y = 100; a.x = 112; a.y = 100; b.x = 114; b.y = 108; c.x = 116; c.y = 92;
+    expect(BattleCore.splashTargets(state, me, a).map((u) => u.id).sort()).toEqual([b.id, c.id].sort());
+    c.x = 88; // 등 뒤
+    expect(BattleCore.splashTargets(state, me, a).map((u) => u.id)).toEqual([b.id]);
+    b.x = 200; // 멀리
+    expect(BattleCore.splashTargets(state, me, a)).toEqual([]);
+  });
+  it('실제 배틀 스텝에서도 한 번의 일반 공격으로 여러 hit가 나온다', () => {
+    const state = createBattle([e], [e, e, e]);
+    const [me, ...foes] = state.units;
+    me.x = 100; me.y = 100; foes.forEach((f, i) => { f.x = 112 + i; f.y = 96 + i * 4; f.cd = 99; });
+    me.cd = 0; me.target = foes[0].id;
+    let hits: BattleEvent[] = [];
+    for (let i = 0; i < 40 && !hits.length; i++) hits = stepBattle(state, () => 0.5).filter((x) => x.type === 'hit' && x.from === me.id);
+    expect(hits.length).toBe(3);
+    expect(new Set(hits.map((h) => (h as { to: number }).to)).size).toBe(3);
+  });
+});

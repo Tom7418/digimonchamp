@@ -18788,10 +18788,17 @@ var ChampCore = (function(exports) {
 				continue;
 			}
 			strike(s, u, near, skill, rng, events, deferHits);
+			if (!skill) for (const o of splashTargets(s, u, near)) strike(s, u, o, null, rng, events, deferHits);
 		}
 		moveShots(s, rng, events);
 		finishBattleStep(s);
 		return events;
+	}
+	/** 일반 공격에 함께 맞는 디지몬: 대상 말고 접촉 거리(원본 32 미만) 안이면서 대상과 같은 쪽에 있는 상대. 혼란이면 편을 가리지 않는다 */
+	function splashTargets(s, u, near) {
+		const confused = hasStatus(u, s.t, 5);
+		const side = Math.sign(near.x - u.x);
+		return s.units.filter((o) => o.alive && o.id !== u.id && o.id !== near.id && (confused || o.team !== u.team) && originalDist(u, o) < 32 && (side === 0 || Math.sign(o.x - u.x) !== -side));
 	}
 	var SHOTS$1 = battle_shots_default;
 	/** 연출 없이 공용 직선 탄으로 나가는 기술(피할 수 있다) */
@@ -22005,6 +22012,7 @@ var ChampCore = (function(exports) {
 	exports.smartChance = smartChance;
 	exports.speciesByStage = speciesByStage;
 	exports.speciesPersonalities = speciesPersonalities;
+	exports.splashTargets = splashTargets;
 	exports.startHuntSpawns = startHuntSpawns;
 	exports.statBounds = statBounds;
 	exports.statusChance = statusChance;

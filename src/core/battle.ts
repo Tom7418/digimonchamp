@@ -1179,12 +1179,23 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     // 직선 탄 기술은 지금 맞히지 않고 탄을 쏜다. 날아가다 상대 몸에 닿을 때 맞는다(아래 moveShots)
     if (skill && isStraightShot(skill.record)) { fireShot(s, u, near, skill, events); continue; }
     strike(s, u, near, skill, rng, events, deferHits);
+    // 일반 공격은 공격 판정 안에 있는 상대 모두를 맞힌다 (형규 지정 2026-12-29 '근처에 있으면 평타는 다 맞는다').
+    // 원본 0x2120FB8은 공격 판정 상자를 여섯 배우 모두와 겹쳐 보고, 맞힌 뒤에도 다음 배우를 계속 검사한다(맞은 배우 목록 +0x24).
+    // 웹판은 판정 상자 대신 접촉 거리(원본 단위 32 미만)와 공격하는 쪽 앞(대상과 같은 방향)으로 근사한다
+    if (!skill) for (const o of splashTargets(s, u, near)) strike(s, u, o, null, rng, events, deferHits);
   }
   moveShots(s, rng, events);
   finishBattleStep(s);
   return events;
 }
 
+/** 일반 공격에 함께 맞는 디지몬: 대상 말고 접촉 거리(원본 32 미만) 안이면서 대상과 같은 쪽에 있는 상대. 혼란이면 편을 가리지 않는다 */
+export function splashTargets(s: BattleState, u: Unit, near: Unit): Unit[] {
+  const confused = hasStatus(u, s.t, 5);
+  const side = Math.sign(near.x - u.x);
+  return s.units.filter((o) => o.alive && o.id !== u.id && o.id !== near.id && (confused || o.team !== u.team)
+    && originalDist(u, o) < 32 && (side === 0 || Math.sign(o.x - u.x) !== -side));
+}
 // ---------- 직선 탄 (원본 0x21285EE, tools/extract_battle_shots.py → src/data/battle-shots.json) ----------
 const SHOTS = shotData as unknown as { view: number; shots: Record<string, { speed: number; offset: [number, number]; half: [number, number] }>; boxes: Record<string, [number, number, number, number]> };
 /** 연출 없이 공용 직선 탄으로 나가는 기술(피할 수 있다) */
