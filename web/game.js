@@ -2086,14 +2086,20 @@
     syncBattleIntroToggle();
     globalThis.ChampSound?.play('menu');
   });
+  // 중계 줄을 위쪽 기록 글상자에 최대 3줄로 보인다(형규 지정: 맵 설명·배틀 로그가 나오는 곳). 끝나면 최근 전투 기록으로 돌아간다
+  function showBattleLines(b, lines) {
+    const box = $('#battle-announce');
+    const key = lines ? lines.map((l) => l.text).join('\n') : null;
+    if (!box || b.linesKey === key) return;
+    b.linesKey = key;
+    if (lines) box.innerHTML = lines.map((l, i) => `<p class="ticker${l.team === 0 ? ' ticker-own' : l.team === 1 ? ' ticker-foe' : ''}${i < lines.length - 1 ? ' old' : ''}">${esc(l.text)}</p>`).join('');
+    else box.innerHTML = (b.announce ?? []).map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
+  }
   function syncBattleSkip(b) {
     const btn = $('#battle-skip');
     if (!btn) return;
     const show = !!((b.intro && !b.intro.started) || (b.outro && !b.outro.done));
     if (btn.hidden === show) btn.hidden = !show;
-    // 중계 전광판이 떠 있는 동안 위쪽 기록 글상자는 감춘다(같은 자리)
-    const box = $('#battle-announce'), cover = show || !!b.intro?.board?.visible;
-    if (box?.classList && box.classList.contains('under-board') !== cover) box.classList.toggle('under-board', cover);
   }
   const BATTLE_SPEED_KEY = 'champion-web-battle-speed';
   function battleSpeed() {
@@ -2240,14 +2246,15 @@
     }
     // 끝 연출(FINISH!/TIME UP! → WIN!/LOSE!)이 끝나면 결과로 넘어간다
     if(b.outro&&!b.done){
-      b.outro.tick(dt);syncBattleSkip(b);
+      b.outro.tick(dt);showBattleLines(b,b.outro.lines);syncBattleSkip(b);
       tickBattleArt(b,dt);drawArena(dt);
-      if(b.outro.done)finishBattle();
+      if(b.outro.done){showBattleLines(b,null);finishBattle();}
       return;
     }
     // 시작 연출: FIGHT!가 뜰 때까지 전투 틱을 멈춘다. FIGHT! 뒤 번쩍임·판 닫힘은 전투와 함께 흐른다
     if(b.intro&&!b.intro.done){
       b.intro.tick(dt);
+      showBattleLines(b,b.intro.lines);
       if(b.intro.takeStart())battleLog('배틀 스타트!'); // 원작 txt_list 1850
       syncBattleSkip(b);
       if(!b.intro.started){tickBattleArt(b,dt);drawArena(dt);return;}
@@ -2365,7 +2372,8 @@
     // 원작처럼 배틀 화면 위쪽 글상자에 최근 글 두 줄 (웹판: 전체 기록은 '전투 기록'에서)
     const box = $('#battle-announce');
     if (box && typeof battle !== 'undefined' && battle) {
-      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-2);
+      battle.announce = [...(battle.announce ?? []), { t, routine }].slice(-3);
+      if (battle.linesKey) return; // 중계 줄이 나오는 동안은 기록만 쌓는다
       box.innerHTML = battle.announce.map((a) => `<p${a.routine ? ' class="routine"' : ''}>${esc(a.t)}</p>`).join('');
     }
   }
@@ -2691,8 +2699,7 @@
     }
     const board = outro?.board ?? intro?.board;
     if (!board) return;
-    // 경기장 위쪽, 원본 판(256×64)의 1.55배 — 중계 3줄이 들어가는 크기 (웹판, 형규 지정 2026-12-29)
-    board.draw(ctx, introSheet(), el.width / 2, el.height * 0.235, 1.55, boardFont ??= (globalThis.getComputedStyle?.(document.body)?.fontFamily || 'sans-serif'));
+    board.draw(ctx, introSheet(), el.width / 2, el.height * 0.47, 1.4, boardFont ??= (globalThis.getComputedStyle?.(document.body)?.fontFamily || 'sans-serif'));
     if (board.flash) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, 0, el.width, el.height); }
   }
   function drawBattleRecord(units, shownHp, downLabel) {

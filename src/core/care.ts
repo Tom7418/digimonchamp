@@ -1388,7 +1388,13 @@ export function advanceOffline(save: SaveData, minutes: number, rng: Rng = defau
   return { save: cur, events, elapsedMinutes: cur.clock - save.clock };
 }
 
-/** 하루 마감: 다음 날 아침 7시까지 잠잔다. 원작처럼 밤에는 사육 틱이 없어 수명(나이)·배고픔·똥·병 시간 모두 멈춘다 (0.35.0부터) */
+/**
+ * 밤(22:00~다음 날 7:00, 9시간)에도 나이는 오른다: 원작에서 깜몬이 3일차 7:30쯤 시간 진화로 코로몬이 된다(형규 원작 플레이 확인 2026-12-29).
+ * 유년기 수명 1440틱 × 2분 = 48시간이라, 밤 9시간이 나이에 들어가야 1일차 7:30 부화 → 3일차 7:30 진화가 맞는다(밤을 빼면 4일차 10시).
+ * 원본에서 밤 시간을 나이에 더하는 코드 위치는 아직 못 찾았다. 배고픔·똥·병 같은 다른 타이머는 지금처럼 밤에 멈춘다.
+ */
+export const NIGHT_AGE_TICKS = ((24 - DAY_END_MINUTE / 60 + DAY_START_HOUR) * 60) / CARE_TICK_MINUTES;
+/** 하루 마감: 다음 날 아침 7시까지 잠잔다. 밤에는 사육 틱이 없어 배고픔·똥·병 시간은 멈추고, 나이만 밤 9시간만큼 오른다(NIGHT_AGE_TICKS) */
 /** crowded는 예전 하루 단위 정원 초과용(지금은 tickFarm에서 1시간마다 처리, 인자는 호환용으로만 남김) */
 export function endDay(save: SaveData, rng: Rng = defaultRng, crowded: number[] = []) {
   const morning = nextMorningClock(save);
@@ -1405,6 +1411,7 @@ export function endDay(save: SaveData, rng: Rng = defaultRng, crowded: number[] 
     digimon: cur.digimon.map((x) => {
       const d = { ...x };
       if (d.isEgg) return d;
+      d.stageAge += NIGHT_AGE_TICKS;
       // 다음 날 아침에는 HP가 가득 찬다 (형규 지정. 원본 기상 처리 0x2120048은 1/30이지만 이 게임은 하루 마감 뒤 완전 회복)
       d.hpNow = d.stats.hp;
       return d;

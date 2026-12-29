@@ -359,7 +359,8 @@ export const MINUTES_PER_SECOND = 10 / 4;
  * 예전 10분 묶음에서는 HP 회복이 10초마다 한 번에 보여 형규 지시(2026-11-22)로 2분으로 줄였다.
  */
 export const CLOCK_STEP_MINUTES = 2;
-export const START_CLOCK = 8 * 60;
+/** 새 게임 시작 시각 7:00 (원본 부팅 0x2001038이 시계를 하루 시작 [0x210E034+0x24] = 7×60으로 둔다, 2026-12-29 확인. 예전 웹판 8:00) */
+export const START_CLOCK = 7 * 60;
 
 export function dateOf(clock: number) {
   const dayIndex = Math.floor(clock / MIN_PER_DAY);

@@ -38,6 +38,8 @@
   root.titleCheckStyle = `left:${((TITLE.cx + 99 - 12) / TITLE.w * 100).toFixed(3)}%;top:${((TITLE.cy - 12) / TITLE.h * 100).toFixed(3)}%;width:${(24 / TITLE.w * 100).toFixed(3)}%`;
 
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, challengeOnly = false }) {
+    const FREE_MAP_KEY = 'champion-free-map';
+    const freeMapChoice = () => { try { const v = localStorage.getItem(FREE_MAP_KEY); return v === null || v === '' ? null : Number(v); } catch { return null; } };
     // 내 팀 이름 '○○팀' (원작 로비에서 바꾼다). 통신 대전에 쓴 테이머 이름이 있으면 그것, 없으면 '우리'
     const teamLabel = () => { let n = getSave().teamName; if (!n) { try { n = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer; } catch { n = ''; } } return `${n || '우리'}팀`; };
     const tactics = ['일반', '지원', '특수'];
@@ -320,6 +322,14 @@
       if (issue) return rosterStep(issue);
       // 로비에 표시한 상대와 경기장을 출전 시에도 그대로 사용한다.
       prepared ??= prepare(offer.setup);
+      // 프리 배틀 경기장 고르기 (형규 지정 2026-12-29, 웹판 — 원작은 '연습 배틀'에서 필드를 자유롭게 바꾼다 txt_list 1814).
+      // 마지막으로 고른 경기장을 이 기기에 기억한다. '무작위'면 원작처럼 일반 배틀 후보에서 뽑는다
+      const freeMap = !!offer.setup.free && !!C.BATTLE_MAPS;
+      if (freeMap && !prepared.mapPicked) {
+        const id = freeMapChoice();
+        if (id !== null && C.BATTLE_MAPS[id]) prepared = { ...prepared, map: C.BATTLE_MAPS[id] };
+        prepared.mapPicked = true;
+      }
       const { map, foes } = prepared, fee = offer.setup.match?.fee ?? 0;
       // 맵 속성·지형 안내 (형규 지정 2026-12-15): 불리한 지형이면 맵 속성 내성을 훈련한 정도와 받는 피해 배율
       const fieldId = map?.id ?? 0, element = C.MAP_ELEMENT?.[fieldId];
@@ -338,6 +348,7 @@
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}${fieldTag(f, false)}</li>`;
       }).join('');
       step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${roster.length} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+        ${freeMap ? `<div class="entry-map-pick" role="group" aria-label="경기장 고르기"><b>경기장</b>${[['', '무작위'], ...C.BATTLE_MAPS.map((m) => [String(m.id), m.name])].map(([id, name]) => `<button type="button" data-free-map="${id}" aria-pressed="${(freeMapChoice() === null ? '' : String(freeMapChoice())) === id}">${esc(name)}</button>`).join('')}</div>` : ''}
         <div class="entry-teams"><section><h3 class="entry-team-head"><span data-team-label>${esc(teamLabel())}</span><button type="button" class="entry-team-rename" data-team-rename title="팀 이름을 바꿉니다 (배틀 중계에 쓰입니다)">팀 이름</button></h3><div class="entry-team-edit" data-team-edit hidden><input type="text" maxlength="9" data-team-input aria-label="팀 이름" placeholder="우리"><button type="button" data-team-save>정하기</button><small data-team-msg></small></div><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
         const unavailable = offerProblem(offer);
@@ -347,6 +358,12 @@
         if (invalid) return rosterStep(invalid);
         start(offer.setup, [...roster], prepared);
       } });
+      for (const b of body().querySelectorAll('[data-free-map]')) b.onclick = () => {
+        const id = b.dataset.freeMap === '' ? null : Number(b.dataset.freeMap);
+        try { localStorage.setItem(FREE_MAP_KEY, id === null ? '' : String(id)); } catch { /* 이번만 */ }
+        prepared = { ...prepared, map: id === null ? C.battleMapFor(undefined, Math.random) : C.BATTLE_MAPS[id], mapPicked: true };
+        lobbyStep();
+      };
       // 팀 이름 (원작 로비 txt_list 1819 '팀 명·작전을 바꿀 수도 있습니다')
       const edit = body().querySelector('[data-team-edit]'), input = body().querySelector('[data-team-input]');
       const msg = body().querySelector('[data-team-msg]');

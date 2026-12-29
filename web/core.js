@@ -2904,7 +2904,8 @@ var ChampCore = (function(exports) {
 	* 예전 10분 묶음에서는 HP 회복이 10초마다 한 번에 보여 형규 지시(2026-11-22)로 2분으로 줄였다.
 	*/
 	var CLOCK_STEP_MINUTES = 2;
-	var START_CLOCK = 480;
+	/** 새 게임 시작 시각 7:00 (원본 부팅 0x2001038이 시계를 하루 시작 [0x210E034+0x24] = 7×60으로 둔다, 2026-12-29 확인. 예전 웹판 8:00) */
+	var START_CLOCK = 420;
 	function dateOf(clock) {
 		const dayIndex = Math.floor(clock / MIN_PER_DAY);
 		const year = Math.floor(dayIndex / 32) + 1;
@@ -8107,7 +8108,7 @@ var ChampCore = (function(exports) {
 	function freshSave(now = Date.now(), rng = defaultRng) {
 		return {
 			version: 2,
-			clock: 480,
+			clock: 420,
 			bits: 500,
 			meat: START_CARE_ITEMS.meat,
 			pills: START_CARE_ITEMS.pills,
@@ -9282,7 +9283,13 @@ var ChampCore = (function(exports) {
 			elapsedMinutes: cur.clock - save.clock
 		};
 	}
-	/** 하루 마감: 다음 날 아침 7시까지 잠잔다. 원작처럼 밤에는 사육 틱이 없어 수명(나이)·배고픔·똥·병 시간 모두 멈춘다 (0.35.0부터) */
+	/**
+	* 밤(22:00~다음 날 7:00, 9시간)에도 나이는 오른다: 원작에서 깜몬이 3일차 7:30쯤 시간 진화로 코로몬이 된다(형규 원작 플레이 확인 2026-12-29).
+	* 유년기 수명 1440틱 × 2분 = 48시간이라, 밤 9시간이 나이에 들어가야 1일차 7:30 부화 → 3일차 7:30 진화가 맞는다(밤을 빼면 4일차 10시).
+	* 원본에서 밤 시간을 나이에 더하는 코드 위치는 아직 못 찾았다. 배고픔·똥·병 같은 다른 타이머는 지금처럼 밤에 멈춘다.
+	*/
+	var NIGHT_AGE_TICKS = (24 - DAY_END_MINUTE / 60 + 7) * 60 / 2;
+	/** 하루 마감: 다음 날 아침 7시까지 잠잔다. 밤에는 사육 틱이 없어 배고픔·똥·병 시간은 멈추고, 나이만 밤 9시간만큼 오른다(NIGHT_AGE_TICKS) */
 	/** crowded는 예전 하루 단위 정원 초과용(지금은 tickFarm에서 1시간마다 처리, 인자는 호환용으로만 남김) */
 	function endDay(save, rng = defaultRng, crowded = []) {
 		const morning = nextMorningClock(save);
@@ -9298,6 +9305,7 @@ var ChampCore = (function(exports) {
 			digimon: cur.digimon.map((x) => {
 				const d = { ...x };
 				if (d.isEgg) return d;
+				d.stageAge += NIGHT_AGE_TICKS;
 				d.hpNow = d.stats.hp;
 				return d;
 			})
@@ -21531,6 +21539,7 @@ var ChampCore = (function(exports) {
 	exports.MSG_HL = MSG_HL;
 	exports.NAP_BLOCK_MINUTES = NAP_BLOCK_MINUTES;
 	exports.NEXT_ROUND_HEAL = NEXT_ROUND_HEAL;
+	exports.NIGHT_AGE_TICKS = NIGHT_AGE_TICKS;
 	exports.OFFER_HOURS = OFFER_HOURS;
 	exports.OFFICIAL_NAMES = OFFICIAL_NAMES;
 	exports.OFFLINE_CAP_MINUTES = OFFLINE_CAP_MINUTES;

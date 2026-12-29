@@ -2,13 +2,13 @@
 // 배틀 시작·끝 연출 (원본 overlay9_19 배틀 단계 0x2111498).
 // 시작: 1단계 0x21132f0(창 열림) → 2단계 0x21136dc(카메라가 우리 편 → 상대 → 가운데, 한 마리씩 빛 소환) → READY! → FIGHT!(전투 시작).
 // 끝: 4단계 0x2114004(FINISH!/TIME UP!) → 5단계(WIN!/LOSE!). 전광판 상태는 0x211b624, 중계 줄은 0x211bb6c.
-// 시간은 원본 프레임(60분의 1초). 웹판 조정(형규 지정 2026-12-29): 중계를 전광판에 최대 3줄로 보이고, 한 줄을 읽을 시간을 주며,
-// 중계가 끝난 뒤 READY!, 「배틀 스타트!」와 함께 FIGHT!가 나온다.
+// 시간은 원본 프레임(60분의 1초). 웹판 조정(형규 지정 2026-12-29): 중계는 경기장 위 기록 글상자(#battle-announce)에 최대 3줄로 보이고,
+// 한 줄을 읽을 시간을 주며, 중계가 끝난 뒤 READY!, 「배틀 스타트!」와 함께 FIGHT!가 나온다. 점 전광판에는 READY!·FIGHT!·FINISH! 같은 단어만.
 (function(root){
   const F=60;
   const teamLabel=(n)=>/팀$/.test(n||'')?n:`${n||'우리'}팀`;
-  /** 한 줄을 보이는 프레임: 원본 값과 읽는 시간(40 + 글자당 3프레임) 중 긴 쪽 (웹판) */
-  const readFrames=(text,n)=>Math.max(n,40+3*[...String(text)].length);
+  /** 한 줄을 보이는 프레임: 원본 값과 읽는 시간(75 + 글자당 4프레임) 중 긴 쪽 (웹판, 형규 지적 '후딱 넘어간다') */
+  const readFrames=(text,n)=>Math.max(n,75+4*[...String(text)].length);
 
   /** 전광판. 점 글씨 53×9(원본 0x211b0b4 줄 단위 복사) 또는 중계 글 3줄. 판 높이는 남은 차이의 1/3씩 따라간다(0x211af40). */
   function createBoard(data){
@@ -117,14 +117,13 @@
         return team;
       },
       /** 지금 전광판에 보이는 중계 줄 (시험·기록용) */
-      get lines(){return full&&!skipped&&f<ready?recent(lines,f):null;},
+      get lines(){return full&&!skipped&&f<fight?recent(lines,f):null;},
       /** FIGHT!가 시작된 첫 프레임에만 true (「배틀 스타트!」 기록용, 원본 txt_list 1850) */
       takeStart(){if(f>=fight&&!startedOnce){startedOnce=true;return true;}return false;},
       skip(){if(f>=fight)return;skipped=true;f=fight;board.show('FIGHT',{instant:true});},
       tick(dt){
         const before=f;f+=dt*F;
         const n=Math.floor(f)-Math.floor(before);
-        if(full&&!skipped&&f>=P2&&f<ready){const l=recent(lines,f);if(l)board.text(l);}
         // READY! (상태 1~3): 8프레임 뒤 한 줄씩(0x2133780=1) 9줄, 30프레임 유지
         if(f>=ready&&f<fight){
           if(before<ready)board.show('READY');
@@ -167,21 +166,22 @@
     else if(bucket<6)script=multi?[[`${L} 다운!`,30],[`${W}의 승리!`,30],['훌륭한 팀웍이었습니다!',30]]:[[`${W}의 승리!`,30],['멋진 시합이었습니다!',30]];
     else script=[['최후의 일격이 들어갔습니다!',30],['드디어 결판이 났습니다.',30],[`${W}의 승리!`,30]];
     const wordEnd=5+45, lines=[];
-    let at=wordEnd+8;
+    let at=20; // 중계는 FINISH!가 뜨고 곧 시작해 WIN!/LOSE!까지 이어진다
     for(const [text,n] of script){lines.push({at,text,team:w!==null&&text.includes(W)?w:w!==null&&text.includes(L)?1-w:null});at+=readFrames(text,n);}
-    const resultAt=at, resultWord=w===0?'WIN':w===1?'LOSE':null;
-    const end=resultWord?resultAt+9+60:resultAt;
+    const resultAt=Math.max(at,120+9), resultWord=w===0?'WIN':w===1?'LOSE':null;
+    const end=(resultWord?resultAt+9+60:resultAt)+30;
     let f=0;
     board.show(opts.timeUp?'TIMEUP':'FINISH',{instant:true});
     return {
       board,
       get done(){return f>=end;},
-      get lines(){return f>=wordEnd&&f<resultAt?recent(lines,f):null;},
+      get lines(){return recent(lines,f);},
       skip(){f=end;},
       tick(dt){
         const before=f;f+=dt*F;const n=Math.floor(f)-Math.floor(before);
         if(f<wordEnd)board.reveal(Math.floor(f*2),27);
-        else if(f<resultAt){const l=recent(lines,f);if(l)board.text(l);}
+        else if(f<wordEnd+1)board.clear();
+        else if(f<resultAt){if(board.visible&&f>=wordEnd)board.clear();}
         else if(resultWord){
           if(before<resultAt)board.show(resultWord);
           board.reveal(Math.floor((f-resultAt)*2),27);

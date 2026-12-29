@@ -27,8 +27,8 @@ test('전체 연출: 우리 편부터 12프레임 간격으로 소환하고, 중
  // 2단계 시작 40 + 8 + 12 → 첫 소환 60, 빛의 3번째 그림(7프레임×2) 74에 나타난다
  step(intro,73);assert.equal(intro.hidden(0),true);assert.equal(intro.popups()[0].id,0);
  step(intro,2);assert.equal(intro.hidden(0),false);assert.equal(intro.hidden(3),true);
- // 전광판에 우리 팀 → 디지몬 이름이 쌓인다 (팀 이름 줄은 읽는 시간 49프레임)
- step(intro,20);
+ // 전광판에 우리 팀 → 디지몬 이름이 쌓인다 (팀 이름 줄은 읽는 시간 87프레임)
+ step(intro,60);
  assert.equal(intro.lines.at(-1).text,'아구몬, 파닥몬, 텐타몬');assert.equal(intro.lines[0].text,'우리팀');
  // 중계가 다 나올 때까지 READY 전, 마지막 3줄은 화산 중계
  let seen=[];for(let i=0;i<2000&&!intro.started;i++){intro.tick(1/60);const l=intro.lines;if(l&&seen.at(-1)!==l.at(-1).text)seen.push(l.at(-1).text);}
