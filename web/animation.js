@@ -83,6 +83,12 @@
     function trainingClip(id, cageNo, elapsed, running) {
       if(cageNo===10||cageNo===37)return mountainTrainingClip(id,elapsed,running);
       const phases=facilities.get(Number(cageNo))??defaultPhases;
+      // 시작 자세는 첫 구간의 첫 셀이다. 30마리가 함께 시작해도 이때는
+      // 뒤 구간의 길이와 반복 횟수를 계산하지 않는다. 재생 시간은 그대로 0부터 센다.
+      if(elapsed===0){
+        const first=phases[0], seq=sequence(id,first.state);
+        return {frame:seq.frames[0][0],moving:first.moving};
+      }
       let action=0;
       for (const phase of phases) action+=phase.seconds??duration(id,phase.state);
       // 대기 자세를 사이에 넣어 정지 셀로 된 동작도 세 번 구분되어 보이게 한다(달리기 시설·연구소는 한 번).

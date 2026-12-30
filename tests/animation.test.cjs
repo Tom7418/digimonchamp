@@ -405,6 +405,21 @@ test('긴 기본 공격은 실제 타격 셀이 시작될 때까지 엔진 HP와
  assert.equal(c.b.actions.get(1).kind,'hit');
 });
 
+test('훈련 시작 셀과 이동 여부는 모든 종과 시설에서 첫 구간의 일반 재생 결과와 일치한다',()=>{
+  for (const id of Object.keys(data.sprites)) {
+    for (const key of [...Object.keys(data.trainingActions), 'cm99']) {
+      const no = Number(key.slice(2));
+      for (const running of [false, true]) {
+        const first = player.trainingClip(id,no,0,running);
+        const next = player.trainingClip(id,no,1e-6,running);
+        assert.equal(first.frame,next.frame);
+        assert.equal(first.moving,next.moving);
+        assert.equal(first.done,undefined);
+      }
+    }
+  }
+});
+
 test('고산과 미니 고산은 31프레임 대기와 19프레임 도약을 세 번 반복한다',()=>{
  const id='m201_agumon',action=51/60,cycle=action+.28;
  for(const facility of [10,37]){

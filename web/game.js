@@ -2977,7 +2977,7 @@
     for (const uid of feeding.keys()) if (!digi(uid)) feeding.delete(uid);
     // 첫 프레임에는 HP 막대와 글자 레이어도 함께 나타난다. 처음 두 마리만 시작하고,
     // 레이어 준비 후에는 한 프레임에 최대 일곱 마리까지 추가한다.
-    let labelLimit = 2;
+    let labelLimit = 2, trainingPrepared = false;
     for (const [uid, entry] of trainingFloats) {
       if (!digi(uid)) {
         trainingFloats.delete(uid);
@@ -3040,7 +3040,11 @@
         if (trainingActive && !eating && !reactionState) {
           if (trainingDt > 0 && !p.training) {
             p.training = { cageId: p.cageId, speciesId: d.speciesId, elapsed: 0 };
-            window.HDText?.prepareTraining?.(ctx);
+            // 훈련 결과를 그릴 레이어는 모든 개체가 공유한다.
+            if (!trainingPrepared) {
+              window.HDText?.prepareTraining?.(ctx);
+              trainingPrepared = true;
+            }
           }
           if (p.training) {
             // 시설 그림 파일명과 무관하게 엔진의 원본 시설 번호로 시퀀스를 고른다.
@@ -5080,9 +5084,11 @@
   const aside = document.querySelector('aside');
   document.querySelectorAll('.side-tabs button').forEach((b) => {
     b.onclick = () => {
+      // 패널을 교체한 뒤 scrollTop을 쓰면 새 조건 목록이 들어오기 전에
+      // 빈 패널의 레이아웃부터 강제로 계산한다. 이전 목록에서 먼저 초기화한다.
+      aside.querySelector('.side-body').scrollTop = 0;
       aside.dataset.pane = b.dataset.pane;
       document.querySelectorAll('.side-tabs button').forEach((x) => x.classList.toggle('on', x === b));
-      aside.querySelector('.side-body').scrollTop = 0;
       if (b.dataset.pane === 'evo') {
         const d = current();
         if (d) renderEvolutionHints(d, C.tamerRank(save));
