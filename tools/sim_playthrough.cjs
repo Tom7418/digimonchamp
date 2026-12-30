@@ -135,6 +135,15 @@ function pickTeam(m, format) {
   if (!team.length || (m && C.entryProblems(m, team).length)) return null;
   return team;
 }
+// 챔피언십 상대 강화 시험 (BUFF=none|fixed|yearly): 능력치를 그 종 범위의 p 위치까지 올린다(낮아지지는 않음)
+const BUFF = process.env.BUFF || 'none';
+function champBuff(foes, id, year) {
+  let p = 0;
+  if (BUFF === 'fixed') p = id === 'final' ? 0.7 : 0.4;
+  if (BUFF === 'yearly') p = id === 'final' ? Math.min(0.9, 0.7 + 0.1 * Math.floor((year - 4) / 4)) : Math.min(0.7, 0.4 + 0.1 * Math.max(0, year - 2));
+  if (!p) return foes;
+  return foes.map((f) => { const stats = { ...f.stats }; for (const k of ['hp', 'tp', 'atk', 'def', 'int', 'spd']) { const b = C.statBounds(f.speciesId, k); stats[k] = Math.max(stats[k], Math.round(b.min + (b.max - b.min) * p)); } return { ...f, stats }; });
+}
 const titleWins = [], champLog = [];
 function titleDay() {
   const rankBefore = C.tamerRank(s);
@@ -149,7 +158,7 @@ function titleDay() {
       if (!team) { if (attempt === 0 && !quiet) say(s, `  ${match.name}: 출전 조건을 맞출 디지몬 없음 (${C.entryLimits(match) || '조건 없음'})`); break; }
       if (match.fee) { const p = C.payEntryFee(s, match); if (!p.ok) break; s = p.save; }
       let foes;
-      if (champ) { const no = C.championshipTeam(match.id, match.round ?? 0, rng); foes = C.npcTeamFoes(no, rng); }
+      if (champ) { const no = C.championshipTeam(match.id, match.round ?? 0, rng); foes = champBuff(C.npcTeamFoes(no, rng), match.id, C.dateOf(s.clock).year); }
       else foes = C.titleHolderFoes(match.id, rng) ?? C.makeEnemies(match.stage, match.foes ?? match.format, match.scale ?? 1, rng);
       const st = fight(team, foes, C.battleMapFor(match.id, rng).id);
       const won = applyResult(team, st, champ ? match.id : 'title', match);
@@ -234,7 +243,7 @@ while (C.dateOf(s.clock).dayIndex < totalDays) {
   const d = C.dateOf(s.clock);
   if (d.dayIndex !== lastDay) {
     lastDay = d.dayIndex;
-    if (d.day === 1) say(s, `■ ${d.year}년 ${d.seasonName} 시작 · ${s.bits}฿ · 랭크 ${C.tamerRank(s)}`);
+    if (d.day === 1 || (d.year === 1 && d.season === 0)) say(s, `■ ${d.year}년 ${d.seasonName} ${d.day}일 · ${s.bits}฿ · 랭크 ${C.tamerRank(s)} · 유대 ${s.digimon.filter((x) => !x.isEgg).map((x) => `${name(x)}${x.bond ?? 0}`).join(' ')}`);
     if (d.dayIndex > 0 && d.dayIndex % 4 === 0) hunt();
     shopping();
   }
@@ -249,7 +258,7 @@ while (C.dateOf(s.clock).dayIndex < totalDays) {
 console.log('\n===== 요약 (씨앗 ' + seed0 + ') =====');
 console.log('배틀에 쓴 게임 시간:', Math.round(battleMinutes / 60), '시간');
 console.log('랭크:', C.rankName(C.tamerRank(s)), C.tamerRank(s), '· 타이틀', s.titles.length, '개 · 돈', s.bits);
-console.log('디지몬:', s.digimon.map((d) => (d.isEgg ? '알' : `${name(d)}(${['', '유1', '유2', '성장', '성숙', '완전', '궁극'][stage(d)]} 공${eff(d).atk})`)).join(', '));
+console.log('디지몬:', s.digimon.map((d) => (d.isEgg ? '알' : `${name(d)}(${['', '유1', '유2', '성장', '성숙', '완전', '궁극'][stage(d)]} 공${eff(d).atk} 유대${d.bond ?? 0})`)).join(', '));
 console.log('타이틀 획득:'); for (const t of titleWins) console.log('  ' + t);
 console.log('챔피언십:'); for (const t of champLog) console.log('  ' + t);
 fs.writeFileSync(`/tmp/sim_${seed0}.log`, log.join('\n'));
