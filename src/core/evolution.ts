@@ -14,24 +14,51 @@ export const reqScale = (_d: Digimon) => 1;
 
 export function explain(d: Digimon, cond: Cond): Check[] {
   const out: Check[] = [];
+  checkConditions(d, cond, out);
+  return out;
+}
+
+// 사육 중에는 첫 미달 조건에서 끝낸다. 설명을 요청한 화면에서만 모든 문장을 만든다.
+function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
   const k = reqScale(d);
-  for (const [key, v] of Object.entries(cond.ap ?? {}) as [ApKey, number][]) {
+  for (const name in cond.ap) {
+    if (!Object.prototype.hasOwnProperty.call(cond.ap, name)) continue;
+    const key = name as ApKey;
+    const v = cond.ap[key]!;
     const need = Math.ceil(v * k);
-    out.push({ label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`, met: d.ap[key] >= need });
+    const met = d.ap[key] >= need;
+    if (out) out.push({ label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`, met });
+    else if (!met) return false;
   }
-  if (cond.battles !== undefined) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles})`, met: d.battles >= cond.battles });
+  if (cond.battles !== undefined) {
+    const met = d.battles >= cond.battles;
+    if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles})`, met });
+    else if (!met) return false;
+  }
   if (cond.winRate !== undefined) {
     const rate = d.battles ? Math.round((d.wins / d.battles) * 100) : 0;
-    out.push({ label: `승률 ${cond.winRate}% 이상 (현재 ${rate}%)`, met: rate >= cond.winRate });
+    const met = rate >= cond.winRate;
+    if (out) out.push({ label: `승률 ${cond.winRate}% 이상 (현재 ${rate}%)`, met });
+    else if (!met) return false;
   }
-  if (cond.penalties !== undefined) out.push({ label: `페널티(발병) ${cond.penalties}회 이상 (현재 ${d.penalties})`, met: d.penalties >= cond.penalties });
-  if (cond.eggs !== undefined) out.push({ label: `디지에그화 ${cond.eggs}회 이상 (현재 ${d.eggs})`, met: d.eggs >= cond.eggs });
+  if (cond.penalties !== undefined) {
+    const met = d.penalties >= cond.penalties;
+    if (out) out.push({ label: `페널티(발병) ${cond.penalties}회 이상 (현재 ${d.penalties})`, met });
+    else if (!met) return false;
+  }
+  if (cond.eggs !== undefined) {
+    const met = d.eggs >= cond.eggs;
+    if (out) out.push({ label: `디지에그화 ${cond.eggs}회 이상 (현재 ${d.eggs})`, met });
+    else if (!met) return false;
+  }
   if (cond.time) {
     const life = lifespanOf(d);
-    out.push({ label: '수명이 다할 때까지 다른 조건을 채우지 않음', met: d.stageAge >= life });
+    const met = d.stageAge >= life;
+    if (out) out.push({ label: '수명이 다할 때까지 다른 조건을 채우지 않음', met });
+    else if (!met) return false;
   }
   // 별도의 최소 성장 나이는 붙이지 않는다. 시간 경로는 위 cond.time 자체만 검사한다.
-  return out;
+  return true;
 }
 
 /**
@@ -45,7 +72,7 @@ export function lifespanOf(d: Digimon): number {
   return d.lifeExtended && stage < 6 ? LIFESPAN[(stage + 1) as Stage] : LIFESPAN[stage];
 }
 
-export const meets = (d: Digimon, cond: Cond) => explain(d, cond).every((c) => c.met);
+export const meets = (d: Digimon, cond: Cond) => checkConditions(d, cond);
 
 /** 테이머 랭크로 진화 가능한 최대 세대 */
 export function maxStageForRank(rank: number): Stage {

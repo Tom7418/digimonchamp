@@ -758,6 +758,19 @@ describe('evolution', () => {
     const promoted = { ...locked, titles: rankUp(3) }, ready = evaluateEvolutions(promoted);
     expect(only(ready.save).speciesId).toBe('그레이몬');expect(ready.save.clock).toBe(locked.clock);
   });
+  it('전체 종의 빠른 진화 판정은 화면의 모든 조건 표시와 일치한다', () => {
+    for (const sp of Object.values(SPECIES)) {
+      const d = newDigimon(1, sp.id, () => 0.5);
+      for (const { cond } of sp.evos) {
+        for (const n of [0, 1, 10, 1000]) {
+          const candidate = { ...d, battles: n, wins: Math.floor(n * 0.75), eggs: n, penalties: n, stageAge: n * 1440 };
+          for (const key of Object.keys(cond.ap ?? {}) as (keyof typeof d.ap)[]) candidate.ap[key] = n;
+          expect(meets(candidate, cond)).toBe(explain(candidate, cond).every(c => c.met));
+        }
+      }
+    }
+  });
+
   it('같은 사육 틱의 뒤쪽 개체가 로스트되어 용량이 비워져도 앞의 대기 개체가 즉시 진화한다', () => {
     const digimon = [1,2,3,4].map(uid=>newDigimon(uid, '코로몬',()=>.5));digimon[0].ap.물 = 20;
     digimon[3].sick = true;digimon[3].sickMinutes = 2879;digimon[3].dying = true;digimon[3].dyingMinutes = 1440;

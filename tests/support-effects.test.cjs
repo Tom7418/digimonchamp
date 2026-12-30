@@ -5,7 +5,7 @@ function setup(){
  return {c,fx:c.window.createBattleEffects()};
 }
 test('원본 SP 기록 +0x44 대상 그림: 치료는 HP회복, 강화는 각 글, 도발·부활·용기는 없음',()=>{
- const d=JSON.parse(fs.readFileSync('web/assets/battle/support-effects.js','utf8').replace(/^\/\/.*\n/,'').replace('window.BATTLE_SUPPORT_EFFECTS=','').replace(/;\s*$/,''));
+ const d=JSON.parse(fs.readFileSync('web/assets/battle/support-effects.js','utf8').replace(/^\/\/.*\r?\n/,'').replace('window.BATTLE_SUPPORT_EFFECTS=','').replace(/;\s*$/,''));
  assert.deepEqual(d.skills['2'].impact,[1,10]);
  assert.deepEqual(d.skills['10'].impact,[1,17]);
  assert.deepEqual(d.skills['16'].impact,[1,46]);

@@ -1282,6 +1282,10 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
   // 같은 종류의 케이지 두 개를 혼동하지 않는다. 다수의 제멋대로도 하루 가산10으로 제한한다.
   const group = (d: Digimon) => d.cageInstance === null ? null : d.cageInstance ?? d.cage;
   const socialDay = Math.floor((save.clock + 1) / MIN_PER_DAY);
+  const tick = !sleep && isCareTick(save.clock + 1);
+  // 사육 틱에는 tickOne에서 이미 진화를 검사한다. 중간에 공간이 생기거나
+  // 수명 연장·부화 등 상태가 바뀐 분, 사육 틱이 아닌 분은 기존처럼 다시 검사한다.
+  let recheck = !tick;
   const next: Digimon[] = [];
   let nextUid = save.nextUid;
   const seen = new Set(save.seen);
@@ -1319,7 +1323,8 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     const dk = dirtKey(d);
     const dirt = (poops.get(dk) ?? 0) + (spoiled.get(dk) ?? 0);
     const dirty = !!d.cageInstance && spoiled.has(d.cageInstance);
-    const r = tickOne(candidate, { rank, free, rng, sleep, tick: !sleep && isCareTick(save.clock + 1), season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, group: occupants, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    const r = tickOne(candidate, { rank, free, rng, sleep, tick, season, clock: save.clock + 1, dirty, cageLevels: save.cageLevels, group: occupants, petting: petting.has(d.uid), caged: key !== null, dirt, over, training, poopReady, poopRoom: poopRoom(candidate, poops.get(dk) ?? 0) }, events);
+    if (r !== candidate || d.isEgg || d.lifeExtended !== r.lifeExtended || r.pendingEgg) recheck = true;
     // 같은 분에 같은 시설 디지몬이 차례로 눠도 상한을 넘지 않게 합계를 바로 고친다
     if (r && !r.isEgg && (r.poop ?? 0) !== (d.poop ?? 0)) poops.set(dk, (poops.get(dk) ?? 0) + (r.poop ?? 0) - (d.poop ?? 0));
     if (!r) {
@@ -1340,6 +1345,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
   });
   let current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
   if (!autoCare.screen && !sleep) current = autoCareFallback(current, autoCare.reservedMeat ?? 0);
+  if (!recheck && current.digimon === next) return { save: current, events };
   // 같은 틱에서 로스트/디지에그화/작은 종으로 진화해 비워진 용량도 반영한다. 이미 변한 개체는 제외한다.
   const changedIds = new Set(events.flatMap(e => e.type === 'evolved' || e.type === 'hatched' || e.type === 'egg' ? [e.uid] : []));
   const pending = new Set(next.filter(d => !changedIds.has(d.uid)).map(d => d.uid));
