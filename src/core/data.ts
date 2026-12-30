@@ -40,6 +40,9 @@ export const EGG_TAPS = 3;
 const isFamily = (s: string): s is Family => (FAMILIES as readonly string[]).includes(s);
 const isAttr = (s: string): s is Attr => (ATTRS as readonly string[]).includes(s);
 
+/** 진화 조건 `열내성20`의 내성 이름 (RESIST_ORDER보다 먼저 쓰이므로 따로 둔다) */
+const RESIST_NAMES: readonly string[] = ['열', '추위', '빛', '어둠', '천둥'];
+
 export function parseCond(text: string): Cond {
   const c: Cond = {};
   for (const tok of text.split('+')) {
@@ -53,6 +56,7 @@ export function parseCond(text: string): Cond {
     else if (key === '페널티') c.penalties = n;
     else if (key === '에그') c.eggs = n;
     else if (isFamily(key) || isAttr(key)) (c.ap ??= {})[key] = n;
+    else if (key.endsWith('내성') && RESIST_NAMES.includes(key.slice(0, -2))) (c.resist ??= {})[key.slice(0, -2) as ResistKey] = n;
     else throw new Error(`알 수 없는 진화 조건: ${tok}`);
   }
   return c;

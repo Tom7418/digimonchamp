@@ -2524,6 +2524,14 @@ var ChampCore = (function(exports) {
 	var EGG_TAPS = 3;
 	var isFamily = (s) => FAMILIES.includes(s);
 	var isAttr = (s) => ATTRS.includes(s);
+	/** 진화 조건 `열내성20`의 내성 이름 (RESIST_ORDER보다 먼저 쓰이므로 따로 둔다) */
+	var RESIST_NAMES = [
+		"열",
+		"추위",
+		"빛",
+		"어둠",
+		"천둥"
+	];
 	function parseCond(text) {
 		const c = {};
 		for (const tok of text.split("+")) {
@@ -2537,6 +2545,7 @@ var ChampCore = (function(exports) {
 			else if (key === "페널티") c.penalties = n;
 			else if (key === "에그") c.eggs = n;
 			else if (isFamily(key) || isAttr(key)) (c.ap ??= {})[key] = n;
+			else if (key.endsWith("내성") && RESIST_NAMES.includes(key.slice(0, -2))) (c.resist ??= {})[key.slice(0, -2)] = n;
 			else throw new Error(`알 수 없는 진화 조건: ${tok}`);
 		}
 		return c;
@@ -3713,6 +3722,10 @@ var ChampCore = (function(exports) {
 				after = Math.max(Math.min(before, lo), Math.min(Math.max(before, hi), before + amount));
 				d.resistance[k] = after;
 				label = `${k} 내성`;
+				if (after !== before) d.resistTrained = {
+					...d.resistTrained,
+					[k]: (d.resistTrained?.[k] ?? 0) + after - before
+				};
 			} else {
 				const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
 				before = d.stats[k];
@@ -4146,6 +4159,17 @@ var ChampCore = (function(exports) {
 			const met = d.ap[key] >= need;
 			if (out) out.push({
 				label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`,
+				met
+			});
+			else if (!met) return false;
+		}
+		for (const name in cond.resist) {
+			if (!Object.prototype.hasOwnProperty.call(cond.resist, name)) continue;
+			const key = name;
+			const need = cond.resist[key], now = Math.floor(d.resistTrained?.[key] ?? 0);
+			const met = now >= need;
+			if (out) out.push({
+				label: `${key} 내성 훈련 ${need} 이상 (이번 세대 ${now})`,
 				met
 			});
 			else if (!met) return false;
@@ -7492,6 +7516,7 @@ var ChampCore = (function(exports) {
 			stageAge: 0,
 			stats,
 			resistance,
+			resistTrained: void 0,
 			statVersion: 1,
 			ap,
 			hpNow: stats.hp,
@@ -8265,6 +8290,7 @@ var ChampCore = (function(exports) {
 			resistance: evolvedResistance(d, to, d.eggs, rng),
 			statVersion: 1,
 			ap,
+			resistTrained: void 0,
 			rottenEaten: 0,
 			memory: remember(d),
 			injuryRisk: 0,
@@ -8801,6 +8827,7 @@ var ChampCore = (function(exports) {
 			cage: "기본 케이지",
 			restCycle: void 0,
 			resistance: void 0,
+			resistTrained: void 0,
 			memory: remember(d),
 			injuryRisk: 0,
 			lifeExtended: false,

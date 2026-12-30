@@ -90,6 +90,8 @@ export function applyTraining(d: Digimon, cage: Cage, season: number, rng: Rng, 
       before = d.resistance[k] ?? 0;
       after = Math.max(Math.min(before, lo), Math.min(Math.max(before, hi), before + amount));
       d.resistance[k] = after; label = `${k} 내성`;
+      // 내성 진화 조건용: 실제로 바뀐 몫만 이번 세대 훈련치에 더한다 (roadmap 67)
+      if (after !== before) d.resistTrained = { ...d.resistTrained, [k]: (d.resistTrained?.[k] ?? 0) + after - before };
     } else {
       const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
       before = d.stats[k];

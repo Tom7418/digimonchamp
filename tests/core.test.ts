@@ -2170,6 +2170,35 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     expect(changes[1]).toMatch(/^열 내성 -/);
     expect(d.resistance?.천둥 ?? 0).toBeGreaterThan(before);
   });
+  it('내성 진화 조건: 이번 세대 훈련으로 실제 바뀐 내성만 세고, 진화하면 0으로 돌아간다 (roadmap 67)', () => {
+    expect(parseCond('열내성20+배틀6')).toEqual({ resist: { 열: 20 }, battles: 6 });
+    expect(parseCond('빛내성30+어둠내성10')).toEqual({ resist: { 빛: 30, 어둠: 10 } });
+    expect(() => parseCond('바람내성10')).toThrow();
+    const d = newDigimon(1, '아구몬', () => .5);
+    const cond = parseCond('천둥내성5');
+    expect(meets(d, cond)).toBe(false);
+    expect(explain(d, cond)[0]).toEqual({ label: '천둥 내성 훈련 5 이상 (이번 세대 0)', met: false });
+    const before = { 천둥: d.resistance?.천둥 ?? 0, 열: d.resistance?.열 ?? 0 };
+    applyTraining(d, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
+    // 실제로 바뀐 만큼만 (깎인 열도 음수로 센다)
+    expect(d.resistTrained?.천둥).toBe((d.resistance?.천둥 ?? 0) - before.천둥);
+    expect(d.resistTrained?.열).toBe((d.resistance?.열 ?? 0) - before.열);
+    // 범위 끝에서 막히면 세지 않는다
+    const b = resistBounds('아구몬', '천둥'), top = b.max - baseResist('아구몬').천둥;
+    const capped = { ...newDigimon(2, '아구몬', () => .5) };
+    capped.resistance = { ...capped.resistance, 천둥: top };
+    applyTraining(capped, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
+    expect(capped.resistTrained?.천둥 ?? 0).toBe(0);
+    // 조건 충족 → 진화하면 훈련치는 사라진다
+    d.resistTrained = { 천둥: 5 };
+    expect(meets(d, cond)).toBe(true);
+    expect(meets(d, parseCond('천둥내성5+열내성1'))).toBe(false);
+    const agu = { ...newDigimon(3, '아구몬', () => .5), battles: 6, resistTrained: { 열: 9 } };
+    const r = evaluateEvolutions({ ...freshSave(0), digimon: [agu], titles: rankUp(3) }, () => 0.5);
+    const evolved = r.save.digimon[0];
+    expect(evolved.speciesId).not.toBe('아구몬');
+    expect(evolved.resistTrained).toBeUndefined();
+  });
   it('여름은 항목별 가산, HP는 원본대로10 단위 반올림한다', () => {
     expect(trainingDelta(3, 6, 0, () => 0.5)).toBe(5);
     expect(trainingDelta(3, 6, 1, () => 0.5)).toBe(7);

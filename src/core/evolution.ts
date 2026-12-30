@@ -30,6 +30,14 @@ function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
     if (out) out.push({ label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`, met });
     else if (!met) return false;
   }
+  for (const name in cond.resist) {
+    if (!Object.prototype.hasOwnProperty.call(cond.resist, name)) continue;
+    const key = name as keyof NonNullable<Cond['resist']>;
+    const need = cond.resist[key]!, now = Math.floor(d.resistTrained?.[key] ?? 0);
+    const met = now >= need;
+    if (out) out.push({ label: `${key} 내성 훈련 ${need} 이상 (이번 세대 ${now})`, met });
+    else if (!met) return false;
+  }
   if (cond.battles !== undefined) {
     const met = d.battles >= cond.battles;
     if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles})`, met });

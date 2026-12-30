@@ -573,3 +573,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - battle.ts: poseBox(반응·공격 동작 u.pose·상태이상·걷기 u.moving·대기), attackBox(폭/4 앞으로, 위아래 높이/8 — 0x21210D4~), hitBody, rectsTouch(0x211F16C), meleeTargets(닿는 상대 모두, 없으면 'swing' 이벤트). 직선 탄 moveShots도 hitBody와 탄 원본 상자(halfO)로 판정. 예전 bodyBox(대기 도트 상자 × 화면 배율)는 지움.
 - game.js: 'swing' 이벤트는 일반 공격 동작만 재생하고 기록에 '(빗나감)'.
 - jogress.ts: JOGRESS_BOND = 90, jogressPairs의 blocked 'bond'와 bond 값. game.js 진화 탭에 '둘 다 유대 90 이상' 줄, 부족하면 한 번 알림.
+
+## 2026-12-30 Claude (내성 진화 조건 엔진)
+- 형규 지정: 진화표보다 엔진을 먼저. `Digimon.resistTrained`(이번 세대 훈련으로 실제 바뀐 내성, 막혀서 안 오른 몫 제외, 깎이면 줄어듦), 진화·조그레스·디지에그화 때 없앰. 조건 문법 `열내성20`·`추위내성10`(cond.resist). 진화표에는 아직 쓰지 않음(roadmap 67).
+- 진화 갈래 제안은 Figma 보드 https://www.figma.com/design/MoEsIYhts5OiBdoLJvJoB6 (저장소 밖, 형규 검토 대기).

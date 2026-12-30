@@ -98,7 +98,7 @@ export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng
   const ap = Object.fromEntries(Object.keys(body.ap).map((k) => [k, 0])) as Record<ApKey, number>;
   const kept: Digimon = { ...partner };
   const next: Digimon = {
-    ...body, speciesId: to, stageAge: 0, stats, resistance, statVersion: 1, ap, hpNow: stats.hp, rottenEaten: 0,
+    ...body, speciesId: to, stageAge: 0, stats, resistance, resistTrained: undefined, statVersion: 1, ap, hpNow: stats.hp, rottenEaten: 0,
     memory: remember(body), injuryRisk: 0, lifeExtended: false, mateMinutes: 0, contagionMinutes: 0, lonelyMinutes: 0, crampedMinutes: 0,
     jogress: { partner: kept },
   };

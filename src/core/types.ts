@@ -19,6 +19,8 @@ export interface Cond {
   winRate?: number;
   penalties?: number;
   eggs?: number;
+  /** 이번 세대 훈련으로 실제 바뀐 내성 (웹판, 진화표 `열내성20` 같은 조건. Digimon.resistTrained와 비교) */
+  resist?: Partial<Record<'열' | '추위' | '천둥' | '빛' | '어둠', number>>;
   /** 수명이 다할 때까지 다른 조건을 채우지 않으면 진화 */
   time?: boolean;
 }
@@ -64,6 +66,9 @@ export interface Digimon {
   ap: Record<ApKey, number>;
   /** 훈련 결과로 얻은 내성. 옛 저장은 없으면0, 전투 피해에 반영하는 규칙은 후속. */
   resistance?: Partial<Record<'열' | '추위' | '천둥' | '빛' | '어둠', number>>;
+  /** 이번 세대 훈련으로 실제 바뀐 내성 (웹판, 내성 진화 조건용 — roadmap 67). 범위 끝에서 막혀 안 오른 몫은 세지 않고,
+   *  시설이 깎으면 줄어든다. 진화·조그레스·디지에그화하면 없앤다(0). 없는 옛 저장은 0 */
+  resistTrained?: Partial<Record<'열' | '추위' | '천둥' | '빛' | '어둠', number>>;
   /** 알 내부 능력치. 없는 옛 알은 부화할 때 최소 이월만 적용한다. */
   eggTraining?: { kind: number; stats: Stats; resistance: NonNullable<Digimon['resistance']> };
   /** 배틀 작전 (원작 help #159: 일반·지원·특수). 출전 화면에서 디지몬마다 정한다. 없으면 일반 */
