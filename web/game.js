@@ -621,39 +621,58 @@
     statsKey = key;
   }
 
+  // 한 화면분만 기억한다. 저장 객체나 케이지 목록을 캐시에 붙잡아 두지 않는다.
+  let evolutionPanel;
   function renderEvolutionHints(d, rank) {
     const sp = C.getSpecies(d.speciesId);
     // 진화 힌트: 위에서부터 먼저 충족한 쪽으로 진화
-    if (d.isEgg) setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
-    else {
-      const seen = new Set([...save.seen, ...(save.met ?? [])]); // 이름은 등록했거나 만난 종만
-      const maxStage = C.maxStageForRank(rank);
-      const hs = C.hints(d, seen);
-      // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
-      const EVO_FIT = [80, 64, 2];
-      const hideEvo = evoHidden(); // 임시 옵션 (형규 지정 2026-12-29): 켜면 진화 조건을 ???로 가린다
-      setHtml(
-        '#evo',
-        (sp.stage + 1 > maxStage && hs.length
-          ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
-          : '') +
-          (hs.length
-            ? hs
-                .map(
-                  (h) =>
-                    // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                    `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
-                )
-                .join('')
-            : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
-          // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
-          (C.jogressPartnersOf?.(sp.id) ?? []).map(({ partner, result }) => {
-            const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
-            const together = save.digimon.some((o) => o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance && o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress);
-            return `<div class="evo-row jogress${together ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
-          }).join(''),
-      );
+    if (d.isEgg) {
+      evolutionPanel = null;
+      setHtml('#evo', '<p class="hint">부화하면 진화 조건이 표시됩니다.</p>');
+      return;
     }
+    if (evolutionPanel?.species !== sp.id) {
+      const pairs = C.jogressPartnersOf?.(sp.id) ?? [];
+      evolutionPanel = { species: sp.id, pairs, targets: [...sp.evos.map(e => e.to), ...pairs.map(p => p.result)] };
+    }
+    const panel = evolutionPanel;
+    const maxStage = C.maxStageForRank(rank);
+    const hideEvo = evoHidden();
+    // 현재 후보의 도감 상태만 확인한다. 만난 종과 등록한 종은 초상화 밝기가 다르다.
+    const discovery = panel.targets.map(id => save.seen.includes(id) ? 2 : save.met?.includes(id) ? 1 : 0);
+    const together = panel.pairs.map(({partner}) => save.digimon.some(o =>
+      o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance &&
+      o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress));
+    // evolution.ts의 explain이 표시하는 값. 시간 조건은 수명 도달 여부만 표시한다.
+    // 진화 판정과 보상은 엔진이 그대로 진행하며 이 비교는 탭 표시만 생략한다.
+    const key = JSON.stringify([maxStage, hideEvo, discovery, together, d.ap, d.battles, d.wins,
+      d.penalties, d.eggs, d.stageAge >= C.lifespanOf(d)]);
+    if (panel.key === key) return;
+    const seen = new Set(panel.targets.filter((_, i) => discovery[i]));
+    const hs = C.hints(d, seen);
+    // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
+    const EVO_FIT = [80, 64, 2];
+    setHtml(
+      '#evo',
+      (sp.stage + 1 > maxStage && hs.length
+        ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
+        : '') +
+        (hs.length
+          ? hs
+              .map(
+                (h) =>
+                  // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
+                  `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+              )
+              .join('')
+          : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
+        // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
+        panel.pairs.map(({ partner, result }, i) => {
+          const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
+          return `<div class="evo-row jogress${together[i] ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together[i] ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
+        }).join(''),
+    );
+    panel.key = key;
   }
 
   function render({evolutionChecked = false, journalOnly = false} = {}) {
@@ -754,6 +773,7 @@
       setHtml('#vitals', '');
       setHtml('#stats', '');
       setHtml('#ap', '');
+      evolutionPanel = null;
       setHtml('#evo', '<p class="hint">사냥에서 디지몬을 잡으면 진화 조건이 표시됩니다.</p>');
     } else {
       const sp = C.getSpecies(d.speciesId);
