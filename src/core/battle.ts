@@ -4,6 +4,7 @@ import { ADDED_DIGIMON, isJogressCurve, baseResist, resistBounds, getSpecies, or
 import { basicRecordOf, battleSkills, type BattleSkill } from './battle-skills';
 import formula from '../data/battle-formula.json';
 import shotData from '../data/battle-shots.json';
+import hitboxData from '../data/battle-hitboxes.json';
 import { supportSkills, useSupport, reviveSupport, tickRevival, buffMultiplier, battleElement, revivalReserve, type BattleBuff, type SupportSkill } from './support-skills';
 import { pick, range, roll103, seeded, type Rng } from './rng';
 import freeRaw from '../data/free-battles.txt?raw';
@@ -387,6 +388,10 @@ export interface Unit {
   koBy?: number;
   /** 맞은 뒤 반응(원본 배우 상태 15): 프레임 계획과 밀려나는 방향. 끝날 때까지 행동하지 않는다 */
   react?: { plan: ReactionFrame[]; i: number; dx: number; dy: number };
+  /** 지금 하는 공격 동작 (판정 상자 자세용, 웹판): 동작 번호와 시작 시각 */
+  pose?: { seq: number; t0: number };
+  /** 이번 스텝에 걸었는지 (판정 상자 자세: 걷기 2번, 아니면 대기 0번) */
+  moving?: boolean;
 }
 
 type BattleHit = { type: 'hit'; from: number; to: number; damage: number; special: boolean; critical?: boolean; skill?: BattleSkill; deferred?: true; reaction?: number;
@@ -395,7 +400,7 @@ type BattleHit = { type: 'hit'; from: number; to: number; damage: number; specia
  * 날아가는 직선 탄 (원본 공용 움직임 스크립트 0x21285EE, docs/design.md '기술 발사 방식'). 좌표는 경기장 단위, 속도는 초당.
  * wait: 쏘기 전 남은 준비 시간(초). confused: 쏜 쪽이 혼란이면 편을 가리지 않고 맞는다(0x2120FB8 상태 5).
  */
-export interface BattleShot { id: number; from: number; to: number; skill: BattleSkill; x: number; y: number; vx: number; vy: number; wait: number; half: [number, number]; confused: boolean }
+export interface BattleShot { id: number; from: number; to: number; skill: BattleSkill; x: number; y: number; vx: number; vy: number; wait: number; half: [number, number]; /** 탄 상자 반폭·반높이 (원본 px) */ halfO?: [number, number]; confused: boolean }
 export type BattleEvent =
   | BattleHit
   | { type: 'heal'; from: number; to: number; amount: number; support?: SupportSkill }
@@ -403,6 +408,8 @@ export type BattleEvent =
   | { type: 'ko'; id: number }
   /** 직선 탄 발사(시전 시작). to는 겨눈 상대 */
   | { type: 'shot'; id: number; from: number; to: number; skill: BattleSkill }
+  /** 일반 공격이 판정 상자에 아무도 닿지 않아 헛손질 (원본 0x2120FB8). to는 노린 상대 */
+  | { type: 'swing'; from: number; to: number }
   /** 직선 탄이 아무도 맞히지 못하고 경기장 밖으로 나감 */
   | { type: 'shotEnd'; id: number; x: number; y: number }
   | { type: 'revive'; id: number; amount: number }
@@ -885,6 +892,7 @@ function move(u: Unit, tx: number, ty: number, speed: number, away = false) {
       }
     }
   }
+  if (x !== u.x || y !== u.y) u.moving = true;
   u.x = x;
   u.y = y;
 }
@@ -1032,6 +1040,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
   }
   for (const u of s.units) {
     if (!u.alive) continue;
+    u.moving = false;
     tickStatus(s, u, events, rng);
     if (!u.alive) continue;
     u.cd -= DT;
@@ -1177,25 +1186,97 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     u.cd = thinkSeconds(u.stats.int, buffMultiplier(u, 'spd', s.t) > 1) * quick;
     if (u.personality === '성급한') u.retreat = 0.8;
     // 직선 탄 기술은 지금 맞히지 않고 탄을 쏜다. 날아가다 상대 몸에 닿을 때 맞는다(아래 moveShots)
+    // 판정 상자 자세: 공격 동작이 시작된다 (필살기는 기술의 동작, 일반 공격은 10번)
+    u.pose = { seq: skill ? ATTACK_SEQ[skill.animation ?? 'attack1'] ?? 7 : 10, t0: s.t };
     if (skill && isStraightShot(skill.record)) { fireShot(s, u, near, skill, events); continue; }
-    strike(s, u, near, skill, rng, events, deferHits);
-    // 일반 공격은 공격 판정 안에 있는 상대 모두를 맞힌다 (형규 지정 2026-12-29 '근처에 있으면 평타는 다 맞는다').
-    // 원본 0x2120FB8은 공격 판정 상자를 여섯 배우 모두와 겹쳐 보고, 맞힌 뒤에도 다음 배우를 계속 검사한다(맞은 배우 목록 +0x24).
-    // 웹판은 판정 상자 대신 접촉 거리(원본 단위 32 미만)와 공격하는 쪽 앞(대상과 같은 방향)으로 근사한다
-    if (!skill) for (const o of splashTargets(s, u, near)) strike(s, u, o, null, rng, events, deferHits);
+    if (skill) { strike(s, u, near, skill, rng, events, deferHits); continue; } // 근접 필살기는 대상 하나 (형규 확인: 원작도 하나)
+    // 일반 공격은 공격 판정 상자에 닿는 상대 모두를 맞히고, 아무도 닿지 않으면 헛손질 (원본 0x2120FB8, 형규 지정 2026-12-30)
+    const targets = meleeTargets(s, u, near);
+    if (!targets.length) { events.push({ type: 'swing', from: u.id, to: near.id }); continue; }
+    for (const o of targets) strike(s, u, o, null, rng, events, deferHits);
   }
   moveShots(s, rng, events);
   finishBattleStep(s);
   return events;
 }
 
-/** 일반 공격에 함께 맞는 디지몬: 대상 말고 접촉 거리(원본 32 미만) 안이면서 대상과 같은 쪽에 있는 상대. 혼란이면 편을 가리지 않는다 */
-export function splashTargets(s: BattleState, u: Unit, near: Unit): Unit[] {
-  const confused = hasStatus(u, s.t, 5);
-  const side = Math.sign(near.x - u.x);
-  return s.units.filter((o) => o.alive && o.id !== u.id && o.id !== near.id && (confused || o.team !== u.team)
-    && originalDist(u, o) < 32 && (side === 0 || Math.sign(o.x - u.x) !== -side));
+// ---------- 판정 상자 (원본 0x2120FB8·0x211F16C, tools/extract_battle_hitboxes.py → src/data/battle-hitboxes.json) ----------
+type SpeciesBoxes = { c: number[][]; hit: number; s: Record<string, [number, number[][]]> };
+const HITBOXES = (hitboxData as unknown as { boxes: Record<string, SpeciesBoxes> }).boxes;
+const FALLBACK_BOX = [-12, 12, -24, 0];
+export interface HitRect { l: number; r: number; t: number; b: number }
+/** 기술의 화면 동작 이름 → 동작 번호 (web/assets/animations.js states) */
+const ATTACK_SEQ: Record<string, number> = { attack1: 7, attack2: 8, attack3: 9, attack4: 10 };
+/** 상태이상 자세 (web/game.js와 같음): 얼음·석화 15번, 수면 13번, 마비 1번 */
+const STATUS_SEQ: Record<number, number> = { 8: 15, 9: 13, 10: 1, 12: 15 };
+const seqFrames = (sb: SpeciesBoxes, seq: number) => sb.s[String(seq)] ?? sb.s['0'];
+/** 동작의 age(프레임)번째 칸. 반복하지 않으면 마지막 칸에 멈춘다 */
+function frameAt(sb: SpeciesBoxes, seq: number, age: number): number {
+  const [loop, frames] = seqFrames(sb, seq);
+  const total = frames.reduce((n, f) => n + f[1], 0) || 1;
+  let a = loop ? ((Math.floor(age) % total) + total) % total : Math.min(Math.floor(age), total - 1);
+  for (const [c, t] of frames) { if (a < t) return c; a -= t; }
+  return frames[frames.length - 1][0];
 }
+const seqTicks = (sb: SpeciesBoxes, seq: number) => seqFrames(sb, seq)[1].reduce((n, f) => n + f[1], 0);
+/**
+ * 그 순간 자세의 칸 상자와 높이 (원본은 지금 그림 칸, 0x20472EC). 엔진이 아는 상태로 화면과 같은 동작을 고른다(웹판):
+ * 반응 중이면 반응 계획의 동작(높이 h만큼 떠 있음), 공격 동작 중이면 그 동작, 상태이상 자세, 걷는 중이면 2번, 아니면 대기 0번.
+ */
+function poseBox(u: Unit, s: BattleState | null): { box: number[]; h: number } {
+  const sb = HITBOXES[getSpecies(u.speciesId).id];
+  if (!sb) return { box: FALLBACK_BOX, h: 0 };
+  if (!s) return { box: sb.c[frameAt(sb, 0, 0)], h: 0 };
+  const r = u.react;
+  if (r && r.i < r.plan.length) {
+    const i = Math.max(0, r.i - 1);
+    let st = i;
+    while (st > 0 && r.plan[st - 1].seq === r.plan[i].seq) st--;
+    return { box: sb.c[frameAt(sb, r.plan[i].seq, i - st)], h: r.plan[i].h };
+  }
+  const t60 = s.t * 60;
+  if (u.pose && t60 - u.pose.t0 * 60 < seqTicks(sb, u.pose.seq)) return { box: sb.c[frameAt(sb, u.pose.seq, t60 - u.pose.t0 * 60)], h: 0 };
+  const st = u.status && u.status.until > s.t ? STATUS_SEQ[u.status.id] : undefined;
+  if (st !== undefined) return { box: sb.c[frameAt(sb, st, t60)], h: 0 };
+  return { box: sb.c[frameAt(sb, u.moving ? 2 : 0, t60)], h: 0 };
+}
+/** 칸 상자를 원본 화면 좌표(416×272)로. 그림은 왼쪽을 보므로 오른쪽을 보면 뒤집는다(0x20472EC). 세로는 발끝 줄 − 높이(0x211F16C의 y − z) */
+function placeBox(u: Pick<Unit, 'x' | 'y'>, [l, r, t, b]: number[], facingRight: boolean, h = 0): HitRect {
+  const [a, c] = facingRight ? [-r, -l] : [l, r];
+  const x = (u.x * ORIGINAL_ARENA.w) / ARENA.w, y = ((u.y + FEET) * ORIGINAL_ARENA.h) / ARENA.h - h;
+  return { l: x + a, r: x + c, t: y + t, b: y + b };
+}
+/** 공격 상자: 일반 공격 때리는 칸 상자를 보는 쪽으로 폭/4 옮기고 위아래를 높이/8씩 늘린다 (원본 0x21210D4~0x2121158, 정수 나눗셈) */
+export function attackBox(u: Pick<Unit, 'speciesId' | 'x' | 'y'>, facingRight: boolean): HitRect {
+  const sb = HITBOXES[getSpecies(u.speciesId).id];
+  const box = placeBox(u, sb ? sb.c[sb.hit] : FALLBACK_BOX, facingRight);
+  const dx = Math.trunc((box.r - box.l) / 4) * (facingRight ? 1 : -1);
+  const t = box.t - Math.floor(Math.trunc((box.b - box.t) / 2) / 4);
+  const b = box.b + Math.floor(Math.trunc((box.b - t) / 2) / 4);
+  return { l: box.l + dx, r: box.r + dx, t, b };
+}
+/** 맞는 쪽 몸 상자: 그 순간 자세의 칸 (원본 0x2120FB8이 매번 0x20472EC로 가져오는 상자). s가 없으면 대기 자세 */
+export function hitBody(u: Unit, facingRight: boolean, s: BattleState | null = null): HitRect {
+  const { box, h } = poseBox(u, s);
+  return placeBox(u, box, facingRight, h);
+}
+/** 원본 0x211F16C: 한쪽 끝이 다른 쪽 끝을 넘어가지 않으면 겹침(닿기만 해도 맞음) */
+export const rectsTouch = (a: HitRect, b: HitRect) => !(a.l > b.r || a.r < b.l || a.t > b.b || a.b < b.t);
+/**
+ * 일반 공격에 맞는 디지몬 (형규 지정 2026-12-29 '근처에 있으면 평타는 다 맞는다', 2026-12-30 원작 판정 상자).
+ * 원본 0x2120FB8은 공격 상자를 여섯 배우의 몸 상자와 모두 견주고, 맞힌 뒤에도 다음 배우를 계속 검사한다(맞은 배우 목록 +0x24).
+ * 같은 편은 건너뛰고 혼란이면 편을 가리지 않는다. 노린 대상도 상자에 닿아야 맞는다 — 아무도 닿지 않으면 헛손질(형규 지정 2026-12-30).
+ * 노린 대상이 닿으면 맨 앞에 둔다.
+ */
+export function meleeTargets(s: BattleState, u: Unit, near: Unit): Unit[] {
+  const confused = hasStatus(u, s.t, 5);
+  const box = attackBox(u, near.x > u.x);
+  const hits = s.units.filter((o) => o.alive && o.id !== u.id && (confused || o.team !== u.team)
+    && rectsTouch(box, hitBody(o, facesRight(o, s), s)));
+  return [...hits.filter((o) => o.id === near.id), ...hits.filter((o) => o.id !== near.id)];
+}
+/** 노린 대상 말고 함께 맞는 디지몬 */
+export const splashTargets = (s: BattleState, u: Unit, near: Unit) => meleeTargets(s, u, near).filter((o) => o.id !== near.id);
 // ---------- 직선 탄 (원본 0x21285EE, tools/extract_battle_shots.py → src/data/battle-shots.json) ----------
 const SHOTS = shotData as unknown as { view: number; shots: Record<string, { speed: number; offset: [number, number]; half: [number, number] }>; boxes: Record<string, [number, number, number, number]> };
 /** 연출 없이 공용 직선 탄으로 나가는 기술(피할 수 있다) */
@@ -1204,12 +1285,6 @@ export const isStraightShot = (record: number | null | undefined) => record != n
 export const SHOT_WINDUP = 15 / 60;
 /** 화면이 디지몬을 그리는 발 위치(경기장 y + 14, web/game.js)와 같은 기준 */
 const FEET = 14;
-/** 몸 상자(경기장 단위): 대기 자세의 도트 상자 × 화면 배율. 그림은 왼쪽을 보고, 오른쪽을 보면 뒤집는다 */
-export function bodyBox(u: Pick<Unit, 'speciesId' | 'x' | 'y'>, facingRight = false) {
-  const [l, r, t, k] = SHOTS.boxes[getSpecies(u.speciesId).id] ?? [-10, 10, -20, 1 / SHOTS.view];
-  const [a, b] = facingRight ? [-r, -l] : [l, r];
-  return { l: u.x + a * k, r: u.x + b * k, t: u.y + FEET + t * k, b: u.y + FEET };
-}
 const facesRight = (u: Unit, s: BattleState) => {
   const t = s.units.find((o) => o.id === u.target);
   return t ? t.x > u.x : u.team === 0;
@@ -1220,12 +1295,14 @@ function fireShot(s: BattleState, u: Unit, near: Unit, skill: BattleSkill, event
   const right = near.x > u.x;
   // 탄 시작점: 시전자 발 위치 + 기록 +0x32·+0x33(보는 방향으로). 겨눈 점: 대상 몸 상자 가운데(0x211F860)
   const x = u.x + (right ? 1 : -1) * d.offset[0] * k, y = u.y + FEET + d.offset[1] * k;
-  const box = bodyBox(near, near.x < u.x);
-  const dx = (box.l + box.r) / 2 - x, dy = (box.t + box.b) / 2 - y, len = Math.hypot(dx, dy) || 1;
+  // 겨눈 점: 대상 몸 상자(그 순간 자세의 원본 칸 상자) 가운데를 경기장 좌표로
+  const box = hitBody(near, facesRight(near, s), s);
+  const aimX = ((box.l + box.r) / 2) * ARENA.w / ORIGINAL_ARENA.w, aimY = ((box.t + box.b) / 2) * ARENA.h / ORIGINAL_ARENA.h;
+  const dx = aimX - x, dy = aimY - y, len = Math.hypot(dx, dy) || 1;
   const speed = d.speed * 60 * ARENA.w / ORIGINAL_ARENA.w;
   const id = s.nextShot = (s.nextShot ?? 0) + 1;
   (s.shots ??= []).push({ id, from: u.id, to: near.id, skill, x, y, vx: dx / len * speed, vy: dy / len * speed, wait: SHOT_WINDUP,
-    half: [d.half[0] / SHOTS.view, d.half[1] / SHOTS.view], confused: hasStatus(u, s.t, 5) });
+    half: [d.half[0] / SHOTS.view, d.half[1] / SHOTS.view], halfO: d.half, confused: hasStatus(u, s.t, 5) });
   events.push({ type: 'shot', id, from: u.id, to: near.id, skill });
 }
 /** 탄을 한 스텝(6프레임) 움직인다. 프레임마다 상대편 몸 상자와 겹치는지 보고(0x2120FB8), 겹치면 그 디지몬이 맞는다. 경기장 밖이면 빗나감(0x21219D8) */
@@ -1237,10 +1314,11 @@ function moveShots(s: BattleState, rng: Rng, events: BattleEvent[]) {
     for (let f = 0; f < 6; f++) {
       if (sh.wait > 1e-9) { sh.wait -= frame; continue; }
       sh.x += sh.vx * frame; sh.y += sh.vy * frame;
-      const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && (() => {
-        const b = bodyBox(o, facesRight(o, s));
-        return sh.x + sh.half[0] >= b.l && sh.x - sh.half[0] <= b.r && sh.y + sh.half[1] >= b.t && sh.y - sh.half[1] <= b.b;
-      })());
+      // 원본처럼 탄 상자(탄 칸 × 배율)와 맞는 쪽의 지금 자세 칸 상자를 원본 화면 좌표에서 견준다 (0x211F16C)
+      const sx = sh.x * ORIGINAL_ARENA.w / ARENA.w, sy = sh.y * ORIGINAL_ARENA.h / ARENA.h;
+      const [hx, hy] = sh.halfO ?? [sh.half[0] * ORIGINAL_ARENA.w / ARENA.w, sh.half[1] * ORIGINAL_ARENA.h / ARENA.h];
+      const shotBox = { l: sx - hx, r: sx + hx, t: sy - hy, b: sy + hy };
+      const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && rectsTouch(shotBox, hitBody(o, facesRight(o, s), s)));
       if (victim) { strike(s, u, victim, sh.skill, rng, events, false, { shot: sh.id, at: { x: sh.x, y: sh.y } }); return false; }
       if (sh.x + sh.half[0] < 0 || sh.x - sh.half[0] > ARENA.w || sh.y + sh.half[1] < 0 || sh.y - sh.half[1] > ARENA.h + FEET) {
         events.push({ type: 'shotEnd', id: sh.id, x: sh.x, y: sh.y });

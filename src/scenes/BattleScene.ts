@@ -99,6 +99,7 @@ export class BattleScene extends Phaser.Scene {
           this.push(`${name(e.from)}의 지원! ${name(e.to)} 회복 +${e.amount}`);
           this.floatText(e.to, `+${e.amount}`, '#2f9e44');
         } else if(e.type==='support')this.push(`${name(e.from)}의 ${e.skill.name}!`);
+        else if(e.type==='swing')this.push(`${name(e.from)}의 공격이 빗나갔다!`);
         else this.push(`${name(e.id)}이(가) 쓰러졌다!`);
       }
     }

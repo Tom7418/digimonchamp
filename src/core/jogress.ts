@@ -30,27 +30,35 @@ export function jogressResult(a: string, b: string): string | null {
 /** 이 종이 재료인 조합들 (진화 조건창의 '조그레스' 줄) */
 export const jogressPartnersOf = (id: string) => JOGRESS.flatMap((r) => (r.parts[0] === id ? [{ partner: r.parts[1], result: r.result }] : r.parts[1] === id ? [{ partner: r.parts[0], result: r.result }] : []));
 
-export interface JogressPair { cage: string; uids: [number, number]; result: string; blocked?: 'rank' | 'capacity' }
-/** 조그레스 케이지마다 짝이 맞는 두 마리. blocked가 있으면 지금은 할 수 없음 */
-export function jogressPairs(save: SaveData): JogressPair[] {
+/** 조그레스 조건 (형규 지정 2026-12-30): 둘 다 유대 90 이상 */
+export const JOGRESS_BOND = 90;
+export interface JogressPair { cage: string; uids: [number, number]; result: string; blocked?: 'rank' | 'capacity' | 'bond'; bond: [number, number] }
+/** 조그레스 케이지마다 짝이 맞는 두 마리 (조건과 무관) */
+function matchedPairs(save: SaveData): { cage: string; a: Digimon; b: Digimon; result: string }[] {
   const groups = new Map<string, Digimon[]>();
   for (const d of save.digimon) {
     if (!d.cageInstance || !getCage(d.cage).jogress) continue;
     groups.set(d.cageInstance, [...(groups.get(d.cageInstance) ?? []), d]);
   }
-  const out: JogressPair[] = [];
-  const rank = tamerRank(save);
-  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap), 0);
+  const out: { cage: string; a: Digimon; b: Digimon; result: string }[] = [];
   for (const [cage, list] of groups) {
     if (list.length !== 2 || list.some((d) => d.isEgg || d.jogress)) continue;
-    const [a, b] = list;
-    const result = jogressResult(a.speciesId, b.speciesId);
-    if (!result) continue;
-    const after = used - getSpecies(a.speciesId).cap - getSpecies(b.speciesId).cap + getSpecies(result).cap;
-    const blocked = getSpecies(result).stage > maxStageForRank(rank) ? 'rank' : after > capacityOf(save) ? 'capacity' : undefined;
-    out.push({ cage, uids: [a.uid, b.uid], result, ...(blocked ? { blocked } : {}) });
+    const result = jogressResult(list[0].speciesId, list[1].speciesId);
+    if (result) out.push({ cage, a: list[0], b: list[1], result });
   }
   return out;
+}
+/** 조그레스 케이지마다 짝이 맞는 두 마리. blocked가 있으면 지금은 할 수 없음 (랭크 → 용량 → 유대 순) */
+export function jogressPairs(save: SaveData): JogressPair[] {
+  const rank = tamerRank(save);
+  const used = save.digimon.reduce((n, d) => n + (d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap), 0);
+  return matchedPairs(save).map(({ cage, a, b, result }) => {
+    const after = used - getSpecies(a.speciesId).cap - getSpecies(b.speciesId).cap + getSpecies(result).cap;
+    const bond: [number, number] = [a.bond ?? 0, b.bond ?? 0];
+    const blocked = getSpecies(result).stage > maxStageForRank(rank) ? 'rank' : after > capacityOf(save) ? 'capacity'
+      : Math.min(...bond) < JOGRESS_BOND ? 'bond' : undefined;
+    return { cage, uids: [a.uid, b.uid] as [number, number], result, bond, ...(blocked ? { blocked } : {}) };
+  });
 }
 
 const absResist = (d: Digimon, species: string, rel?: Partial<Record<ResistKey, number>>) =>
@@ -68,6 +76,7 @@ export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng
   if (!pair) return { ok: false, reason: '조그레스 케이지에 짝이 맞는 두 마리가 있어야 합니다.' };
   if (pair.blocked === 'rank') return { ok: false, reason: '테이머 랭크가 낮아 아직 조그레스할 수 없습니다.' };
   if (pair.blocked === 'capacity') return { ok: false, reason: '용량이 부족해 조그레스할 수 없습니다.' };
+  if (pair.blocked === 'bond') return { ok: false, reason: `둘 다 유대가 ${JOGRESS_BOND} 이상이어야 조그레스할 수 있습니다.` };
   const to = pair.result;
   const parents = [body, partner].map((p) => ({ p, evolved: evolvedStats(p, to, p.eggs, rng), resist: evolvedResistance(p, to, p.eggs, rng) }));
   const stats = {} as Stats;

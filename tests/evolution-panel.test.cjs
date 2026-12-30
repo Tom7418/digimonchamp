@@ -47,12 +47,13 @@ test('진화 탭은 시간만 흐르면 재사용하고 실제 조건과 도감 
 
 test('조그레스 짝의 위치와 알 상태가 바뀌면 탭이 열린 채로도 반영한다', () => {
   const p = panel('엑스브이몬');
-  p.d.cageInstance = 'a';
-  const mate = { uid:2, speciesId:'스팅몬', cage:'조그레스 케이지', cageInstance:'b' };
+  p.d.cageInstance = 'a'; p.d.bond = 95;
+  const mate = { uid:2, speciesId:'스팅몬', cage:'조그레스 케이지', cageInstance:'b', bond: 89 };
   p.save.digimon.push(mate);
-  p.draw(); assert.doesNotMatch(p.html, /jogress ready/);
-  mate.cageInstance = 'a'; p.draw(); assert.match(p.html, /jogress ready/);
-  mate.isEgg = true; p.draw(); assert.doesNotMatch(p.html, /jogress ready/);
+  p.draw(10); assert.doesNotMatch(p.html, /jogress ready/);
+  mate.cageInstance = 'a'; p.draw(10); assert.doesNotMatch(p.html, /jogress ready/); // 유대 90 미만 (형규 지정 2026-12-30)
+  mate.bond = 90; p.draw(10); assert.match(p.html, /jogress ready/);
+  mate.isEgg = true; p.draw(10); assert.doesNotMatch(p.html, /jogress ready/);
 });
 
 test('같은 종의 다른 개체를 선택하면 그 개체의 배틀 기록과 랭크 제한을 표시한다', () => {

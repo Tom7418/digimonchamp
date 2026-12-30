@@ -567,3 +567,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - game.js startBattle에서 battle.teams·battle.intro를 만들고, battleTick은 FIGHT! 전까지 전투 틱을 멈춘다. finishReady 뒤 battle.outro가 끝나면 finishBattle. drawArena: 시작 카메라(battle.introCam), 소환 전 개체 숨김, drawIntroPopups, drawBattleBoard.
 - 중계 줄은 #battle-announce에 보인다(battle.tickerKey가 있는 동안 battleLog는 기록만 쌓음). #battle-skip 단추·경기장 클릭으로 건너뛰기. 옵션 data-battle-intro-toggle(champion-battle-intro = short).
 - 자료 다시 만들기: common/e003_battle_popup 셀 0~6을 box(-16,-29,32,37)로, battle/obj_battle 셀 0을 아래에 붙여 assets/battle/intro.png. 점 글씨 53×9는 overlay9_19 주소에서 읽음(docs/design.md 표).
+
+## 2026-12-30 Claude (0.74.0 일반 공격 판정 상자 · 조그레스 유대 90)
+- tools/extract_battle_hitboxes.py [root]: 원본 digimon/*_main.ncer 셀 경계 사각형(+8 maxX, +0xA maxY, +0xC minX, +0xE minY)을 (cx, 발끝) 기준으로 옮겨 src/data/battle-hitboxes.json에 c(칸 상자)·hit(일반 공격 때리는 칸)·s(배틀 동작의 칸·틱)로 저장. 추가 종(hdOnly)은 HD 그림 상자 + 원작 여유분 가운데값(pad). 원본 NCER은 형규 PC root/digimon에서 받는다(저장소에 올리지 않음).
+- battle.ts: poseBox(반응·공격 동작 u.pose·상태이상·걷기 u.moving·대기), attackBox(폭/4 앞으로, 위아래 높이/8 — 0x21210D4~), hitBody, rectsTouch(0x211F16C), meleeTargets(닿는 상대 모두, 없으면 'swing' 이벤트). 직선 탄 moveShots도 hitBody와 탄 원본 상자(halfO)로 판정. 예전 bodyBox(대기 도트 상자 × 화면 배율)는 지움.
+- game.js: 'swing' 이벤트는 일반 공격 동작만 재생하고 기록에 '(빗나감)'.
+- jogress.ts: JOGRESS_BOND = 90, jogressPairs의 blocked 'bond'와 bond 값. game.js 진화 탭에 '둘 다 유대 90 이상' 줄, 부족하면 한 번 알림.

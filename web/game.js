@@ -456,7 +456,9 @@
     view.jogressNotified = (view.jogressNotified ?? []).filter((k) => keys.has(k));
     for (const p of pairs.filter((x) => x.blocked && !view.jogressNotified.includes(jogressKey(x)))) {
       view.jogressNotified.push(jogressKey(p));
-      toast(p.blocked === 'rank' ? `조그레스하려면 테이머 랭크가 더 높아야 합니다 (${C.STAGE_LABEL[C.getSpecies(p.result).stage]} 진화 한도)` : '용량이 부족해 조그레스할 수 없습니다');
+      toast(p.blocked === 'rank' ? `조그레스하려면 테이머 랭크가 더 높아야 합니다 (${C.STAGE_LABEL[C.getSpecies(p.result).stage]} 진화 한도)`
+        : p.blocked === 'bond' ? `조그레스하려면 둘 다 유대가 ${C.JOGRESS_BOND} 이상이어야 합니다 (지금 ${p.bond[0]} · ${p.bond[1]})`
+        : '용량이 부족해 조그레스할 수 없습니다');
     }
     const pair = pairs.find((x) => !x.blocked && !view.jogressDeclined.includes(jogressKey(x)));
     if (!pair) return;
@@ -640,12 +642,15 @@
     const hideEvo = evoHidden();
     // 현재 후보의 도감 상태만 확인한다. 만난 종과 등록한 종은 초상화 밝기가 다르다.
     const discovery = panel.targets.map(id => save.seen.includes(id) ? 2 : save.met?.includes(id) ? 1 : 0);
-    const together = panel.pairs.map(({partner}) => save.digimon.some(o =>
+    const mates = panel.pairs.map(({partner}) => save.digimon.find(o =>
       o.uid !== d.uid && o.speciesId === partner && !o.isEgg && o.cageInstance &&
       o.cageInstance === d.cageInstance && C.getCage(o.cage).jogress));
+    const together = mates.map(Boolean);
+    // 조그레스 조건 (형규 지정 2026-12-30): 둘 다 유대 90 이상. 짝이 없으면 자기 유대만 본다
+    const bondOk = mates.map(m => (d.bond ?? 0) >= C.JOGRESS_BOND && (!m || (m.bond ?? 0) >= C.JOGRESS_BOND));
     // evolution.ts의 explain이 표시하는 값. 시간 조건은 수명 도달 여부만 표시한다.
     // 진화 판정과 보상은 엔진이 그대로 진행하며 이 비교는 탭 표시만 생략한다.
-    const key = JSON.stringify([maxStage, hideEvo, discovery, together, d.ap, d.battles, d.wins,
+    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.battles, d.wins,
       d.penalties, d.eggs, d.stageAge >= C.lifespanOf(d)]);
     if (panel.key === key) return;
     const seen = new Set(panel.targets.filter((_, i) => discovery[i]));
@@ -669,7 +674,8 @@
         // 조그레스 (웹판): 짝과 함께 조그레스 케이지에 넣으면 합쳐진다
         panel.pairs.map(({ partner, result }, i) => {
           const r = C.getSpecies(result), known = seen.has(result), mate = C.getSpecies(partner);
-          return `<div class="evo-row jogress${together[i] ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together[i] ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
+          const ready = together[i] && bondOk[i] && r.stage <= maxStage;
+          return `<div class="evo-row jogress${ready ? ' ready' : ''}">${window.dexPortraitHtml?.(result, { silhouette: !known, met: known && !save.seen.includes(result), fit: EVO_FIT }) ?? ''}<div><b>${esc(known ? r.name : '???')}</b><small>${C.STAGE_LABEL[r.stage]} · 조그레스</small><ul><li class="${together[i] ? 'met' : ''}">${esc(mate.name)}와(과) 조그레스 케이지에 함께</li><li class="${bondOk[i] ? 'met' : ''}">둘 다 유대 ${C.JOGRESS_BOND} 이상</li><li class="${r.stage <= maxStage ? 'met' : ''}">테이머 랭크 진화 한도</li></ul></div></div>`;
         }).join(''),
     );
     panel.key = key;
@@ -2392,7 +2398,7 @@
         if(e.type==='revive')hpBeforeHit.set(e.id,e.amount);
         const caster=b.state.units.find(u=>u.id===e.from);
         // 직선 탄(2026-12-10, 원본 0x21285EE): 쏠 때 'shot'으로 시전 동작, 닿으면 'hit'(e.shot)으로 맞는 쪽만 — 시전 동작을 다시 하지 않는다
-        const cast=e.type==='shot'||(e.type==='hit'&&!e.shot),castSpecial=e.type==='shot'||!!e.special;
+        const cast=e.type==='shot'||e.type==='swing'||(e.type==='hit'&&!e.shot),castSpecial=e.type==='shot'||!!e.special;
         const attackState=cast?(castSpecial?(e.skill?.animation??'attack1'):'attack4'):null;
         const attackId=attackState&&caster?SPRITE_BY_NAME[C.getSpecies(caster.speciesId).id]:null;
         const attackDuration=attackState?animations.duration(attackId,attackState):0;
@@ -2401,9 +2407,20 @@
         // 일반 공격도 준비 자세가 짧으면(원본 15틱) 눈에 안 보여 BASIC_WINDUP초까지 천천히 보여 준다(형규 지정 2026-12-04, 웹판 연출).
         // 피해·다음 행동 시각은 엔진 그대로이고, 늘어난 자세(최대 BASIC_SLOW배)는 원본 행동 시간 150프레임 안에 들어간다.
         const BASIC_WINDUP=.4,BASIC_SLOW=1.8,basicPose=poseWindup||attackDuration/2;
-        const playback=attackDuration>0?(castSpecial?Math.max(1,.68/attackDuration):e.type==='hit'?Math.min(BASIC_SLOW,Math.max(1,BASIC_WINDUP/basicPose)):1):1;
+        const playback=attackDuration>0?(castSpecial?Math.max(1,.68/attackDuration):e.type==='hit'||e.type==='swing'?Math.min(BASIC_SLOW,Math.max(1,BASIC_WINDUP/basicPose)):1):1;
         const leadIn=castSpecial&&cast?Math.max(0,.16-poseWindup*playback):0;
         const windup=e.type==='hit'&&!e.special?basicPose*playback:poseWindup*playback+leadIn;
+        // 헛손질 (원본 0x2120FB8: 판정 상자에 아무도 닿지 않음, 2026-12-30): 일반 공격 동작만 하고 피해는 없다
+        if(e.type==='swing'){
+          const target=b.state.units.find(u=>u.id===e.to);
+          if(caster&&target&&!hitThisStep.has(e.from)){
+            animations.face?.(caster,attackId,target.x-caster.x);
+            const duration=attackDuration*playback;
+            b.actions.set(e.from,{kind:'attack',left:duration,duration,state:attackState,holdUntil:0,playback,leadIn:0,flip:target.x>caster.x,event:e});
+          }
+          if(caster&&target)battleLog(`${caster.name} · 일반 공격 → ${target.name} (빗나감)`,true);
+          continue;
+        }
         const effect=b.effects.add(e,b.state.units,before,caster?battleBackdrop.spriteScale(spriteOf(caster.speciesId,false)):1,windup,shownLoss,b.state);
         // 실제 적중 이벤트로 공격/피격을 연결하고 각 종 NANR 유지 시간을 사용한다.
         if(e.type==='shot'){

@@ -18,7 +18,7 @@ import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } fro
 import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
-import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, bodyBox, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
+import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -287,12 +287,13 @@ describe('직선 탄 (원본 공용 움직임 스크립트 0x21285EE)', () => {
     expect(hits).toEqual([expect.objectContaining({ from: 0, to: near.id, shot: 1 })]);
     expect(ally.hp).toBe(ally.maxHp);
   });
-  it('몸 상자는 대기 자세 도트 상자 × 화면 배율, 오른쪽을 보면 뒤집는다', () => {
-    const b = bodyBox({ speciesId: '오메가몬', x: 100, y: 100 });
-    const r = bodyBox({ speciesId: '오메가몬', x: 100, y: 100 }, true);
-    expect(b.b).toBe(114);
-    expect(b.r - 100).toBeCloseTo(100 - r.l, 5);
-    expect(b.l - 100).toBeCloseTo(100 - r.r, 5);
+  it('몸 상자는 원본 셀 상자(원본 화면 좌표), 오른쪽을 보면 뒤집는다 (2026-12-30)', () => {
+    const u = createBattle([{ speciesId: '오메가몬', stats: { hp: 100, tp: 0, atk: 1, def: 1, int: 1, spd: 1 }, personality: '솔직', mode: '일반' }], []).units[0];
+    u.x = 120; u.y = 111; // 원본 x 104, 발끝 y (111+14)×272/250 = 136
+    const b = hitBody(u, false), r = hitBody(u, true);
+    expect(b.b - 136).toBeLessThanOrEqual(2);
+    expect(b.r - 104).toBeCloseTo(104 - r.l, 5);
+    expect(b.l - 104).toBeCloseTo(104 - r.r, 5);
   });
 });
 
@@ -4583,8 +4584,8 @@ describe('배틀 원본 마무리 (2026-12-02)', () => {
 describe('조그레스 (웹판, docs/jogress.md)', () => {
   const pairSave = (rank = 5): SaveData => {
     const base = freshEggSave(0);
-    const xv = { ...newDigimon(10, '엑스브이몬', () => 0.5), personality: '열혈' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 40, memory: { first: { 4: '엑스브이몬' }, second: {} } };
-    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 10, eggs: 30 };
+    const xv = { ...newDigimon(10, '엑스브이몬', () => 0.5), personality: '열혈' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 92, memory: { first: { 4: '엑스브이몬' }, second: {} } };
+    const st = { ...newDigimon(11, '스팅몬', () => 0.5), personality: '쿨' as const, cage: '조그레스 케이지', cageInstance: 'j1', bond: 90, eggs: 30 };
     return { ...base, titles: rankUp(rank), cages: [...base.cages, '조그레스 케이지'], digimon: [xv, st], nextUid: 20 };
   };
   it('조합 표·케이지: 파일드라몬 = 엑스브이몬 + 스팅몬, 조그레스 케이지는 정원 2·예선 우승부터 500,000 ฿ (2026-12-30)', () => {
@@ -4599,10 +4600,16 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(statBounds('파일드라몬', 'atk')).toEqual({ min: 162, max: 251 }); // 상위 특기: 16칸 → 21칸 (2026-12-14)
   });
   it('짝이 같은 조그레스 케이지에 있어야 하고, 랭크 한도를 넘으면 막힌다', () => {
-    expect(jogressPairs(pairSave())).toEqual([{ cage: 'j1', uids: [10, 11], result: '파일드라몬' }]);
+    expect(jogressPairs(pairSave())).toEqual([{ cage: 'j1', uids: [10, 11], result: '파일드라몬', bond: [92, 90] }]);
     const apart = pairSave(); apart.digimon[1] = { ...apart.digimon[1], cageInstance: 'j2' };
     expect(jogressPairs(apart)).toEqual([]);
     expect(jogressPairs(pairSave(1))[0].blocked).toBe('rank');
+  });
+  it('조그레스 조건 (2026-12-30): 둘 다 유대 90 이상', () => {
+    const low = pairSave(); low.digimon[1] = { ...low.digimon[1], bond: 89 };
+    expect(jogressPairs(low)[0]).toMatchObject({ blocked: 'bond', bond: [92, 89] });
+    expect(jogress(low, 10, 11, () => 0.5)).toMatchObject({ ok: false });
+    expect(jogressPairs(pairSave())[0].blocked).toBeUndefined();
   });
   it('몸은 먼저 넣은 쪽: 능력치는 (부모별 큰 값) 평균 × 1.15와 강한 부모 중 큰 쪽, 보너스는 디지에그화 횟수가 많은 쪽, 짝은 몸 안에 보관', () => {
     const s = pairSave();
@@ -4611,7 +4618,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     if (!r.ok) return;
     expect(r.save.digimon).toHaveLength(1);
     const p = r.save.digimon[0];
-    expect(p).toMatchObject({ uid: 10, speciesId: '파일드라몬', personality: '열혈', bond: 40 });
+    expect(p).toMatchObject({ uid: 10, speciesId: '파일드라몬', personality: '열혈', bond: 92 });
     expect(p.jogress?.partner).toMatchObject({ uid: 11, speciesId: '스팅몬', personality: '쿨' });
     expect(eggBonusPercent(p)).toBe(7.5); // 몸 0번, 짝 30번 → 30 × 0.25%
     for (const k of STAT_KEYS) {
@@ -4642,8 +4649,8 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(JSON.stringify(after.digimon.map((d) => d.memory))).not.toContain('파일드라몬');
     // 궁극체 조그레스: 두 알 모두 궁극체 칸에 각자 재료(워그레이몬·메탈가루몬)를 기억
     const base = freshEggSave(0);
-    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
-    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1', memory: { first: { 6: '피에몬' }, second: {} } };
+    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
+    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1', memory: { first: { 6: '피에몬' }, second: {} } };
     const omega = jogress({ ...base, titles: rankUp(7), cages: [...base.cages, '조그레스 케이지'], digimon: [war, metal], nextUid: 20 }, 10, 11, () => 0.5);
     if (!omega.ok) throw new Error(omega.reason);
     const o = omega.save.digimon[0];
@@ -4699,10 +4706,10 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(getSpecies('실피드몬').evos.map((e) => e.to)).toEqual(['발키리몬']);
     expect(battleSkills('실피드몬').map((k) => [k.name, k.rangeType])).toEqual([['듀얼 소닉', 'melee'], ['탑건', 'ranged']]);
     const base = freshEggSave(0);
-    const aq = { ...newDigimon(10, '아큐라몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
-    const tail = { ...newDigimon(11, '가트몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const aq = { ...newDigimon(10, '아큐라몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
+    const tail = { ...newDigimon(11, '가트몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
     const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [aq, tail], nextUid: 20 };
-    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '실피드몬' }]);
+    expect(jogressPairs(save)).toMatchObject([{ cage: 'j1', uids: [10, 11], result: '실피드몬' }]);
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('실피드몬');
   });
@@ -4726,17 +4733,17 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(evo((d) => { d.ap.물 = 50; d.ap.성 = 60; })).toBe('바이킹몬'); // 둘 다 채우면 위 갈래가 먼저
     expect(evo((d) => { d.ap.성 = 60; d.wins = 8; })).toBeUndefined(); // 승률 50% 미만
     const base = freshEggSave(0);
-    const an = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
-    const ag = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const an = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
+    const ag = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
     const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [an, ag], nextUid: 20 };
-    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '토우몬' }]);
+    expect(jogressPairs(save)).toMatchObject([{ cage: 'j1', uids: [10, 11], result: '토우몬' }]);
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('토우몬');
   });
   it('조그레스 완전체가 일반 궁극체로 진화해도 짝은 따라가고, 수명 끝에 알 2개 (형규 확정 2026-12-14)', () => {
     const base = freshEggSave(0);
-    const x = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
-    const y = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const x = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
+    const y = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
     let save: SaveData = { ...base, champion: true, cages: [...base.cages, '조그레스 케이지'], digimon: [x, y], nextUid: 20 };
     const j = jogress(save, 10, 11, () => 0.5);
     if (!j.ok) throw new Error(j.reason);
@@ -4765,13 +4772,13 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(battleSkills('오메가몬').map((k) => [k.name, k.rangeType])).toEqual([['그레이 소드', 'melee'], ['가루루 캐논', 'ranged']]);
     expect(battleSkills('엑자몬').map((k) => [k.name, k.rangeType])).toEqual([['아발론즈 게이트', 'melee'], ['펜드라건즈 글로리', 'ranged']]);
     const base = freshEggSave(0);
-    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
-    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', cageInstance: 'j1' };
+    const war = { ...newDigimon(10, '워그레이몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
+    const metal = { ...newDigimon(11, '메탈가루몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
     const save = { ...base, titles: rankUp(5), cages: [...base.cages, '조그레스 케이지'], digimon: [war, metal], nextUid: 20 };
     // 궁극체는 랭크 7부터 (원작 랭크 표)
-    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '오메가몬', blocked: 'rank' }]);
+    expect(jogressPairs(save)).toMatchObject([{ cage: 'j1', uids: [10, 11], result: '오메가몬', blocked: 'rank' }]);
     save.titles = rankUp(7);
-    expect(jogressPairs(save)).toEqual([{ cage: 'j1', uids: [10, 11], result: '오메가몬' }]);
+    expect(jogressPairs(save)).toMatchObject([{ cage: 'j1', uids: [10, 11], result: '오메가몬' }]);
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('오메가몬');
   });
@@ -5154,6 +5161,7 @@ describe('조그레스 케이지 해금 (형규 지정 2026-12-15)',()=>{
 });
 
 import * as BattleCore from '../src/core/battle';
+import hitboxes from '../src/data/battle-hitboxes.json';
 import { SPECIES as ALL_SPECIES, resistBounds as resistRange } from '../src/core/data';
 describe('맵 속성 내성으로 불리 지형 피해 줄이기 (웹판, 형규 지정 2026-12-15)',()=>{
   const B=BattleCore;
@@ -5670,6 +5678,49 @@ describe('일반 공격은 근처 상대를 모두 맞힌다 (형규 지정 2026
     expect(BattleCore.splashTargets(state, me, a).map((u) => u.id)).toEqual([b.id]);
     b.x = 200; // 멀리
     expect(BattleCore.splashTargets(state, me, a)).toEqual([]);
+  });
+  it('판정 상자 (2026-12-30): 원본 셀 경계 사각형, 보는 쪽으로 폭/4, 위아래 높이/8씩 (원본 0x2120FB8)', () => {
+    type SB = { c: number[][]; hit: number; s: Record<string, [number, number[][]]>; from: string };
+    const data = hitboxes as unknown as { pad: Record<string, number>; boxes: Record<string, SB> };
+    // 알을 뺀 모든 종에 상자가 있다. 원작 216종은 원본 셀(ncer), 추가 종은 그림 상자 + 원작 여유분 가운데값(hd)
+    for (const id of Object.keys(SPECIES)) if (getSpecies(id).stage > 0) expect(data.boxes[getSpecies(id).id], id).toBeTruthy();
+    expect(data.pad).toEqual({ l: 2, r: 2, t: 3, b: 1 });
+    const agu = data.boxes['아구몬'];
+    expect(agu.from).toBe('ncer');
+    expect(agu.c[agu.s['0'][1][0][0]]).toEqual([-8, 8, -21, 3]); // 대기 첫 칸
+    expect(agu.c[agu.hit]).toEqual([-16, 8, -21, 3]); // 일반 공격 때리는 칸
+    const at = { speciesId: '아구몬', x: 120, y: 111 }; // 원본 좌표 x 104, 발끝 y (111+14)×272/250 = 136
+    // 오른쪽을 보면 뒤집혀 [-8, 16], 폭 24 → +6. 높이 24 → 위 −3, 아래 +3
+    expect(BattleCore.attackBox(at, true)).toEqual({ l: 102, r: 126, t: 112, b: 142 });
+    expect(BattleCore.attackBox(at, false)).toEqual({ l: 82, r: 106, t: 112, b: 142 });
+    // 추가 종의 공격 상자도 원작 같은 몸집의 종과 비슷한 길이 (형규 지적: 8px 올림은 너무 길었다)
+    const reach = (id: string) => BattleCore.attackBox({ speciesId: id, x: 0, y: 0 }, true).r;
+    expect(reach('워그레이몬')).toBeGreaterThan(reach('아구몬'));
+    expect(reach('엑스브이몬')).toBeLessThanOrEqual(reach('그레이몬'));
+    expect(reach('파일드라몬')).toBeLessThanOrEqual(reach('메탈그레이몬'));
+  });
+  it('맞는 쪽 상자는 그 순간 자세의 칸 (공격 동작·반응 중 높이), 아무도 닿지 않으면 헛손질 (2026-12-30)', () => {
+    const state = createBattle([e], [e]);
+    const [me, foe] = state.units;
+    me.x = 100; me.y = 100; foe.x = 112; foe.y = 100;
+    const idle = BattleCore.hitBody(foe, false, state);
+    foe.pose = { seq: 10, t0: state.t - 20 / 60 }; // 일반 공격 두 번째 칸(때리는 칸)
+    expect(BattleCore.hitBody(foe, false, state)).not.toEqual(idle);
+    foe.pose = undefined;
+    foe.react = { plan: BattleCore.reactionPlan(3), i: 10, dx: 1, dy: 0 }; // 날아가는 중: 떠 있는 만큼 위로
+    const flying = BattleCore.hitBody(foe, false, state);
+    expect(flying.b).toBeLessThan(idle.b);
+    foe.react = undefined;
+    // 노린 상대가 상자 밖(위아래로 멀리)이면 아무도 맞지 않고 swing
+    foe.y = 100 + 60; foe.x = 105;
+    expect(BattleCore.meleeTargets(state, me, foe)).toEqual([]);
+    // 실제 스텝: 접촉 거리(원본 32 미만)라 공격은 하지만 상자에 닿지 않아 헛손질
+    foe.y = 100 + 26; foe.x = 104; foe.cd = 99;
+    expect(BattleCore.meleeTargets(state, me, foe)).toEqual([]);
+    const ev: BattleEvent[] = [];
+    for (let i = 0; i < 30 && !ev.some((x) => x.type === 'swing'); i++) { me.x = 100; me.y = 100; foe.x = 104; foe.y = 126; foe.cd = 99; ev.push(...BattleCore.stepBattle(state, () => 0.5)); }
+    expect(ev).toContainEqual({ type: 'swing', from: me.id, to: foe.id });
+    expect(ev.some((x) => x.type === 'hit' && x.from === me.id)).toBe(false);
   });
   it('실제 배틀 스텝에서도 한 번의 일반 공격으로 여러 hit가 나온다', () => {
     const state = createBattle([e], [e, e, e]);
