@@ -300,6 +300,10 @@ dialog p,dialog li{color:#e3f2ff}
 .side-tabs button{background:#173f7a;color:#cfe3ff;border:1px solid #3d6fb0;border-radius:4px;padding:7px 0;font-size:13px;font-weight:700}
 .side-tabs button.on{background:#f2b13a;color:#132c3b;border-color:#ffe08a}
 aside[data-pane] .side-body>section{display:none}
+/* 첫 탭 전환 전 글꼴과 줄바꿈을 준비한다. 높이·스크롤·포커스를 차지하지 않는다. */
+aside.evo-prepared:not([data-pane="evo"]) .side-body>.pane-evo{
+ display:block;visibility:hidden;height:0;min-height:0;padding-block:0!important;overflow:hidden;pointer-events:none
+}
 aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side-body>.pane-evo,aside[data-pane="title"] .side-body>.pane-title,aside[data-pane="log"] .side-body>.pane-log{display:block!important}
 .side-body{border:3px solid #f2b13a;border-top-width:2px;border-radius:0 0 6px 6px;background:linear-gradient(135deg,#0d3f86,#0a2b62)}
 .side-body>.card{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent}

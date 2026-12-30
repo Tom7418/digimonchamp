@@ -624,6 +624,28 @@
   }
 
   // 한 화면분만 기억한다. 저장 객체나 케이지 목록을 캐시에 붙잡아 두지 않는다.
+  // 첫 진입 때 조건 목록과 사육장 훈련을 한꺼번에 준비하지 않는다.
+  // 선택 개체를 붙잡지 않고, 실제로 여유가 생겼을 때의 개체만 한 번 준비한다.
+  let evoWarmPending = false, evoOpened = false;
+  function prepareEvolutionTab(retries = 8) {
+    if (evoOpened || evoWarmPending || !window.requestIdleCallback) return;
+    evoWarmPending = true;
+    window.requestIdleCallback((idle) => {
+      evoWarmPending = false;
+      if (evoOpened || titleOpen || document.hidden || hunt || battle || $('#modal').open) return;
+      // 첫 로딩 중에는 유휴 시간이 짧을 수 있다. 시간 갱신까지 기다리지 않고
+      // 다음 유휴 구간을 시도하되, 바쁜 기기에서는 클릭 시 직접 그릴 수 있게 둔다.
+      if (idle.timeRemaining() < 2) {
+        if (retries > 0) prepareEvolutionTab(retries - 1);
+        return;
+      }
+      const d = current();
+      if (!d || d.isEgg) return;
+      renderEvolutionHints(d, C.tamerRank(save));
+      aside.classList.add('evo-prepared');
+      evoOpened = true;
+    });
+  }
   let evolutionPanel;
   function renderEvolutionHints(d, rank) {
     const sp = C.getSpecies(d.speciesId);
@@ -650,7 +672,7 @@
     const bondOk = mates.map(m => (d.bond ?? 0) >= C.JOGRESS_BOND && (!m || (m.bond ?? 0) >= C.JOGRESS_BOND));
     // evolution.ts의 explain이 표시하는 값. 시간 조건은 수명 도달 여부만 표시한다.
     // 진화 판정과 보상은 엔진이 그대로 진행하며 이 비교는 탭 표시만 생략한다.
-    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.battles, d.wins,
+    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.resistTrained, d.battles, d.wins,
       d.penalties, d.eggs, d.stageAge >= C.lifespanOf(d)]);
     if (panel.key === key) return;
     const seen = new Set(panel.targets.filter((_, i) => discovery[i]));
@@ -823,8 +845,9 @@
       renderVitals(d);
       // 최대치 보너스와 능력치 설명은 관련 값이 바뀔 때만 만든다.
       renderStats(d);
-      // 진화 힌트: 닫힌 탭은 열 때 최신 상태로 채운다. 진화 판정 자체는 항상 실행한다.
+      // 진화 힌트: 첫 진입만 미리 준비한다. 클릭 시점에 도감·개체·조건 변화는 다시 확인한다.
       if ($('aside')?.dataset.pane === 'evo') renderEvolutionHints(d, rank);
+      else if (!d.isEgg && !titleOpen) prepareEvolutionTab();
     }
 
     setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
@@ -5107,6 +5130,8 @@
       aside.dataset.pane = b.dataset.pane;
       document.querySelectorAll('.side-tabs button').forEach((x) => x.classList.toggle('on', x === b));
       if (b.dataset.pane === 'evo') {
+        evoOpened = true;
+        aside.classList.remove('evo-prepared');
         const d = current();
         if (d) renderEvolutionHints(d, C.tamerRank(save));
       }

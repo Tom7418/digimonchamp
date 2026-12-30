@@ -69,3 +69,53 @@ test('같은 종의 다른 개체를 선택하면 그 개체의 배틀 기록과
   p.draw(10);
   assert.doesNotMatch(p.html, /랭크가 부족합니다/);
 });
+
+test('첫 진화 목록 준비는 유휴 시간에 한 번만 하고 그때 선택된 개체를 사용한다', () => {
+  const jobs = [], draws = [], classes = [];
+  let selected = { uid: 1 };
+  const scope = {
+    window: { requestIdleCallback: cb => jobs.push(cb) },
+    titleOpen: false, document: { hidden: false }, hunt: null, battle: null,
+    $: () => ({ open: false }), current: () => selected,
+    C: { tamerRank: () => 2 }, save: {},
+    aside: { classList: { add: name => classes.push(name) } },
+    renderEvolutionHints: (d, rank) => draws.push([d.uid, rank]),
+  };
+  vm.runInNewContext(src.slice(src.indexOf('  let evoWarmPending'), src.indexOf('  let evolutionPanel;')), scope);
+  scope.prepareEvolutionTab();
+  scope.prepareEvolutionTab();
+  assert.equal(jobs.length, 1);
+  jobs.shift()({ timeRemaining: () => 0 });
+  assert.equal(draws.length, 0);
+  selected = { uid: 2 };
+  jobs.shift()({ timeRemaining: () => 10 });
+  scope.prepareEvolutionTab();
+  assert.equal(jobs.length, 0);
+  assert.deepEqual(draws, [[2, 2]]);
+  assert.deepEqual(classes, ['evo-prepared']);
+});
+
+test('유휴 시간보다 먼저 탭을 열면 예약한 작업이 열린 목록을 덮지 않는다', () => {
+  let job;
+  const scope = { window: { requestIdleCallback: cb => { job = cb; } } };
+  vm.runInNewContext(src.slice(src.indexOf('  let evoWarmPending'), src.indexOf('  let evolutionPanel;')), scope);
+  scope.prepareEvolutionTab();
+  vm.runInContext('evoOpened = true', scope);
+  job({ timeRemaining: () => 10 });
+  scope.window = {};
+  scope.prepareEvolutionTab();
+});
+
+test('준비한 진화 목록은 이번 세대 내성 훈련 기록이 달라지면 다시 그린다', () => {
+  const p = panel('아구몬');
+  // 현재 종별 진화표에 내성 조건이 추가되기 전에도 표시 갱신을 점검한다.
+  p.C = { ...core, hints: (d, seen) => core.hints(d, seen).map(h => ({
+    ...h, checks: [{ label: '열 ' + d.resistTrained.열, met: d.resistTrained.열 >= 5 }],
+  })) };
+  p.d.resistTrained = { 열: 4 };
+  p.draw();
+  assert.match(p.html, /열 4/);
+  p.d.resistTrained.열++;
+  p.draw();
+  assert.match(p.html, /class="met">열 5/);
+});
