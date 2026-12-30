@@ -234,6 +234,7 @@ while (C.dateOf(s.clock).dayIndex < totalDays) {
   const d = C.dateOf(s.clock);
   if (d.dayIndex !== lastDay) {
     lastDay = d.dayIndex;
+    if (d.day === 1) say(s, `■ ${d.year}년 ${d.seasonName} 시작 · ${s.bits}฿ · 랭크 ${C.tamerRank(s)}`);
     if (d.dayIndex > 0 && d.dayIndex % 4 === 0) hunt();
     shopping();
   }
