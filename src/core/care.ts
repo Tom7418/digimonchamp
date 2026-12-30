@@ -19,7 +19,7 @@ export const HP_REGEN_EVERY = 11;
  * 2026-11-22~12-24에는 형규 지시로 ×5였고, 2026-12-24 형규 지정으로 원작 값(×1)으로 되돌림.
  */
 export const REST_HP_BOOST = 1;
-import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type Personality, type SaveData, type Stats } from './types';
+import { ATTRS, FAMILIES, PERSONALITIES, STAT_KEYS, type ApKey, type Digimon, type Personality, type SaveData, type Stage, type Stats } from './types';
 
 /** 최대치. 실제 용량은 랭크에 따라 capacityOf(save) */
 export const CAPACITY = 200;
@@ -518,7 +518,7 @@ export type FarmEvent =
   /** 훈련 완료 후 실제로 오른·내린 능력치 (예: 'HP +3, 방어 -1') */
   | { type: 'trained'; uid: number; name: string; changes: string }
   | { type: 'blocked'; uid: number; name: string; reason: 'rank' | 'capacity' }
-  /** 수명이 한 번 늘었다 (원본 +0x4C). rank: 랭크 때문에 못 한 진화, bond: 수명이 다할 때 유대 50 이상 */
+  /** 수명이 한 번 늘었다 (원본 +0x4C). rank: 랭크 때문에 못 한 진화, bond: 수명이 다할 때 유대·배틀 조건(canExtendByBond) */
   | { type: 'extended'; uid: number; name: string; reason: 'rank' | 'bond' }
   /** 불만 반응 (원본 반응 18, overlay18 0x2118FF4: 스트레스 +1). lonely: 겁쟁이가 혼자, cramped: 완전체·궁극체가 좁은 케이지 */
   | { type: 'grumble'; uid: number; name: string; reason: 'dirty' | 'crowded' | 'lonely' | 'cramped' }
@@ -595,7 +595,7 @@ function lifespanEvolution(d: Digimon, evo: EvoResult, free: number, rng: Rng): 
  * 수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25). 원작 규칙은 그대로 두고 상태창에 미리 알려 준다.
  * 이 세대 수명의 90%가 지났고, 지금 그대로 수명이 끝나면 진화도 연장도 디지에그화도 못 해 로스트될 때만 돌려준다.
  *  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
- *    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
+ *    → 연장(아직 안 했고 유대·배틀 조건(canExtendByBond)을 채웠으며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
  *    → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
  *  - 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고한다.
  * battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
@@ -612,7 +612,7 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   if (evo?.kind === 'evolve') return null;
   const memory = memoryEvolution(atEnd, null, () => 0);
   if (memory && getSpecies(memory).cap - sp.cap <= free) return null;
-  if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === 'rank')) return null;
+  if (!d.lifeExtended && canExtendByBond(d) && (!evo || evo.reason === 'rank')) return null;
   if (rankBlockedEgg(d, evo)) return null; // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌린다
   return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
 }
@@ -846,9 +846,17 @@ export function addStress(d: Digimon, amount: number) {
  *  - 온천: 2시간마다 +1 (시설 표 명령6 종류3)
  *  - 동거: 같은 케이지에 다른 디지몬이 있는 동안 720분이 넘을 때마다 정산 (0x21183A4~0x211848C, mateBond)
  *  - 쓰다듬기: 쓰다듬는 동안 6분마다 +1·스트레스 -1 (0x21185C0, 상태 0x2110100, petMinute)
- * 쓰임: 수명이 다할 때 50 이상이면 수명이 한 번 다음 세대 길이로 늘어난다 (0x21164BC·0x21168DC).
+ * 쓰임: 수명이 다할 때 원작은 50 이상이면 수명이 한 번 다음 세대 길이로 늘어난다 (0x21164BC·0x21168DC). 웹판 조건은 canExtendByBond
  */
-export const BOND = { max: 100, extend: 50, training: 1, cure: 2, evolve: 10, dying: -1, stressSick: -5, matePeriod: 720 };
+export const BOND = { max: 100, extend: 70, training: 1, cure: 2, evolve: 10, dying: -1, stressSick: -5, matePeriod: 720 };
+/**
+ * 수명이 다할 때 연장 조건 (웹판, 형규 지정 2026-12-30). 원작은 유대 50만 본다(0x21164BC).
+ * 웹판은 유대 70 + 세대별 배틀 수(그 세대 진화 배틀 조건의 대표값: 원작 6·10·18에 WEB_BATTLE_BONUS를 더한 값). 유년기는 유대만.
+ * 랭크에 막힌 진화로 수명 중에 바로 늘어나는 경우(0x2116498)는 원작대로 조건 없이 한 번.
+ */
+export const EXTEND_BATTLES: Partial<Record<Stage, number>> = { 3: 11, 4: 20, 5: 36 };
+export const canExtendByBond = (d: Pick<Digimon, 'bond' | 'battles' | 'speciesId'>) =>
+  (d.bond ?? 0) >= BOND.extend && d.battles >= (EXTEND_BATTLES[getSpecies(d.speciesId).stage] ?? 0);
 export function addBond(d: Digimon, amount: number) {
   d.bond = Math.max(0, Math.min(BOND.max, (d.bond ?? 0) + amount));
 }
@@ -1247,8 +1255,8 @@ function tickOne(d: Digimon, ctx: { rank: number; free: number; rng: Rng; clock:
   if (ended) {
     // 수명이 다함 (0x211AFD4~0x211B094): 진화할 곳이 없으면 바로 디지에그화 또는 로스트. 예전 웹판의 하루 유예는 없앴다.
     if (evo?.kind === 'blocked') events.push({ type: 'blocked', uid: d.uid, name: sp.name, reason: evo.reason });
-    // 연장: 아직 연장하지 않았고 유대 50 이상, 그리고 조건을 하나도 못 채웠거나 랭크에 막힌 경우(용량에 막히면 연장 없음, 0x2116528)
-    if (sp.stage < 6 && !d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === 'rank')) {
+    // 연장: 아직 연장하지 않았고 유대 70·세대별 배틀 수 이상(웹판, canExtendByBond), 그리고 조건을 하나도 못 채웠거나 랭크에 막힌 경우(용량에 막히면 연장 없음, 0x2116528)
+    if (sp.stage < 6 && !d.lifeExtended && canExtendByBond(d) && (!evo || evo.reason === 'rank')) {
       d.lifeExtended = true;
       events.push({ type: 'extended', uid: d.uid, name: sp.name, reason: 'bond' });
       return d;

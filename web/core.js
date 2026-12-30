@@ -2524,6 +2524,17 @@ var ChampCore = (function(exports) {
 	var EGG_TAPS = 3;
 	var isFamily = (s) => FAMILIES.includes(s);
 	var isAttr = (s) => ATTRS.includes(s);
+	/**
+	* 웹판 배틀 조건 더하기 (형규 지정 2026-12-30): 출발 세대별로 진화표의 배틀 수에 더한다.
+	* 원작은 배틀 조건이 낮아 랭크가 열릴 때 이미 채워져 있었다(진행 시뮬레이션: 성장기→성숙기 때 주력 45~66배틀).
+	* 같은 세대 갈래에 같은 값을 더하므로 갈래 순서·가림 관계는 그대로다. 진화표(evolutions.txt)는 원작 값을 유지한다.
+	*/
+	var WEB_BATTLE_BONUS = {
+		2: 2,
+		3: 5,
+		4: 10,
+		5: 18
+	};
 	/** 진화 조건 `열내성20`의 내성 이름 (RESIST_ORDER보다 먼저 쓰이므로 따로 둔다) */
 	var RESIST_NAMES = [
 		"열",
@@ -2706,6 +2717,7 @@ var ChampCore = (function(exports) {
 			for (const part of (evoText ?? "").split(",").filter(Boolean)) {
 				const [to, condText] = part.split(":");
 				const cond = parseCond(condText);
+				if (cond.battles !== void 0) cond.battles += WEB_BATTLE_BONUS[stage] ?? 0;
 				sp.evos.push({
 					to,
 					cond
@@ -8335,7 +8347,7 @@ var ChampCore = (function(exports) {
 	* 수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25). 원작 규칙은 그대로 두고 상태창에 미리 알려 준다.
 	* 이 세대 수명의 90%가 지났고, 지금 그대로 수명이 끝나면 진화도 연장도 디지에그화도 못 해 로스트될 때만 돌려준다.
 	*  - 수명 끝 판정을 그대로 따른다: 진화(시간 후보 포함, 랭크·용량) → 기억 진화(조건을 못 채우거나 막히면 첫째 기억, 용량만 봄)
-	*    → 연장(아직 안 했고 유대 50 이상이며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
+	*    → 연장(아직 안 했고 유대·배틀 조건(canExtendByBond)을 채웠으며 후보가 없거나 랭크에 막힘) → 랭크에 막혔고 이미 연장했으면 디지에그(원본 판정 3)
 	*    → 디지에그화(완전체 이상·배틀 10회 이상) → 로스트.
 	*  - 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고한다.
 	* battlesNeeded: 배틀을 몇 번 더 하면 디지에그로 돌아가는지. blocked: 진화가 막힌 이유(랭크·용량) 또는 null(후보 없음)
@@ -8355,7 +8367,7 @@ var ChampCore = (function(exports) {
 		if (evo?.kind === "evolve") return null;
 		const memory = memoryEvolution(atEnd, null, () => 0);
 		if (memory && getSpecies(memory).cap - sp.cap <= free) return null;
-		if (!d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === "rank")) return null;
+		if (!d.lifeExtended && canExtendByBond(d) && (!evo || evo.reason === "rank")) return null;
 		if (rankBlockedEgg(d, evo)) return null;
 		return {
 			battlesNeeded: Math.max(1, 10 - d.battles),
@@ -8642,11 +8654,11 @@ var ChampCore = (function(exports) {
 	*  - 온천: 2시간마다 +1 (시설 표 명령6 종류3)
 	*  - 동거: 같은 케이지에 다른 디지몬이 있는 동안 720분이 넘을 때마다 정산 (0x21183A4~0x211848C, mateBond)
 	*  - 쓰다듬기: 쓰다듬는 동안 6분마다 +1·스트레스 -1 (0x21185C0, 상태 0x2110100, petMinute)
-	* 쓰임: 수명이 다할 때 50 이상이면 수명이 한 번 다음 세대 길이로 늘어난다 (0x21164BC·0x21168DC).
+	* 쓰임: 수명이 다할 때 원작은 50 이상이면 수명이 한 번 다음 세대 길이로 늘어난다 (0x21164BC·0x21168DC). 웹판 조건은 canExtendByBond
 	*/
 	var BOND = {
 		max: 100,
-		extend: 50,
+		extend: 70,
 		training: 1,
 		cure: 2,
 		evolve: 10,
@@ -8654,6 +8666,17 @@ var ChampCore = (function(exports) {
 		stressSick: -5,
 		matePeriod: 720
 	};
+	/**
+	* 수명이 다할 때 연장 조건 (웹판, 형규 지정 2026-12-30). 원작은 유대 50만 본다(0x21164BC).
+	* 웹판은 유대 70 + 세대별 배틀 수(그 세대 진화 배틀 조건의 대표값: 원작 6·10·18에 WEB_BATTLE_BONUS를 더한 값). 유년기는 유대만.
+	* 랭크에 막힌 진화로 수명 중에 바로 늘어나는 경우(0x2116498)는 원작대로 조건 없이 한 번.
+	*/
+	var EXTEND_BATTLES = {
+		3: 11,
+		4: 20,
+		5: 36
+	};
+	var canExtendByBond = (d) => (d.bond ?? 0) >= BOND.extend && d.battles >= (EXTEND_BATTLES[getSpecies(d.speciesId).stage] ?? 0);
 	function addBond(d, amount) {
 		d.bond = Math.max(0, Math.min(BOND.max, (d.bond ?? 0) + amount));
 	}
@@ -9167,7 +9190,7 @@ var ChampCore = (function(exports) {
 				name: sp.name,
 				reason: evo.reason
 			});
-			if (sp.stage < 6 && !d.lifeExtended && (d.bond ?? 0) >= BOND.extend && (!evo || evo.reason === "rank")) {
+			if (sp.stage < 6 && !d.lifeExtended && canExtendByBond(d) && (!evo || evo.reason === "rank")) {
 				d.lifeExtended = true;
 				events.push({
 					type: "extended",
@@ -21708,6 +21731,7 @@ var ChampCore = (function(exports) {
 	exports.ENTRY_OPEN_HOUR = ENTRY_OPEN_HOUR;
 	exports.ESCAPE_DIRS = ESCAPE_DIRS;
 	exports.ESCAPE_HIDE_SCALE = ESCAPE_HIDE_SCALE;
+	exports.EXTEND_BATTLES = EXTEND_BATTLES;
 	exports.EXTRA_TEAMS = EXTRA_TEAMS;
 	exports.FAINT_RECOVER_DELAY = FAINT_RECOVER_DELAY;
 	exports.FAMILIES = FAMILIES;
@@ -21890,6 +21914,7 @@ var ChampCore = (function(exports) {
 	exports.TUTORIAL_LAST = TUTORIAL_LAST;
 	exports.WAKE_CHANCE = WAKE_CHANCE;
 	exports.WAKE_EARLY = WAKE_EARLY;
+	exports.WEB_BATTLE_BONUS = WEB_BATTLE_BONUS;
 	exports.WEB_MAIL = WEB_MAIL;
 	exports.WILD_COUNT = WILD_COUNT;
 	exports.WILD_HP_REGEN_PERCENT = WILD_HP_REGEN_PERCENT;
@@ -21954,6 +21979,7 @@ var ChampCore = (function(exports) {
 	exports.cageSpaceOf = cageSpaceOf;
 	exports.cageUnlocked = cageUnlocked;
 	exports.calendarMarks = calendarMarks;
+	exports.canExtendByBond = canExtendByBond;
 	exports.canHuntNow = canHuntNow;
 	exports.canStandOnHuntTerrain = canStandOnHuntTerrain;
 	exports.cancelBattleHit = cancelBattleHit;

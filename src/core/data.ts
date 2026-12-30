@@ -40,6 +40,13 @@ export const EGG_TAPS = 3;
 const isFamily = (s: string): s is Family => (FAMILIES as readonly string[]).includes(s);
 const isAttr = (s: string): s is Attr => (ATTRS as readonly string[]).includes(s);
 
+/**
+ * 웹판 배틀 조건 더하기 (형규 지정 2026-12-30): 출발 세대별로 진화표의 배틀 수에 더한다.
+ * 원작은 배틀 조건이 낮아 랭크가 열릴 때 이미 채워져 있었다(진행 시뮬레이션: 성장기→성숙기 때 주력 45~66배틀).
+ * 같은 세대 갈래에 같은 값을 더하므로 갈래 순서·가림 관계는 그대로다. 진화표(evolutions.txt)는 원작 값을 유지한다.
+ */
+export const WEB_BATTLE_BONUS: Partial<Record<Stage, number>> = { 2: 2, 3: 5, 4: 10, 5: 18 };
+
 /** 진화 조건 `열내성20`의 내성 이름 (RESIST_ORDER보다 먼저 쓰이므로 따로 둔다) */
 const RESIST_NAMES: readonly string[] = ['열', '추위', '빛', '어둠', '천둥'];
 
@@ -177,6 +184,8 @@ function build(): Record<string, Species> {
     for (const part of (evoText ?? '').split(',').filter(Boolean)) {
       const [to, condText] = part.split(':');
       const cond = parseCond(condText);
+      // 웹판: 배틀 조건을 세대별로 올린다 (형규 지정 2026-12-30). 원작 값(진화표)은 그대로 두고 여기서 더한다
+      if (cond.battles !== undefined) cond.battles += WEB_BATTLE_BONUS[stage] ?? 0;
       sp.evos.push({ to, cond });
       ensure(to, Math.min(6, stage + 1) as Stage);
       parent[to] ??= name;

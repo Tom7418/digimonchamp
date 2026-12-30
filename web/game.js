@@ -344,7 +344,7 @@
       if (p) startCareFx('pet', p, true);
       log(`${e.name}(은)는 쓰다듬어 주자 마음이 편해졌다.`);
     } else if (e.type === 'extended') {
-      // 원본 +0x4C 수명 연장 (랭크 때문에 못 한 진화, 또는 수명이 다할 때 유대 50 이상). 알림·기록은 띄우지 않는다 (형규 지정 2026-12-19)
+      // 원본 +0x4C 수명 연장 (랭크 때문에 못 한 진화, 또는 수명이 다할 때 유대·배틀 조건 — 웹판 유대 70 + 세대별 배틀). 알림·기록은 띄우지 않는다 (형규 지정 2026-12-19)
     } else if (e.type === 'blocked')
       log(
         e.reason === 'rank'
@@ -5197,9 +5197,11 @@
     btn.setAttribute('aria-expanded', String(open));
     pop.hidden = !open;
     if (!open) return;
-    const v = d.bond ?? 0, ok = v >= C.BOND.extend;
+    // 웹판 연장 조건: 유대 70 + 세대별 배틀 수 (형규 지정 2026-12-30, 규칙은 C.canExtendByBond)
+    const v = d.bond ?? 0, needB = C.EXTEND_BATTLES[C.getSpecies(d.speciesId).stage] ?? 0, ok = C.canExtendByBond(d);
+    const need = `유대 ${C.BOND.extend}${needB ? ` · 배틀 ${needB}회` : ''}`;
     setHtml('#bond-pop', `<b>유대 ${v}</b><small> / ${C.BOND.max}</small><span class="bond-bar"><i style="width:${v}%"></i><em style="left:${C.BOND.extend}%"></em></span>`
-      + `<small class="bond-note">${d.lifeExtended ? '이번 세대는 이미 수명이 늘어났습니다.' : ok ? '수명이 다할 때 한 번 늘어날 수 있습니다.' : `${C.BOND.extend} 이상이면 수명이 다할 때 한 번 늘어납니다.`}</small>`);
+      + `<small class="bond-note">${d.lifeExtended ? '이번 세대는 이미 수명이 늘어났습니다.' : ok ? '수명이 다할 때 한 번 늘어날 수 있습니다.' : `${need} 이상이면 수명이 다할 때 한 번 늘어납니다${needB ? ` (지금 배틀 ${d.battles}회)` : ''}.`}</small>`);
   }
   $('#bond-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5478,7 +5480,11 @@
     if (!recent.length) return false;
     try { return localStorage.getItem(PATCH_SNOOZE_KEY) !== `${today}|${recent[0].version}`; } catch { return true; }
   }
-  const patchEntryHtml = (n, latest) => `<section class="patch-entry${latest ? ' latest' : ''}"><h3>v${esc(n.version)}${n.title ? ` · ${esc(n.title)}` : ''}<small>${esc(n.date)}${n.time ? ` ${esc(n.time)}` : ''}</small></h3><ul>${(n.items ?? []).map(item => `<li>${esc(item)}</li>`).join('')}</ul></section>`;
+  // 패치 글 강조 (형규 지정 2026-12-31): **핵심 단어**는 노란색, !!주의할 점!!은 붉은색. 글은 먼저 escape한다
+  const patchItemHtml = (item) => esc(item)
+    .replace(/\*\*(.+?)\*\*/g, '<b class="pn-key">$1</b>')
+    .replace(/!!(.+?)!!/g, '<b class="pn-warn">$1</b>');
+  const patchEntryHtml = (n, latest) => `<section class="patch-entry${latest ? ' latest' : ''}"><h3>v${esc(n.version)}${n.title ? ` · ${esc(n.title)}` : ''}<small>${esc(n.date)}${n.time ? ` ${esc(n.time)}` : ''}</small></h3><ul>${(n.items ?? []).map(item => `<li>${patchItemHtml(item)}</li>`).join('')}</ul></section>`;
   function showPatchPopup() {
     const recent = recentPatchNotes(), dlg = $('#patch-popup');
     $('#patch-popup-date').textContent = `최근 ${PATCH_POPUP_DAYS}일 · ${recent.length}개`;

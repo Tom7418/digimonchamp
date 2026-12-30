@@ -10,7 +10,7 @@ import { basicRecordOf, battleSkills, pickBattleSkill } from '../src/core/battle
 import { evolvedStats, rebirthPercent, upgradeStats, digimonBounds, CEILING_BONUS, ceilingBonusAmount, effectiveStats, eggBonusPercent, potentialGrade, potentialCap } from '../src/core/stats';
 import { describe, expect, it } from 'vitest';
 import { trainingPreview, applyTraining, trainingBounds, trainingDelta, personalityTraining } from '../src/core/training';
-import { initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
+import { WEB_BATTLE_BONUS, initialResistance, resistBounds, RESIST_ORDER, ADDED_DIGIMON, isAddedDigimon, DAY_END_MINUTE, DISABLED_CAGES } from '../src/core/data';
 import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , buyMany, shopMaxBuy, relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit, renameTeam, NIGHT_AGE_TICKS } from '../src/core/care';
 import { STAGE_CAP_MAX, jogressCap, naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
@@ -682,9 +682,9 @@ describe('evolution', () => {
     expect(only(s).cage).toBe('미니 해변');
   });
   it('battle count evolves 코로몬 into 아구몬, and rank gates the next stage', () => {
-    const base = withMon(freshSave(0), { speciesId: '코로몬', battles: 3, stageAge: 1200 });
+    const base = withMon(freshSave(0), { speciesId: '코로몬', battles: 5, stageAge: 1200 });
     expect(findEvolution(only(base), 1, 100)).toEqual({ kind: 'evolve', to: '아구몬' });
-    const agu = { ...only(base), speciesId: '아구몬', battles: 6, stageAge: 2400 };
+    const agu = { ...only(base), speciesId: '아구몬', battles: 11, stageAge: 2400 };
     expect(findEvolution(agu, 1, 100)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'rank' });
     expect(findEvolution(agu, 2, 100)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'rank' });
     expect(findEvolution(agu, 3, 100)).toEqual({ kind: 'evolve', to: '그레이몬' }); // 레드 테이머부터 성숙기
@@ -692,31 +692,31 @@ describe('evolution', () => {
     expect(findEvolution(agu, 3, 1)).toEqual({ kind: 'blocked', to: '그레이몬', reason: 'capacity' });
     expect(maxStageForRank(7)).toBe(6);
   });
-  it('코로몬의 세 번째 배틀 직후 성장 대기나 시간 진행 없이 아구몬으로 진화한다', () => {
+  it('코로몬의 다섯 번째 배틀 직후 성장 대기나 시간 진행 없이 아구몬으로 진화한다', () => {
     let s = withMon(freshSave(0), { speciesId: '코로몬', stageAge: 0, battles: 0 });
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 5; i++) {
       s = { ...s, digimon: s.digimon.map(d => applyBattleResult(d, false, false, () => 0.9)) };
       const clock = s.clock, hunger = only(s).hunger;
       const r = evaluateEvolutions(s, () => 0.5, new Set([1]));
-      expect(r.events.filter(e => e.type === 'evolved')).toHaveLength(i === 3 ? 1 : 0);
+      expect(r.events.filter(e => e.type === 'evolved')).toHaveLength(i === 5 ? 1 : 0);
       expect(r.save.clock).toBe(clock);expect(only(r.save).hunger).toBe(hunger);
       s = r.save;
     }
-    expect(only(s).speciesId).toBe('아구몬');expect(only(s).battles).toBe(3);expect(only(s).stageAge).toBe(0);
+    expect(only(s).speciesId).toBe('아구몬');expect(only(s).battles).toBe(5);expect(only(s).stageAge).toBe(0);
     expect(s.seen).toContain('아구몬');expect(evaluateEvolutions(s).events).toHaveLength(0);
   });
   it('배틀 직후에도 분기 우선순위·추가 속성·시간 진화·랭크 제한을 보존한다', () => {
-    const d = { ...newDigimon(1, '코로몬'), battles: 3, stageAge: 0 };
+    const d = { ...newDigimon(1, '코로몬'), battles: 5, stageAge: 0 };
     expect(findEvolution(d, 1, 100)).toEqual({ kind: 'evolve', to: '아구몬' });
     d.ap.용 = 20;
     const r = evaluateEvolutions({ ...freshSave(0), digimon: [d] }, () => 0.5);
     expect(only(r.save).speciesId).toBe('브이몬');expect(only(r.save).ap.용).toBe(0); // 원본: 진화하면 속성·종족 수치는 0부터
-    expect(findEvolution({ ...d, battles: 2 }, 1, 100)).toBeNull();
+    expect(findEvolution({ ...d, battles: 4 }, 1, 100)).toBeNull();
     expect(findEvolution({ ...newDigimon(1, '코로몬'), stageAge: 0 }, 1, 100)).toBeNull();
-    expect(findEvolution({ ...newDigimon(1, '아구몬'), battles: 6 }, 1, 100)?.kind).toBe('blocked');
+    expect(findEvolution({ ...newDigimon(1, '아구몬'), battles: 11 }, 1, 100)?.kind).toBe('blocked');
   });
   it('동시 진화는 남은 용량을 순서대로 사용하고 비출전 개체·알은 그대로 둔다', () => {
-    const digimon = ['코로몬', '코로몬', '코로몬', '깜몬'].map((name, i) => ({ ...newDigimon(i + 1, name), battles: i < 2 ? 3 : 0 }));
+    const digimon = ['코로몬', '코로몬', '코로몬', '깜몬'].map((name, i) => ({ ...newDigimon(i + 1, name), battles: i < 2 ? 5 : 0 }));
     // 그린 테이머 용량 64G: 코로몬 12G×3 + 깜몬 12G + 랭크에 막힌 아구몬 14G = 62G → 남은 2G(코로몬→아구몬 한 마리분)
     const filler = [{ ...newDigimon(5, '아구몬'), battles: 0 }];
     const s = { ...freshSave(0), digimon: [...digimon, ...filler] };
@@ -753,7 +753,7 @@ describe('evolution', () => {
     expect(evaluateEvolutions(full).events).toHaveLength(0);
     const freed = { ...full, digimon: full.digimon.filter(x=>x.uid!==4) }, r = evaluateEvolutions(freed, () => .5);
     expect(r.save.digimon.find(x=>x.uid===1)!.speciesId).toBe('스노우아구몬');expect(r.save.clock).toBe(full.clock);
-    const agu = { ...newDigimon(1, '아구몬'), battles: 6 };
+    const agu = { ...newDigimon(1, '아구몬'), battles: 11 };
     const locked = { ...freshSave(0), digimon: [agu], titles: rankUp(2) };
     expect(tamerRank(locked)).toBe(2);expect(evaluateEvolutions(locked).events).toHaveLength(0);
     const promoted = { ...locked, titles: rankUp(3) }, ready = evaluateEvolutions(promoted);
@@ -1212,12 +1212,12 @@ describe('hunting', () => {
     expect(getSpecies('도리몬')).toMatchObject({ stage: 2, family: '짐승' });
     const dori = newDigimon(7, '도리몬');
     const with_ = (ap: Record<string, number>, battles = 0) => ({ ...dori, ap: { ...dori.ap, ...ap }, battles });
-    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 3), 9, 999)).toMatchObject({ to: '크로아구몬' });
-    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 2), 9, 999)).toBeNull();
-    expect(findEvolution(with_({ 용: 20 }, 4), 9, 999)).toMatchObject({ to: '브이몬' });
-    expect(findEvolution(with_({ 용: 20 }, 3), 9, 999)).toBeNull();
-    expect(findEvolution(with_({ 짐승: 20 }, 3), 9, 999)).toMatchObject({ to: '가오몬' });
-    expect(findEvolution(with_({ 짐승: 20 }, 2), 9, 999)).toBeNull();
+    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 5), 9, 999)).toMatchObject({ to: '크로아구몬' });
+    expect(findEvolution(with_({ 용: 20, 암흑: 10 }, 4), 9, 999)).toBeNull();
+    expect(findEvolution(with_({ 용: 20 }, 6), 9, 999)).toMatchObject({ to: '브이몬' });
+    expect(findEvolution(with_({ 용: 20 }, 5), 9, 999)).toBeNull();
+    expect(findEvolution(with_({ 짐승: 20 }, 5), 9, 999)).toMatchObject({ to: '가오몬' });
+    expect(findEvolution(with_({ 짐승: 20 }, 4), 9, 999)).toBeNull();
     expect(findEvolution({ ...dori, stageAge: 99999 }, 9, 999)).toMatchObject({ to: '아르마몬' });
     expect(findEvolution(newDigimon(7, '도도몬'), 9, 999)).toBeNull();
     expect(findEvolution({ ...newDigimon(7, '도도몬'), stageAge: 99999 }, 9, 999)).toMatchObject({ to: '도리몬' });
@@ -1625,7 +1625,7 @@ describe('illness', () => {
   it('부상 위험도는 상처약·진화로 0이 되고, 약·상처약 확률은 원본 표', () => {
     expect(CURE_CHANCE.slice(1)).toEqual([1, 1, 1, 1, 1, 1]);
     expect(TREAT_CHANCE.slice(1)).toEqual([1, 1, 0.9, 0.8, 0.6, 0.5]);
-    const d = { ...newDigimon(1, '코로몬'), injured: true, injuryRisk: 50, battles: 3 };
+    const d = { ...newDigimon(1, '코로몬'), injured: true, injuryRisk: 50, battles: 5 };
     const s = { ...freshSave(0), digimon: [d], salve: 1 };
     expect(only(treat(s, 1, () => 0).save).injuryRisk).toBe(0);
     const evo = evaluateEvolutions({ ...freshSave(0), digimon: [{ ...d, injured: false }] }, () => 0.5);
@@ -2193,7 +2193,7 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     d.resistTrained = { 천둥: 5 };
     expect(meets(d, cond)).toBe(true);
     expect(meets(d, parseCond('천둥내성5+열내성1'))).toBe(false);
-    const agu = { ...newDigimon(3, '아구몬', () => .5), battles: 6, resistTrained: { 열: 9 } };
+    const agu = { ...newDigimon(3, '아구몬', () => .5), battles: 11, resistTrained: { 열: 9 } };
     const r = evaluateEvolutions({ ...freshSave(0), digimon: [agu], titles: rankUp(3) }, () => 0.5);
     const evolved = r.save.digimon[0];
     expect(evolved.speciesId).not.toBe('아구몬');
@@ -2373,7 +2373,7 @@ describe('배틀 접근 AI 회귀',()=>{
     let save=freshEggSave(0);save.digimon[0].personality='게으름';
     save=advance(save,ticks(EGG_MINUTES),()=>.5).save;const stages=[only(save)];
     save={...save,digimon:[{...only(save),stageAge:LIFE[1]}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
-    save={...save,digimon:[{...only(save),battles:3}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
+    save={...save,digimon:[{...only(save),battles:5}]};save=evaluateEvolutions(save,()=>.5).save;stages.push(only(save));
     expect(stages.map(d=>d.speciesId)).toEqual(['깜몬','코로몬','아구몬']);
     for(const d of stages)for(const mode of ['일반','지원','특수'] as const){
       expect(d.personality).toBe('게으름');
@@ -3805,8 +3805,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       // 잎새몬(시드몬)·데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
       d.ap.벌레풀 = ['잎새몬', '데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
       d.ap.바이러스 = 40;
-      d.battles = 20;
-      d.wins = 10;
+      d.battles = 20 + (WEB_BATTLE_BONUS[getSpecies(speciesId).stage] ?? 0);
+      d.wins = Math.ceil(d.battles / 2);
       d.eggs = 1;
       const next = evaluateEvolutions(save, rng);
       expect(next.events).toContainEqual(expect.objectContaining({ type: 'evolved', to: line[index + 1] }));
@@ -3832,6 +3832,10 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       const d = save.digimon[0];
       d.stageAge = LIFE[getSpecies(from).stage];
       set(d);
+      if (d.battles) { // 웹판 배틀 조건 더하기 (2026-12-30): 배틀 수에 더하고 승률은 그대로
+        const nb = d.battles + (WEB_BATTLE_BONUS[getSpecies(from).stage] ?? 0);
+        d.wins = Math.round((d.wins * nb) / d.battles); d.battles = nb;
+      }
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
@@ -3895,7 +3899,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFE[getSpecies(speciesId).stage];
-      d.battles = 10;
+      d.battles = 10 + (WEB_BATTLE_BONUS[getSpecies(speciesId).stage] ?? 0);
       d.wins = 2;
       const next = evaluateEvolutions(save, rng);
       expect(next.events).toContainEqual(expect.objectContaining({ type: 'evolved', to: line[index + 1] }));
@@ -3910,6 +3914,10 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       const d = save.digimon[0];
       d.stageAge = LIFE[getSpecies(from).stage];
       set(d);
+      if (d.battles) { // 웹판 배틀 조건 더하기 (2026-12-30): 배틀 수에 더하고 승률은 그대로
+        const nb = d.battles + (WEB_BATTLE_BONUS[getSpecies(from).stage] ?? 0);
+        d.wins = Math.round((d.wins * nb) / d.battles); d.battles = nb;
+      }
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
@@ -3950,9 +3958,9 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   it('엑스브이몬 → 메탈그레이몬은 용40+기계20+배틀10 (형규 지정 2026-12-04)', () => {
     const xv = newDigimon(8, '엑스브이몬');
     const at = (용: number, 기계: number, battles: number) => findEvolution({ ...xv, ap: { ...xv.ap, 용, 기계 }, battles, wins: 0 }, 9, 999);
-    expect(at(40, 20, 10)).toMatchObject({ to: '메탈그레이몬' });
-    expect(at(40, 0, 10)).not.toMatchObject({ to: '메탈그레이몬' });
-    expect(at(40, 20, 9)).not.toMatchObject({ to: '메탈그레이몬' });
+    expect(at(40, 20, 20)).toMatchObject({ to: '메탈그레이몬' }); // 배틀10 + 웹판 10
+    expect(at(40, 0, 20)).not.toMatchObject({ to: '메탈그레이몬' });
+    expect(at(40, 20, 19)).not.toMatchObject({ to: '메탈그레이몬' });
   });
   it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
@@ -3960,7 +3968,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(isAddedDigimon('엑스브이몬')).toBe(true);
     expect(isAddedDigimon('브이드라몬')).toBe(false);
     expect(getSpecies('브이몬').evos.map((e) => e.to)).toEqual(['시드라몬', '엑스브이몬', '브이드라몬', '레어몬', '에어드라몬']);
-    for (const [ap, battles, to] of [[20, 6, '엑스브이몬'], [0, 6, '브이드라몬'], [20, 0, '에어드라몬']] as const) {
+    for (const [ap, battles, to] of [[20, 11, '엑스브이몬'], [0, 11, '브이드라몬'], [20, 0, '에어드라몬']] as const) {
       const rng = seeded(5);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, '브이몬', rng)], champion: true };
       Object.assign(save.digimon[0], { stageAge: LIFE[getSpecies('브이몬').stage], battles });
@@ -3976,11 +3984,11 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(d.stats.atk).toBeGreaterThanOrEqual(statBounds('엑스브이몬', 'atk').min);
     expect(baseResist('엑스브이몬').빛).toBe(baseResist('브이드라몬').빛);
     // 브이몬: 용 20 + 배틀 6이면 엑스브이몬, 용 20만으로는 아직 아님(형규 지정 2026-12-01)
-    const v = { ...newDigimon(1, '브이몬'), battles: 6, stageAge: 0 };
+    const v = { ...newDigimon(1, '브이몬'), battles: 11, stageAge: 0 }; // 배틀6 + 웹판 5
     v.ap.용 = 20;
     expect(findEvolution(v, 3, 100)).toEqual({ kind: 'evolve', to: '엑스브이몬' });
-    expect(findEvolution({ ...v, battles: 5 }, 3, 100)).toBeNull();
-    expect(findEvolution({ ...v, ap: { ...v.ap, 용: 0 }, battles: 6 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
+    expect(findEvolution({ ...v, battles: 10 }, 3, 100)).toBeNull();
+    expect(findEvolution({ ...v, ap: { ...v.ap, 용: 0 }, battles: 11 }, 3, 100)).toEqual({ kind: 'evolve', to: '브이드라몬' });
     // 배틀에서 쓰일 수 있다
     const st = createBattle([entrantOf(d)], [entrantOf(newDigimon(2, '그레이몬', seeded(4)))], 0);
     expect(st.units[0].speciesId).toBe('엑스브이몬');
@@ -4170,7 +4178,7 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
   it('훈련을 마치면 유대 +1, 마지막이 아닌 후보로 진화하면 +10이고 스트레스는 50까지만 이어진다', () => {
     const t = tickFarm(farm([mon(1, '아구몬', { trainDone: false, trainMinutes: 14 })]), seeded(1)).save.digimon[0];
     expect(t.bond).toBe(1);
-    const champ = { ...farm([mon(1, '아구몬', { battles: 6, bond: 5, stress: 80 })]), titles: TITLES.slice(0, 8).map((x) => x.id) } as SaveData;
+    const champ = { ...farm([mon(1, '아구몬', { battles: 11, bond: 5, stress: 80 })]), titles: TITLES.slice(0, 8).map((x) => x.id) } as SaveData;
     const e = evaluateEvolutions(champ, seeded(1)).save.digimon[0];
     expect(e.speciesId).toBe('그레이몬');
     expect(e).toMatchObject({ bond: 15, stress: 50, lifeExtended: false });
@@ -4208,7 +4216,7 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
   });
 
   it('조건을 채웠지만 랭크에 막히면 수명 중에 한 번 다음 세대 길이로 늘어난다 (0x2116498)', () => {
-    const r = tickFarm(farm([mon(1, '아구몬', { battles: 6 })]), seeded(1));
+    const r = tickFarm(farm([mon(1, '아구몬', { battles: 11 })]), seeded(1));
     expect(r.events).toContainEqual({ type: 'extended', uid: 1, name: '아구몬', reason: 'rank' });
     expect(r.save.digimon[0].lifeExtended).toBe(true);
     expect(lifespanOf(r.save.digimon[0])).toBe(LIFE[4]);
@@ -4216,12 +4224,14 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
     const end = tickFarm(farm([mon(1, '아구몬', { battles: 10, lifeExtended: true, stageAge: LIFE[4] - 1 })]), seeded(1));
     expect(end.events.map((e) => e.type)).toEqual(expect.arrayContaining(['blocked', 'egg']));
   });
-  it('수명이 다할 때 진화할 곳이 없으면 유대 50 이상일 때만 한 번 연장된다 (0x21168CC)', () => {
-    const at = (patch: Partial<Digimon>) => tickFarm(farm([mon(1, '안드로몬', { stageAge: LIFE[5] - 1, battles: 10, ...patch }), mon(2, '아구몬', { cageInstance: 'c2' })]), seeded(1));
-    const kept = at({ bond: 50 });
+  it('수명이 다할 때 진화할 곳이 없으면 유대 70 + 세대별 배틀 수(웹판, 원작 유대 50)일 때만 한 번 연장된다 (0x21168CC)', () => {
+    expect(BOND.extend).toBe(70);
+    const at = (patch: Partial<Digimon>) => tickFarm(farm([mon(1, '안드로몬', { stageAge: LIFE[5] - 1, battles: 36, ...patch }), mon(2, '아구몬', { cageInstance: 'c2' })]), seeded(1));
+    const kept = at({ bond: 70 });
     expect(kept.events).toContainEqual({ type: 'extended', uid: 1, name: '안드로몬', reason: 'bond' });
     expect(lifespanOf(kept.save.digimon[0])).toBe(LIFE[6]);
-    expect(at({ bond: 49 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
+    expect(at({ bond: 69 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
+    expect(at({ bond: 100, battles: 35 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true); // 완전체는 배틀 36
     expect(at({ bond: 80, lifeExtended: true, stageAge: LIFE[6] - 1 }).events.some((e) => e.type === 'egg' && e.uid === 1)).toBe(true);
   });
 });
@@ -4697,17 +4707,17 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
       const d = save.digimon[0];
       d.stageAge = 60;
       Object.assign(d.ap, { 용: 100, 백신: 60, 성: 50 });
-      d.battles = 20; d.wins = 12; d.eggs = 2;
+      d.battles = 38; d.wins = 23; d.eggs = 2; // 배틀20 + 웹판 18
       set(d);
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
     expect(grow(() => {})).toBe('황제드라몬');
-    expect(grow((d) => { d.wins = 11; })).toBeUndefined(); // 승률 55% < 60%
+    expect(grow((d) => { d.wins = 22; })).toBeUndefined(); // 승률 58% < 60%
     expect(grow((d) => { d.ap.용 = 99; })).toBeUndefined();
     expect(grow((d) => { d.ap.백신 = 59; })).toBeUndefined();
     expect(grow((d) => { d.ap.성 = 49; })).toBeUndefined();
-    expect(grow((d) => { d.battles = 19; })).toBeUndefined();
+    expect(grow((d) => { d.battles = 37; })).toBeUndefined();
     expect(grow((d) => { d.eggs = 1; })).toBeUndefined();
     // 사이버드라몬 → 파워드라몬: 기계60+바이러스60+배틀18+에그1+승률50 (형규 지정 2026-12-03)
     const cyber = (set: (d: Digimon) => void) => {
@@ -4716,13 +4726,13 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
       const d = save.digimon[0];
       d.stageAge = 60;
       Object.assign(d.ap, { 기계: 60, 바이러스: 60 });
-      d.battles = 18; d.wins = 9; d.eggs = 1;
+      d.battles = 36; d.wins = 18; d.eggs = 1; // 배틀18 + 웹판 18
       set(d);
       const e = evaluateEvolutions(save, rng).events.find((ev) => ev.type === 'evolved');
       return e && 'to' in e ? e.to : undefined;
     };
     expect(cyber(() => {})).toBe('파워드라몬');
-    expect(cyber((d) => { d.wins = 8; })).toBeUndefined();
+    expect(cyber((d) => { d.wins = 17; })).toBeUndefined();
     expect(cyber((d) => { d.eggs = 0; })).toBeUndefined();
     expect(cyber((d) => { d.ap.기계 = 59; })).toBeUndefined();
     expect(cyber((d) => { d.ap.용 = 50; })).toBe('블랙워그레이몬'); // 원작 갈래가 먼저
@@ -4752,7 +4762,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(getSpecies('토우몬').evos.map((e) => e.to)).toEqual(['바이킹몬', '세인트가르고몬']);
     expect(battleSkills('토우몬').map((k) => [k.name, k.rangeType])).toEqual([['니기미타마', 'ranged'], ['아라미타마', 'ranged']]);
     const evo = (edit: (d: Digimon) => void) => {
-      const d = { ...newDigimon(30, '토우몬', () => 0.5), battles: 18, wins: 9 };
+      const d = { ...newDigimon(30, '토우몬', () => 0.5), battles: 36, wins: 18 };
       edit(d);
       return getSpecies('토우몬').evos.find((e) => meets(d, e.cond))?.to;
     };
@@ -4777,7 +4787,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const j = jogress(save, 10, 11, () => 0.5);
     if (!j.ok) throw new Error(j.reason);
     save = j.save;
-    save.digimon[0] = { ...save.digimon[0], battles: 18, wins: 9, ap: { ...save.digimon[0].ap, 성: 60 } };
+    save.digimon[0] = { ...save.digimon[0], battles: 36, wins: 18, ap: { ...save.digimon[0].ap, 성: 60 } };
     const r = evaluateEvolutions(save, () => 0.5);
     expect(r.save.digimon).toHaveLength(1);
     expect(r.save.digimon[0].speciesId).toBe('세인트가르고몬');
@@ -5495,8 +5505,8 @@ describe('수명 끝 경고 (웹판 안내, 형규 지정 2026-12-25)', () => {
     expect(lifeEndWarning(late, 1)).toMatchObject({ battlesNeeded: 2, blocked: 'rank' });
     // 배틀 10회면 디지에그가 되므로 경고 없음
     expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], battles: 10 }, late.digimon[1]] }, 1)).toBeNull();
-    // 아직 연장할 수 있으면(유대 50 이상) 경고 없음
-    expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: false, bond: 50 }, late.digimon[1]] }, 1)).toBeNull();
+    // 웹판 연장은 유대 70 + 세대별 배틀 수: 유대만 채우고 배틀이 모자라면 연장 못 하므로 경고
+    expect(lifeEndWarning({ ...late, digimon: [{ ...late.digimon[0], lifeExtended: false, bond: 70 }, late.digimon[1]] }, 1)).toMatchObject({ battlesNeeded: 2 });
     // 마지막 한 마리도 원작처럼 로스트되므로 똑같이 경고
     expect(lifeEndWarning({ ...late, digimon: [late.digimon[0]] }, 1)).toMatchObject({ battlesNeeded: 2 });
     // 랭크에 막혔고 이미 연장했으면 원작은 디지에그로 돌리므로 경고 없음

@@ -577,3 +577,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2026-12-30 Claude (내성 진화 조건 엔진)
 - 형규 지정: 진화표보다 엔진을 먼저. `Digimon.resistTrained`(이번 세대 훈련으로 실제 바뀐 내성, 막혀서 안 오른 몫 제외, 깎이면 줄어듦), 진화·조그레스·디지에그화 때 없앰. 조건 문법 `열내성20`·`추위내성10`(cond.resist). 진화표에는 아직 쓰지 않음(roadmap 67).
 - 진화 갈래 제안은 Figma 보드 https://www.figma.com/design/MoEsIYhts5OiBdoLJvJoB6 (저장소 밖, 형규 검토 대기).
+
+## 2026-12-30 Claude (0.75.0 배틀 조건·수명 연장)
+- 형규 지정: 진화 배틀 조건을 세대별로 더한다(유년기Ⅱ +2·성장기 +5·성숙기 +10·완전체 +18). 진화표는 원작 값 그대로 두고 data.ts build에서 WEB_BATTLE_BONUS를 더한다.
+- 수명 연장: 유대 70 + 세대별 배틀(성장기 11·성숙기 20·완전체 36). care.ts canExtendByBond, EXTEND_BATTLES. 테스트의 배틀 수도 같이 올렸다.
+- 패치 글 강조: **핵심 단어**는 노란색, !!주의!!는 붉은색(game.js patchItemHtml, championship.css .pn-key/.pn-warn).
+- 진화 갈래 개편 제안은 비교 페이지(https://claude.ai/artifact/Xjy7JKSuZUD2XRsi9xXqB9)와 Figma 보드에 있고 아직 게임에 넣지 않았다.

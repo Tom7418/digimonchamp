@@ -990,6 +990,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .patch-entry h3 small{font-size:10px;color:#88a8c0;font-weight:normal;white-space:nowrap}
 .patch-entry ul{margin:0;padding-left:18px}
 .patch-entry li{font-size:12px;line-height:1.7}
+.patch-entry .pn-key{color:#ffd54a}.patch-entry .pn-warn{color:#ff7b6b}
 @media(max-width:760px){.patch-btn{margin-left:auto;font-size:10px;padding:5px 8px}header>.patch-btn+.quiet{margin-left:0}}
 
 /* 접속 팝업 (2026-12-16) */
