@@ -92,6 +92,12 @@ for (const [name, a] of Object.entries(ADDED_DIGIMON)) {
   const s = a.species;
   ORIGINAL[name] = { attr: s.attr as SpeciesAttr, family: s.family, stage: s.stage, size: s.size, cap: s.cap, life: s.life, stats: s.stats, speed: s.speed, awake: s.awake, sleep: s.sleep, kind: s.kind, ropeSize: s.ropeSize, ropePower: s.ropePower, resist: s.resist, era: s.era, price: s.price, itemResist: s.itemResist, ...(s.span ? { span: s.span } : {}), ...(s.tops ? { tops: s.tops } : {}) };
 }
+/**
+ * 웹판 조정 (형규 지정 2026-12-30): 황제드라몬은 파일드라몬(엑스브이몬+스팅몬 조그레스)을 거쳐야만 되므로
+ * 조그레스 궁극체 '상위' 등급 끝 칸을 쓴다 — 특기 공격·방어·민첩 27칸, 보통 HP·TP 26칸, 약점 지능 24칸(docs/jogress.md '등급과 능력치 높이').
+ * 시작 칸(최저값)은 원작 그대로라 상대 NPC 황제드라몬은 바뀌지 않는다. 원작 최대: HP 6190·공격 309·지능 269
+ */
+if (ORIGINAL['황제드라몬']) ORIGINAL['황제드라몬'].tops = [26, 26, 27, 27, 24, 27];
 /** 알의 사육 용량 G: 원본 종 표의 알 칸(실행 코드 종 번호 0~7) +0x1D가 모두 12. 원작 용량 검사는 알도 빼지 않고 더한다 (형규 지정 2026-12-25) */
 export const EGG_CAP = 12;
 /** 원작 세대별 사육 용량 최대치 (원본 종 표 +33, 웹판 추가종 제외): 완전체·궁극체 32 */
@@ -416,8 +422,8 @@ export const DISABLED_CAGES: Cage[] = [
   { id: '미니 얼음', no: 36, price: 0, minRank: 99, capacity: 2, resist: '추위' },
   { id: '미니 공장', no: 38, price: 400, minRank: 1, capacity: 2, apUp: ['기계'], apDown: ['벌레풀'] },
 ];
-/** 조그레스 케이지 값 (형규 지정 2026-12-15: 100만 ฿, 조정 가능) */
-export const JOGRESS_CAGE_PRICE = 1_000_000;
+/** 조그레스 케이지 값 (형규 지정 2026-12-30: 50만 ฿. 예전 2026-12-15 100만 ฿) */
+export const JOGRESS_CAGE_PRICE = 500_000;
 export const CAGES: Cage[] = [
   { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 99 },
   { id: '공터', no: 1, price: 0, minRank: 1, capacity: 2, up: ['def'], down: ['atk'] },
@@ -455,7 +461,7 @@ export const CAGES: Cage[] = [
   { id: '미니 고산', no: 37, price: 400, minRank: 1, capacity: 2, apUp: ['새'], apDown: ['물'] },
   { id: '미니 해변', no: 39, price: 400, minRank: 1, capacity: 2, apUp: ['물'], apDown: ['새'] },
   { id: '동굴', no: 40, price: 0, minRank: 99, capacity: 2, resist: '어둠' },
-  // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md): 정원 2·훈련 없음. 디지몬 챔피언십 첫 우승으로 해금, 값 1,000,000 ฿(형규 지정 2026-12-15, 조정 가능)
+  // 웹판 조그레스 케이지 (원작에 없음, docs/jogress.md): 정원 2·훈련 없음. 챔피언십 예선 첫 우승으로 해금, 값 500,000 ฿(형규 지정 2026-12-30. 예전: 본선 첫 우승·1,000,000 ฿)
   { id: '조그레스 케이지', no: 100, price: JOGRESS_CAGE_PRICE, minRank: 99, capacity: 2, jogress: true },
 ];
 // 원본 실행 코드의 popcount(시설 마스크)×2 정원을 적용한다. 도움말과 다른 동물원/양호실은 코드 우선.

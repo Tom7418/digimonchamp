@@ -1853,10 +1853,11 @@ export function cagePrice(cageId: string): number {
 /** 원작 시설 표에 없어 뺀 케이지와 그때 웹판에서 받던 값(2026-11-29) */
 export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미니 공장': 400, '미니 얼음': 0 };
 /** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
-export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'>, cageId: string): boolean {
+export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'> & Partial<Pick<SaveData, 'qualifiedYear'>>, cageId: string): boolean {
   const shop = CAGE_SHOP[cageId];
-  // 조그레스 케이지(웹판): 디지몬 챔피언십 첫 우승으로 해금 (형규 지정 2026-12-15, 예전 브론즈 랭크). 이미 산 케이지는 그대로 둔다
-  if (getCage(cageId).jogress) return save.champion;
+  // 조그레스 케이지(웹판): 챔피언십 예선 첫 우승으로 해금 (형규 지정 2026-12-30. 예전 본선 첫 우승 2026-12-15, 그 전 브론즈 랭크).
+  // 예선 우승 기록(qualifiedYear)은 지우지 않으므로 한 번 열리면 계속 열려 있다. 이미 산 케이지는 그대로 둔다
+  if (getCage(cageId).jogress) return save.champion || (save.qualifiedYear ?? null) !== null;
   if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
   if (shop.unlockKind === 0) return true;
   if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;

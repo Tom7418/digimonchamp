@@ -2596,6 +2596,19 @@ var ChampCore = (function(exports) {
 			...s.tops ? { tops: s.tops } : {}
 		};
 	}
+	/**
+	* 웹판 조정 (형규 지정 2026-12-30): 황제드라몬은 파일드라몬(엑스브이몬+스팅몬 조그레스)을 거쳐야만 되므로
+	* 조그레스 궁극체 '상위' 등급 끝 칸을 쓴다 — 특기 공격·방어·민첩 27칸, 보통 HP·TP 26칸, 약점 지능 24칸(docs/jogress.md '등급과 능력치 높이').
+	* 시작 칸(최저값)은 원작 그대로라 상대 NPC 황제드라몬은 바뀌지 않는다. 원작 최대: HP 6190·공격 309·지능 269
+	*/
+	if (ORIGINAL["황제드라몬"]) ORIGINAL["황제드라몬"].tops = [
+		26,
+		26,
+		27,
+		27,
+		24,
+		27
+	];
 	/** 알의 사육 용량 G: 원본 종 표의 알 칸(실행 코드 종 번호 0~7) +0x1D가 모두 12. 원작 용량 검사는 알도 빼지 않고 더한다 (형규 지정 2026-12-25) */
 	var EGG_CAP = 12;
 	/** 원작 세대별 사육 용량 최대치 (원본 종 표 +33, 웹판 추가종 제외): 완전체·궁극체 32 */
@@ -2956,8 +2969,8 @@ var ChampCore = (function(exports) {
 			apDown: ["벌레풀"]
 		}
 	];
-	/** 조그레스 케이지 값 (형규 지정 2026-12-15: 100만 ฿, 조정 가능) */
-	var JOGRESS_CAGE_PRICE = 1e6;
+	/** 조그레스 케이지 값 (형규 지정 2026-12-30: 50만 ฿. 예전 2026-12-15 100만 ฿) */
+	var JOGRESS_CAGE_PRICE = 5e5;
 	var CAGES = [
 		{
 			id: "기본 케이지",
@@ -10063,7 +10076,7 @@ var ChampCore = (function(exports) {
 	/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 	function cageUnlocked(save, cageId) {
 		const shop = CAGE_SHOP[cageId];
-		if (getCage(cageId).jogress) return save.champion;
+		if (getCage(cageId).jogress) return save.champion || (save.qualifiedYear ?? null) !== null;
 		if (!shop) return tamerRank(save) >= (getCage(cageId)?.minRank ?? 99);
 		if (shop.unlockKind === 0) return true;
 		if (shop.unlockKind === 1) return tamerRank(save) >= shop.unlockValue + 1;
