@@ -112,6 +112,24 @@ export function findEvolution(d: Digimon, rank: number, freeCapacity: number): E
   return null;
 }
 
+/**
+ * 진화 예고: 훈련을 마친 디지몬을 만졌을 때 알려 줄 진화체 (원본 overlay18 0x21169DC).
+ * 지금 세대가 랭크 한도 이상이거나 궁극체면 없음. 조건을 다 채운 후보만 나오고, 수명 끝 후보(시간)는 수명의 80%가 지나야 통과한다.
+ * 화면은 '진화 조건 가림'을 켰을 때만 부른다 (형규 지정 2027-01-02).
+ */
+export const FORECAST_LIFE_RATIO = 0.8;
+export function evolutionForecast(d: Digimon, rank: number): string[] {
+  if (d.isEgg) return [];
+  const sp = getSpecies(d.speciesId);
+  if (sp.stage >= 6 || sp.stage >= maxStageForRank(rank)) return [];
+  const late = d.stageAge > lifespanOf(d) * FORECAST_LIFE_RATIO;
+  return sp.evos.filter(({ cond }) => {
+    if (cond.time && !late) return false;
+    const { time: _t, ...rest } = cond;
+    return checkConditions(d, rest);
+  }).map((e) => e.to);
+}
+
 /** 수명이 다했는데 진화하지 못한 경우: 완전체 이상이거나 배틀 10회 이상이면 디지에그화, 아니면 로스트 */
 export function endOfLife(d: Digimon): 'egg' | 'lost' {
   return getSpecies(d.speciesId).stage >= 5 || d.battles >= 10 ? 'egg' : 'lost';

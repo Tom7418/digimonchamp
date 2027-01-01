@@ -40,8 +40,8 @@
   root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, challengeOnly = false }) {
     const FREE_MAP_KEY = 'champion-free-map';
     const freeMapChoice = () => { try { const v = localStorage.getItem(FREE_MAP_KEY); return v === null || v === '' ? null : Number(v); } catch { return null; } };
-    // 내 팀 이름 '○○팀' (원작 로비에서 바꾼다). 통신 대전에 쓴 테이머 이름이 있으면 그것, 없으면 '우리'
-    const teamLabel = () => { let n = getSave().teamName; if (!n) { try { n = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer; } catch { n = ''; } } return `${n || '우리'}팀`; };
+    // 내 팀 이름 '○○팀' (원작 로비에서 바꾼다). 없으면 테이머 이름, 그것도 없으면 통신 대전에 쓴 이름·'우리'
+    const teamLabel = () => { let n = getSave().teamName || getSave().tamerName; if (!n) { try { n = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer; } catch { n = ''; } } return `${n || '우리'}팀`; };
     const tactics = ['일반', '지원', '특수'];
     const roster = [];
     let format, offer, prepared, titleRoute = false;
@@ -91,7 +91,9 @@
         ${formatCard(1, ['아구몬'], ['파닥몬'])}
         ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
         <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button>
-        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 팀 코드를 주고받아 배틀</span></button></div>`);
+        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 팀 코드를 주고받아 배틀</span></button>
+        <button type="button" class="entry-title-option" data-practice-route><b>연습 배틀</b><span>내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)</span></button></div>`);
+      body().querySelector('[data-practice-route]').onclick = () => { resetSelection(); practiceStep(); };
       body().querySelector('[data-link-route]').onclick = () => { resetSelection(); linkStep(); };
       body().querySelector('[data-title-route]').onclick = () => {
         resetSelection();
@@ -376,6 +378,10 @@
       };
       body().querySelector('[data-team-save]').onclick = saveName;
       input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); } };
+      bindTactics();
+    }
+
+    function bindTactics() {
       const buttons = [...body().querySelectorAll('[data-tactic]')];
       for (const button of buttons) button.onclick = () => {
         const d = getSave().digimon.find(mon => mon.uid === Number(button.dataset.tactic));
@@ -385,6 +391,60 @@
         for (const other of buttons) if (other.dataset.tactic === button.dataset.tactic)
           other.setAttribute('aria-pressed', String(other.dataset.mode === d.tactic));
       };
+    }
+
+    // ---------- 연습 배틀 (원작 배틀 모드 5, src/core/practice.ts — 형규 지정 2027-01-02) ----------
+    // 내 디지몬을 블루·레드 두 팀(txt_list 667·668)으로 나누고 경기장을 골라 싸운다(txt_list 1815). 횟수·승률·HP·상금에 남지 않는다
+    const practice = { sides: [[], []], map: null };
+    const practiceOut = d => d.isEgg ? '부화 전' : canFight(d) ? '' : d.dying ? '빈사 상태' : d.sick ? '병에 걸림' : d.injured ? '부상 상태' : 'HP 부족';
+    function practiceStep() {
+      const save = getSave(), names = C.PRACTICE_TEAMS;
+      const usable = new Set(save.digimon.filter(d => !practiceOut(d)).map(d => d.uid));
+      practice.sides = practice.sides.map(list => list.filter(uid => usable.has(uid)));
+      const rows = save.digimon.map(d => {
+        const out = practiceOut(d);
+        return `<div class="practice-row"><div><b>${esc(nameOf(d))}</b><small>${esc(out || `${C.STAGE_LABEL[C.getSpecies(d.speciesId).stage]} · ${d.personality}`)}</small></div>
+          ${names.map((n, side) => `<button type="button" data-practice="${d.uid}" data-side="${side}" aria-pressed="false" aria-label="${esc(`${nameOf(d)} ${n}팀`)}"${out ? ' disabled' : ''}>${n}</button>`).join('')}</div>`;
+      }).join('');
+      step('연습 배틀', `<p class="hint">두 팀에 디지몬을 나누어 넣으세요. 한 팀은 ${C.PRACTICE_MAX}마리까지, 수가 달라도 됩니다. 누른 순서대로 출전합니다.</p>
+        <p class="hint">배틀 횟수·승률·HP·상금에는 아무것도 남지 않습니다.</p>
+        <div class="practice-list">${rows}</div><p id="practice-status" class="hint" role="status"></p>`, { back: formatStep, next: practiceLobby, label: '로비로 이동' });
+      const buttons = [...body().querySelectorAll('[data-practice]')];
+      const show = () => {
+        for (const b of buttons) {
+          const side = Number(b.dataset.side), order = practice.sides[side].indexOf(Number(b.dataset.practice));
+          b.setAttribute('aria-pressed', String(order >= 0));
+          b.textContent = order >= 0 ? `${names[side]} ${order + 1}` : names[side];
+        }
+        const problem = C.practiceProblem(...practice.sides);
+        primary().disabled = !!problem;
+        body().querySelector('#practice-status').textContent = problem || `${names[0]} ${practice.sides[0].length}마리 vs ${names[1]} ${practice.sides[1].length}마리`;
+      };
+      for (const b of buttons) b.onclick = () => {
+        const uid = Number(b.dataset.practice), mine = practice.sides[Number(b.dataset.side)], had = mine.includes(uid);
+        if (!had && mine.length >= C.PRACTICE_MAX) return;
+        practice.sides = practice.sides.map(list => list.filter(x => x !== uid));
+        if (!had) practice.sides[Number(b.dataset.side)].push(uid);
+        show();
+      };
+      show();
+    }
+    function practiceLobby() {
+      const teams = practice.sides.map(list => list.map(uid => getSave().digimon.find(d => d.uid === uid)).filter(Boolean));
+      const card = (d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b><div class="entry-tactics" role="group" aria-label="${esc(nameOf(d))} 작전">${tactics.map(t =>
+        `<button type="button" data-tactic="${d.uid}" data-mode="${t}" aria-pressed="${(d.tactic ?? '일반') === t}">${t}</button>`).join('')}</div></li>`;
+      const picked = practice.map === null ? '' : String(practice.map);
+      step('연습 배틀 로비', `<p class="hint">${teams[0].length} vs ${teams[1].length} · ${practice.map === null ? '경기장 무작위' : esc(C.BATTLE_MAPS[practice.map].name)} · 기록에 남지 않음</p>
+        <div class="entry-map-pick" role="group" aria-label="경기장 고르기"><b>경기장</b>${[['', '무작위'], ...C.BATTLE_MAPS.map(m => [String(m.id), m.name])].map(([id, name]) => `<button type="button" data-practice-map="${id}" aria-pressed="${picked === id}">${esc(name)}</button>`).join('')}</div>
+        <div class="entry-teams">${teams.map((list, side) => `<section><h3>${C.PRACTICE_TEAMS[side]}팀</h3><ol>${list.map(card).join('')}</ol></section>`).join('')}</div>`,
+      { back: practiceStep, label: '배틀 시작', next: () => {
+        const [blue, red] = practice.sides;
+        if (C.practiceProblem(blue, red) || [...blue, ...red].some(uid => { const d = getSave().digimon.find(x => x.uid === uid); return !d || practiceOut(d); })) return practiceStep();
+        const map = practice.map === null ? C.battleMapFor(undefined, Math.random) : C.BATTLE_MAPS[practice.map];
+        start({ title: '연습 배틀', format: C.PRACTICE_MAX, prize: 0, practice: { red: [...red] } }, [...blue], { map });
+      } });
+      for (const b of body().querySelectorAll('[data-practice-map]')) b.onclick = () => { practice.map = b.dataset.practiceMap === '' ? null : Number(b.dataset.practiceMap); practiceLobby(); };
+      bindTactics();
     }
 
     // ---------- 통신 대전 (팀 코드 교환, src/core/link-battle.ts) ----------
@@ -430,7 +490,7 @@
     function exportStep() {
       const issue = teamProblem();
       if (issue) return rosterStep(issue);
-      const name = linkPrefs().tamer || '';
+      const name = linkPrefs().tamer || getSave().tamerName || '';
       const codeOf = tamer => C.encodeLinkTeam(team(), tamer, C.tamerBonusPercent(getSave()));
       step('내 팀 코드', `<p class="entry-match">${esc(team().map(nameOf).join(' → '))}</p>
         <label>테이머 이름 <input id="link-tamer" maxlength="${C.LINK_NAME_MAX}" value="${esc(name)}" placeholder="친구에게 보일 이름"></label>

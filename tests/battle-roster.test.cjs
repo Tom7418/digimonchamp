@@ -38,3 +38,16 @@ test('3:3도 다 채우지 않고 1~2마리로 출전할 수 있다 (원작, 형
  assert.match(src,/primary\(\)\.disabled = exactTeam\(\) \? roster\.length !== format : roster\.length === 0/);
  assert.match(src,/offer\?\.setup\?\.link \|\| offer\?\.setup\?\.exportCode/); // 통신 대전 팀 코드만 꽉 채움
 });
+test('연습 배틀: 내 디지몬 둘로 나누어 HP 가득으로 싸우고, 만난 종·프로틴·HP를 바꾸지 않는다',()=>{
+ const s=setup(),C=s.ctx.ChampCore;s.ctx.save.digimon[0].hpNow=s.ctx.save.digimon[0].stats.hp-10;
+ const before=JSON.stringify(s.ctx.save),map=C.BATTLE_MAPS[10],go=(blue,red)=>s.ctx.startBattle({title:'연습 배틀',format:3,prize:0,practice:{red}},blue,{map});
+ go([1,2],[3]);
+ const u=s.ctx.battle.state.units;
+ assert.deepEqual(Array.from(u,x=>[x.team,x.uid]),[[0,1],[0,2],[1,3]]);assert.ok(u.every(x=>x.hp===x.maxHp));
+ assert.equal(s.ctx.battle.map,map);assert.deepEqual(Array.from(s.ctx.battle.teams,t=>t.name),['블루','레드']);
+ assert.equal(JSON.stringify(s.ctx.save),before);
+ for(const [a,b] of [[[1],[1]],[[1],[]],[[1],[99]]]){s.ctx.battle=null;go(a,b);assert.equal(s.ctx.battle,null,JSON.stringify([a,b]));}
+ s.ctx.save.digimon[2].sick=true;s.ctx.battle=null;go([1],[3]);assert.equal(s.ctx.battle,null);
+ const src=fs.readFileSync('web/game.js','utf8');
+ assert.ok(src.indexOf('if (b.setup.link || b.setup.practice)')<src.indexOf('C.applyBattleResult(d, won'),'결과는 저장에 반영하지 않고 끝낸다');
+});

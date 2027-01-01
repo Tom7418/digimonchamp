@@ -1,0 +1,19 @@
+{
+  "source_sha256": {
+    "ui/winner_top_bg1.nscr": "a38c7de4344c4d1d846b64e1d07861d4926b544cb134a91aab00e669270b6536",
+    "ui/winner_top_bg1.ncgr": "b78e26ad1baff1dcdc4b2bbf9afe71454fa88efe6dfd8c0e71adbc4ba6587ac3",
+    "ui/winner_top_bg1.nclr": "1e055284b7bc92e99272e221df9796f0ca9165d885b937d6a28cdd90f23740af",
+    "ui/winner_top_bg2.nscr": "ca3f635225dd3f0b07eec1f76963cf631a5b63ab95e1e9123e2ef5ad3b4e71fd",
+    "ui/winner_top_bg2.ncgr": "5f8b39a7bdfbd53b1d56fea434d0f6f57034e569100965a0c9562db1b8477d0e",
+    "ui/winner_top_bg2.nclr": "1e055284b7bc92e99272e221df9796f0ca9165d885b937d6a28cdd90f23740af",
+    "ui/winner_parts_main.ncer": "48fb526a30ac4afed5956503b2d6543866be8fff952b71c3ef376a982365a977",
+    "ui/winner_parts_main.ncbr": "50762dff011ab120bf8641fd084b615e666ea53d75619bcd048fffd3d77f304e",
+    "ui/winner_parts_main.nclr": "515460ecf33165e78c7b76877b3991c0213c99f2a87944b9f784d53aa4d0adb4",
+    "ui/winner_parts_main.nanr": "d2da58ee387f520f0ccd94ff6f1cc0e93fed18aa8c451eb80526ed9cd1e75816",
+    "ui/winner_parts_sub.ncer": "48fb526a30ac4afed5956503b2d6543866be8fff952b71c3ef376a982365a977",
+    "ui/winner_parts_sub.ncgr": "2d294cf41c4bdbedb03a2fc54caa1ebd3667dd24b6e79538541ddff7ffb3fb22",
+    "ui/winner_parts_sub.nclr": "515460ecf33165e78c7b76877b3991c0213c99f2a87944b9f784d53aa4d0adb4",
+    "ui/winner_parts_sub.nanr": "d2da58ee387f520f0ccd94ff6f1cc0e93fed18aa8c451eb80526ed9cd1e75816",
+    "ftc/overlay9_2": "97d2c3517a338d69bbdfe4c013db016e024637a5c4d407663f5bd86d4d680571"
+  }
+}

@@ -6119,3 +6119,92 @@ describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
     expect(regJog('오메가몬')).toBe(true);
   });
 });
+
+describe('테이머 이름과 변경권 (형규 지정 2027-01-02)', () => {
+  it('처음 정하면 변경권 1장, 바꾸면 한 장을 쓰고 그 뒤로는 못 바꾼다', () => {
+    const s = freshEggSave(0, () => 0.5);
+    expect(s.tamerName).toBeUndefined();
+    expect(setTamerName(s, '   ').ok).toBe(false);
+    expect(setTamerName(s, '아홉글자가넘는이름').ok).toBe(false);
+    const a = setTamerName(s, ' <b>형규 ');
+    expect(a.save).toMatchObject({ tamerName: 'b형규', tamerRenames: 1 });
+    expect(setTamerName(a.save, 'b형규')).toMatchObject({ ok: false, save: { tamerRenames: 1 } });
+    const b = setTamerName(a.save, '태일');
+    expect(b.save).toMatchObject({ tamerName: '태일', tamerRenames: 0 });
+    expect(setTamerName(b.save, '매튜')).toMatchObject({ ok: false, save: { tamerName: '태일' } });
+  });
+  it('옛 저장은 이름이 없는 채로 읽어 화면이 묻고, 깨진 값은 바로잡는다', () => {
+    expect('tamerName' in upgradeSave(freshEggSave())).toBe(false);
+    expect('tamerRenames' in upgradeSave({ ...freshEggSave(), tamerName: 3 as never, tamerRenames: 5 })).toBe(false);
+    expect(upgradeSave({ ...freshEggSave(), tamerName: '태일', tamerRenames: 99 }).tamerRenames).toBe(1);
+    expect(upgradeSave({ ...freshEggSave(), tamerName: '태일' }).tamerRenames).toBe(0);
+  });
+});
+
+describe('진화 예고 (원본 overlay18 0x21169DC)', () => {
+  const time = Object.values(SPECIES).find((s) => s.stage === 3 && s.evos.some((e) => e.cond.time && Object.keys(e.cond).length === 1))!;
+  const to = time.evos.filter((e) => e.cond.time && Object.keys(e.cond).length === 1).map((e) => e.to);
+  it('시간 진화는 수명의 80%가 지난 뒤에만 알려 준다', () => {
+    const d = { ...newDigimon(1, time.id, () => 0.5), stageAge: 0 }, life = lifespanOf(d);
+    expect(evolutionForecast(d, 9)).toEqual([]);
+    expect(evolutionForecast({ ...d, stageAge: life * 0.8 }, 9)).toEqual([]);
+    expect(evolutionForecast({ ...d, stageAge: life * 0.8 + 1 }, 9)).toEqual(to);
+  });
+  it('랭크 한도 세대·알·궁극체는 알려 주지 않는다', () => {
+    const d = { ...newDigimon(1, time.id, () => 0.5), stageAge: 1e6 };
+    expect(evolutionForecast(d, 1)).toEqual([]);
+    expect(evolutionForecast({ ...d, isEgg: true }, 9)).toEqual([]);
+    expect(evolutionForecast({ ...newDigimon(1, '워그레이몬', () => 0.5), stageAge: 1e6 }, 9)).toEqual([]);
+  });
+});
+
+describe('궁극체 힌트 편지 (원본 overlay18 0x2116914, 글은 지금 진화표에서 만든다)', () => {
+  const withMon = (id: string, extra: Partial<Digimon> = {}): SaveData => ({ ...freshEggSave(0, () => 0.5), digimon: [{ ...newDigimon(1, id, () => 0.5), ...extra }], pendingMails: [] });
+  it('모든 완전체: 조건이 있는 궁극체 길이 있으면 한 통, 없으면 보내지 않는다', () => {
+    let sent = 0;
+    for (const sp of Object.values(SPECIES).filter((x) => x.stage === 5)) {
+      const s = withMon(sp.id), r = queueHintMail(s, 1);
+      const roads = sp.evos.filter((e) => !e.cond.time && SPECIES[e.to].stage === 6);
+      if (!roads.length) { expect(r, sp.id).toBe(s); continue; }
+      sent++;
+      const id = r.pendingMails![0], mail = mailEvent(id, r)!;
+      expect(mail.from).toBe('베테랑 테이머');
+      const cond = roads.find((e) => mail.text === hintText(sp.name, e.cond))?.cond;
+      expect(cond, `${sp.id}\n${mail.text}`).toBeTruthy();
+      if (cond!.battles) expect(mail.text).toContain(`${cond!.battles}회`);
+      for (const k of Object.keys(cond!.ap ?? {})) expect(mail.text).toContain(k);
+      for (const line of mail.text.split('\n')) expect([...line].length, line).toBeLessThanOrEqual(24);
+    }
+    expect(sent).toBeGreaterThanOrEqual(42); // 원작 편지는 42종
+  });
+  it('지금 가장 가까운 길을 고르고, 읽으면 보관함에서도 같은 글이다', () => {
+    const r = queueHintMail(withMon('메탈그레이몬', { nick: '메탈이', ap: { ...newDigimon(1, '메탈그레이몬').ap, 기계: 60, 바이러스: 40 } }), 1);
+    const id = r.pendingMails![0], text = mailEvent(id, r)!.text;
+    expect(text).toContain('메탈이(은)는'); expect(text).toMatch(/기계와 바이러스를|바이러스와 기계를/);
+    const read = openMail(r, id).save;
+    expect(mailArchive(read)[0]).toMatchObject({ text, kind: 'guide' });
+  });
+  it('원작처럼 메일함이 비어 있을 때, 완전체에게만', () => {
+    const s = { ...withMon('메탈그레이몬'), pendingMails: [3] };
+    expect(queueHintMail(s, 1)).toBe(s);
+    const g = withMon('그레이몬'); expect(queueHintMail(g, 1)).toBe(g);
+  });
+});
+
+describe('연습 배틀 (원작 모드 5, 웹판은 기록을 남기지 않음)', () => {
+  it('HP 가득으로 시작하고 프로틴 분노는 쓰지 않는다', () => {
+    const d = { ...newDigimon(7, '아구몬', () => 0.5), hpNow: 1, protein: 3 };
+    const [e] = practiceEntrants([d]);
+    expect(e.hp).toBeUndefined(); expect('rageSeconds' in e).toBe(false); expect(entrantOf(d).rageSeconds).toBeGreaterThan(0);
+    const b = runBattle(practiceEntrants([d]), practiceEntrants([{ ...d, uid: 8 }]), seeded(3));
+    expect(b.units.map((u) => u.team)).toEqual([0, 1]); expect(d.hpNow).toBe(1);
+  });
+  it('두 팀에 1~3마리씩, 겹치지 않게', () => {
+    expect(practiceProblem([1], [])).not.toBe(''); expect(practiceProblem([1], [1])).not.toBe('');
+    expect(practiceProblem([1, 2, 3, 4], [5])).not.toBe(''); expect(practiceProblem([1, 2], [5])).toBe('');
+  });
+});
+import { setTamerName } from '../src/core/care';
+import { evolutionForecast } from '../src/core/evolution';
+import { hintText, queueHintMail } from '../src/core/events';
+import { practiceEntrants, practiceProblem } from '../src/core/practice';

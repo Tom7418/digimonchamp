@@ -4274,6 +4274,23 @@ var ChampCore = (function(exports) {
 		}
 		return null;
 	}
+	/**
+	* 진화 예고: 훈련을 마친 디지몬을 만졌을 때 알려 줄 진화체 (원본 overlay18 0x21169DC).
+	* 지금 세대가 랭크 한도 이상이거나 궁극체면 없음. 조건을 다 채운 후보만 나오고, 수명 끝 후보(시간)는 수명의 80%가 지나야 통과한다.
+	* 화면은 '진화 조건 가림'을 켰을 때만 부른다 (형규 지정 2027-01-02).
+	*/
+	var FORECAST_LIFE_RATIO = .8;
+	function evolutionForecast(d, rank) {
+		if (d.isEgg) return [];
+		const sp = getSpecies(d.speciesId);
+		if (sp.stage >= 6 || sp.stage >= maxStageForRank(rank)) return [];
+		const late = d.stageAge > lifespanOf(d) * FORECAST_LIFE_RATIO;
+		return sp.evos.filter(({ cond }) => {
+			if (cond.time && !late) return false;
+			const { time: _t, ...rest } = cond;
+			return checkConditions(d, rest);
+		}).map((e) => e.to);
+	}
 	/** 수명이 다했는데 진화하지 못한 경우: 완전체 이상이거나 배틀 10회 이상이면 디지에그화, 아니면 로스트 */
 	function endOfLife(d) {
 		return getSpecies(d.speciesId).stage >= 5 || d.battles >= 10 ? "egg" : "lost";
@@ -8423,6 +8440,10 @@ var ChampCore = (function(exports) {
 			return rest;
 		});
 		if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
+		if (typeof s.tamerName !== "string" || !s.tamerName.trim()) {
+			delete s.tamerName;
+			delete s.tamerRenames;
+		} else s.tamerRenames = Math.max(0, Math.min(1, Math.floor(Number(s.tamerRenames ?? 0)) || 0));
 		const renamed = (id) => CAGE_RENAMES[id] ?? id;
 		if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
 		if (s.digimon.some((d) => CAGE_RENAMES[d.cage])) s.digimon = s.digimon.map((d) => CAGE_RENAMES[d.cage] ? {
@@ -9774,6 +9795,38 @@ var ChampCore = (function(exports) {
 	var DIGIMON_NAME_MAX = 8;
 	function cleanDigimonName(name) {
 		return [...String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim()].slice(0, 8).join("");
+	}
+	/**
+	* 테이머 이름 (형규 지정 2027-01-02). 원작은 새 게임을 시작할 때 이름을 묻는다(mail_text 92). 글자 수는 디지몬 이름과 같은 원작 입력 자판의 8글자.
+	* 웹판 규칙: 처음 정할 때 변경권 1장을 주고, 다시 바꿀 때 한 장을 쓴다. 같은 이름으로는 쓰지 않는다.
+	*/
+	var TAMER_NAME_MAX = 8;
+	var TAMER_RENAME_TICKETS = 1;
+	function setTamerName(save, name) {
+		const clean = String(name ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim();
+		if (!clean) return fail(save, "테이머 이름을 적어 주세요.");
+		if ([...clean].length > 8) return fail(save, `테이머 이름은 8글자까지 정할 수 있어요.`);
+		if (!save.tamerName) return {
+			ok: true,
+			message: `테이머 이름을 「${clean}」(으)로 정했습니다.`,
+			save: {
+				...save,
+				tamerName: clean,
+				tamerRenames: 1
+			}
+		};
+		if (clean === save.tamerName) return fail(save, "지금 이름과 같습니다.");
+		const left = save.tamerRenames ?? 0;
+		if (left <= 0) return fail(save, "이름 변경권을 이미 썼습니다.");
+		return {
+			ok: true,
+			message: `테이머 이름을 「${clean}」(으)로 바꿨습니다.`,
+			save: {
+				...save,
+				tamerName: clean,
+				tamerRenames: left - 1
+			}
+		};
 	}
 	/** 팀 이름 최대 글자 수 (웹판 임시: 원작 팀 이름 칸 길이는 미확인, NPC 팀 이름은 6글자 안팎) */
 	var TEAM_NAME_MAX = 8;
@@ -20614,7 +20667,7 @@ var ChampCore = (function(exports) {
 		}
 	};
 	/** save를 주면 [5] 자리에 메일을 예약할 때 고른 디지몬 이름(save.mailNames)을 넣는다 */
-	var mailEvent = (id, save) => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id) ?? webEvent(id);
+	var mailEvent = (id, save) => Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id) ?? webEvent(id) ?? hintEvent(id, save?.mailNames?.[id]);
 	var WEB_MAIL = { 
 	/** 처음 디지에그화 안내(원작 0x59) 다음에 한 번: 디지에그화로 좋아지는 점 (형규 지정 2026-12-20) */ eggBonus: 512 };
 	var WEB_MAIL_TEXT = { [WEB_MAIL.eggBonus]: [
@@ -20780,6 +20833,71 @@ var ChampCore = (function(exports) {
 		if (e.type === "lost") return SCENE_MAIL.lost;
 		if (e.type === "egg") return SCENE_MAIL.egg;
 		if (e.type === "blocked" && e.reason === "capacity") return SCENE_MAIL.capacity;
+	}
+	/**
+	* 원작은 완전체가 유대로 수명이 늘 때 베테랑 테이머가 궁극체 길을 편지로 알려 준다. 숫자는 배틀 횟수만 적는다.
+	* 웹판은 진화 조건이 원작과 달라 원작 글을 쓰지 않고, 지금 진화표(evolutions.txt)에서 글을 만든다 (형규 지정 2027-01-02 '고쳐서 넣어').
+	* 길이 여럿이면 지금 가장 가까운 길 하나. 번호 = HINT_FIRST + 도감 순서 × 8 + 갈래 번호라 보관함에서도 같은 글이 나온다.
+	*/
+	var HINT_FIRST = 4096;
+	var HINT_SLOTS = 8;
+	var objectOf = (w) => {
+		const c = w.charCodeAt(w.length - 1) - 44032;
+		return c >= 0 && c % 28 ? "을" : "를";
+	};
+	var withOf = (w) => {
+		const c = w.charCodeAt(w.length - 1) - 44032;
+		return c >= 0 && c % 28 ? "과" : "와";
+	};
+	/** 조건 → 편지 글 (진화체 이름과 수치는 적지 않는다) */
+	function hintText(name, cond) {
+		const list = (words) => words.map((w, i) => i < words.length - 1 ? `${w}${withOf(w)} ` : `${w}${objectOf(w)}`).join("");
+		const lines = [`${name}(은)는 궁극체로`, "진화할 것 같다!"];
+		if (cond.eggs) lines.push(cond.eggs > 1 ? "디지에그화를 반복해라!" : "디지에그화 시켜라!");
+		const ap = Object.keys(cond.ap ?? {});
+		if (ap.length) lines.push(`${list(ap)} 상승시켜라!`);
+		const resist = Object.keys(cond.resist ?? {});
+		if (resist.length) lines.push(`${list(resist.map((r) => `${r} 내성`))} 훈련으로 길러라!`);
+		if (cond.battles) lines.push(`배틀${lines.length > 2 ? "도" : "이"} ${cond.battles}회 필요하다!`);
+		if (cond.winRate) lines.push(cond.winRate > 50 ? "배틀에서 계속 승리하라!" : "배틀의 절반은 이겨야 한다!");
+		return lines.join("\n");
+	}
+	function hintEvent(id, name) {
+		const n = id - HINT_FIRST, species = n >= 0 ? DEX_ORDER[Math.floor(n / HINT_SLOTS)] : void 0;
+		const evo = species ? getSpecies(species).evos[n % HINT_SLOTS] : void 0;
+		if (!species || !evo) return void 0;
+		return {
+			id,
+			from: "베테랑 테이머",
+			text: hintText(name ?? getSpecies(species).name, evo.cond),
+			foods: []
+		};
+	}
+	/** 수명이 늘어난 완전체의 힌트 편지를 보낸다. 원작처럼 메일함이 비어 있을 때만. 궁극체 길이 없거나 시간 진화뿐이면 보내지 않는다 */
+	function queueHintMail(save, uid) {
+		const d = save.digimon.find((x) => x.uid === uid);
+		if (!d || d.isEgg || (save.pendingMails ?? []).length) return save;
+		const sp = getSpecies(d.speciesId);
+		if (sp.stage !== 5) return save;
+		let best = -1, score = -1;
+		sp.evos.slice(0, HINT_SLOTS).forEach((evo, i) => {
+			if (evo.cond.time || getSpecies(evo.to).stage !== 6) return;
+			const checks = explain(d, evo.cond), s = checks.filter((c) => c.met).length / Math.max(1, checks.length);
+			if (s > score) {
+				score = s;
+				best = i;
+			}
+		});
+		const no = DEX_ORDER.indexOf(sp.id);
+		if (best < 0 || no < 0) return save;
+		const id = HINT_FIRST + no * HINT_SLOTS + best;
+		return queueMails({
+			...save,
+			mailNames: {
+				...save.mailNames,
+				[id]: d.nick || sp.name
+			}
+		}, [id]);
 	}
 	/** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */
 	function rankUpMails(before, after) {
@@ -21002,6 +21120,23 @@ var ChampCore = (function(exports) {
 			digimon: save.digimon.filter((d) => d.uid !== o.uid),
 			bits: Math.min(MONEY_MAX, save.bits + o.price)
 		};
+	}
+	// src/core/practice.ts
+	var PRACTICE_TEAMS = ["블루", "레드"];
+	var PRACTICE_MAX = 3;
+	/** 연습 배틀 출전: HP 가득으로 시작하고, 먹은 프로틴의 분노는 쓰지 않는다(쓴 것으로 치지 않으므로) */
+	var practiceEntrants = (team, tamerPercent = 0) => team.map((d) => {
+		const { rageSeconds: _r, ...e } = entrantOf(d, void 0, tamerPercent);
+		return {
+			...e,
+			hp: void 0
+		};
+	});
+	/** 두 팀을 정했는지. 문제가 없으면 빈 글 */
+	function practiceProblem(blue, red) {
+		if (!blue.length || !red.length) return "블루팀과 레드팀에 디지몬을 한 마리 이상씩 넣어 주세요.";
+		if (blue.length > 3 || red.length > 3) return `한 팀은 3마리까지예요.`;
+		return (/* @__PURE__ */ new Set([...blue, ...red])).size === blue.length + red.length ? "" : "같은 디지몬을 두 번 넣을 수 없어요.";
 	}
 	// src/core/dex-detail.ts
 	/**
@@ -22382,12 +22517,14 @@ var ChampCore = (function(exports) {
 	exports.FOE_CAPPED = FOE_CAPPED;
 	exports.FOE_GROWTH = FOE_GROWTH;
 	exports.FOE_OVER_RATE = FOE_OVER_RATE;
+	exports.FORECAST_LIFE_RATIO = FORECAST_LIFE_RATIO;
 	exports.FREE_FOES = FREE_FOES;
 	exports.FREE_POOLS = FREE_POOLS;
 	exports.FREE_TEAM_UPSET_CHANCE = FREE_TEAM_UPSET_CHANCE;
 	exports.GEARS = GEARS;
 	exports.GRUMBLE = GRUMBLE;
 	exports.GUARD_MIX = GUARD_MIX;
+	exports.HINT_FIRST = HINT_FIRST;
 	exports.HP_REGEN_EVERY = HP_REGEN_EVERY;
 	exports.HUNGER_TIMER = HUNGER_TIMER;
 	exports.HUNT_CATCH_MAX = HUNT_CATCH_MAX;
@@ -22465,6 +22602,8 @@ var ChampCore = (function(exports) {
 	exports.POOP_MAX = POOP_MAX;
 	exports.POTENTIAL_MAX = POTENTIAL_MAX;
 	exports.POTENTIAL_MIN = POTENTIAL_MIN;
+	exports.PRACTICE_MAX = PRACTICE_MAX;
+	exports.PRACTICE_TEAMS = PRACTICE_TEAMS;
 	exports.PRELIM = PRELIM;
 	exports.PRELIM_MIN_RANK = PRELIM_MIN_RANK;
 	exports.PRELIM_PRIZE = PRELIM_PRIZE;
@@ -22537,6 +22676,8 @@ var ChampCore = (function(exports) {
 	exports.STAT_LABEL = STAT_LABEL;
 	exports.STRESS = STRESS;
 	exports.SUMMER = SUMMER;
+	exports.TAMER_NAME_MAX = TAMER_NAME_MAX;
+	exports.TAMER_RENAME_TICKETS = TAMER_RENAME_TICKETS;
 	exports.TEAM_FACE_FOES = TEAM_FACE_FOES;
 	exports.TEAM_NAME_MAX = TEAM_NAME_MAX;
 	exports.TERRAIN_HIT = TERRAIN_HIT;
@@ -22691,6 +22832,7 @@ var ChampCore = (function(exports) {
 	exports.estimateDamage = estimateDamage;
 	exports.evaluateEvolutions = evaluateEvolutions;
 	exports.eventText = eventText;
+	exports.evolutionForecast = evolutionForecast;
 	exports.evolvedResistance = evolvedResistance;
 	exports.evolvedStats = evolvedStats;
 	exports.explain = explain;
@@ -22735,6 +22877,7 @@ var ChampCore = (function(exports) {
 	exports.hasOriginalCapacity = hasOriginalCapacity;
 	exports.hasStatus = hasStatus;
 	exports.heal = heal;
+	exports.hintText = hintText;
 	exports.hints = hints;
 	exports.hitBody = hitBody;
 	exports.hitReaction = hitReaction;
@@ -22849,9 +22992,12 @@ var ChampCore = (function(exports) {
 	exports.potentialFromRolls = potentialFromRolls;
 	exports.potentialFromStats = potentialFromStats;
 	exports.potentialGrade = potentialGrade;
+	exports.practiceEntrants = practiceEntrants;
+	exports.practiceProblem = practiceProblem;
 	exports.preEvolutions = preEvolutions;
 	exports.prizeBonus = prizeBonus;
 	exports.proteinRageSeconds = proteinRageSeconds;
+	exports.queueHintMail = queueHintMail;
 	exports.queueMails = queueMails;
 	exports.raisePotential = raisePotential;
 	exports.raisedPotential = raisedPotential;
@@ -22917,6 +23063,7 @@ var ChampCore = (function(exports) {
 	exports.seedMemory = seedMemory;
 	exports.seeded = seeded;
 	exports.setCage = setCage;
+	exports.setTamerName = setTamerName;
 	exports.settleMates = settleMates;
 	exports.shopItemFull = shopItemFull;
 	exports.shopItems = shopItems;

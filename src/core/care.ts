@@ -438,6 +438,9 @@ export function upgradeSave(save: SaveData): SaveData {
   if (s.digimon.some((d) => 'fatigue' in d)) s.digimon = s.digimon.map((d) => { const { fatigue: _f, ...rest } = d as Digimon & { fatigue?: number }; return rest as Digimon; });
   // 메일함(웹판 2026-12-24): 없던 저장은 이미 받은 것이 확실한 도움말·계절·안내 메일로 채운다
   if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
+  // 테이머 이름·변경권 (2027-01-02 추가). 없으면 그대로 두어 화면이 한 번 묻는다. 이상한 값은 버린다
+  if (typeof s.tamerName !== 'string' || !s.tamerName.trim()) { delete s.tamerName; delete s.tamerRenames; }
+  else s.tamerRenames = Math.max(0, Math.min(TAMER_RENAME_TICKETS, Math.floor(Number(s.tamerRenames ?? 0)) || 0));
   // 예전 임시 케이지 이름을 원작 이름으로 옮긴다
   const renamed = (id: string) => CAGE_RENAMES[id] ?? id;
   if (s.cages.some((c) => CAGE_RENAMES[c])) s.cages = [...new Set(s.cages.map(renamed))];
@@ -1513,6 +1516,22 @@ const find = (save: SaveData, uid: number) => save.digimon.find((d) => d.uid ===
 export const DIGIMON_NAME_MAX = 8;
 export function cleanDigimonName(name: string): string {
   return [...String(name ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, DIGIMON_NAME_MAX).join('');
+}
+/**
+ * 테이머 이름 (형규 지정 2027-01-02). 원작은 새 게임을 시작할 때 이름을 묻는다(mail_text 92). 글자 수는 디지몬 이름과 같은 원작 입력 자판의 8글자.
+ * 웹판 규칙: 처음 정할 때 변경권 1장을 주고, 다시 바꿀 때 한 장을 쓴다. 같은 이름으로는 쓰지 않는다.
+ */
+export const TAMER_NAME_MAX = DIGIMON_NAME_MAX;
+export const TAMER_RENAME_TICKETS = 1;
+export function setTamerName(save: SaveData, name: string): ActionResult {
+  const clean = String(name ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+  if (!clean) return fail(save, '테이머 이름을 적어 주세요.');
+  if ([...clean].length > TAMER_NAME_MAX) return fail(save, `테이머 이름은 ${TAMER_NAME_MAX}글자까지 정할 수 있어요.`);
+  if (!save.tamerName) return { ok: true, message: `테이머 이름을 「${clean}」(으)로 정했습니다.`, save: { ...save, tamerName: clean, tamerRenames: TAMER_RENAME_TICKETS } };
+  if (clean === save.tamerName) return fail(save, '지금 이름과 같습니다.');
+  const left = save.tamerRenames ?? 0;
+  if (left <= 0) return fail(save, '이름 변경권을 이미 썼습니다.');
+  return { ok: true, message: `테이머 이름을 「${clean}」(으)로 바꿨습니다.`, save: { ...save, tamerName: clean, tamerRenames: left - 1 } };
 }
 /** 팀 이름 최대 글자 수 (웹판 임시: 원작 팀 이름 칸 길이는 미확인, NPC 팀 이름은 6글자 안팎) */
 export const TEAM_NAME_MAX = 8;

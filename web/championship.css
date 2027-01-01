@@ -1514,3 +1514,22 @@ dialog#modal.medal-modal{width:min(calc(100vw - 24px),1060px);max-width:none}
 @media(max-width:700px) and (orientation:portrait){.medal-browser{grid-template-columns:minmax(0,1fr)}.mv-list{min-height:0;height:min(44dvh,380px)}.mv-facts dd{font-size:12.5px}.mv-stars{letter-spacing:-1px}}
 /* 메뉴가 일곱 칸으로 늘어 세로 폰에서 맨 위가 잘리므로 두 줄로 나눈다 */
 @media(max-width:700px) and (orientation:portrait){.more-menu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;width:min(320px,calc(100vw - 60px))}}
+/* 챔피언십 우승 축하 화면 (winner-scene.js): 두 화면을 위아래로, 가로 폰·낮은 창에서는 옆으로 */
+.winner-scene{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;cursor:pointer}
+.winner-screens{display:flex;flex-direction:column;gap:2px}
+.winner-screens canvas{display:block;width:min(100vw,calc((100dvh - 2px) / 2 * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated}
+.winner-skip{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+@media (orientation:landscape) and (max-height:540px){.winner-screens{flex-direction:row}.winner-screens canvas{width:min(calc(50vw - 1px),calc(100dvh * 4 / 3))}}
+/* 연습 배틀 팀 나누기 */
+.practice-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #4a6a7a;border-radius:6px;background:#112a40}
+.practice-row>div{flex:1;min-width:0}
+.practice-row b,.practice-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.practice-row small{color:#9fc3e6}
+.practice-list{display:grid;gap:6px;margin:8px 0}
+.practice-row button{min-width:64px;min-height:40px;border-radius:6px;border:1px solid #5a7690;background:#14283c;color:#cfe2f2;font-weight:800;cursor:pointer}
+.practice-row button:disabled{opacity:.4;cursor:default}
+.practice-row button[data-side="0"][aria-pressed=true]{background:#2369c9;border-color:#a9d2ff;color:#fff}
+.practice-row button[data-side="1"][aria-pressed=true]{background:#c23434;border-color:#ffc0b0;color:#fff}
+.tamer-rename{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.tamer-rename input{width:10em;font-size:16px;padding:5px 8px;border-radius:6px;border:1px solid #6f9bb7;background:#0b1520;color:#e7f6ff}
+.tamer-rename[hidden]{display:none}

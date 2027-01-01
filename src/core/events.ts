@@ -11,13 +11,13 @@ import eventsRaw from '../data/events.txt?raw';
 import mailTextRaw from '../data/mail-text.txt?raw';
 import { npcTeam } from './battle';
 import { dateOf, getSpecies, originalSpecies, OFFICIAL_NAMES } from './data';
-import { maxStageForRank } from './evolution';
+import { explain, maxStageForRank } from './evolution';
 import { MONEY_MAX, hasFreeTicket, tamerRank } from './titles';
-import { dexComplete } from './dex';
+import { DEX_ORDER, dexComplete } from './dex';
 import { addCareItem } from './care';
 import { farmHungry } from './farm-behavior';
 import { archiveMail, mailKind, MAIL_KIND_LABEL, SCENE_FIRST, SCENE_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, TIP_FIRST, TIP_LAST, TUTORIAL_FIRST, TUTORIAL_LAST, type MailKind } from './mailbox';
-import type { SaveData } from './types';
+import type { Cond, SaveData } from './types';
 export { TIP_FIRST, TIP_LAST, SEASON_TIP_FIRST, SEASON_TIP_LAST, TUTORIAL_FIRST, TUTORIAL_LAST, SCENE_FIRST, SCENE_LAST };
 
 export type GiftFood = 'big' | 'cake';
@@ -107,7 +107,7 @@ export const RANK_UP_MAIL: Record<number, MailEvent> = {
 };
 /** save를 주면 [5] 자리에 메일을 예약할 때 고른 디지몬 이름(save.mailNames)을 넣는다 */
 export const mailEvent = (id: number, save?: SaveData): MailEvent | undefined =>
-  Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id) ?? webEvent(id);
+  Object.values(RANK_UP_MAIL).find((e) => e.id === id) ?? battleEvent(id) ?? morningEvent(id, save?.mailNames?.[id]) ?? tipEvent(id) ?? webEvent(id) ?? hintEvent(id, save?.mailNames?.[id]);
 
 // ---------- 웹판 안내 메일 (원작에 없는 웹판 규칙을 알려 주는 글, 번호는 원본 이벤트 표 밖 0x200부터) ----------
 export const WEB_MAIL = {
@@ -236,6 +236,53 @@ export function sceneMailOf(e: { type: string; reason?: string }): number | unde
   if (e.type === 'egg') return SCENE_MAIL.egg;
   if (e.type === 'blocked' && e.reason === 'capacity') return SCENE_MAIL.capacity;
   return undefined;
+}
+
+// ---------- 궁극체 진화 힌트 편지 (원본 overlay18 0x2116914, 글 mail_text 230~280) ----------
+/**
+ * 원작은 완전체가 유대로 수명이 늘 때 베테랑 테이머가 궁극체 길을 편지로 알려 준다. 숫자는 배틀 횟수만 적는다.
+ * 웹판은 진화 조건이 원작과 달라 원작 글을 쓰지 않고, 지금 진화표(evolutions.txt)에서 글을 만든다 (형규 지정 2027-01-02 '고쳐서 넣어').
+ * 길이 여럿이면 지금 가장 가까운 길 하나. 번호 = HINT_FIRST + 도감 순서 × 8 + 갈래 번호라 보관함에서도 같은 글이 나온다.
+ */
+export const HINT_FIRST = 0x1000;
+const HINT_SLOTS = 8;
+const objectOf = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 ? '을' : '를'; };
+const withOf = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 ? '과' : '와'; };
+/** 조건 → 편지 글 (진화체 이름과 수치는 적지 않는다) */
+export function hintText(name: string, cond: Cond): string {
+  const list = (words: string[]) => words.map((w, i) => (i < words.length - 1 ? `${w}${withOf(w)} ` : `${w}${objectOf(w)}`)).join('');
+  const lines = [`${name}(은)는 궁극체로`, '진화할 것 같다!'];
+  if (cond.eggs) lines.push(cond.eggs > 1 ? '디지에그화를 반복해라!' : '디지에그화 시켜라!');
+  const ap = Object.keys(cond.ap ?? {});
+  if (ap.length) lines.push(`${list(ap)} 상승시켜라!`);
+  const resist = Object.keys(cond.resist ?? {});
+  if (resist.length) lines.push(`${list(resist.map((r) => `${r} 내성`))} 훈련으로 길러라!`);
+  if (cond.battles) lines.push(`배틀${lines.length > 2 ? '도' : '이'} ${cond.battles}회 필요하다!`);
+  if (cond.winRate) lines.push(cond.winRate > 50 ? '배틀에서 계속 승리하라!' : '배틀의 절반은 이겨야 한다!');
+  return lines.join('\n');
+}
+function hintEvent(id: number, name?: string): MailEvent | undefined {
+  const n = id - HINT_FIRST, species = n >= 0 ? DEX_ORDER[Math.floor(n / HINT_SLOTS)] : undefined;
+  const evo = species ? getSpecies(species).evos[n % HINT_SLOTS] : undefined;
+  if (!species || !evo) return undefined;
+  return { id, from: '베테랑 테이머', text: hintText(name ?? getSpecies(species).name, evo.cond), foods: [] };
+}
+/** 수명이 늘어난 완전체의 힌트 편지를 보낸다. 원작처럼 메일함이 비어 있을 때만. 궁극체 길이 없거나 시간 진화뿐이면 보내지 않는다 */
+export function queueHintMail(save: SaveData, uid: number): SaveData {
+  const d = save.digimon.find((x) => x.uid === uid);
+  if (!d || d.isEgg || (save.pendingMails ?? []).length) return save;
+  const sp = getSpecies(d.speciesId);
+  if (sp.stage !== 5) return save;
+  let best = -1, score = -1;
+  sp.evos.slice(0, HINT_SLOTS).forEach((evo, i) => {
+    if (evo.cond.time || getSpecies(evo.to).stage !== 6) return;
+    const checks = explain(d, evo.cond), s = checks.filter((c) => c.met).length / Math.max(1, checks.length);
+    if (s > score) { score = s; best = i; }
+  });
+  const no = DEX_ORDER.indexOf(sp.id);
+  if (best < 0 || no < 0) return save;
+  const id = HINT_FIRST + no * HINT_SLOTS + best;
+  return queueMails({ ...save, mailNames: { ...save.mailNames, [id]: d.nick || sp.name } }, [id]);
 }
 
 /** 랭크가 before → after로 올랐을 때 새로 예약할 이벤트 번호 */

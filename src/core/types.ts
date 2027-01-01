@@ -174,6 +174,10 @@ export interface SaveData {
   clock: number;
   /** 내 팀 이름 (원작: 배틀 로비에서 '팀 명·작전을 바꿀 수도 있습니다' txt_list 1819, 배틀 중계 '○○팀'에 쓰인다). 없으면 '우리' */
   teamName?: string;
+  /** 테이머 이름 (최대 8글자, care.ts setTamerName). 없으면 아직 안 정한 것 — 화면이 한 번 묻는다 (형규 지정 2027-01-02) */
+  tamerName?: string;
+  /** 남은 테이머 이름 변경권. 이름을 처음 정할 때 1장 (웹판, 형규 지정 2027-01-02) */
+  tamerRenames?: number;
   bits: number;
   meat: number;
   /** 큰 고기 재고(웹판 상점, 형규 지정 2026-12-02). 원작은 메일 선물로만 받는다. 없으면 0 — 옛 저장은 그대로 읽힌다.

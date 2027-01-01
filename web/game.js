@@ -286,11 +286,13 @@
     farmDeciders.set(d,decide);
     return decide;
   }
+  const forecastReady = new Set(); // 훈련을 마치고 아직 만지지 않은 디지몬
   function logEvent(e) {
     const n = (id) => C.getSpecies(id).name;
     // 로스트·디지에그화·용량 오버 장면의 처음 한 번 안내(원작 0x58·0x59·0x5C)는 육성 화면이 메일을 볼 때 보낸다
     const scene = C.sceneMailOf(e); if (scene !== undefined) sceneMails.add(scene);
     if (e.type === 'trained') {
+      forecastReady.add(e.uid); // 훈련 직후 만지면 진화 예고 (원작 배우 +0x454)
       // 엔진이 확정한 실제 변화량을 마리별로 표시해 동시 훈련도 서로 덮어쓰지 않는다.
       trainingFloats.set(e.uid, {lines:e.changes.split(', '),elapsed:0});
       return log(`${e.name}(은)는 ${e.changes}`);
@@ -346,6 +348,7 @@
       if (p) startCareFx('pet', p, true);
       log(`${e.name}(은)는 쓰다듬어 주자 마음이 편해졌다.`);
     } else if (e.type === 'extended') {
+      if (e.reason === 'bond') hintMails.add(e.uid); // 궁극체 힌트 편지 (원본 0x2116914). 메일함이 비면 checkSchedule이 보낸다
       // 원본 +0x4C 수명 연장 (랭크 때문에 못 한 진화, 또는 수명이 다할 때 유대·배틀 조건 — 웹판 유대 70 + 세대별 배틀). 알림·기록은 띄우지 않는다 (형규 지정 2026-12-19)
     } else if (e.type === 'blocked')
       log(
@@ -884,6 +887,7 @@
   }
   // 장면 안내 대기 (원작은 장면이 끝날 때 보내고, 메일함이 차 있으면 그냥 넘어간다)
   const sceneMails = new Set();
+  const hintMails = new Set(); // 수명이 늘어 궁극체 힌트 편지를 기다리는 완전체
   function tipMail(key, text) {
     if (view.tips[key]) return;
     view.tips[key] = true;
@@ -1016,6 +1020,12 @@
       if (save.offerCandidate !== undefined && !save.npcOffer) { save = C.rollBattleOffer(save, Math.random); persist(); }
       // 처음 한 번만 오는 안내(원본 0x212961C): 배고픔·스트레스·병·부상·빈사를 처음 보면 한 통씩
       if (!mailOpen) { let t = C.rollTutorialMail(save); for (const id of sceneMails) t = C.sceneMail(t, id); sceneMails.clear(); if (t !== save) { save = t; persist(); } }
+      // 궁극체 힌트 편지: '진화 조건 가림'을 켰을 때만, 메일함이 빈 때 한 통씩 (형규 지정 2027-01-02)
+      if (!mailOpen && hintMails.size && !(save.pendingMails ?? []).length) {
+        const [uid] = hintMails; hintMails.delete(uid);
+        const t = evoHidden() ? C.queueHintMail(save, uid) : save;
+        if (t !== save) { save = t; persist(); }
+      }
       deliverEventMails();
     }
     if (C.isNight(save) && !battle) openDayEnd();
@@ -1788,7 +1798,7 @@
     const field = (x, y, w, text, cls = '', h = 0) => `<span class="info-field ${cls}" style="left:${(x / 256) * 100}%;top:${(y / 192) * 100}%;width:${(w / 256) * 100}%${h ? `;height:${(h / 192) * 100}%` : ''}">${esc(String(text))}</span>`;
     const body =
       `<div class="info-screen" style="background-image:url(assets/ui/tamer_info.png)">` +
-      field(10, 40, 112, '테이머', 'name') +
+      field(10, 40, 112, save.tamerName || '테이머', 'name') +
       field(134, 52, 112, C.rankName(rank)) +
       field(44, 75, 92, `${save.bits.toLocaleString()} bit`) +
       field(44, 117, 92, `${d.year}년차 ${d.seasonName} ${d.day}일`) +
@@ -1839,7 +1849,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal');
+    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal','tamer-name-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;
@@ -2255,29 +2265,32 @@
     if(setup.match){const problems=C.entryProblems(setup.match,team);if(problems.length)return toast(problems.join(', '));}
     // 원본: 타이틀 참가비는 출전을 정할 때 내고, 모자라면 출전할 수 없다 (overlay9_10 0x2115DE8)
     if(setup.match?.fee){const paid=C.payEntryFee(save,setup.match);if(!paid.ok)return toast('소지금이 부족합니다.');save=paid.save;persist();log(`참가비 ${setup.match.fee.toLocaleString('ko-KR')} ฿ 지불`);}
-    const {foes,map}=prepared??prepareBattle(setup);
+    const red = setup.practice ? setup.practice.red.map((uid) => save.digimon.find((d) => d.uid === uid)) : null;
+    if (red && (red.some((d) => !d || !canFight(d)) || C.practiceProblem(team.map((d) => d.uid), setup.practice.red))) return toast('연습 배틀 팀을 다시 정해 주세요.');
+    const {foes,map}=red?{foes:C.practiceEntrants(red,C.tamerBonusPercent(save)),map:prepared.map}:prepared??prepareBattle(setup);
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.tamerBonusPercent(save)) : C.entrantOf(d, undefined, C.tamerBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
+      red ? C.practiceEntrants(team, C.tamerBonusPercent(save)) : team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.tamerBonusPercent(save)) : C.entrantOf(d, undefined, C.tamerBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
       Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
     );
-    save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
+    if (!red) save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
-    // 윗화면 이름 칸: 왼쪽은 테이머 이름(통신 대전에 쓴 이름, 없으면 '나'), 오른쪽은 상대 테이머·팀 이름
-    let tamer = ''; try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ }
+    // 윗화면 이름 칸: 왼쪽은 테이머 이름(없으면 통신 대전에 쓴 이름·'나'), 오른쪽은 상대 테이머·팀 이름
+    let tamer = save.tamerName || ''; if (!tamer) { try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ } }
     const foeName = prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
       || setup.link?.tamer || (setup.free && setup.free.label.replace(/^Lv\d+ /, '')) || '상대';
     // 케이지 편집 중에 배틀을 열었으면 편집을 끝낸다. 편집 중에는 육성 시간과 진화 연출이 멈춰 있어서, 그대로 두면 배틀 뒤 시간이 흐르지 않고
     // 배틀로 생긴 진화 연출이 끝나지 않아 화면이 멈췄다(형규 제보 2026-12-05). (board가 없는 화면 시험 환경에서도 돌도록 typeof로 확인)
     if (typeof board !== 'undefined') board.close?.();
-    battle = { names: [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
+    battle = { names: setup.practice ? [...C.PRACTICE_TEAMS] : [tamer || '나', foeName], setup, state, map, statusEffects:window.createBattleStatusEffects?.(), health:window.createHpBars?.(), assetWait:0, visualTime:0, paused:false, presentation:window.createBattlePresentation(), acc: 0, flashes: [], done: false, motion:new Map(), actions:new Map(), effects:window.createBattleEffects() };
     // 배틀 시작·끝 연출 (원본 overlay9_19 배틀 단계, battle-intro.js). '짧게'는 READY!·FIGHT!만 (웹판 옵션)
-    battle.teams=[0,1].map(t=>{const us=state.units.filter(u=>u.team===t);return {name:t===0?(save.teamName||tamer||'우리'):battle.names[t],ids:us.map(u=>u.id),names:us.map(u=>u.name)};});
+    // 연습 배틀: 두 팀 이름은 원작처럼 블루·레드 (txt_list 667·668)
+    battle.teams=[0,1].map(t=>{const us=state.units.filter(u=>u.team===t);return {name:t===0&&!setup.practice?(save.teamName||tamer||'우리'):battle.names[t],ids:us.map(u=>u.id),names:us.map(u=>u.name)};});
     battle.intro=window.createBattleIntro?.({mode:battleIntroMode(),mapId:map?.id??0,teams:battle.teams})??null;
     const holder=setup.match&&C.titleHolder(setup.match.id);
     if(holder)log(`${setup.title} 홀더 「${holder.name}」 등장`);
@@ -2646,14 +2659,17 @@
     // 원본 판정 0x021115FC: 남은 수·HP 비율까지 같으면 무승부(이긴 것으로 치지 않음)
     const draw = b.state.winner === null;
     // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
-    if (b.setup.link) {
-      const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
+    // 연습 배틀도 같다 (원작은 횟수·승률에 들어가지만 웹판은 남기지 않음, 형규 지정 2027-01-02)
+    if (b.setup.link || b.setup.practice) {
+      const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won || b.setup.practice ? 'won' : 'lost'];
       if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
       globalThis.ChampSound?.setMusic?.(resultSong);
       const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
-      battleLog(won ? `승리!${why} (친선 경기)` : draw ? `무승부${why} (친선 경기)` : `패배…${why} (친선 경기)`);
-      log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}`);
-      $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
+      const winner = b.setup.practice && !draw ? `${b.names[won ? 0 : 1]}팀` : '';
+      if (b.setup.practice) battleLog(`${winner ? `${winner} 승리!` : '무승부'}${why} (연습 배틀 · 기록에 남지 않음)`);
+      else battleLog(won ? `승리!${why} (친선 경기)` : draw ? `무승부${why} (친선 경기)` : `패배…${why} (친선 경기)`);
+      log(`${b.setup.title} ${winner ? `${winner} 승리` : won ? '승리' : draw ? '무승부' : '패배'}`);
+      $('#modal-title').textContent = winner ? `${winner} WIN!` : won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
       $('#modal-ok').disabled = false;
       $('#close-modal').disabled = false;
       render();
@@ -2668,6 +2684,8 @@
     // 원본: 이기면 배틀 종류별로 유대가 오르고(예선·타이틀 +3, 본선 +10, 도전장 +1), 챔피언십 연속전(예선·본선) 중간 경기를 이기면 다음 경기 전에 HP 30% 회복
     const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
     const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
+    // 우승 화면에는 배틀한 모습 그대로 선다 (이 배틀로 진화해도 연출은 결과 창을 닫은 뒤)
+    const champTeam = save.digimon.filter((d) => uids.has(d.uid));
     const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
     save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound, tamerPercent: C.tamerBonusPercent(save) }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
@@ -2778,6 +2796,15 @@
     evolution.events.forEach(logEvent);
     render();
     persist();
+    if (won && m?.id === 'final' && !nextRound) showWinnerScene(champTeam);
+  }
+  // 챔피언십 우승 축하 화면 (winner-scene.js, 원작 overlay9_2): 배틀이 끝난 바로 뒤, 결과 창 위에. 끝나거나 건너뛰면 결과 창이 보인다
+  let winnerScene = null;
+  function showWinnerScene(own, others = save.digimon.filter((d) => !d.isEgg && !own.some((o) => o.uid === d.uid))) {
+    if (!window.WinnerScene) return;
+    const drawMon = (ctx, d, x, y, state, age, flip) => body(ctx, d.speciesId, false, x, y, 1, animations.sample(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id], state, age), flip);
+    winnerScene = window.WinnerScene.play({ host: $('#modal'), own, others, drawMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      onDone: () => { winnerScene = null; $('#modal-ok').focus?.(); } });
   }
   function drawArena(dt = 0) {
     const el = $('#arena');
@@ -5232,9 +5259,19 @@
     else if (r.ok&&!C.isSleeping(digi(p.uid))) startCareFx('pet', p, true);
     else if(r.ok)toast(r.message);
     if (r.soothed) log(r.message);
+    showForecast(digi(p.uid));
     render();
     persist();
   };
+  // 진화 예고 (원작 txt_list 13 '[이름](은)는 [진화체]으로 진화할 듯 하다.'): 훈련한 뒤 처음 만질 때, '진화 조건 가림'을 켠 때만
+  function showForecast(d) {
+    if (!d || d.isEgg || C.isSleeping(d) || !forecastReady.delete(d.uid) || !evoHidden()) return;
+    for (const to of C.evolutionForecast(d, C.tamerRank(save))) {
+      const name = C.getSpecies(to).name, c = (name.charCodeAt(name.length - 1) - 0xac00) % 28;
+      const t = `${nameOf(d)}(은)는 ${name}${c && c !== 8 ? '으로' : '로'} 진화할 듯 하다.`;
+      toast(t); log(t);
+    }
+  }
   // 육각 칸을 키우기 전(사육장 960x560)의 저장 좌표를 새 월드 크기로 옮긴다
   if (view.farmWorld !== 2) {
     const kx = board.world.w / 960, ky = board.world.h / 560;
@@ -5442,6 +5479,8 @@
   $('#close-modal').onclick = () => { globalThis.ChampSound?.play('cancel'); closeModal(); }; // 원작 닫기 UI_SE_015_2
   $('#modal').addEventListener('cancel', (e) => {
     e.preventDefault();
+    if (winnerScene) return winnerScene.skip(); // 우승 화면이 떠 있으면 그것만 넘긴다
+    if ($('#modal').classList.contains('tamer-name-modal')) return; // 테이머 이름은 꼭 정한다
     closeModal();
   });
   // 세 화면은 열 때마다 본문을 새로 만든다. 닫힌 뒤에도 마지막 캔버스와 버튼의
@@ -5519,13 +5558,61 @@
       render();
     };
     showModal('진화 조건을 보여 줄까요?', `<p>디지몬이 어떤 조건으로 진화하는지 진화 칸에 모두 보여 드릴 수 있습니다.</p>
-<p>원작처럼 조건을 가리고 직접 찾아가며 키울 수도 있습니다. 가리면 진화 칸의 조건이 <b>???</b>로 보입니다.</p>
+<p>원작처럼 조건을 가리고 직접 찾아가며 키울 수도 있습니다. 가리면 진화 칸의 조건이 <b>???</b>로 보이고, 대신 진화 예고와 궁극체 힌트 편지를 받을 수 있습니다.</p>
 <p class="hint">옵션 → 게임에서 언제든 바꿀 수 있습니다.</p>
 <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-evo-ask="show">조건 보기</button><button type="button" class="tbtn small blue" data-evo-ask="hide">조건 가리기 (원작처럼)</button></div>`, 'TAMER GUIDE', '나중에 옵션에서 정하기');
     const body = $('#modal-body');
     body.querySelector('[data-evo-ask="show"]').onclick = () => { choose(false); closeModal(); };
     body.querySelector('[data-evo-ask="hide"]').onclick = () => { choose(true); closeModal(); };
     $('#modal-ok').onclick = () => { choose(false); closeModal(); };
+  }
+  // 테이머 이름 (형규 지정 2027-01-02): 새 게임은 시작할 때, 이름이 없는 기존 저장은 이어할 때 한 번 꼭 정한다. 정한 뒤 after를 부른다.
+  // 묻는 글은 원작 첫 편지(mail_text 92). 다른 창(하루 마감 등)이 열려 있으면 닫힐 때까지 기다린다
+  function askTamerName(after) {
+    if (save.tamerName) return after?.();
+    if (titleOpen) return; // 기다리는 사이 시작 화면으로 돌아갔다
+    if (document.querySelector('dialog[open]') || dayEnding) return void setTimeout(() => askTamerName(after), 500);
+    let old = ''; try { old = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 없음 */ }
+    showModal('테이머 등록', `<p>${esc(C.mailText(92)).replace(/\n/g, ' ')}</p>
+      <label class="rename-field">이름 <input id="tamer-input" maxlength="${C.TAMER_NAME_MAX * 2}" value="${esc([...old].slice(0, C.TAMER_NAME_MAX).join(''))}" autocomplete="off" spellcheck="false"></label>
+      <p id="tamer-count" class="hint" role="status"></p>
+      <p class="hint">나중에 옵션 → 테이머 정보에서 <b>한 번</b> 바꿀 수 있습니다.</p>`, 'TAMER', '이름 정하기');
+    $('#modal').classList.add('tamer-name-modal');
+    $('#close-modal').disabled = true;
+    const input = $('#tamer-input'), count = $('#tamer-count');
+    const show = () => { const n = [...input.value.trim()].length; count.textContent = `${n}/${C.TAMER_NAME_MAX}글자${n > C.TAMER_NAME_MAX ? ' · 너무 깁니다' : ''}`; $('#modal-ok').disabled = !n || n > C.TAMER_NAME_MAX; };
+    input.oninput = show; show();
+    const apply = () => {
+      const r = C.setTamerName(save, input.value);
+      if (!r.ok) return toast(r.message);
+      save = r.save; persist(); log(r.message);
+      $('#modal').classList.remove('tamer-name-modal');
+      closeModal(); render();
+      after?.();
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('#modal-ok').disabled) apply(); } };
+    $('#modal-ok').onclick = apply;
+    setTimeout(() => { input.focus(); input.select(); }, 0);
+  }
+  // 옵션 → 테이머 정보: 이름과 변경권. 바꾸기를 누르면 입력 칸이 열리고, 저장하면 변경권 한 장을 쓴다
+  function renderTamerOptions(box, message = '') {
+    const left = save.tamerRenames ?? 0;
+    box.hidden = titleOpen || !!hunt || !!battle || !save.tamerName;
+    if (box.hidden) return;
+    box.innerHTML = `<h3>테이머 정보</h3>
+      <div class="opt-line"><b>${esc(save.tamerName)}</b><button type="button" class="opt-btn" data-tamer-edit ${left > 0 ? '' : 'disabled'}>이름 바꾸기</button><span class="opt-note">이름 변경권 ${left}장${left > 0 ? '' : ' · 이미 썼습니다'}</span></div>
+      <div class="tamer-rename" hidden><input type="text" maxlength="${C.TAMER_NAME_MAX * 2}" value="${esc(save.tamerName)}" aria-label="새 테이머 이름" autocomplete="off" spellcheck="false"><button type="button" class="opt-btn" data-tamer-save>변경권 쓰고 바꾸기</button><button type="button" class="opt-btn" data-tamer-cancel>취소</button></div>
+      <p class="opt-note" role="status">${esc(message)}</p>`;
+    const row = box.querySelector('.tamer-rename'), input = row.querySelector('input'), status = box.querySelector('[role=status]');
+    box.querySelector('[data-tamer-edit]').onclick = () => { row.hidden = false; status.textContent = `${C.TAMER_NAME_MAX}글자까지. 바꾸면 변경권을 써서 다시 바꿀 수 없습니다.`; input.focus(); input.select(); };
+    box.querySelector('[data-tamer-cancel]').onclick = () => renderTamerOptions(box);
+    const apply = () => {
+      const r = C.setTamerName(save, input.value);
+      if (!r.ok) { status.textContent = r.message; return; }
+      save = r.save; persist(); log(r.message); renderTamerOptions(box, r.message);
+    };
+    box.querySelector('[data-tamer-save]').onclick = apply;
+    input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); apply(); } };
   }
   // 상점 선택·사냥 지구본·배틀을 그대로 둔 채 그 위에 옵션만 연다.
   // 공용 창을 다시 그리거나 장면의 배경곡을 바꾸지 않는다. 음량 저장과 적용은 game-audio.js가 맡는다.
@@ -5538,6 +5625,7 @@
     if (optionsDialog.open) return;
     const panel = optionsDialog.querySelector('.options');
     if (!panel.childElementCount) panel.innerHTML = `
+      <section data-tamer-options hidden></section>
       <section data-local-records hidden></section>
       <h3>소리</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-sound-toggle aria-label="게임 소리">소리 켜짐</button><button type="button" class="opt-btn" data-sound-reset>소리 기본값</button></div>
@@ -5546,7 +5634,7 @@
       <h3>화면</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
       <h3>게임</h3>
-      <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 칸의 조건이 ???로 가려집니다 (시험 중)</span></div>
+      <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 칸의 조건이 ???로 가려지고, 진화 예고와 힌트 편지가 옵니다</span></div>
       <div class="opt-line"><button type="button" class="opt-btn" data-battle-intro-toggle></button><span class="opt-note">짧게: 소환·중계 없이 READY!·FIGHT!만 (배틀 중 화면을 누르면 언제든 건너뜀)</span></div>
     `;
     if (typeof syncBattleIntroToggle === 'function') syncBattleIntroToggle();
@@ -5558,6 +5646,8 @@
     }
     globalThis.ChampSound?.refresh?.();
     window.HuntLiquid?.sync?.();
+    const tamerBox = panel.querySelector('[data-tamer-options]');
+    if (tamerBox && typeof renderTamerOptions === 'function') renderTamerOptions(tamerBox); // 옵션 창만 떼어 시험할 때는 없음
     const records = panel.querySelector('[data-local-records]');
     if (records) {
       records.hidden = !!(hunt || battle);
@@ -5723,7 +5813,8 @@
     $('#title-continue').onclick = () => {
       const fresh = !hadSave;
       closeTitle();
-      if (fresh) tutorial?.startForNewGame(); else tutorial?.offerOnce(); // 처음이면 안내 시작, 기존 저장이면 한 번만 묻는다
+      // 테이머 이름부터 정하고, 처음이면 안내 시작, 기존 저장이면 한 번만 묻는다
+      askTamerName(() => { if (fresh) tutorial?.startForNewGame(); else tutorial?.offerOnce(); });
       setTimeout(askEvoHideOnce, 1500); // 진화 조건 가리기: 안내·튜토리얼이 끝난 뒤 한 번
     };
     $('#title-new').onclick = () => {
@@ -5738,7 +5829,7 @@
     $('#title-yes').onclick = () => {
       startNewGame();
       closeTitle();
-      tutorial?.startForNewGame();
+      askTamerName(() => tutorial?.startForNewGame());
       setTimeout(askEvoHideOnce, 1500);
     };
     $('#title-help').onclick = () => $('#help').click();
