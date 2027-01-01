@@ -307,6 +307,8 @@
     else if (e.type === 'evolved') {
       log(e.memory ? `✦ 기억 진화! ${n(e.from)}이(가) 예전 생의 모습 ${n(e.to)}(으)로 진화했습니다!` : `✦ ${n(e.from)}이(가) ${n(e.to)}(으)로 진화했습니다!`);
       evolutionScene.enqueue(e);
+    } else if (e.type === 'egg' && e.reason === 'manual') {
+      log(e.partner ? '조그레스 짝도 디지에그로 돌아갔습니다.' : `${n(e.from)} → 디지에그 (직접 선택)`);
     } else if (e.type === 'egg' && e.reason === 'sick') {
       log(`${n(e.from)}이(가) 빈사 상태로 방치되어 쓰러졌습니다… 디지에그로 돌아갔습니다.`);
       toast(`${n(e.from)} → 디지에그`);
@@ -780,6 +782,7 @@
     if(hunt)refreshGear();
 
     renderPartnerTabs();
+    renderEggChoice(d, locked);
 
     // 디지몬이 한 마리도 없을 때 (원작처럼 마지막 한 마리도 로스트 — 형규 지정 2026-12-25): 사냥에서 다시 잡아 이어 간다
     if (!d) {
@@ -2108,6 +2111,44 @@
   $('#more-cage')?.addEventListener('click', () => { if (!farmInputBlocked() && !board.editing) $('#edit-cages')?.click(); });
   document.addEventListener('click', (e) => { if (moreMenu && !moreMenu.hidden && !e.target.closest?.('#more-menu,#more-btn')) setMore(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreMenu && !moreMenu.hidden) { setMore(false); moreBtn?.focus(); } });
+  function renderEggChoice(d, locked) {
+    const btn = $('#return-egg');
+    if (!btn) return;
+    const ticks = d ? C.manualEggRemaining(d) : null;
+    if (btn.hidden !== (ticks === null)) btn.hidden = ticks === null;
+    if (ticks === null) return;
+    btn.disabled = locked || ticks !== 0;
+    if (!ticks) return setText('#return-egg', '디지에그로 돌아가기');
+    const total = ticks * C.CARE_TICK_MINUTES, hours = Math.floor(total / 60), minutes = total % 60;
+    const left = [hours && `${hours}시간`, minutes && `${minutes}분`].filter(Boolean).join(' ');
+    setText('#return-egg', `디지에그화 · 수명 ${C.MANUAL_EGG_PERCENT}%까지 ${left}`);
+  }
+
+  // 사육장 안에서의 선택이다. 취소해도 다른 개체의 훈련이 중단되지 않게 leaveFarm은 부르지 않는다.
+  function manualEggMenu() {
+    const d = current();
+    if (farmInputBlocked() || !d || C.manualEggRemaining(d) !== 0) return;
+    const target = d.jogress ? '조그레스가 풀리고 두 마리가 각각 디지에그로 돌아갑니다.' : '지금 디지에그로 돌아갑니다.';
+    showModal('디지에그로 돌아갈까요?',
+      `<p><b>${esc(nameOf(d))}</b> · ${target}</p><p>수명이 다했을 때처럼 디지에그화 횟수와 보너스가 적용됩니다. 이번 생의 배틀 기록은 초기화되며 되돌릴 수 없어요.</p><div class="tbtn-row"><button type="button" class="tbtn small" id="confirm-egg">디지에그로 돌아간다</button></div>`,
+      'DIGI-EGG', '계속 키운다');
+    $('#modal-ok').focus?.();
+    $('#confirm-egg').onclick = () => {
+      if (!$('#modal').open || current()?.uid !== d.uid) return;
+      const result = C.returnToEgg(save, d.uid);
+      closeModal();
+      if (!result.ok) return toast(result.message);
+      save = result.save;
+      feeding.delete(d.uid);
+      trainingFloats.delete(d.uid);
+      result.events.forEach(logEvent);
+      render(); // 비워진 용량으로 다른 디지몬의 진화 조건도 즉시 다시 확인한다.
+      persist();
+      toast(result.message);
+    };
+  }
+  $('#return-egg')?.addEventListener('click', manualEggMenu);
+
   function releaseMenu() {
     leaveFarm();
     const d = current();

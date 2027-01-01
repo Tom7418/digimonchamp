@@ -10,6 +10,29 @@ function setup(){
  vm.runInContext(src.slice(a,b)+'}',ctx);
  return {src,ctx,nodes,events,get persisted(){return persisted;}};
 }
+test('궁극체 수명 버튼은 70%에 열리고 확인을 취소하거나 두 번 눌러도 중복 저장하지 않는다',()=>{
+ const s=setup(),c=s.ctx;
+ const button=s.nodes['#return-egg']={addEventListener(_,fn){this.click=fn;}};
+ const dialog=s.nodes['#modal']={open:false};
+ Object.assign(c,{farmInputBlocked:()=>dialog.open,trainingFloats:new Map(),
+  showModal:()=>{dialog.open=true;},closeModal:()=>{dialog.open=false;},
+  setText:(key,text)=>{s.nodes[key].textContent=text;}});
+ const start=s.src.indexOf('  function renderEggChoice(');
+ vm.runInContext(s.src.slice(start,s.src.indexOf('  function releaseMenu()',start)),c);
+ const d=c.ChampCore.newDigimon(1,'워그레이몬');
+ c.save.digimon=[d];d.stageAge=21167;
+ c.renderEggChoice(d,false);
+ assert.equal(button.disabled,true);assert.match(button.textContent,/2분/);
+ button.click();assert.equal(dialog.open,false);
+ d.stageAge++;c.renderEggChoice(d,false);
+ assert.equal(button.disabled,false);assert.equal(button.hidden,false);
+ button.click();assert.equal(dialog.open,true);
+ c.closeModal();assert.equal(c.current().isEgg,false);assert.equal(s.persisted,0);
+ button.click();const confirm=s.nodes['#confirm-egg'].onclick;
+ confirm();confirm();assert.equal(s.persisted,1);assert.equal(c.current().isEgg,true);
+ assert.equal(s.events.length,1);assert.equal(s.events[0].reason,'manual');
+ c.renderEggChoice(c.current(),false);assert.equal(button.hidden,true);
+});
 test('놓아주기로 용량을 비우면 먹이 참조 오류 없이 전체 진화를 즉시 재평가한다',()=>{
  const s=setup(),c=s.ctx;
  vm.runInContext(`save.digimon=[...[1,2,3,4].map(uid=>C.newDigimon(uid,'코로몬')),C.newDigimon(5,'그레이몬')];save.digimon[1].ap.물=45; /* 코로몬 12G×4 + 그레이몬 16G = 64G 가득 */feeding.set(1,{});feeding.set(3,{});`,c);

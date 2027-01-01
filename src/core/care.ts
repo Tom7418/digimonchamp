@@ -508,7 +508,7 @@ export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s 
 
 export type FarmEvent =
   | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean }
-  | { type: 'egg'; uid: number; from: string; reason?: 'sick' }
+  | { type: 'egg'; uid: number; from: string; reason?: 'sick' | 'manual'; partner?: boolean }
   | { type: 'lost'; uid: number; name: string; reason: string }
   | { type: 'sick'; uid: number; name: string }
   | { type: 'injured'; uid: number; name: string }
@@ -952,6 +952,10 @@ function toEgg(d: Digimon, rng: Rng): Digimon {
   return {
     ...d,
     isEgg: true,
+    dying: false,
+    dyingMinutes: 0,
+    trainMinutes: 0,
+    trainDone: false,
     eggTaps: 0,
     eggs,
     stageAge: 0,
@@ -987,6 +991,40 @@ function toEgg(d: Digimon, rng: Rng): Digimon {
     lonelyMinutes: 0,
     crampedMinutes: 0,
   };
+}
+
+// 자연 전환과 직접 전환 모두 조그레스 짝의 알을 몸 바로 뒤에 새 UID로 넣는다.
+function appendWithPartner(next: Digimon[], d: Digimon, nextUid: number, events: FarmEvent[], manual = false): number {
+  if (!d.pendingEgg) {
+    next.push(d);
+    return nextUid;
+  }
+  const { pendingEgg, ...own } = d;
+  next.push(own, { ...pendingEgg, uid: nextUid });
+  events.push({ type: 'egg', uid: nextUid, from: d.speciesId, ...(manual ? { reason: 'manual' as const, partner: true } : {}) });
+  return nextUid + 1;
+}
+
+// 웹판 선택 기능. 표시용 시간은 버림하므로 경계 판정은 사육 틱으로 한다.
+export const MANUAL_EGG_PERCENT = 70;
+export function manualEggRemaining(d: Digimon): number | null {
+  if (d.isEgg || getSpecies(d.speciesId).stage !== 6) return null;
+  return Math.max(0, Math.ceil(lifespanOf(d) * MANUAL_EGG_PERCENT / 100) - d.stageAge);
+}
+
+export function returnToEgg(save: SaveData, uid: number, rng: Rng = defaultRng): ActionResult & { events: FarmEvent[] } {
+  const index = save.digimon.findIndex(d => d.uid === uid);
+  const d = save.digimon[index];
+  const events: FarmEvent[] = [];
+  if (!d || manualEggRemaining(d) !== 0) {
+    return { ...fail(save, `궁극체 수명의 ${MANUAL_EGG_PERCENT}%가 지나야 디지에그로 돌아갈 수 있어요.`), events };
+  }
+  const digimon = save.digimon.slice(0, index);
+  events.push({ type: 'egg', uid, from: d.speciesId, reason: 'manual' });
+  const nextUid = appendWithPartner(digimon, toEgg(d, rng), save.nextUid, events, true);
+  digimon.push(...save.digimon.slice(index + 1));
+  return { ok: true, save: { ...save, digimon, nextUid }, events,
+    message: d.jogress ? '두 마리가 각각 디지에그로 돌아갔습니다.' : '디지에그로 돌아갔습니다.' };
 }
 
 function finishTraining(d: Digimon, season: number, rng: Rng, cageLevels: Record<string, number> | undefined, events: FarmEvent[]) {
@@ -1343,15 +1381,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     }
     free -= (r.isEgg ? EGG_CAP : getSpecies(r.speciesId).cap) - before;
     seen.add(r.speciesId);
-    if (r.pendingEgg) {
-      // 조그레스 몸이 알로 돌아가면 짝의 알도 함께 나온다(웹판). 알은 용량을 차지하지 않는다
-      const { pendingEgg, ...own } = r;
-      next.push(own as Digimon, { ...pendingEgg, uid: nextUid });
-      events.push({ type: 'egg', uid: nextUid, from: r.speciesId });
-      nextUid++;
-      return;
-    }
-    next.push(r);
+    nextUid = appendWithPartner(next, r, nextUid, events);
   });
   let current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
   if (!autoCare.screen && !sleep) current = autoCareFallback(current, autoCare.reservedMeat ?? 0);

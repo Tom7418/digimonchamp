@@ -15,6 +15,7 @@ import { evolvedResistance } from '../src/core/stats';
 import { seedMemory, preEvolutions, ORIGINAL_BABY_I, randomBabyI, completeTraining, evaluateEvolutions, advance, advanceOffline, nextMorningClock, capture, cleanOne, endDay, isSleeping, isTraining, isNight, eggSpriteIndex, eatHp, cageLevelUp, bellyAdd, CURE_CHANCE, trainingSideDelta, trainingSidePreview, TREAT_CHANCE, trainingHpCost, facilityHpEffects, remember, memoryEvolution, feed, feedRotten, freshSave as freshEggSave, cancelTraining, facilityCareEffects, lifeEndWarning, LIFE_WARN_RATIO, leaveFarmProtein, WAKE_CHANCE, WAKE_EARLY, newDigimon, setCage, tickFarm, shopItems, upgradeSave, poopInterval, cure, treat, STRESS, pet, PET, buy , buyMany, shopMaxBuy, relocate, trainingBlocker, isTrainingCage, BOND, CONTAGION, mateBond, settleMates, GRUMBLE, cleanRelief, petStart, dropped, cagePrice, cageUnlocked, hungerTick, ateMeal, HUNGER_TIMER, INJURY, PENALTY_MAX, START_CARE_ITEMS, CARE_ITEM_MAX, shopItemFull, addCareItem, poopDue, poopNow, POOP_MAX, poopCap, napBlocked, release, releaseFromCard, dyingCueSpeed, captureReleased, wantsFood, AUTO_CARE, autoCareFoodLimit, renameTeam, NIGHT_AGE_TICKS } from '../src/core/care';
 import { STAGE_CAP_MAX, jogressCap, naturalStatWidth, EGG_MINUTES, EGG_TAPS, baseResist, CAGES, getCage, getSpecies, originalSpecies, initialStats, statBounds, MINUTES_PER_SECOND, LIFESPAN, CARE_TICK_MINUTES, parseCond, SPECIES, speciesByStage, typicalStats, dateOf, FIELDS } from '../src/core/data';
 import { explain, meets, hints, findEvolution, maxStageForRank, lifespanOf } from '../src/core/evolution';
+import { manualEggRemaining, returnToEgg } from '../src/core/care';
 import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
@@ -4150,6 +4151,42 @@ describe('사냥 아이템 장비 5칸 (원본 테이머 +0xA00)', () => {
   });
 });
 
+describe('궁극체 수명 70% 직접 디지에그화', () => {
+  const rng = () => 0.5;
+  const base = freshEggSave(0);
+  const mega = { ...newDigimon(1, '워그레이몬', rng), stageAge: 21168, bond: 0, battles: 0 };
+  const save = { ...base, digimon: [mega], nextUid: 2 };
+  it('경계 한 틱 전, 다른 세대, 알, 잘못된 UID는 원본을 그대로 둔다', () => {
+    expect(manualEggRemaining({ ...mega, stageAge: 21167 })).toBe(1);
+    for (const d of [{ ...mega, stageAge: 21167 }, { ...mega, speciesId: '메탈그레이몬' }, { ...mega, isEgg: true }]) {
+      const before = { ...save, digimon: [d] };
+      const r = returnToEgg(before, 1, rng);
+      expect(r.ok).toBe(false);
+      expect(r.save).toBe(before);
+      expect(r.events).toEqual([]);
+    }
+    expect(returnToEgg(save, 99, rng).ok).toBe(false);
+  });
+  it('정확히 705시간 36분부터 선택 가능하고 선택 전에는 계속 자란다', () => {
+    expect(manualEggRemaining(mega)).toBe(0);
+    expect(manualEggRemaining({ ...mega, stageAge: 21169 })).toBe(0);
+    expect(tickFarm(save, rng).save.digimon[0].isEgg).toBe(false);
+    const r = returnToEgg(save, 1, rng);
+    expect(r.ok).toBe(true);
+    expect(r.save.clock).toBe(save.clock);
+    expect(r.save.nextUid).toBe(save.nextUid);
+    expect(r.events).toEqual([{ type:'egg', uid:1, from:'워그레이몬', reason:'manual' }]);
+    const egg = r.save.digimon[0];
+    expect(egg).toMatchObject({ isEgg:true, uid:1, stageAge:0, eggs:mega.eggs+1, bond:0 });
+    expect(egg.memory?.first[6]).toBe('워그레이몬');
+    expect(mega.isEgg).toBe(false);
+    expect(returnToEgg(r.save, 1, rng).ok).toBe(false);
+    const natural = tickFarm({ ...save, digimon:[{ ...mega, stageAge:lifespanOf(mega) }] }, rng).save.digimon[0];
+    expect(natural.isEgg).toBe(true);
+    expect(egg.eggTraining).toEqual(natural.eggTraining);
+  });
+});
+
 describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
   const mon = (uid: number, sp: string, patch: Partial<Digimon> = {}): Digimon => ({ ...newDigimon(uid, sp), hunger: 100, cage: '미니 운동장', cageInstance: 'c1', trainDone: true, ...patch });
   const farm = (digimon: Digimon[], clock = 10 * 60 + 4) => ({ ...freshEggSave(0), clock, digimon }) as SaveData; // 짝수 분: 다음 1분이 사육 틱
@@ -4739,6 +4776,12 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const eggs = tickFarm({ ...omega.save, digimon: [{ ...o, stageAge: 10 ** 7, bond: 0 }] }, () => 0.5).save.digimon;
     expect(eggs.map((d) => [d.isEgg, d.memory?.first[6]])).toEqual([[true, '워그레이몬'], [true, '메탈가루몬']]);
     expect(eggs[1].memory?.second[6]).toBe('피에몬'); // 짝이 전에 기억하던 모습은 둘째 칸으로 밀림 (원작 기억 규칙)
+    const manual = returnToEgg({ ...omega.save, digimon:[{ ...o, stageAge:21168 }] }, o.uid, () => 0.5);
+    expect(manual.save.digimon.map(d => [d.uid,d.isEgg,d.memory?.first[6],d.pendingEgg]))
+      .toEqual([[o.uid,true,'워그레이몬',undefined],[omega.save.nextUid,true,'메탈가루몬',undefined]]);
+    expect(manual.save.nextUid).toBe(omega.save.nextUid+1);
+    expect(manual.events).toHaveLength(2);
+    expect(manual.save.digimon.map(d=>d.eggs)).toEqual(eggs.map(d=>d.eggs));
     expect(JSON.stringify(eggs.map((d) => d.memory))).not.toContain('오메가몬');
   });
   it('파일드라몬 → 황제드라몬: 파이터 모드 (용100+백신60+성50+배틀20+승률60+에그2, 형규 지정), 사이버드라몬은 황제드라몬 대신 파워드라몬', () => {

@@ -286,6 +286,10 @@ dialog p,dialog li{color:#e3f2ff}
 #training-info { width:100%; margin:0 0 12px; padding:8px 10px; border:1px solid #33515f; border-radius:8px; background:#132c3b; color:#eef6f8; font-weight:700; letter-spacing:.02em; cursor:pointer; }
 #training-info:not(:disabled):hover, #training-info:focus-visible { border-color:#ffd36a; background:#1b3a4c; color:#ffe5a4; }
 #training-info:disabled { opacity:.45; cursor:not-allowed; }
+#return-egg { width:100%; margin:7px 0 0; padding:9px 4px; border:1px solid #ffcb62; border-radius:7px; color:#ffe6a4; background:#403212; font-size:13px; font-weight:700; cursor:pointer; }
+#return-egg:disabled { background:#142f43; color:#b9d5e7; border-color:#365b74; cursor:default; }
+#return-egg:enabled:is(:hover,:focus-visible) { background:#664911; color:white; }
+#return-egg[hidden] { display:none; }
 #training-cage { max-width:100%; padding:6px; }
 .training-effects-table { width:100%; border-collapse:collapse; margin:14px 0; }
 .training-effects-table caption { text-align:left; color:#ffd36a; font-weight:700; padding:4px 10px; }
