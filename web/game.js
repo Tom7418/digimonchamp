@@ -537,6 +537,8 @@
       t?.fee ? ['참가비', `${t.fee.toLocaleString('ko-KR')} bit`] : null,
       ['참가 조건', m.limits ? esc(m.limits) : '없음'],
       m.won ? ['획득', left === null ? '이미 딴 타이틀' : `이미 딴 타이틀 · 오늘 반복 상금 ${left}회 남음`] : null,
+      m.won && C.titleGrowthSteps(save, m.id) > 0 ? ['난이도', `딴 뒤 ${C.titleGrowthSteps(save, m.id)}년이 지나 더 강해짐`] : null,
+      (m.id === 'prelim' || m.id === 'final') && C.championshipLevel(save) > 0 ? ['난이도', `본선 ${C.championshipLevel(save)}회 우승 · 우승할수록 진화하고 강해짐`] : null,
     ].filter(Boolean);
     return `<div class="sched-detail">${story ? `<p>${esc(story)}</p>` : ''}${rules ? `<p class="sched-rules">${rules}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
   }
@@ -569,7 +571,7 @@
   // HP와 포만감이 변해도 움직이는 HP 막대를 새로 만들지 않는다.
   let lastVitals;
   function renderVitals(d) {
-    const max = d.isEgg ? 0 : C.effectiveStats(d).hp;
+    const max = d.isEgg ? 0 : C.effectiveStats(d, C.tamerBonusPercent(save)).hp;
     const hp = d.isEgg ? 0 : Math.round(C.hpOf(d) * max / Math.max(1, d.stats.hp));
     const hunger = d.hunger;
     let v = lastVitals;
@@ -598,7 +600,8 @@
   let statsKey;
   function renderStats(d) {
     // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
-    const key = JSON.stringify([d.speciesId, d.isEgg, C.eggBonusPercent(d), d.stats, d.potential, d.ap, d.resistance]);
+    const champPct = C.championBonusPercent(save), regPct = C.registryBonus(save).stat, picks = d.isEgg ? 0 : C.championPicksLeft(save);
+    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance]);
     if (statsKey === key) return;
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
@@ -610,7 +613,7 @@
       // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
       return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
     };
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('') + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
     const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
@@ -760,6 +763,7 @@
     $('#next-day').disabled = arenaActive || titleOpen || dayEnding;
     $('#training-info').disabled = !d || arenaActive || !!hunt;
     const locked = arenaActive || !!hunt;
+    const regBtn = $('#more-registry'); if (regBtn && regBtn.hidden === !!save.champion) regBtn.hidden = !save.champion;
     document.querySelectorAll('[data-action]').forEach((b) => {
       if (b.disabled !== locked) b.disabled = locked;
     });
@@ -1747,6 +1751,7 @@
     if (action === 'shop') shopMenu();
     if (action === 'tamer') tamerInfo();
     if (action === 'dex') dexMenu();
+    if (action === 'registry') registryMenu();
     if (action === 'release') releaseMenu();
     if (action === 'hunt') huntMenu();
   }
@@ -1796,7 +1801,7 @@
       field(118, 70, 100, `${open} / ${C.FIELDS.length}`, '', 12) +
       field(118, 113, 100, `${battles}회`, '', 12) +
       field(118, 135, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-', '', 12) +
-      `</div><p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
+      `</div>${C.championWins(save) ? `<p class="hint">챔피언십 본선 우승 <b>${C.championWins(save)}회</b> · 모든 디지몬 능력치 <b>+${C.championBonusPercent(save)}%</b>${C.championPicksLeft(save) ? ` · 개체값 올리기 ${C.championPicksLeft(save)}회 남음` : ''}</p>` : ''}<p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
     showModal('테이머 정보', body, 'TAMER INFO');
     $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
@@ -2150,6 +2155,40 @@
   }
   $('#return-egg')?.addEventListener('click', manualEggMenu);
 
+  // 디지몬 등록 (2회차 도감 보상, 형규 지정 2027-01-01, core registry.ts). 본선에서 우승한 뒤에만 메뉴에 보인다
+  // 화면은 도감과 같은 틀(registry-view.js, 형규 지정). 고른 탭과 목록 거르기는 다시 열어도 유지한다
+  let registryTab = 'register', registryFilter = 'all';
+  function registryMenu(selectedNo = null, just = false) {
+    leaveFarm();
+    const scroll = $('#modal-body').querySelector('.registry-browser .dex-grid')?.scrollTop || 0;
+    showModal('디지몬 등록', window.registryViewHtml(C, save, selectedNo, esc, registryTab, registryFilter, just), 'REGISTRY');
+    const body = $('#modal-body'), grid = body.querySelector('.dex-grid');
+    if (grid) grid.scrollTop = scroll;
+    const redraw = (focus, no = selectedNo) => { registryMenu(no); $('#modal-body').querySelector(focus)?.focus({ preventScroll: true }); };
+    for (const b of body.querySelectorAll('[data-reg-no]')) b.onclick = () => { registryTab = 'register'; redraw(`[data-reg-no="${b.dataset.regNo}"]`, +b.dataset.regNo); };
+    for (const b of body.querySelectorAll('[data-reg-tab]')) b.onclick = () => { globalThis.ChampSound?.play('menu'); registryTab = b.dataset.regTab; redraw(`[data-reg-tab="${registryTab}"]`); };
+    for (const b of body.querySelectorAll('[data-reg-filter]')) b.onclick = () => { registryFilter = b.dataset.regFilter; if (grid) grid.scrollTop = 0; redraw(`[data-reg-filter="${registryFilter}"]`); };
+    for (const b of body.querySelectorAll('[data-register]')) b.onclick = () => registerConfirm(+b.dataset.register);
+  }
+  function registerConfirm(uid) {
+    const d = save.digimon.find((x) => x.uid === uid);
+    if (!d || C.registerReason(save, d)) return;
+    const name = nameOf(d), no = C.DEX_ORDER.indexOf(d.speciesId) + 1;
+    showModal('이 디지몬을 등록할까요?', `<div class="reg-confirm-art">${window.dexPortraitHtml(d.speciesId, { fit: [200, 130, 3] })}</div><p class="release-warn">⚠ <b>${esc(name)}</b>을(를) 등록하면 <b>사육장을 떠나고 되돌릴 수 없습니다.</b> 사냥터에서도 다시 만날 수 없습니다.</p><p class="hint">${esc(C.getSpecies(d.speciesId).name)} · +${C.registryPoint(d.speciesId)}점</p>${d.jogress?.partner ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<div class="tbtn-row"><button type="button" class="tbtn small red" id="confirm-register">등록한다</button></div>`, 'REGISTRY', '그만둔다');
+    $('#modal-ok').onclick = () => registryMenu(no);
+    $('#confirm-register').onclick = () => {
+      const r = C.registerDigimon(save, uid);
+      if (!r.ok) return toast(r.message);
+      save = r.save;
+      feeding.delete(uid);
+      view.selected = 0;
+      log(`${name}: ${r.message}`);
+      for (const g of r.gained) log(`등록 보상: ${C.REGISTRY_LABEL[g.kind](g.value)}`);
+      registryTab = 'register';
+      render(); persist(); registryMenu(no, true);
+      toast(r.gained.length ? `등록 보상! ${r.gained.map((g) => C.REGISTRY_LABEL[g.kind](g.value)).join(', ')}` : r.message);
+    };
+  }
   function releaseMenu() {
     leaveFarm();
     const d = current();
@@ -2206,7 +2245,7 @@
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => (setup.link ? C.linkOwnEntrant(d) : C.entrantOf(d))), // 통신 대전은 친선 경기라 HP 가득으로
+      team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.tamerBonusPercent(save)) : C.entrantOf(d, undefined, C.tamerBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
       Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
@@ -2310,11 +2349,13 @@
     // 통신 대전: 친구 팀 코드의 디지몬, 경기장은 무작위
     if(setup.link)return {foes:C.linkEntrants(setup.link),map:C.battleMapFor(undefined,Math.random)};
     // 챔피언십: 라운드마다 원본 팀 중 하나를 무작위로 (overlay9_10 0x2114054). 로비에 팀 이름과 별명을 보인다
-    const champTeam=setup.match?C.championshipTeam(setup.match.id,setup.match.round??0,Math.random):null;
-    if(champTeam!==null){const t=C.npcTeam(champTeam);return {foes:C.npcTeamFoes(champTeam,Math.random),map:C.battleMapFor(setup.match.id,Math.random),opponent:t?.name,members:t?.members};}
+    // 본선을 우승한 다음 해부터 상대가 진화하고 강해진다 (core championship-growth.ts, 형규 지정 2027-01-01)
+    const champ=setup.match?C.championshipLineup(setup.match.id,setup.match.round??0,C.championshipLevel(save),Math.random):null;
+    if(champ)return {foes:champ.foes,map:C.battleMapFor(setup.match.id,Math.random),opponent:champ.name,members:champ.members};
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
-    const foes=(rival||holder)||(setup.free?C.freeBattleFoes(setup.free,Math.random):
+    // 상대 연차 상승: 프리는 2년차부터, 타이틀은 처음 딴 뒤 지난 해만큼 (도전장은 그대로)
+    const foes=rival||(holder&&C.growFoes(holder,C.titleGrowthSteps(save,setup.match.id)))||(setup.free?C.growFoes(C.freeBattleFoes(setup.free,Math.random),C.freeGrowthSteps(save)):
       C.makeEnemies(setup.stage,setup.foes??setup.format,setup.scale,Math.random));
     const map=C.battleMapFor(setup.match?.id,Math.random);
     return {foes,map};
@@ -2614,7 +2655,7 @@
     const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
     const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
     const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
-    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound }) : d)) };
+    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound, tamerPercent: C.tamerBonusPercent(save) }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
@@ -2637,6 +2678,9 @@
     // 원본 결과 화면: 레드·브론즈·골드·챔프로 오르면 사장 메일 예약 (overlay9_8 0x2111978)
     save = C.queueMails(save, C.rankUpMails(before, after));
     const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
+    // 디지몬 등록 보상: 이번 배틀로 번 돈에 %를 더 붙인다
+    const extraPrize = C.prizeBonus(save, save.bits - bitsBefore);
+    if (extraPrize > 0) save = C.addBits(save, extraPrize);
     const gained = save.bits - bitsBefore;
     // 이미 딴 타이틀을 오늘 5번 넘게 다시 이기면 상금이 없다 (웹판 임시, 형규 지정 2026-12-25)
     if (won && m && /^m\d+$/.test(m.id) && !gained && titlesBefore.includes(m.id)) { const t = `오늘은 이 타이틀의 반복 상금(${C.TITLE_REPEAT_PRIZE_LIMIT}회)을 모두 받았습니다.`; battleLog(t); log(t); }
@@ -2656,6 +2700,12 @@
         champLine('🏆 디지몬 챔피언십 우승! 진정한 디지몬 테이머가 되었습니다.');
         globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.sceneBgm?.champion); // 원작 우승 장면(overlay2) SEQ_N_16
         toast('챔피언십 우승!');
+        // 우승 보상 (core champion-reward.ts): 그해 첫 우승에만. 같은 날 다시 이기면 상금만 받는다
+        if (C.championWins(save) > C.championWins(saveBeforeMatch)) {
+          const pct = C.championBonusPercent(save);
+          if (pct > C.championBonusPercent(saveBeforeMatch)) champLine(`우승 ${C.championWins(save)}회 보상: 모든 디지몬의 능력치 보너스가 +${pct}%가 되었습니다.`);
+          champLine('우승 보상: 디지몬 한 마리의 개체값 하나를 한 단계 올릴 수 있습니다. 디지몬 정보의 능력치 아래 단추에서 고르세요.');
+        }
       } else champLine(`${m.id === 'prelim' ? '예선' : '본선'} 탈락… 오늘 다시 1회전부터 출전할 수 있습니다.`);
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
@@ -5259,6 +5309,34 @@
     $('#modal-ok').onclick = apply;
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
+  // 챔피언십 우승 보상: 지금 보고 있는 디지몬의 개체값 하나를 한 단계 올린다 (형규 지정 2027-01-01, core champion-reward.ts)
+  function potentialPickMenu() {
+    const d = current(), left = C.championPicksLeft(save);
+    if (!d || d.isEgg || !left) return;
+    const rows = C.STAT_KEYS.map((k) => {
+      const p = d.potential?.[k], next = C.raisedPotential(p), base = C.statBounds(d.speciesId, k).max, cap = C.digimonBounds(d, d.speciesId, k).max;
+      const tag = (g) => `<em class="potential potential-${g}">${g}</em>`;
+      return `<button type="button" data-pick-stat="${k}" aria-pressed="false" ${next === null ? 'disabled' : ''}><b>${C.STAT_LABEL[k]} ${tag(C.potentialGrade(p))}${next === null ? '' : ` → ${tag(C.potentialGrade(next))}`}</b><small>${next === null ? '이미 가장 높은 등급입니다' : `훈련 최대치 ${cap} → ${C.potentialCap(base, next, k)}`}</small></button>`;
+    }).join('');
+    showModal('개체값 올리기', `<p class="hint"><b>${esc(nameOf(d))}</b>의 개체값 하나를 골라 한 단계 올립니다. 남은 횟수 ${left}회. 훈련으로 올릴 수 있는 최대치가 늘고, 진화하거나 디지에그가 되어도 남습니다.</p>
+      <div class="menu-list two">${rows}</div><p class="hint">올린 뒤에는 되돌릴 수 없습니다. 다른 디지몬을 올리려면 창을 닫고 그 디지몬을 고르세요.</p>`, 'CHAMPION', '올리기');
+    let key = null;
+    const ok = $('#modal-ok');
+    ok.disabled = true;
+    for (const b of $('#modal-body').querySelectorAll('[data-pick-stat]')) b.onclick = () => {
+      key = b.dataset.pickStat;
+      for (const x of $('#modal-body').querySelectorAll('[data-pick-stat]')) x.setAttribute('aria-pressed', String(x === b));
+      ok.disabled = false;
+    };
+    ok.onclick = () => {
+      const after = key && C.raisePotential(save, d.uid, key);
+      if (!after || after === save) return;
+      save = after; persist();
+      const text = `${nameOf(d)}의 ${C.STAT_LABEL[key]} 개체값이 ${C.potentialGrade(save.digimon.find((x) => x.uid === d.uid).potential[key])}(으)로 올랐다!`;
+      log(text); toast(text); closeModal(); render();
+    };
+  }
+  $('#stats')?.addEventListener('click', (e) => { if (e.target.closest?.('[data-potential-pick]')) potentialPickMenu(); });
   $('#rename')?.addEventListener('click', () => renameMenu());
   // 유대 (형규 지정 2026-12-29): 늘 보이지 않고 이름 옆 하트를 누르면 수치를 보인다. 원작은 유대를 화면에 보이지 않는다(웹판 표시)
   let bondOpenUid = null;

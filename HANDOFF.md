@@ -584,5 +584,20 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 패치 글 강조: **핵심 단어**는 노란색, !!주의!!는 붉은색(game.js patchItemHtml, championship.css .pn-key/.pn-warn).
 - 진화 갈래 개편 제안은 비교 페이지(https://claude.ai/artifact/Xjy7JKSuZUD2XRsi9xXqB9)와 Figma 보드에 있고 아직 게임에 넣지 않았다.
 
+## 2027-01-01 Claude (0.76.0 상대 연차 상승)
+- src/core/foe-growth.ts: FOE_GROWTH(%p/단계), FOE_OVER_RATE 0.5, growFoes·freeGrowthSteps·titleGrowthSteps. 적용은 web/game.js prepareBattle(프리·타이틀만, 도전장·챔피언십 제외).
+- 저장 칸 titleYears(처음 딴 해)·championYears(본선 우승한 해). upgradeSave가 옛 저장을 지금 해로 채운다.
+- 챔피언십은 championship-growth.ts: championshipLineup(id, round, level, rng)이 로비용 members와 foes를 함께 돌려준다. level = championshipLevel(save)(올해 전 우승한 해의 수). 팀 번호별 진화 대상은 CHAMP_EVOLUTIONS.
+- 우승 보상 champion-reward.ts: championBonusPercent(save)를 entrantOf·effectiveStats·linkOwnEntrant·encodeLinkTeam·applyBattleResult(opts.tamerPercent)에 넘긴다. 지금은 등록 보상까지 더한 tamerBonusPercent(save)(registry.ts)를 넘긴다. 개체값 올리기 창은 game.js potentialPickMenu, 쓴 횟수는 save.championPicks.
+- 디지몬 등록 registry.ts: save.registry(종 → 등록한 때). 용량은 capacityOf, 상금은 prizeBonus로 더한다. 메뉴는 #more-registry(본선 우승 뒤에만 보임).
+- 2027-01-02 통합 배포에 포함.
 ## 2027-01-01 Claude (0.75.1 케이지 효과 창)
 - 보관하던 케이지 효과 창 개선(로드맵 79)을 0.75.0 위에 올려 배포. game.js trainingMenu, championship.css .cfx*. 규칙·수치 변화 없음.
+
+## 2027-01-01 Claude (0.76.0 디지몬 등록 화면)
+- game.js registryMenu는 registry-view.js의 registryViewHtml을 그리고 단추만 잇는다. 탭·거르기 선택은 registryTab·registryFilter에 남긴다.
+- 이메일 인증 대기 화면 문제는 형규가 해결되었다고 확인(codex/email-verification-review는 배포 대기에서 제외). 추가 디지몬 98종은 제작 중이라 배포하지 않는다.
+
+## 2027-01-02 Codex (0.76.0 통합)
+- 진화표 596갈래, 궁극체 수명 80% 직접 디지에그화, 상대 성장, 우승 보상과 디지몬 등록을 합쳤다. 개체별로 진화 이후 배틀 안내를 갱신한다.
+- 0.76.1 타이틀 메달 화면은 Claude 작업 공간에 따로 남아 있다. 이후 작업은 이 통합본을 기준으로 한다.

@@ -237,6 +237,15 @@ export interface SaveData {
   cageLevels?: Record<string, number>;
   digimon: Digimon[];
   titles: string[];
+  /** 타이틀을 처음 딴 해(타이틀 id → 년차). 딴 뒤 해가 지나면 그만큼 홀더가 강해진다(foe-growth.ts, 형규 지정 2027-01-01).
+   *  옛 저장은 불러올 때 지금 해로 채운다 */
+  titleYears?: Record<string, number>;
+  /** 챔피언십 본선에서 우승한 해(같은 해는 한 번). 우승 횟수 목표·상대 상승에 쓸 기록 */
+  championYears?: number[];
+  /** 우승 보상 '개체값 한 단계 올리기'를 쓴 횟수 (champion-reward.ts, 2027-01-01). 옛 저장은 없음 = 0 */
+  championPicks?: number;
+  /** 등록한 디지몬(종 이름 → 등록한 때, 게임 분). registry.ts, 2027-01-01. 옛 저장은 없음 = 등록 안 함 */
+  registry?: Record<string, number>;
   /** 타이틀 반복 상금 기록 (웹판 임시, 형규 지정 2026-12-25): 그날(연·계절·날) 이미 딴 타이틀에서 받은 상금 횟수. 날이 바뀌면 새로 센다 */
   titlePrizeLog?: { day: string; counts: Record<string, number> };
   /** 타이틀 참가 체크(원본 테이머 +0xBC + 타이틀×8, 챔피언십 +0x4D0 예선·+0x4D4 본선 → 'prelim'·'final').

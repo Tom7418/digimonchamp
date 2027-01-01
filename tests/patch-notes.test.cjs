@@ -31,6 +31,17 @@ test('접속 팝업: 닫기·오늘 하루 보지 않기, 새 방문자 포함, 
   assert.match(game,/champion-web-patch-snooze/);
   assert.doesNotMatch(game,/!hadSave\) return false/); // 새 방문자에게도 뜬다
 });
+test('0.76.0 패치 내역에 수명·우승 보상은 핵심 색으로, 등록 시 이탈은 경고 색으로 표시한다', () => {
+  const game = fs.readFileSync('web/game.js', 'utf8');
+  const block = game.slice(game.indexOf('  const patchItemHtml ='), game.indexOf('  function showPatchPopup()'));
+  const entry = load().find(n => n.version === '0.76.0');
+  const html = vm.runInNewContext(block + '\npatchEntryHtml(entry, true)', { entry, esc: String });
+  assert.match(html, /class="pn-key">궁극체 수명 80%<\/b>/);
+  assert.match(html, /class="pn-key">개체값 하나를 한 등급<\/b>/);
+  assert.match(html, /class="pn-warn">등록한 디지몬은 사육장을 떠나며 되돌릴 수 없습니다\.<\/b>/);
+  assert.doesNotMatch(html, /\*\*|!!/);
+});
+
 test('접속 팝업은 7일 안의 패치를 모두 보여 준다', () => {
   const game=fs.readFileSync('web/game.js','utf8');
   assert.match(game,/function recentPatchNotes/);

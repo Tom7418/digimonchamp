@@ -995,6 +995,9 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .patch-entry ul{margin:0;padding-left:18px}
 .patch-entry li{font-size:12px;line-height:1.7}
 .patch-entry .pn-key{color:#ffd54a}.patch-entry .pn-warn{color:#ff7b6b}
+.patch-entry.latest li+li{margin-top:6px}
+.patch-entry.latest li{word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:540px){.patch-entry h3{flex-wrap:wrap;gap:3px 8px}}
 @media(max-width:760px){.patch-btn{margin-left:auto;font-size:10px;padding:5px 8px}header>.patch-btn+.quiet{margin-left:0}}
 
 /* 접속 팝업 (2026-12-16) */
@@ -1397,6 +1400,54 @@ aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!importa
 /* 휴대폰: 세로는 경기장이 작아 글상자를 얇게(3줄이 경기장 위 20% 안), 가로는 낮은 화면에 맞춰 줄 간격을 줄인다 (0.71.5) */
 @media(max-width:760px){.battle-announce{width:92%;padding:2px 6px;font-size:9.5px;line-height:1.28}.battle-announce p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.battle-skip{padding:2px 7px;font-size:9px}}
 @media(max-height:500px) and (orientation:landscape){.battle-announce{width:min(76%,460px);padding:2px 7px;font-size:10px;line-height:1.28}.battle-announce p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.battle-skip{padding:2px 7px;font-size:9px}}
+/* 챔피언십 우승 보상: 개체값 올리기 (0.76.0) */
+#stats .potential-pick{grid-column:1/-1;margin:6px;padding:8px 10px;min-height:36px;border:1px solid #ffd36a;border-radius:6px;background:#3a2f12;color:#ffe7a3;font:inherit;font-size:12px;cursor:pointer}
+#stats .potential-pick:hover{background:#4d3f18}#stats .potential-pick:focus-visible{outline:2px solid #ffe399;outline-offset:1px}
+.menu-list button[data-pick-stat][aria-pressed=true]{border-color:#ffd36a;background:#3a2f12}
+/* 디지몬 등록 (0.76.0) */
+.more-menu button[hidden]{display:none}
+/* 디지몬 등록 화면: 도감 틀 위에 점수 줄·거르기·상태 표시만 더한다 (형규 지정 2027-01-01) */
+.reg-score{padding:7px 12px;border:1px solid #7ea88b;border-radius:6px;background:#173d36;margin-bottom:10px}
+.reg-score-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.reg-score-top b{font-size:22px;color:#ffe17b}.reg-score-top span{color:#c6e6c8}
+.reg-bar{height:9px;margin:4px 0;border-radius:5px;background:#0b2622;box-shadow:inset 0 0 0 1px #487d91;overflow:hidden}.reg-bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b13a,#ffe17b)}
+.reg-score p{margin:0;line-height:1.5;color:#e4f3e5}.reg-score p b{color:#ffe17b}
+.reg-now{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.reg-now small{color:#9fd0b4}.reg-now span{padding:2px 9px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff2e;color:#fff;font-size:12px;font-weight:700}
+.reg-tabs{grid-template-columns:repeat(2,1fr)}
+.registry-browser .reg-state{margin:7px 0 0;font-size:12px;text-align:left;line-height:1.6;color:#cfe6d6}.registry-browser .reg-state.done{color:#ffe17b}
+.reg-mine{display:grid;gap:6px;margin-top:8px}.reg-mine>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid #487d91;border-radius:5px;background:#14364a}
+.reg-mine span{min-width:0}.reg-mine b{color:#fff}.reg-mine small{display:block;color:#bcdcc6!important;font-size:12px;line-height:1.4}.reg-mine .tbtn{flex:none}.reg-mine .tbtn:disabled{opacity:.45}
+.registry-browser .dex-tab-body{min-height:0}.registry-browser .dex-stats{grid-template-columns:auto 1fr auto 1fr}
+.reg-rewards{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.reg-rewards li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px;align-items:center;padding:5px 7px;border:1px solid #487d91;border-left:4px solid #6d94d6;border-radius:4px;background:#14364a;color:#e4f3e5;font-size:12px}
+.reg-rewards li.stat{border-left-color:#ff9b6a}.reg-rewards li.capacity{border-left-color:#4fb58a}.reg-rewards li.prize{border-left-color:#ffd36a}
+.reg-rewards b{font-variant-numeric:tabular-nums}.reg-rewards em{font-style:normal;font-size:11px;color:#9fd0b4}
+.reg-rewards .done{background:#2c655c}.reg-rewards .done em{color:#ffe17b}.reg-rewards .next{border-color:#ffe17b;background:#3a3010}.reg-rewards .next em{color:#ffe17b;font-weight:700}.reg-rewards .later{opacity:.55}
+.reg-filters{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}.reg-filters button{padding:6px 4px;border:1px solid #487d91;border-radius:5px;background:#14364a;color:#cfe6d6;font-size:13px;font-weight:700;cursor:pointer}
+.reg-filters button small{color:#ffe17b}.reg-filters button[aria-pressed="true"]{background:#2c655c;border-color:#ffe17b;color:#fff}.reg-filters button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.registry-browser .dex-grid em{font-style:normal;font-size:11px;color:#9fd0b4}
+/* 등록 전에는 키우고 있어도 어둡게, 등록하면 원래 색 + 금색 칸 (형규 지정 2027-01-01) */
+.registry-browser .dex-grid .reg-known,.registry-browser .dex-grid .reg-can,.registry-browser .dex-grid .reg-unknown{background:#0c1f2b;border-color:#2a4656;color:#8ba3ae}
+.registry-browser .reg-known .dex-portrait,.registry-browser .reg-can .dex-portrait,.reg-off .dex-portrait{filter:brightness(.32) saturate(.5)}
+.registry-browser .dex-grid .reg-known em,.registry-browser .dex-grid .reg-unknown em{color:#6f8a96}
+.registry-browser .dex-grid .reg-can em{color:#ffd34d;border:1px solid #ffd34d99;border-radius:3px;padding:0 6px}
+.registry-browser .dex-grid .reg-done{background:radial-gradient(circle at 50% 42%,#4f9a72,#1d5a48 78%);border:2px solid #ffd34d;color:#fff;box-shadow:inset 0 0 10px #ffe17b55}
+.registry-browser .dex-grid .reg-done small{opacity:1;color:#ffe9a8}.registry-browser .dex-grid .reg-done>span:last-child{font-weight:700}
+.registry-browser .dex-grid .reg-done em{align-self:stretch;color:#2a1c00;background:linear-gradient(#ffe88a,#f5b417);border-radius:3px;font-weight:900;margin:2px 0}
+.registry-browser .dex-grid button.active{outline:3px solid #fff;outline-offset:-3px}
+.registry-browser .dex-grid .reg-known.active,.registry-browser .dex-grid .reg-can.active{background:#17384a}
+.dex-original-stage.reg-off{background:linear-gradient(#0a1f1ad9,#0a1f1ad9),url(assets/dex/background.png) center/100% 100% no-repeat}.reg-off .dex-stage-title{color:#cfe6d6}.reg-off .dex-stage-title small{color:#9fd0b4!important}
+.reg-on{box-shadow:0 0 0 3px #ffd34d,0 0 18px #ffd34d88}
+.reg-empty{padding:18px;text-align:center}
+.reg-stamp{position:absolute;right:14px;bottom:12px;z-index:2;padding:5px 13px;border:3px solid #7a4b00;border-radius:6px;background:linear-gradient(#ffe88a,#f5b417);color:#3a2300;font-style:normal;font-weight:900;font-size:18px;transform:rotate(-6deg);box-shadow:0 3px 8px #0007}
+/* 방금 등록했을 때: 어두운 그림이 밝아지고 도장이 찍힌다 */
+@media(prefers-reduced-motion:no-preference){.reg-just .dex-portrait{animation:reg-light 1s ease-out both}.reg-just .reg-stamp{animation:reg-stamp .35s .75s ease-in both}}
+@keyframes reg-light{0%{filter:brightness(.32) saturate(.5)}55%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+@keyframes reg-stamp{0%{opacity:0;transform:rotate(-6deg) scale(2.4)}100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+.reg-confirm-art{display:flex;justify-content:center;padding:10px 0;border-radius:6px;background:#9fd0b4}
+@media(max-width:650px){.reg-rewards{grid-template-columns:1fr}.reg-filters{grid-template-columns:repeat(2,1fr)}}
+/* 가로 휴대폰: 그림 칸을 왼쪽에 작게, 탭을 오른쪽에 두어 등록 단추가 첫 화면에 보이게 */
+@media(orientation:landscape) and (max-height:540px){.registry-browser .dex-detail.dex-detail-tabs{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"stage panel";align-items:start}.registry-browser .dex-original-stage{zoom:.62}.registry-browser .dex-tab-body{max-height:150px}.registry-browser .dex-detail{min-height:0}}
+.dex-grid button{position:relative}.dex-reg{position:absolute;top:3px;right:5px;font-style:normal;color:#ffd34d;font-size:13px}
 /* ===== 케이지 효과 창 보기 개선 (형규 지정 2026-12-26, 로드맵 79) ===== */
 .cfx{display:flex;flex-direction:column;gap:12px;text-align:left}
 .cfx-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}

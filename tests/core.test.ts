@@ -22,6 +22,7 @@ import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
+import { FOE_GROWTH, freeGrowthSteps, growFoes, grownStats, titleGrowthSteps } from '../src/core/foe-growth';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
 
@@ -4540,10 +4541,10 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%)
+    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%) + 챔피언십 우승 보너스 최대(10%) + 등록 보너스 최대(10%)
     const hp = potentialCap(statBounds('아구몬', 'hp').max, 1, 'hp'), def = potentialCap(statBounds('아구몬', 'def').max, 1, 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 25 / 100) / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 25 / 100));
+    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 45 / 100) / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 45 / 100));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');
@@ -5875,5 +5876,231 @@ describe('조그레스 케이지 해금·황제드라몬 (형규 지정 2026-12-
     expect(statBounds('황제드라몬', 'hp').max).toBe(6990);
     expect(statBounds('황제드라몬', 'int').max).toBe(309);
     expect(statBounds('황제드라몬', 'atk').min).toBe(statBounds('오메가몬', 'atk').min);
+  });
+});
+
+describe('상대 연차 상승 (웹판, 형규 지정 2027-01-01)', () => {
+  const YEAR = 32 * 24 * 60, at = (y: number) => (y - 1) * YEAR + 8 * 60;
+  const id = '아폴로몬', b = (k: 'hp' | 'atk') => statBounds(id, k);
+  const base = { hp: b('hp').min, tp: statBounds(id, 'tp').min, atk: b('atk').min, def: statBounds(id, 'def').min, int: statBounds(id, 'int').min, spd: statBounds(id, 'spd').min };
+  it('연차 시계를 확인한다', () => { for (const y of [1, 2, 5]) expect(dateOf(at(y)).year).toBe(y); });
+  it('0단계는 원작 값 그대로, 단계마다 종 폭의 정해진 %p만큼 오른다', () => {
+    expect(grownStats(id, base, 0)).toEqual(base);
+    const g = grownStats(id, base, 5), w = (k: 'hp' | 'atk') => b(k).max - b(k).min;
+    expect(Math.abs(g.hp - (base.hp + w('hp') * FOE_GROWTH.hp * 5 / 100))).toBeLessThanOrEqual(10);
+    expect(Math.abs(g.atk - (base.atk + w('atk') * FOE_GROWTH.atk * 5 / 100))).toBeLessThanOrEqual(1);
+  });
+  it('종 최고치를 넘으면 절반 속도로 계속 오른다', () => {
+    const w = b('hp').max - b('hp').min;
+    expect(Math.abs(grownStats(id, base, 10).hp - b('hp').max)).toBeLessThanOrEqual(10);
+    expect(Math.abs(grownStats(id, base, 20).hp - (b('hp').max + w * 0.5))).toBeLessThanOrEqual(10);
+  });
+  it('TP는 종 최고치를 넘지 않는다', () => {
+    expect(grownStats(id, base, 25).tp).toBe(statBounds(id, 'tp').max);
+    expect(grownStats(id, base, 60).tp).toBe(statBounds(id, 'tp').max);
+    expect(grownStats(id, base, 60).atk).toBeGreaterThan(statBounds(id, 'atk').max);
+  });
+  it('원작이 종 최저보다 낮은 능력치는 그 차이를 안고 오른다', () => {
+    const low = { ...base, atk: base.atk - 30 };
+    expect(grownStats(id, low, 5).atk).toBe(grownStats(id, base, 5).atk - 30);
+  });
+  it('프리는 2년차부터 한 단계씩', () => { expect([1, 2, 4].map((y) => freeGrowthSteps({ clock: at(y) }))).toEqual([0, 1, 3]); });
+  it('타이틀은 처음 딸 때까지 그대로, 딴 해부터 지난 해만큼', () => {
+    const m = TITLES[0], s0 = { ...freshEggSave(), clock: at(3) };
+    expect(titleGrowthSteps(s0, m.id)).toBe(0);
+    const won = applyMatch(s0, m, true);
+    expect(won.titleYears?.[m.id]).toBe(3);
+    expect(titleGrowthSteps(won, m.id)).toBe(0);
+    expect(titleGrowthSteps({ ...won, clock: at(5) }, m.id)).toBe(2);
+    expect(applyMatch({ ...won, clock: at(5) }, m, true).titleYears?.[m.id]).toBe(3);
+  });
+  it('옛 저장은 지금 해에 딴 것으로 채우고, 있는 기록은 지킨다', () => {
+    const [a, c] = TITLES, old = { ...freshEggSave(), clock: at(4), titles: [a.id, c.id], titleYears: { [c.id]: 2 }, champion: true };
+    const s = upgradeSave(old);
+    expect(s.titleYears).toEqual({ [a.id]: 4, [c.id]: 2 });
+    expect(s.championYears).toEqual([4]);
+    expect(titleGrowthSteps(s, a.id)).toBe(0);
+  });
+  it('원본 상대 배열은 바꾸지 않는다', () => {
+    const foes = [{ speciesId: id, stats: { ...base } }];
+    expect(growFoes(foes, 0)).toBe(foes);
+    growFoes(foes, 3);
+    expect(foes[0].stats).toEqual(base);
+  });
+});
+
+import { CHAMP_EVOLUTIONS, CHAMP_JOGRESS_TEAMS, championshipLevel, championshipLineup, championshipPlan, raisedStats } from '../src/core/championship-growth';
+import { CHAMP_TEAMS as CUP_TEAMS, FINAL_ROUNDS as CUP_FINAL } from '../src/core/titles';
+import { baseResist as cupResist, getSpecies as cupSpecies, statBounds as cupBounds } from '../src/core/data';
+import { npcTeam as cupTeam } from '../src/core/battle';
+import cupEvolutions from '../src/data/evolutions.txt?raw';
+describe('챔피언십 상대 성장 (웹판, 형규 지정 2027-01-01)', () => {
+  const YEAR = 32 * 24 * 60, at = (y: number) => (y - 1) * YEAR + 8 * 60;
+  const all = [...CUP_TEAMS.prelim.flat(), ...CUP_TEAMS.final.flat()];
+  const seeded = (x: number) => () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+  it('우승 횟수는 올해 전까지의 우승만 센다 (우승한 날 다시 나가도 그대로)', () => {
+    expect(championshipLevel({ clock: at(3) })).toBe(0);
+    expect(championshipLevel({ clock: at(4), championYears: [4] })).toBe(0);
+    expect(championshipLevel({ clock: at(5), championYears: [4] })).toBe(1);
+    expect(championshipLevel({ clock: at(13), championYears: [4, 8, 12] })).toBe(3);
+  });
+  it('첫 우승 전은 원작 그대로', () => {
+    expect(championshipPlan('final', 0, 4)).toBeNull();
+    for (const [id, rounds] of Object.entries(CUP_TEAMS)) rounds.forEach((pool, r) => {
+      const a = championshipLineup(id, r, 0, seeded(7))!, no = championshipTeam(id, r, seeded(7))!;
+      expect(pool).toContain(no);
+      expect(a.foes).toEqual(npcTeamFoes(no, seeded(7)));
+      expect(a.members.map((m) => m.nick)).toEqual(cupTeam(no)!.members.map((m) => m.nick));
+    });
+    expect(championshipLineup('m0', 0, 3, Math.random)).toBeNull();
+  });
+  it('완전체는 모두 진화표에 있는 궁극체로 진화한다', () => {
+    const table = new Map(cupEvolutions.split(/\r?\n/).filter((l: string) => l.startsWith('5|')).map((l: string) => { const f = l.split('|'); return [f[1], f[2].split(',').map((x) => x.split(':')[0])] as const; }));
+    expect(Object.keys(CHAMP_EVOLUTIONS).map(Number).sort((a, b) => a - b)).toEqual([...all].sort((a, b) => a - b));
+    for (const no of all) cupTeam(no)!.members.forEach((m, i) => {
+      const to = CHAMP_EVOLUTIONS[no][i], name = `${no} ${m.speciesId} → ${to}`;
+      if (cupSpecies(m.speciesId).stage === 6) { expect(to, name).toBeNull(); return; }
+      expect(table.get(m.speciesId), name).toContain(to);
+      expect(cupSpecies(to!).stage, name).toBe(6);
+    });
+  });
+  it('본선은 결승 팀부터, 예선은 2번 우승마다 한 마리씩 진화하고 별명은 그대로다', () => {
+    const stages = (id: string, r: number, lv: number) => championshipLineup(id, r, lv, () => 0)!.foes.filter((f) => cupSpecies(f.speciesId).stage === 6).length;
+    expect([0, 1].map((lv) => championshipLineup('final', 4, lv, () => 0.99)!.foes[1].speciesId)).toEqual(['스컬그레이몬', '스컬맘모스몬']);
+    expect(stages('final', 0, 4)).toBe(2); expect(stages('final', 0, 5)).toBe(3);
+    expect([1, 2, 4, 6].map((lv) => stages('prelim', 0, lv))).toEqual([0, 1, 2, 3]);
+    const a = championshipLineup('prelim', 0, 6, () => 0)!;
+    expect(a.members.map((m) => m.nick)).toEqual(cupTeam(71)!.members.map((m) => m.nick));
+    expect(a.members.map((m) => m.speciesId)).toEqual(a.foes.map((f) => f.speciesId));
+    expect(a.foes[0].resist).toEqual(cupResist('피노키몬'));
+  });
+  it('능력치는 원작보다 낮아지지 않고, 많이 우승할수록 오르며, TP는 종 최고치를 넘지 않는다', () => {
+    for (const id of ['아폴로몬', '기가시드라몬', '헤라크레스캅테리몬']) {
+      const low = Object.fromEntries((['hp', 'tp', 'atk', 'def', 'int', 'spd'] as const).map((k) => [k, cupBounds(id, k).min])) as ReturnType<typeof raisedStats>;
+      let before = low;
+      for (const lv of [1, 2, 5, 10, 30]) {
+        const now = raisedStats(id, low, championshipPlan('final', lv, 4)!);
+        for (const k of ['hp', 'tp', 'atk', 'def', 'int', 'spd'] as const) expect(now[k]).toBeGreaterThanOrEqual(before[k]);
+        expect(now.tp).toBeLessThanOrEqual(cupBounds(id, 'tp').max);
+        before = now;
+      }
+      expect(raisedStats(id, { ...low, tp: 9999 }, championshipPlan('final', 30, 4)!).tp).toBe(9999);
+    }
+    expect(championshipPlan('final', 99, 4)).toMatchObject({ training: 75, potential: 0.8, eggs: 20 });
+    expect(championshipPlan('prelim', 99, 2)).toMatchObject({ training: 40, potential: 0.5, eggs: 10 });
+  });
+  it('조그레스 팀은 5번 우승한 뒤 결승에만, 절반쯤 나온다', () => {
+    const names = CHAMP_JOGRESS_TEAMS.map((t) => t.name), last = CUP_FINAL.length - 1, rng = seeded(11);
+    const seen = (r: number, lv: number) => { let n = 0; for (let i = 0; i < 400; i++) { const t = championshipLineup('final', r, lv, rng)!; if (names.includes(t.name)) { n += 1; expect(t.foes.every((f) => f.stats.hp === cupBounds(f.speciesId, 'hp').min)).toBe(true); } } return n; };
+    expect(seen(last, 4)).toBe(0); expect(seen(last - 1, 9)).toBe(0);
+    const n = seen(last, 5); expect(n).toBeGreaterThan(160); expect(n).toBeLessThan(240);
+    const orig = new Set([...FREE_FOES.values()].map((f) => f.nick)); for (const no of all) cupTeam(no)!.members.forEach((m) => orig.add(m.nick));
+    for (const t of CHAMP_JOGRESS_TEAMS) for (const [id, nick] of t.members) { expect(cupSpecies(id).stage).toBe(6); expect(orig.has(nick), nick).toBe(false); expect(nick.endsWith('몬')).toBe(false); }
+  });
+});
+
+import { CHAMPION_BONUS, canRaisePotential, championBonusPercent, championPicksLeft, championWins, raisedPotential, raisePotential } from '../src/core/champion-reward';
+describe('챔피언십 우승 보상 (웹판, 형규 지정 2027-01-01)', () => {
+  const years = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * 4);
+  it('능력치 보너스는 두 번째 우승부터 1%씩, 11번째에 10%로 끝난다', () => {
+    expect([0, 1, 2, 5, 10, 11, 20].map((n) => championBonusPercent({ championYears: years(n) }))).toEqual([0, 0, 1, 4, 9, 10, 10]);
+    expect(championBonusPercent({})).toBe(0);
+    expect(CHAMPION_BONUS.maxPercent).toBe(10);
+  });
+  it('디지에그화 보너스와 합쳐 배틀·HP에 들어가고, 배틀 뒤 HP는 훈련 HP로 되돌린다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', () => 0.5), eggs: 20 }, hp = d.stats.hp;
+    expect(effectiveStats(d, 10).atk).toBe(d.stats.atk + Math.floor(d.stats.atk * 15 / 100));
+    expect(effectiveStats(d)).toEqual(effectiveStats(d, 0));
+    const e = entrantOf({ ...d, hpNow: hp }, undefined, 10);
+    expect(e.stats).toEqual(effectiveStats(d, 10)); expect(e.hp).toBe(e.stats.hp);
+    expect(applyBattleResult(d, true, false, () => 0, false, e.stats.hp, { kind: 'free', tamerPercent: 10 }).hpNow).toBe(hp);
+  });
+  it('통신 대전 코드는 우승 보너스까지 받아들인다', () => {
+    const d = { ...newDigimon(1, '워그레이몬', () => 0.5), eggs: 100, potential: { atk: 1 } }; d.stats = { ...d.stats, atk: potentialCap(statBounds('워그레이몬', 'atk').max, 1, 'atk') };
+    const r = decodeLinkTeam(encodeLinkTeam([d], '형규', 10));
+    expect(r.ok && r.team.members[0].stats.atk).toBe(effectiveStats(d, 10).atk);
+  });
+  it('개체값은 등급 안의 자리를 지키며 한 단계 오르고 S는 더 오르지 않는다', () => {
+    for (let p = 0; p < 0.9; p += 0.01) {
+      const n = raisedPotential(p)!;
+      expect('DCBAS'.indexOf(potentialGrade(n)), String(p)).toBe('DCBAS'.indexOf(potentialGrade(p)) + 1);
+      expect(n).toBeGreaterThan(p); expect(n).toBeLessThanOrEqual(1);
+    }
+    expect(raisedPotential(0.55)).toBeCloseTo(0.8); expect(raisedPotential(0.9)).toBeNull(); expect(raisedPotential(1)).toBeNull(); expect(raisedPotential(undefined)).toBeNull();
+  });
+  it('우승마다 한 번(첫 우승 포함) 쓰고, 남은 횟수가 없거나 알·S면 저장이 그대로다', () => {
+    const d = { ...newDigimon(1, '아구몬', () => 0.5), potential: { hp: 0.95, atk: 0.5 } };
+    const s = { ...freshEggSave(), champion: true, championYears: [4], digimon: [d] };
+    expect(championWins(s)).toBe(1); expect(championPicksLeft(s)).toBe(1);
+    expect(raisePotential(s, 1, 'hp')).toBe(s); expect(raisePotential(s, 2, 'atk')).toBe(s); expect(raisePotential(s, 1, 'def')).toBe(s);
+    expect(canRaisePotential(s, { ...d, isEgg: true }, 'atk')).toBe(false);
+    const t = raisePotential(s, 1, 'atk');
+    expect(potentialGrade(t.digimon[0].potential!.atk)).toBe('A'); expect(t.digimon[0].potential!.hp).toBe(0.95); expect(t.digimon[0].stats).toEqual(d.stats);
+    expect(championPicksLeft(t)).toBe(0); expect(raisePotential(t, 1, 'atk')).toBe(t);
+    expect(championPicksLeft({ ...t, championYears: [4, 8] })).toBe(1);
+  });
+  it('같은 해에 다시 우승해도 보상은 한 번이고, 옛 저장의 우승은 1번으로 센다', () => {
+    const YEAR = 32 * 24 * 60, last = CUP_FINAL[CUP_FINAL.length - 1];
+    const s = { ...freshEggSave(), clock: 3 * YEAR + 20 * 24 * 60 + 480, qualifiedYear: 3, champYear: 4, finalRound: CUP_FINAL.length - 1 };
+    const a = applyMatch(s, last, true); expect(championWins(a)).toBe(1);
+    expect(championWins(applyMatch({ ...a, champYear: 4, finalRound: CUP_FINAL.length - 1 }, last, true))).toBe(1);
+    const old = upgradeSave({ ...freshEggSave(), champion: true, championPicks: 9 });
+    expect(championWins(old)).toBe(1); expect(championPicksLeft(old)).toBe(0);
+    expect(championPicksLeft(upgradeSave({ ...freshEggSave(), champion: true }))).toBe(1);
+  });
+});
+
+import { nextRegistryReward, prizeBonus, registerDigimon, registerReason, registryBonus, registryCount, registryMaxScore, registryPoint, registryScore, REGISTRY_REWARDS, REGISTRY_STAT_MAX, tamerBonusPercent } from '../src/core/registry';
+import { SPECIES as regSpecies, isJogressCurve as regJog } from '../src/core/data';
+describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
+  const base = () => ({ ...freshEggSave(), champion: true, championYears: [4], digimon: [newDigimon(1, '깜몬', () => 0.5), newDigimon(2, '워그레이몬', () => 0.5), newDigimon(3, '오메가몬', () => 0.5)] });
+  const withScore = (n: number) => { const registry: Record<string, number> = {}; let left = n; for (const id of Object.keys(regSpecies)) { const p = registryPoint(id); if (p <= left) { registry[id] = 0; left -= p; } } expect(left).toBe(0); return registry; };
+  it('점수는 유년기Ⅰ부터 1·1·2·3·4·5, 조그레스는 완전체 5·궁극체 6', () => {
+    expect(['깜몬', '토코몬', '아구몬', '그레이몬', '메탈그레이몬', '워그레이몬', '파일드라몬', '오메가몬'].map(registryPoint)).toEqual([1, 1, 2, 3, 4, 5, 5, 6]);
+    for (const id of Object.keys(regSpecies)) expect(registryPoint(id), id).toBeGreaterThan(0);
+    expect(registryPoint('없는몬')).toBe(0);
+    expect(registryMaxScore()).toBeGreaterThanOrEqual(734);
+  });
+  it('보상 단계는 점수 순서이고 종류마다 늘어나며 능력치는 10%에서 끝난다', () => {
+    const last: Record<string, number> = {}; let at = 0;
+    for (const r of REGISTRY_REWARDS) { expect(r.at).toBeGreaterThan(at); at = r.at; expect(r.value).toBeGreaterThan(last[r.kind] ?? 0); last[r.kind] = r.value; }
+    expect(last.stat).toBe(REGISTRY_STAT_MAX); expect(REGISTRY_STAT_MAX).toBe(10);
+  });
+  it('보상은 50점마다 하나씩, 모두 20단계다', () => { expect(REGISTRY_REWARDS.map((r) => r.at)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) * 50)); });
+  it('점수에 닿아야 보상이 바뀌고, 용량·상금·능력치에 들어간다', () => {
+    expect(registryBonus({})).toEqual({ stat: 0, capacity: 0, prize: 0 });
+    expect(registryBonus({ registry: withScore(49) }).capacity).toBe(0);
+    expect(registryBonus({ registry: withScore(50) }).capacity).toBe(10);
+    const s = { ...base(), registry: withScore(360) };
+    expect(registryScore(s)).toBe(360);
+    expect(registryBonus(s)).toEqual({ stat: 3, capacity: 20, prize: 15 });
+    expect(nextRegistryReward(s)?.at).toBe(400);
+    expect(capacityOf(s)).toBe(capacityOf(base()) + 20);
+    expect(prizeBonus(s, 1405)).toBe(210); expect(prizeBonus(s, -50)).toBe(0);
+    expect(tamerBonusPercent({ ...s, championYears: [4, 8, 12] })).toBe(5);
+  });
+  it('본선 우승 뒤에만, 알·이미 등록한 종·마지막 디지몬은 등록할 수 없다', () => {
+    const s = base();
+    expect(registerReason(s, s.digimon[1])).toBeNull();
+    expect(registerReason({ ...s, champion: false }, s.digimon[1])).toContain('우승');
+    expect(registerReason(s, { ...s.digimon[1], isEgg: true })).toContain('디지에그');
+    expect(registerReason({ ...s, registry: { 워그레이몬: 0 } }, s.digimon[1])).toContain('이미');
+    expect(registerReason({ ...s, digimon: [s.digimon[1]] }, s.digimon[1])).toContain('마지막');
+    expect(registerDigimon(s, 99)).toMatchObject({ ok: false, save: s });
+  });
+  it('등록하면 사육장에서 떠나고 점수와 새 단계를 알려 준다', () => {
+    const s = { ...base(), registry: withScore(45) };
+    const id = s.registry['워그레이몬'] === undefined ? 2 : 3, r = registerDigimon(s, id);
+    expect(r.ok).toBe(true); expect(r.save.digimon.some((d) => d.uid === id)).toBe(false);
+    expect(registryScore(r.save)).toBe(id === 2 ? 50 : 51); expect(r.gained.map((g) => g.at)).toEqual([50]);
+    expect(r.save.huntReleasedList).toEqual(s.huntReleasedList); expect(s.digimon).toHaveLength(3);
+    expect(registryCount(r.save)).toBe(registryCount(s) + 1);
+    expect(registryScore(registerDigimon(base(), 3).save)).toBe(6);
+  });
+  it('옛 저장은 빈 기록으로 읽고, 깨진 기록은 버린다', () => {
+    expect(upgradeSave(freshEggSave()).registry).toEqual({});
+    expect(upgradeSave({ ...freshEggSave(), registry: [] as never }).registry).toEqual({});
+    expect(upgradeSave({ ...freshEggSave(), registry: { 아구몬: 10, 그레이몬: 'x' as never } }).registry).toEqual({ 아구몬: 10 });
+    expect(regJog('오메가몬')).toBe(true);
   });
 });

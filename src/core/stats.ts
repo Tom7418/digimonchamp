@@ -62,18 +62,18 @@ export function eggBonusPercent(d: BonusSource): number {
   return eggs * CEILING_BONUS.perEgg;
 }
 
-/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림) */
-export function ceilingBonusAmount(d: BonusSource, id: string | number, key: StatKey, value: number): number {
-  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d);
+/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림). tamerPercent = 챔피언십 우승 보너스(champion-reward.ts), 디지에그화 %와 더한다 */
+export function ceilingBonusAmount(d: BonusSource, id: string | number, key: StatKey, value: number, tamerPercent = 0): number {
+  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d) + tamerPercent;
   if (!(pct > 0) || !(value > 0)) return 0;
   const raw = Math.floor((value * pct) / 100);
   return key === 'hp' ? Math.floor(raw / 10) * 10 : raw;
 }
 
-/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 */
-export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress'>): Stats {
+/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 + 챔피언십 우승 보너스(tamerPercent) */
+export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress'>, tamerPercent = 0): Stats {
   if (d.isEgg) return { ...d.stats };
-  return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k])])) as Stats;
+  return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k], tamerPercent)])) as Stats;
 }
 
 /** 새 종 초기값 + 재탄생 보정 + 이전 종에서 훈련한 몫의 일부, 마지막으로 새 범위 제한.

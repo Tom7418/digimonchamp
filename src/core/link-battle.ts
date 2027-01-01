@@ -6,6 +6,8 @@ import { baseResist, getSpecies, RESIST_ORDER, resistBounds, statBounds, type Re
 import { PERSONALITIES, STAT_KEYS, type AttackMode, type Digimon, type Personality, type Stats } from './types';
 import { entrantOf, type Entrant } from './battle';
 import { CEILING_BONUS, potentialCap } from './stats';
+import { CHAMPION_BONUS } from './champion-reward';
+import { REGISTRY_STAT_MAX } from './registry';
 
 export const LINK_CODE_PREFIX = 'DCT1-';
 export const LINK_MODES: readonly AttackMode[] = ['일반', '지원', '특수'];
@@ -34,15 +36,15 @@ function fromBase64Url(code: string) {
 const cleanName = (name: string) => String(name ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, LINK_NAME_MAX);
 
 /** 출전 디지몬 → 코드에 담을 값 (일반 배틀과 같은 entrantOf의 능력치·훈련 내성, HP는 가득으로 시작. 프로틴 분노는 담지 않는다) */
-export function linkMemberOf(d: Digimon): LinkMember {
-  const e = entrantOf(d);
+export function linkMemberOf(d: Digimon, tamerPercent = 0): LinkMember {
+  const e = entrantOf(d, undefined, tamerPercent);
   return { speciesId: e.speciesId, personality: e.personality, mode: e.mode, stats: { ...e.stats }, resist: { ...(e.resist ?? baseResist(e.speciesId)) } };
 }
 
 /** 내 팀 → 코드. 한 줄 글자: DCT1-<본문>.<검사 값> */
-export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
+export function encodeLinkTeam(team: Digimon[], tamer = '', tamerPercent = 0): string {
   if (!LINK_TEAM_SIZES.includes(team.length as 1 | 3)) throw new Error('통신 대전 팀은 1마리 또는 3마리입니다');
-  const rows = team.map(linkMemberOf).map((m) => [m.speciesId, PERSONALITIES.indexOf(m.personality), LINK_MODES.indexOf(m.mode), ...STAT_KEYS.map((k) => Math.round(m.stats[k])), ...RESIST_ORDER.map((k) => Math.round(m.resist[k]))]);
+  const rows = team.map((d) => linkMemberOf(d, tamerPercent)).map((m) => [m.speciesId, PERSONALITIES.indexOf(m.personality), LINK_MODES.indexOf(m.mode), ...STAT_KEYS.map((k) => Math.round(m.stats[k])), ...RESIST_ORDER.map((k) => Math.round(m.resist[k]))]);
   const body = JSON.stringify([1, cleanName(tamer), rows]);
   return `${LINK_CODE_PREFIX}${toBase64Url(body)}.${checksum(body)}`;
 }
@@ -51,9 +53,9 @@ export function encodeLinkTeam(team: Digimon[], tamer = ''): string {
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
-    // 개체 잠재력이 다 찬 최대값(종 최대 +10%, 형규 지정 2026-12-18)에 디지에그화 보너스(최대 100번 × 0.25% = 25%)까지 받아들인다
+    // 개체 잠재력이 다 찬 최대값(종 최대 +10%, 형규 지정 2026-12-18)에 디지에그화 보너스(최대 100번 × 0.25% = 25%)와 챔피언십 우승 보너스(최대 10%)·등록 보너스(최대 10%)까지 받아들인다
     const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
-    const extra = Math.floor((max * CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg) / 100);
+    const extra = Math.floor((max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent + REGISTRY_STAT_MAX)) / 100);
     out[k] = Math.max(min, Math.min(max + (k === 'hp' ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
   });
   const r = {} as Record<ResistKey, number>;
@@ -95,4 +97,4 @@ export function decodeLinkTeam(input: string): LinkDecode {
 export const linkEntrants = (team: LinkTeam): Entrant[] => team.members.map((m) => ({ speciesId: m.speciesId, stats: { ...m.stats }, personality: m.personality, mode: m.mode, resist: { ...m.resist } }));
 
 /** 내 쪽도 친선 경기라 HP 가득으로 시작한다 (일반 배틀은 현재 HP) */
-export const linkOwnEntrant = (d: Digimon): Entrant => ({ ...entrantOf(d), hp: undefined });
+export const linkOwnEntrant = (d: Digimon, tamerPercent = 0): Entrant => ({ ...entrantOf(d, undefined, tamerPercent), hp: undefined });

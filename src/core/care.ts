@@ -421,6 +421,14 @@ export function upgradeSave(save: SaveData): SaveData {
   delete s.ropeLevel;
   // 보유 타이틀만 이전한다. 랭크·용량·진화 제한은 새 타이틀/랭크 규칙으로 재계산한다.
   s.titles = migrateTitleIds(s.titles);
+  // 타이틀을 딴 해·본선 우승한 해(2027-01-01 추가): 기록이 없는 옛 저장은 지금 해에 딴 것으로 본다 → 다음 해부터 홀더가 강해진다
+  const yearNow = dateOf(s.clock).year, years = s.titleYears && typeof s.titleYears === 'object' ? s.titleYears : {};
+  s.titleYears = Object.fromEntries(s.titles.map((id) => { const y = Math.floor(Number(years[id])); return [id, y >= 1 && y <= yearNow ? y : yearNow]; }));
+  s.championYears = Array.isArray(s.championYears) ? [...new Set(s.championYears.filter((y) => Number.isInteger(y) && y >= 1 && y <= yearNow))] : [];
+  if (s.champion && !s.championYears.length) s.championYears = [yearNow];
+  s.championPicks = Math.min(s.championYears.length, Math.max(0, Math.floor(Number(s.championPicks) || 0))); // 우승 보상으로 개체값을 올린 횟수
+  // 디지몬 등록(2027-01-01): 없거나 깨진 기록은 비우고, 지금 없는 종은 지우지 않고 둔다(점수에는 안 들어감)
+  s.registry = s.registry && typeof s.registry === 'object' && !Array.isArray(s.registry) ? Object.fromEntries(Object.entries(s.registry).filter(([, at]) => Number.isFinite(at))) : {};
   // 라이벌 도전장은 '받는다'로 연 배틀 준비 창 안에서만 살아 있다(원작 arm9 0x0208B8A8: 받으면 바로 그 배틀, 도전장이 남지 않음).
   // 창을 연 채 새로고침·종료하면 닫힘 처리가 안 돼 저장에 남으므로, 불러올 때 지운다(2026-12-24)
   delete s.challenge;

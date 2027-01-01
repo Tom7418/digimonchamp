@@ -454,14 +454,14 @@ export interface Entrant {
 export const PROTEIN_RAGE_SECONDS = [0, 10, 20, 30] as const;
 export const proteinRageSeconds = (protein = 0) => PROTEIN_RAGE_SECONDS[Math.max(0, Math.min(3, Math.floor(protein)))];
 /** 배틀에 나가는 값. 능력치는 디지에그화 보너스를 더한 값(웹판), 현재 HP는 같은 비율로 늘린다 */
-export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반'): Entrant => ({
+export const entrantOf = (d: Digimon, mode: AttackMode = d.tactic ?? '일반', tamerPercent = 0): Entrant => ({
   uid: d.uid,
   speciesId: d.speciesId,
   ...(d.nick ? { name: d.nick } : {}),
-  stats: effectiveStats(d),
+  stats: effectiveStats(d, tamerPercent),
   personality: d.personality,
   mode,
-  hp: d.hpNow === undefined ? undefined : Math.round(d.hpNow * effectiveStats(d).hp / Math.max(1, d.stats.hp)),
+  hp: d.hpNow === undefined ? undefined : Math.round(d.hpNow * effectiveStats(d, tamerPercent).hp / Math.max(1, d.stats.hp)),
   resist: digimonResist(d),
   // 사육장을 떠나며 정해 둔 분노 초가 있으면 그것(원본 육성 종료 0x205EB74), 없으면 먹은 알약 수로 계산
   ...((d.proteinRage ?? proteinRageSeconds(d.protein)) ? { rageSeconds: d.proteinRage ?? proteinRageSeconds(d.protein) } : {}),
@@ -1425,11 +1425,11 @@ export const NEXT_ROUND_HEAL = 0.3;
  * endHp: 배틀이 끝났을 때 남은 HP(그대로 현재 HP로 남는다). nextRound: 이기고 다음 경기가 이어지면 최대 HP 30% 회복
  */
 export function applyBattleResult(d: Digimon, won: boolean, ko: boolean, _rng: Rng, _winter = false, endHp?: number,
-  opts: { kind?: BattleKind; nextRound?: boolean } = {}): Digimon {
+  opts: { kind?: BattleKind; nextRound?: boolean; /** 배틀에 나갈 때 쓴 우승 보너스 % */ tamerPercent?: number } = {}): Digimon {
   const injuryRisk = Math.min(100, (d.injuryRisk ?? 0) + (ko ? 10 : 0) + (won ? 0 : 10));
   const bond = won && opts.kind ? Math.min(100, (d.bond ?? 0) + BATTLE_BOND[opts.kind]) : d.bond;
   // endHp는 보너스를 더한 배틀 HP라 훈련 HP 비율로 되돌린다
-  const battleMax = Math.max(1, effectiveStats(d).hp);
+  const battleMax = Math.max(1, effectiveStats(d, opts.tamerPercent).hp);
   let hp = endHp === undefined ? undefined : Math.max(1, Math.min(d.stats.hp, Math.round(endHp * d.stats.hp / battleMax)));
   if (hp !== undefined && won && opts.nextRound) hp = Math.min(d.stats.hp, hp + Math.trunc(d.stats.hp / 10) * 3);
   return {

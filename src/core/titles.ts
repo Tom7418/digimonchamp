@@ -1,5 +1,6 @@
 import { dateOf, getSpecies, originalSpecies } from './data';
 import titlesRaw from '../data/titles.txt?raw';
+import { registryBonus } from './registry';
 import champRaw from '../data/championship.txt?raw';
 import type { Digimon, SaveData, Stage } from './types';
 
@@ -170,7 +171,8 @@ export const CAGE_SPACE_BY_RANK = [0, 14, 16, 18, 20, 22, 24, 26, 28, 28, 28];
  *  켜는 코드(2026-12-25 확인): 결과 화면 overlay9_8 0x2110900~0x2110958 — 타이틀을 이긴 뒤 랭크 번호가 8(챔프)이고 61개를 모두 땄으면
  *  랭크를 9(마스터)로 올리고 +0xEE0 = 1. 그래서 챔프 + 타이틀 전부 = 마스터 = 프리 티켓 (안내 메일 0x5A) */
 export const hasFreeTicket = (save: Pick<SaveData, 'titles' | 'champion'>) => !!save.champion && TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
-export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAPACITY_BY_RANK[tamerRank(save)] ?? 300;
+/** 사육 용량 = 랭크 용량 + 디지몬 등록 보상(registry.ts) */
+export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'> & Partial<Pick<SaveData, 'registry'>>) => (CAPACITY_BY_RANK[tamerRank(save)] ?? 300) + registryBonus(save).capacity;
 export const cageSpaceOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 
 // ---------- 챔피언십 (원본, 2026-12-02) ----------
@@ -417,12 +419,13 @@ export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
     // 본선은 3 미만일 때 3으로 올리며 본선 체크(+0x4D4)를 지운다. 이미 본선 참가권·우승이 있으면 다시 이겨도 체크는 남는다
     const first = m.id === 'prelim' ? !hasFinalTicket(save) : !save.champion;
     const done = { ...(first ? uncheck(save, m.id) : save), finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
-    return m.id === 'prelim' ? { ...done, qualifiedYear: year } : { ...done, champion: true };
+    return m.id === 'prelim' ? { ...done, qualifiedYear: year }
+      : { ...done, champion: true, championYears: [...new Set([...(save.championYears ?? []), year])] };
   }
   if (!won) return save;
   // 이기면 딴 표시(+0xC0)를 켜고 체크(+0xBC)를 지운다 (overlay9_8 0x21107D8·0x21107F0)
   const s2 = uncheck(save, m.id);
-  if (!save.titles.includes(m.id)) return { ...s2, titles: [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
+  if (!save.titles.includes(m.id)) return { ...s2, titles: [...save.titles, m.id], titleYears: { ...save.titleYears, [m.id]: d.year }, bits: Math.min(MONEY_MAX, save.bits + m.prize) };
   // 이미 딴 타이틀: 오늘 반복 상금이 남았을 때만 상금 (웹판 임시)
   const left = titleRepeatPrizesLeft(save, m.id) ?? 0;
   if (left <= 0) return s2;
