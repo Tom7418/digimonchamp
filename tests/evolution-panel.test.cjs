@@ -70,6 +70,15 @@ test('같은 종의 다른 개체를 선택하면 그 개체의 배틀 기록과
   assert.doesNotMatch(p.html, /랭크가 부족합니다/);
 });
 
+test('전적이 같은 두 개체도 진화 후 배틀 여부에 따라 안내가 달라진다', () => {
+  const p = panel('아구몬');
+  p.d.battles = p.d.evolvedAtBattles = 11;
+  p.draw(7);
+  assert.match(p.html, /진화한 뒤 1회 더 필요/);
+  p.renderEvolutionHints({ ...p.d, uid: 2, evolvedAtBattles: 10 }, 7);
+  assert.doesNotMatch(p.html, /진화한 뒤 1회 더 필요/);
+});
+
 test('첫 진화 목록 준비는 유휴 시간에 한 번만 하고 그때 선택된 개체를 사용한다', () => {
   const jobs = [], draws = [], classes = [];
   let selected = { uid: 1 };

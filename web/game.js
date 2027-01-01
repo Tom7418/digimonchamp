@@ -674,7 +674,8 @@
     const bondOk = mates.map(m => (d.bond ?? 0) >= C.JOGRESS_BOND && (!m || (m.bond ?? 0) >= C.JOGRESS_BOND));
     // evolution.ts의 explain이 표시하는 값. 시간 조건은 수명 도달 여부만 표시한다.
     // 진화 판정과 보상은 엔진이 그대로 진행하며 이 비교는 탭 표시만 생략한다.
-    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.resistTrained, d.battles, d.wins,
+    // 같은 전적이라도 이번 세대에 배틀을 했는지에 따라 연속 진화 안내가 달라진다.
+    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.resistTrained, d.battles, d.evolvedAtBattles, d.wins,
       d.penalties, d.eggs, d.stageAge >= C.lifespanOf(d)]);
     if (panel.key === key) return;
     const seen = new Set(panel.targets.filter((_, i) => discovery[i]));
