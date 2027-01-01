@@ -1752,6 +1752,7 @@
     if (action === 'tamer') tamerInfo();
     if (action === 'dex') dexMenu();
     if (action === 'registry') registryMenu();
+    if (action === 'medals') medalMenu();
     if (action === 'release') releaseMenu();
     if (action === 'hunt') huntMenu();
   }
@@ -1805,6 +1806,19 @@
     showModal('테이머 정보', body, 'TAMER INFO');
     $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
+  // 타이틀 메달: 원작 데이터베이스의 메달 보기 화면 (medal-view.js, 형규 지정 2027-01-01)
+  function medalMenu(selected = null) {
+    leaveFarm();
+    const scroll = $('#modal-body').querySelector('.mv-scroll')?.scrollTop || 0;
+    showModal('타이틀 메달', window.medalViewHtml(C, save, selected, esc), 'TITLE MEDALS');
+    $('#modal').classList.add('medal-modal');
+    const body = $('#modal-body');
+    body.querySelector('.mv-scroll').scrollTop = scroll;
+    for (const b of body.querySelectorAll('[data-medal]')) b.onclick = () => {
+      globalThis.ChampSound?.play('menu'); medalMenu(+b.dataset.medal);
+      $('#modal-body').querySelector(`[data-medal="${b.dataset.medal}"]`)?.focus({ preventScroll: true });
+    };
+  }
   // 도감: 원작 도감 순서(arm9 0x020EDE78). 손에 넣거나 진화한 종만 내용이 보인다. 원작 설명 글은 옮기지 않는다
   // 도감 상세 쪽(스테이터스·프로필·필살기·진화형태)은 다른 디지몬을 골라도 유지한다 (형규 지적 2026-12-28)
   let dexTab = 'status';
@@ -1825,7 +1839,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal');
+    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;

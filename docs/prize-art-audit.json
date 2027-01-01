@@ -1,0 +1,16 @@
+{
+  "source_sha256": {
+    "database/prize_bg_main.nscr": "424c91975a7196288e6c1707b121a3443d974409cfde6bc2a62e8ed8456c5ee3",
+    "database/prize_bg_main.ncgr": "4e715d68de3fb120f66e51b42992e0b7a7dee3ce16f0be33ef82940c8d182aa0",
+    "database/prize_bg_main.nclr": "e0c32cdf37d95fb69daf8d6d885b3291f3eef88aed628b6f4f3fdc6b43853654",
+    "database/prize_bg_sub.nscr": "848a452bc28466835198af4ba1e54d1872068fa3b42da1266a878faed9e56d24",
+    "database/prize_bg_sub.ncgr": "74948a80c5cf25db6ed388b05a63b6e8260b807a85112fe3b564ffa9ec79e171",
+    "database/prize_bg_sub.nclr": "610502a68e65b7e59ca665b4fe219c1c4d2d93013993993083d898c86542cc30",
+    "database/prize_icon_cursol.ncer": "a282b9e3ec4230dc8a0bfc50eac6d507fa7fe4d45d75ef0ab05f7a82cd2d5daf",
+    "database/prize_icon_cursol.ncbr": "bff060897de15fbc3a9f21e4740bad025060f13448206a0adfa2019da0c5aa54",
+    "database/prize_icon_cursol.nclr": "c07918f0e8c1febbd9beaef6eb42139ce1559103704c8302e6fc0643747c0020",
+    "database/prize_icon_cursol.nanr": "e603c36be3bfcfd07006a43f7e96c1d9b1dfd230e562aea7b9d0533530ba8a35",
+    "database/prize_sub_scene.nxr": "8697d564ef8e1b13599e3b2d729489b3f21d82ac9a5d9d2f11185102ea222549",
+    "ftc/overlay9_16": "e35aea7c2cd504a89398444697c8590f2057648e86a4514fc36c8d935bae7396"
+  }
+}
