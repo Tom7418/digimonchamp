@@ -4007,6 +4007,21 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(at(40, 20, 19)).toBeNull();
     expect(at(40, 20, 20, 19)).toBeNull();
   });
+  it('윙드라몬은 지오그레이몬·엑스브이몬 모두 용40+백신30+배틀10, 코어드라몬(청)은 그대로 (형규 지정 2027-01-02)', () => {
+    for (const id of ['지오그레이몬', '엑스브이몬']) {
+      const at = (dragon: number, vaccine: number, battles: number) => {
+        const d = { ...newDigimon(1, id, seeded(3)), battles, wins: 0, stageAge: 0 };
+        d.ap = { ...d.ap, 용: dragon, 백신: vaccine, 기계: 0 };
+        return findEvolution(d, 9, 999);
+      };
+      expect(at(40, 30, 20)).toEqual({ kind: 'evolve', to: '윙드라몬' }); // 배틀10 + 웹판 10
+      expect(at(40, 29, 20)).toBeNull();
+      expect(at(39, 30, 20)).toBeNull();
+      expect(at(40, 30, 19)).toBeNull();
+    }
+    const core = { ...newDigimon(1, '코어드라몬(청)', seeded(3)), battles: 20, wins: 10, stageAge: 0 };
+    expect(findEvolution(core, 9, 999)).toEqual({ kind: 'evolve', to: '윙드라몬' });
+  });
   it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
     expect(xv).toMatchObject({ stage: 4, family: '용', attr: '백신', size: 14 });
