@@ -5841,3 +5841,73 @@ describe('상대 연차 상승 (웹판, 형규 지정 2027-01-01)', () => {
     expect(foes[0].stats).toEqual(base);
   });
 });
+
+import { CHAMP_EVOLUTIONS, CHAMP_JOGRESS_TEAMS, championshipLevel, championshipLineup, championshipPlan, raisedStats } from '../src/core/championship-growth';
+import { CHAMP_TEAMS as CUP_TEAMS, FINAL_ROUNDS as CUP_FINAL } from '../src/core/titles';
+import { baseResist as cupResist, getSpecies as cupSpecies, statBounds as cupBounds } from '../src/core/data';
+import { npcTeam as cupTeam } from '../src/core/battle';
+import cupEvolutions from '../src/data/evolutions.txt?raw';
+describe('챔피언십 상대 성장 (웹판, 형규 지정 2027-01-01)', () => {
+  const YEAR = 32 * 24 * 60, at = (y: number) => (y - 1) * YEAR + 8 * 60;
+  const all = [...CUP_TEAMS.prelim.flat(), ...CUP_TEAMS.final.flat()];
+  const seeded = (x: number) => () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+  it('우승 횟수는 올해 전까지의 우승만 센다 (우승한 날 다시 나가도 그대로)', () => {
+    expect(championshipLevel({ clock: at(3) })).toBe(0);
+    expect(championshipLevel({ clock: at(4), championYears: [4] })).toBe(0);
+    expect(championshipLevel({ clock: at(5), championYears: [4] })).toBe(1);
+    expect(championshipLevel({ clock: at(13), championYears: [4, 8, 12] })).toBe(3);
+  });
+  it('첫 우승 전은 원작 그대로', () => {
+    expect(championshipPlan('final', 0, 4)).toBeNull();
+    for (const [id, rounds] of Object.entries(CUP_TEAMS)) rounds.forEach((pool, r) => {
+      const a = championshipLineup(id, r, 0, seeded(7))!, no = championshipTeam(id, r, seeded(7))!;
+      expect(pool).toContain(no);
+      expect(a.foes).toEqual(npcTeamFoes(no, seeded(7)));
+      expect(a.members.map((m) => m.nick)).toEqual(cupTeam(no)!.members.map((m) => m.nick));
+    });
+    expect(championshipLineup('m0', 0, 3, Math.random)).toBeNull();
+  });
+  it('완전체는 모두 진화표에 있는 궁극체로 진화한다', () => {
+    const table = new Map(cupEvolutions.split(/\r?\n/).filter((l: string) => l.startsWith('5|')).map((l: string) => { const f = l.split('|'); return [f[1], f[2].split(',').map((x) => x.split(':')[0])] as const; }));
+    expect(Object.keys(CHAMP_EVOLUTIONS).map(Number).sort((a, b) => a - b)).toEqual([...all].sort((a, b) => a - b));
+    for (const no of all) cupTeam(no)!.members.forEach((m, i) => {
+      const to = CHAMP_EVOLUTIONS[no][i], name = `${no} ${m.speciesId} → ${to}`;
+      if (cupSpecies(m.speciesId).stage === 6) { expect(to, name).toBeNull(); return; }
+      expect(table.get(m.speciesId), name).toContain(to);
+      expect(cupSpecies(to!).stage, name).toBe(6);
+    });
+  });
+  it('본선은 결승 팀부터, 예선은 2번 우승마다 한 마리씩 진화하고 별명은 그대로다', () => {
+    const stages = (id: string, r: number, lv: number) => championshipLineup(id, r, lv, () => 0)!.foes.filter((f) => cupSpecies(f.speciesId).stage === 6).length;
+    expect([0, 1].map((lv) => championshipLineup('final', 4, lv, () => 0.99)!.foes[1].speciesId)).toEqual(['스컬그레이몬', '스컬맘모스몬']);
+    expect(stages('final', 0, 4)).toBe(2); expect(stages('final', 0, 5)).toBe(3);
+    expect([1, 2, 4, 6].map((lv) => stages('prelim', 0, lv))).toEqual([0, 1, 2, 3]);
+    const a = championshipLineup('prelim', 0, 6, () => 0)!;
+    expect(a.members.map((m) => m.nick)).toEqual(cupTeam(71)!.members.map((m) => m.nick));
+    expect(a.members.map((m) => m.speciesId)).toEqual(a.foes.map((f) => f.speciesId));
+    expect(a.foes[0].resist).toEqual(cupResist('피노키몬'));
+  });
+  it('능력치는 원작보다 낮아지지 않고, 많이 우승할수록 오르며, TP는 종 최고치를 넘지 않는다', () => {
+    for (const id of ['아폴로몬', '기가시드라몬', '헤라크레스캅테리몬']) {
+      const low = Object.fromEntries((['hp', 'tp', 'atk', 'def', 'int', 'spd'] as const).map((k) => [k, cupBounds(id, k).min])) as ReturnType<typeof raisedStats>;
+      let before = low;
+      for (const lv of [1, 2, 5, 10, 30]) {
+        const now = raisedStats(id, low, championshipPlan('final', lv, 4)!);
+        for (const k of ['hp', 'tp', 'atk', 'def', 'int', 'spd'] as const) expect(now[k]).toBeGreaterThanOrEqual(before[k]);
+        expect(now.tp).toBeLessThanOrEqual(cupBounds(id, 'tp').max);
+        before = now;
+      }
+      expect(raisedStats(id, { ...low, tp: 9999 }, championshipPlan('final', 30, 4)!).tp).toBe(9999);
+    }
+    expect(championshipPlan('final', 99, 4)).toMatchObject({ training: 75, potential: 0.8, eggs: 20 });
+    expect(championshipPlan('prelim', 99, 2)).toMatchObject({ training: 40, potential: 0.5, eggs: 10 });
+  });
+  it('조그레스 팀은 5번 우승한 뒤 결승에만, 절반쯤 나온다', () => {
+    const names = CHAMP_JOGRESS_TEAMS.map((t) => t.name), last = CUP_FINAL.length - 1, rng = seeded(11);
+    const seen = (r: number, lv: number) => { let n = 0; for (let i = 0; i < 400; i++) { const t = championshipLineup('final', r, lv, rng)!; if (names.includes(t.name)) { n += 1; expect(t.foes.every((f) => f.stats.hp === cupBounds(f.speciesId, 'hp').min)).toBe(true); } } return n; };
+    expect(seen(last, 4)).toBe(0); expect(seen(last - 1, 9)).toBe(0);
+    const n = seen(last, 5); expect(n).toBeGreaterThan(160); expect(n).toBeLessThan(240);
+    const orig = new Set([...FREE_FOES.values()].map((f) => f.nick)); for (const no of all) cupTeam(no)!.members.forEach((m) => orig.add(m.nick));
+    for (const t of CHAMP_JOGRESS_TEAMS) for (const [id, nick] of t.members) { expect(cupSpecies(id).stage).toBe(6); expect(orig.has(nick), nick).toBe(false); expect(nick.endsWith('몬')).toBe(false); }
+  });
+});

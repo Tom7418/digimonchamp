@@ -587,4 +587,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2027-01-01 Claude (0.76.0 상대 연차 상승, 배포 전)
 - src/core/foe-growth.ts: FOE_GROWTH(%p/단계), FOE_OVER_RATE 0.5, growFoes·freeGrowthSteps·titleGrowthSteps. 적용은 web/game.js prepareBattle(프리·타이틀만, 도전장·챔피언십 제외).
 - 저장 칸 titleYears(처음 딴 해)·championYears(본선 우승한 해). upgradeSave가 옛 저장을 지금 해로 채운다.
-- 챔피언십 상승은 미정. 시뮬 결과: 해마다 올리면 보통 플레이어만 막히고, 우승 횟수마다 올리는 쪽이 맞다.
+- 챔피언십은 championship-growth.ts: championshipLineup(id, round, level, rng)이 로비용 members와 foes를 함께 돌려준다. level = championshipLevel(save)(올해 전 우승한 해의 수). 팀 번호별 진화 대상은 CHAMP_EVOLUTIONS.
+- **배포 보류(형규 지정)**: 우승 보상·도감 등록 보상을 정해 함께 낸다. 제안은 docs/second-round-registry.md 맨 끝.

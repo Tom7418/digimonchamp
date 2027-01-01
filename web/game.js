@@ -536,6 +536,7 @@
       ['참가 조건', m.limits ? esc(m.limits) : '없음'],
       m.won ? ['획득', left === null ? '이미 딴 타이틀' : `이미 딴 타이틀 · 오늘 반복 상금 ${left}회 남음`] : null,
       m.won && C.titleGrowthSteps(save, m.id) > 0 ? ['난이도', `딴 뒤 ${C.titleGrowthSteps(save, m.id)}년이 지나 더 강해짐`] : null,
+      (m.id === 'prelim' || m.id === 'final') && C.championshipLevel(save) > 0 ? ['난이도', `본선 ${C.championshipLevel(save)}회 우승 · 우승할수록 진화하고 강해짐`] : null,
     ].filter(Boolean);
     return `<div class="sched-detail">${story ? `<p>${esc(story)}</p>` : ''}${rules ? `<p class="sched-rules">${rules}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
   }
@@ -2238,11 +2239,12 @@
     // 통신 대전: 친구 팀 코드의 디지몬, 경기장은 무작위
     if(setup.link)return {foes:C.linkEntrants(setup.link),map:C.battleMapFor(undefined,Math.random)};
     // 챔피언십: 라운드마다 원본 팀 중 하나를 무작위로 (overlay9_10 0x2114054). 로비에 팀 이름과 별명을 보인다
-    const champTeam=setup.match?C.championshipTeam(setup.match.id,setup.match.round??0,Math.random):null;
-    if(champTeam!==null){const t=C.npcTeam(champTeam);return {foes:C.npcTeamFoes(champTeam,Math.random),map:C.battleMapFor(setup.match.id,Math.random),opponent:t?.name,members:t?.members};}
+    // 본선을 우승한 다음 해부터 상대가 진화하고 강해진다 (core championship-growth.ts, 형규 지정 2027-01-01)
+    const champ=setup.match?C.championshipLineup(setup.match.id,setup.match.round??0,C.championshipLevel(save),Math.random):null;
+    if(champ)return {foes:champ.foes,map:C.battleMapFor(setup.match.id,Math.random),opponent:champ.name,members:champ.members};
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
-    // 상대 연차 상승: 프리는 2년차부터, 타이틀은 처음 딴 뒤 지난 해만큼 (도전장·챔피언십은 그대로)
+    // 상대 연차 상승: 프리는 2년차부터, 타이틀은 처음 딴 뒤 지난 해만큼 (도전장은 그대로)
     const foes=rival||(holder&&C.growFoes(holder,C.titleGrowthSteps(save,setup.match.id)))||(setup.free?C.growFoes(C.freeBattleFoes(setup.free,Math.random),C.freeGrowthSteps(save)):
       C.makeEnemies(setup.stage,setup.foes??setup.format,setup.scale,Math.random));
     const map=C.battleMapFor(setup.match?.id,Math.random);

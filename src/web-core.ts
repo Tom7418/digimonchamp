@@ -28,3 +28,4 @@ export * from './core/support-skills';
 export * from './core/link-battle';
 export * from './core/jogress';
 export * from './core/foe-growth';
+export * from './core/championship-growth';

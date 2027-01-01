@@ -4,7 +4,7 @@
  *  - 종 최고치를 넘으면 오르는 폭이 절반이 되고 멈추지 않는다. TP만은 종 최고치에서 멈춘다(형규 지정 2027-01-01).
  *  - 프리 배틀: 1년차는 원작 그대로, 2년차부터 해마다 한 단계.
  *  - 타이틀 매치: 처음 딸 때까지 원작 그대로, 딴 해부터 지난 해만큼.
- *  - 챔피언십은 아직 올리지 않는다(폭 미정). 우승한 해만 적어 둔다(SaveData.championYears).
+ *  - 챔피언십은 따로 정한다(championship-growth.ts). 우승한 해는 SaveData.championYears.
  * 값의 근거는 docs/design.md '상대 연차 상승'.
  */
 import { dateOf, statBounds } from './data';
