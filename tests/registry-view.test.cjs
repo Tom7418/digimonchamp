@@ -22,3 +22,9 @@ test('거르기와 보상 탭',()=>{
 test('마지막 한 마리는 단추가 잠기고 까닭이 보인다',()=>{
  const s=setup();s.save.digimon=[s.save.digimon[0]];assert.match(s.html(s.C.DEX_ORDER.indexOf('아구몬')+1),/마지막 디지몬은 등록할 수 없습니다[\s\S]*data-register="1" disabled/);
 });
+test('등록 전에는 키우고 있어도 어둡게, 등록하면 밝은 칸과 도장이 보인다',()=>{
+ const s=setup(),no=n=>s.C.DEX_ORDER.indexOf(n)+1;
+ const can=s.html(no('워그레이몬'));assert.match(can,/dex-original-stage reg-off/);assert.doesNotMatch(can,/reg-stamp/);
+ const done=s.html(no('그레이몬'));assert.match(done,/dex-original-stage reg-on"/);assert.match(done,/reg-stamp/);
+ assert.match(s.w.registryViewHtml(s.C,s.save,no('그레이몬'),String,'register','all',true),/reg-on reg-just/);
+});

@@ -2116,10 +2116,10 @@
   // 디지몬 등록 (2회차 도감 보상, 형규 지정 2027-01-01, core registry.ts). 본선에서 우승한 뒤에만 메뉴에 보인다
   // 화면은 도감과 같은 틀(registry-view.js, 형규 지정). 고른 탭과 목록 거르기는 다시 열어도 유지한다
   let registryTab = 'register', registryFilter = 'all';
-  function registryMenu(selectedNo = null) {
+  function registryMenu(selectedNo = null, just = false) {
     leaveFarm();
     const scroll = $('#modal-body').querySelector('.registry-browser .dex-grid')?.scrollTop || 0;
-    showModal('디지몬 등록', window.registryViewHtml(C, save, selectedNo, esc, registryTab, registryFilter), 'REGISTRY');
+    showModal('디지몬 등록', window.registryViewHtml(C, save, selectedNo, esc, registryTab, registryFilter, just), 'REGISTRY');
     const body = $('#modal-body'), grid = body.querySelector('.dex-grid');
     if (grid) grid.scrollTop = scroll;
     const redraw = (focus, no = selectedNo) => { registryMenu(no); $('#modal-body').querySelector(focus)?.focus({ preventScroll: true }); };
@@ -2142,7 +2142,8 @@
       view.selected = 0;
       log(`${name}: ${r.message}`);
       for (const g of r.gained) log(`등록 보상: ${C.REGISTRY_LABEL[g.kind](g.value)}`);
-      render(); persist(); registryMenu(no);
+      registryTab = 'register';
+      render(); persist(); registryMenu(no, true);
       toast(r.gained.length ? `등록 보상! ${r.gained.map((g) => C.REGISTRY_LABEL[g.kind](g.value)).join(', ')}` : r.message);
     };
   }

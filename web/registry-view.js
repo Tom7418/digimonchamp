@@ -35,18 +35,19 @@
    <div class="reg-bar" role="progressbar" aria-label="다음 보상까지" aria-valuemin="${prev}" aria-valuemax="${next?.at??score}" aria-valuenow="${score}"><i style="width:${pct}%"></i></div>
    <p>${next?`다음 보상 <b>${next.at}점</b> · ${C.REGISTRY_LABEL[next.kind](next.value)}`:'모든 보상을 받았습니다.'}</p></div>`;
  }
- root.registryViewHtml=function(C,save,selectedNo,esc,tab='register',filter='all'){
+ root.registryViewHtml=function(C,save,selectedNo,esc,tab='register',filter='all',just=false){
   const rows=root.registryRows(C,save),GRID=[96,80,2],STAGE=[354,183,4.5];
   if(!root.REGISTRY_TABS.some(([k])=>k===tab))tab='register';
   if(!root.REGISTRY_FILTERS.some(([k])=>k===filter))filter='all';
   // 고른 종이 없으면 지금 등록할 수 있는 첫 디지몬, 그것도 없으면 등록을 마친 첫 디지몬
   const pick=rows.find(r=>r.no===selectedNo&&r.state!=='unknown')??rows.find(r=>r.state==='can')??rows.find(r=>r.state==='done')??null;
-  const art=(r,fit)=>root.dexPortraitHtml(r.id,r.state==='unknown'?{silhouette:true,fit}:r.state==='known'&&fit===GRID?{met:true,fit}:{fit});
-  const stage=`<div class="dex-original-stage">${pick?`<b class="dex-stage-title"><small>${no3(pick.no)}</small> ${esc(pick.name)}</b>${art(pick,STAGE)}${pick.state==='done'?'<i class="reg-stamp">✦ 등록 완료</i>':''}`:'<b class="dex-stage-title">디지몬 등록</b>'}</div>`;
+  // 등록 전에는 지금 키우고 있어도 어둡게, 등록하면 원래 색 (형규 지정 2027-01-01). 밝기는 CSS .reg-off/.reg-known/.reg-can
+  const art=(r,fit)=>root.dexPortraitHtml(r.id,r.state==='unknown'?{silhouette:true,fit}:{fit});
+  const stage=`<div class="dex-original-stage${pick?pick.state==='done'?` reg-on${just?' reg-just':''}`:' reg-off':''}">${pick?`<b class="dex-stage-title"><small>${no3(pick.no)}</small> ${esc(pick.name)}</b>${art(pick,STAGE)}${pick.state==='done'?'<i class="reg-stamp">✦ 등록 완료</i>':''}`:'<b class="dex-stage-title">디지몬 등록</b>'}</div>`;
   const tabs=`<div class="dex-tabs reg-tabs" role="tablist">${root.REGISTRY_TABS.map(([k,l])=>`<button type="button" role="tab" data-reg-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>`;
   const shown=rows.filter(r=>inFilter(r,filter));
   const filters=`<div class="reg-filters">${root.REGISTRY_FILTERS.map(([k,l])=>`<button type="button" data-reg-filter="${k}" aria-pressed="${k===filter}">${l} <small>${rows.filter(r=>inFilter(r,k)).length}</small></button>`).join('')}</div>`;
-  const TAG={done:'✦ 완료',can:'등록 가능'};
+  const TAG={done:'✦ 등록 완료',can:'등록 가능'};
   const grid=shown.length?`<div class="dex-grid">${shown.map(r=>`<button type="button" data-reg-no="${r.no}" class="reg-${r.state}${pick?.no===r.no?' active':''}"${r.state==='unknown'?' disabled':''} aria-pressed="${pick?.no===r.no}"><small>${no3(r.no)}</small>${art(r,GRID)}<em>${TAG[r.state]??`${r.point}점`}</em><span>${r.state==='unknown'?'???':esc(r.name)}</span></button>`).join('')}</div>`:`<p class="hint reg-empty">${filter==='can'?'지금 등록할 수 있는 디지몬이 없습니다. 아직 등록하지 않은 종을 키워 보세요.':'해당하는 디지몬이 없습니다.'}</p>`;
   return `<section class="dex-browser registry-browser">${scoreBar(C,save,rows)}<div class="dex-detail dex-detail-tabs">${stage}<div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tab==='reward'?rewardTab(C,save):registerTab(C,save,pick,esc)}</div></div></div>${filters}${grid}</section>`;
  };
