@@ -83,6 +83,117 @@ service cloud.firestore {
         && resource.data.savedAt < request.time - duration.value(20, 's')
         && withinPace(request.resource.data, resource.data);
     }
+    // ---------- 테이머 코드·친구·친선 배틀 기록 (0.77.1, 형규 지정 2027-01-02) ----------
+    // 상대에게 보이는 것은 tamers/{코드}의 이름·대표 팀뿐이다. 계정 번호·이메일은 어느 문서에도 넣지 않고, 계정과 코드의 짝은 accounts/{계정}에 본인만 본다.
+    // friends·asks·logs/{코드}(친구 목록·받은 신청·대전 기록)는 본인만 읽는다. 상대는 자기 코드 칸만 더하거나 뺄 수 있다.
+    // 대전 결과는 각자 기기에서 계산한 값이라 서버가 확인하지 못한다. 그래서 보상·순위에 쓰지 않는다.
+    function codeOk(c) {
+      return c is string && c.matches('^[A-HJKMNP-Z][A-HJKMNP-Z2-9]{7}$');
+    }
+    function myCode() {
+      return get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.code;
+    }
+    function mine(code) {
+      return member() && myCode() == code;
+    }
+    // 처음 코드를 받을 때: 다섯 문서를 한 묶음으로 만든다
+    function joining(code) {
+      return member() && codeOk(code)
+        && !exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.code == code;
+    }
+    // 계정을 지울 때: 계정 문서와 함께 지운다
+    function leaving(code) {
+      return mine(code) && !existsAfter(/databases/$(database)/documents/accounts/$(request.auth.uid));
+    }
+    function cardOk(d) {
+      return d.keys().hasOnly(['name', 'team', 'at']) && d.keys().hasAll(['name', 'team', 'at'])
+        && d.name is string && d.name.matches('^[^<>\\n]{1,16}$')
+        && d.team is string && d.team.size() <= 1500 && (d.team == '' || d.team.matches('^DCT1-[A-Za-z0-9_-]+[.][0-9a-z]{5}$'))
+        && d.at == request.time;
+    }
+    match /accounts/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && request.resource.data.keys().hasOnly(['code'])
+        && codeOk(request.resource.data.code)
+        && !exists(/databases/$(database)/documents/tamers/$(request.resource.data.code))
+        && existsAfter(/databases/$(database)/documents/tamers/$(request.resource.data.code))
+        && existsAfter(/databases/$(database)/documents/friends/$(request.resource.data.code))
+        && existsAfter(/databases/$(database)/documents/asks/$(request.resource.data.code))
+        && existsAfter(/databases/$(database)/documents/logs/$(request.resource.data.code));
+      allow delete: if isOwner(uid) && !existsAfter(/databases/$(database)/documents/tamers/$(resource.data.code));
+    }
+    match /tamers/{code} {
+      allow get: if member();
+      allow create: if joining(code) && cardOk(request.resource.data);
+      allow update: if mine(code) && cardOk(request.resource.data)
+        && resource.data.at < request.time - duration.value(5, 's');
+      allow delete: if leaving(code);
+    }
+    // sender가 target에게 보낸 신청이 있고, 같은 묶음에서 그 신청을 지우면서 둘 다 서로의 목록에 들어간다
+    function accepted(sender, target) {
+      return sender in get(/databases/$(database)/documents/asks/$(target)).data.from
+        && !(sender in getAfter(/databases/$(database)/documents/asks/$(target)).data.from)
+        && target in getAfter(/databases/$(database)/documents/friends/$(sender)).data.list
+        && sender in getAfter(/databases/$(database)/documents/friends/$(target)).data.list;
+    }
+    function friendsOk(code, me, old, next) {
+      return me == code
+        ? ((next.size() < old.size() && old.hasAll(next))
+          || (next.size() <= 10 && next == old.concat([next[next.size() - 1]]) && accepted(next[next.size() - 1], me)))
+        : ((me in old && next == old.removeAll([me]))
+          || (next.size() <= 10 && !(me in old) && next == old.concat([me]) && accepted(code, me)));
+    }
+    match /friends/{code} {
+      allow get: if mine(code);
+      allow create: if joining(code) && request.resource.data == {'list': []};
+      allow update: if member() && request.resource.data.keys().hasOnly(['list'])
+        && friendsOk(code, myCode(), resource.data.list, request.resource.data.list);
+      allow delete: if leaving(code);
+    }
+    function askOk(target, me, old, next) {
+      return next.size() <= 20 && next[me].keys().hasOnly(['name', 'at']) && next[me].at == request.time
+        && next[me].name == get(/databases/$(database)/documents/tamers/$(me)).data.name
+        && !(me in get(/databases/$(database)/documents/friends/$(target)).data.list)
+        && (!(me in old) || old[me].at < request.time - duration.value(60, 's'));
+    }
+    function asksOk(target, me, old, next) {
+      return me == target
+        ? (next.diff(old).addedKeys().size() == 0 && next.diff(old).changedKeys().size() == 0)
+        : (next.diff(old).affectedKeys().hasOnly([me]) && (!(me in next) || askOk(target, me, old, next)));
+    }
+    match /asks/{code} {
+      allow get: if mine(code);
+      allow create: if joining(code) && request.resource.data == {'from': {}};
+      allow update: if member() && request.resource.data.keys().hasOnly(['from'])
+        && asksOk(code, myCode(), resource.data.from, request.resource.data.from);
+      allow delete: if leaving(code);
+    }
+    // 친선 배틀 전적: from = 친구가 나에게 도전한 결과, to = 내가 도전한 결과. 한 번에 한 판씩, 20초 간격
+    function sum(t) {
+      return t.w + t.l + t.d;
+    }
+    function tallyOk(old, t) {
+      return t.keys().hasOnly(['w', 'l', 'd', 'last', 'at']) && t.keys().hasAll(['w', 'l', 'd', 'last', 'at'])
+        && t.w is int && t.l is int && t.d is int && t.w >= 0 && t.l >= 0 && t.d >= 0
+        && t.last in ['w', 'l', 'd'] && t.at == request.time
+        && (old == null ? sum(t) == 1
+          : (t.w >= old.w && t.l >= old.l && t.d >= old.d && sum(t) == sum(old) + 1 && old.at < request.time - duration.value(20, 's')));
+    }
+    function logsOk(code, me, old, next) {
+      return me == code
+        ? (next.to.size() <= 20 && next.from.diff(old.from).addedKeys().size() == 0 && next.from.diff(old.from).changedKeys().size() == 0)
+        : (next.to == old.to && next.from.diff(old.from).affectedKeys().hasOnly([me]) && me in next.from
+          && tallyOk(old.from.get(me, null), next.from[me])
+          && me in get(/databases/$(database)/documents/friends/$(code)).data.list);
+    }
+    match /logs/{code} {
+      allow get: if mine(code);
+      allow create: if joining(code) && request.resource.data == {'from': {}, 'to': {}};
+      allow update: if member() && request.resource.data.keys().hasOnly(['from', 'to'])
+        && logsOk(code, myCode(), resource.data, request.resource.data);
+      allow delete: if leaving(code);
+    }
     match /{document=**} {
       allow read, write: if false;
     }

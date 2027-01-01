@@ -21961,7 +21961,11 @@ var ChampCore = (function(exports) {
 		"지원",
 		"특수"
 	];
-	var LINK_TEAM_SIZES = [1, 3];
+	var LINK_TEAM_SIZES = [
+		1,
+		2,
+		3
+	];
 	var LINK_NAME_MAX = 10;
 	/** FNV-1a 32비트 → 36진 5자리. 복사하다 글자가 빠지거나 바뀐 것을 잡는다 */
 	function checksum(text) {
@@ -21992,7 +21996,7 @@ var ChampCore = (function(exports) {
 	}
 	/** 내 팀 → 코드. 한 줄 글자: DCT1-<본문>.<검사 값> */
 	function encodeLinkTeam(team, tamer = "", tamerPercent = 0) {
-		if (!LINK_TEAM_SIZES.includes(team.length)) throw new Error("통신 대전 팀은 1마리 또는 3마리입니다");
+		if (!LINK_TEAM_SIZES.includes(team.length)) throw new Error("통신 대전 팀은 1~3마리입니다");
 		const rows = team.map((d) => linkMemberOf(d, tamerPercent)).map((m) => [
 			m.speciesId,
 			PERSONALITIES.indexOf(m.personality),
@@ -22067,7 +22071,7 @@ var ChampCore = (function(exports) {
 		const rows = data[2];
 		if (!LINK_TEAM_SIZES.includes(rows.length)) return {
 			ok: false,
-			error: "팀은 1마리 또는 3마리여야 합니다."
+			error: "팀은 1~3마리여야 합니다."
 		};
 		const members = [];
 		for (const row of rows) {

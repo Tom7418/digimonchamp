@@ -37,7 +37,7 @@
   };
   root.titleCheckStyle = `left:${((TITLE.cx + 99 - 12) / TITLE.w * 100).toFixed(3)}%;top:${((TITLE.cy - 12) / TITLE.h * 100).toFixed(3)}%;width:${(24 / TITLE.w * 100).toFixed(3)}%`;
 
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, challengeOnly = false }) {
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, openFriends, friend = null, challengeOnly = false }) {
     const FREE_MAP_KEY = 'champion-free-map';
     const freeMapChoice = () => { try { const v = localStorage.getItem(FREE_MAP_KEY); return v === null || v === '' ? null : Number(v); } catch { return null; } };
     // 내 팀 이름 '○○팀' (원작 로비에서 바꾼다). 없으면 테이머 이름, 그것도 없으면 통신 대전에 쓴 이름·'우리'
@@ -91,7 +91,7 @@
         ${formatCard(1, ['아구몬'], ['파닥몬'])}
         ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
         <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button>
-        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 팀 코드를 주고받아 배틀</span></button>
+        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 친선 배틀</span></button>
         <button type="button" class="entry-title-option" data-practice-route><b>연습 배틀</b><span>내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)</span></button></div>`);
       body().querySelector('[data-practice-route]').onclick = () => { resetSelection(); practiceStep(); };
       body().querySelector('[data-link-route]').onclick = () => { resetSelection(); linkStep(); };
@@ -268,7 +268,7 @@
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
         <p id="entry-roster-status" class="hint" role="status"></p>`,
-      offer.setup.exportCode ? { back: linkStep, next: exportStep, label: '팀 코드 만들기' } : { back: challengeOnly && offer.setup.rival ? undefined : offer.setup.link ? linkStep : opponentStep, next: lobbyStep, label: '로비로 이동' });
+      offer.setup.exportCode ? { back: linkStep, next: exportStep, label: '팀 코드 만들기' } : { back: challengeOnly && offer.setup.rival ? undefined : offer.setup.friend ? openFriends : offer.setup.link ? linkStep : opponentStep, next: lobbyStep, label: '로비로 이동' });
 
       const buttons = [...body().querySelectorAll('[data-entrant]')];
       function updateSelection() {
@@ -306,7 +306,7 @@
     }
 
     // 통신 대전 팀 코드는 1마리 또는 3마리 형식이라 그대로 꽉 채운다. 프리 배틀·타이틀·도전장은 1마리부터 출전할 수 있다(원작)
-    function exactTeam() { return !!(offer?.setup?.link || offer?.setup?.exportCode); }
+    function exactTeam() { return !!((offer?.setup?.link && !offer.setup.friend) || offer?.setup?.exportCode); }
     function teamProblem() {
       if (exactTeam() && roster.length !== format) return `디지몬 ${format}마리를 선택해 주세요.`;
       return !roster.length ? '디지몬을 1마리 이상 선택해 주세요.' : roster.length > format ? `디지몬은 ${format}마리까지 출전할 수 있어요.` : team().map(eligibility).find(Boolean) || '';
@@ -456,6 +456,7 @@
     function linkStep(error = '') {
       const last = linkPrefs().lastCode || '';
       step('통신 대전', `${noticeHtml(error)}
+        ${openFriends ? '<div class="menu-list"><button type="button" data-open-friends><b>친구와 배틀</b><small>테이머 코드로 친구를 추가하고 대표 팀과 겨룹니다 (로그인 필요)</small></button></div>' : ''}
         <section class="battle-opponent-group"><h3>상대 팀 코드로 배틀</h3>
           <p class="hint">친구가 보낸 코드(DCT1-로 시작)를 붙여넣어 주세요. 친구 팀은 작전대로 자동으로 싸웁니다.</p>
           <textarea id="link-code" rows="3" spellcheck="false" autocomplete="off" placeholder="DCT1-…" style="width:100%;font-family:monospace">${esc(last)}</textarea>
@@ -465,6 +466,7 @@
           <div class="menu-list"><button type="button" data-link-export="1"><b>1마리 팀</b><small>1 vs 1</small></button>
           <button type="button" data-link-export="3"><b>3마리 팀</b><small>3 vs 3 · 고른 순서대로 출전</small></button></div></section>
         <p class="hint">${linkReward}. 코드에는 디지몬의 종·성격·작전·능력치·내성만 담깁니다.</p>`, { back: formatStep });
+      if (openFriends) body().querySelector('[data-open-friends]').onclick = () => openFriends();
       body().querySelector('[data-link-read]').onclick = () => {
         const code = body().querySelector('#link-code').value;
         const read = C.decodeLinkTeam(code);
@@ -510,6 +512,11 @@
     // 도전을 받은 직후: 형식·상대 고르기 없이 그 도전의 출전 디지몬 고르기부터 (닫으면 도전은 사라진다 — game.js)
     const rival = challengeOnly && challengeChoice(getSave());
     if (rival) { format = rival.setup.format; offer = rival; rosterStep(); }
-    else formatStep();
+    else if (friend) { // 친구 화면에서 고른 친구의 대표 팀 (friends-view.js). 상대 수까지 1마리부터 나갈 수 있다
+      format = friend.team.members.length;
+      offer = { group: '통신 대전', name: `${friend.name}의 대표 팀`, opponent: friend.name, members: friend.team.members, reward: linkReward, key: `friend:${friend.code}`,
+        setup: { title: `친선 배틀 · ${friend.name}`, format, prize: 0, link: friend.team, friend: friend.code } };
+      rosterStep();
+    } else formatStep();
   };
 })(window);

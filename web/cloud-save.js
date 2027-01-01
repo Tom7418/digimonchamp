@@ -480,6 +480,8 @@
       checkSession(uid);
       // 인증 전 이메일 계정은 계정 기록이 없고 규칙상 지울 수도 없다
       if (account.emailVerified || google) {
+        await o.beforeDelete?.(); // 친구 문서 (tamer-net.js wipe). 실패하면 계정을 지우지 않는다
+        checkSession(uid);
         try {
           await json(`${fsUrl}/saves/${encodeURIComponent(uid)}`, {method: 'DELETE', headers: auth(t)});
         } catch (e) {

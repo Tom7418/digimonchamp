@@ -54,7 +54,7 @@
 
   function start() {
     const CS = root.CloudSave, B = root.SaveBackup, H = root.ChampSaveHooks;
-    const client = CS?.create({config: root.ONLINE_CONFIG});
+    const client = CS?.create({config: root.ONLINE_CONFIG, beforeDelete: () => root.ChampFriends?.net.wipe()}); // 탈퇴하면 친구 문서도 지운다
     const menu = doc.getElementById('title-menu');
     if (!client || !B || !H || !menu) return null;
 
@@ -284,7 +284,7 @@ ${loc ? `<button class="tbtn small blue" type="button" data-act="keep-local">이
 </div><p class="account-note">고르지 않은 기록은 백업 파일로 내려받아 둡니다.</p>`;
       } else if (mode === 'delete') {
         const google = u.provider === 'google.com';
-        text.textContent = msg || `계정과 서버에 저장된 육성 기록을 삭제하면 되돌릴 수 없습니다. ${google ? '삭제하려면 같은 구글 계정으로 다시 인증해 주세요.' : '비밀번호를 한 번 더 넣어 주세요.'}`;
+        text.textContent = msg || `계정과 서버에 저장된 육성 기록·테이머 코드·친구를 삭제하면 되돌릴 수 없습니다. ${google ? '삭제하려면 같은 구글 계정으로 다시 인증해 주세요.' : '비밀번호를 한 번 더 넣어 주세요.'}`;
         body.innerHTML = `<p class="account-note">필요한 육성 기록은 탈퇴 전에 파일로 백업해 주세요.</p>
 <form class="account-form" novalidate>
 ${google ? '<div class="account-google"></div>' : '<label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>'}

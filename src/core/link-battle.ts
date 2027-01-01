@@ -11,7 +11,7 @@ import { REGISTRY_STAT_MAX } from './registry';
 
 export const LINK_CODE_PREFIX = 'DCT1-';
 export const LINK_MODES: readonly AttackMode[] = ['일반', '지원', '특수'];
-export const LINK_TEAM_SIZES = [1, 3] as const;
+export const LINK_TEAM_SIZES: readonly number[] = [1, 2, 3]; // 2마리는 친구 대표 팀(0.77.1)부터
 export const LINK_NAME_MAX = 10;
 
 export interface LinkMember { speciesId: string; personality: Personality; mode: AttackMode; stats: Stats; resist: Record<ResistKey, number> }
@@ -43,7 +43,7 @@ export function linkMemberOf(d: Digimon, tamerPercent = 0): LinkMember {
 
 /** 내 팀 → 코드. 한 줄 글자: DCT1-<본문>.<검사 값> */
 export function encodeLinkTeam(team: Digimon[], tamer = '', tamerPercent = 0): string {
-  if (!LINK_TEAM_SIZES.includes(team.length as 1 | 3)) throw new Error('통신 대전 팀은 1마리 또는 3마리입니다');
+  if (!LINK_TEAM_SIZES.includes(team.length)) throw new Error('통신 대전 팀은 1~3마리입니다');
   const rows = team.map((d) => linkMemberOf(d, tamerPercent)).map((m) => [m.speciesId, PERSONALITIES.indexOf(m.personality), LINK_MODES.indexOf(m.mode), ...STAT_KEYS.map((k) => Math.round(m.stats[k])), ...RESIST_ORDER.map((k) => Math.round(m.resist[k]))]);
   const body = JSON.stringify([1, cleanName(tamer), rows]);
   return `${LINK_CODE_PREFIX}${toBase64Url(body)}.${checksum(body)}`;
@@ -80,7 +80,7 @@ export function decodeLinkTeam(input: string): LinkDecode {
   try { data = JSON.parse(body); } catch { return { ok: false, error: '코드를 읽을 수 없습니다.' }; }
   if (!Array.isArray(data) || data[0] !== 1 || !Array.isArray(data[2])) return { ok: false, error: '지원하지 않는 코드 버전입니다. 게임을 새로고침해 주세요.' };
   const rows = data[2] as unknown[];
-  if (!LINK_TEAM_SIZES.includes(rows.length as 1 | 3)) return { ok: false, error: '팀은 1마리 또는 3마리여야 합니다.' };
+  if (!LINK_TEAM_SIZES.includes(rows.length)) return { ok: false, error: '팀은 1~3마리여야 합니다.' };
   const members: LinkMember[] = [];
   for (const row of rows) {
     if (!Array.isArray(row) || row.length !== 3 + STAT_KEYS.length + RESIST_ORDER.length) return { ok: false, error: '코드 안의 디지몬 정보가 잘못되었습니다.' };

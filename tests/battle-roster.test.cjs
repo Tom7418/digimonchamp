@@ -36,7 +36,7 @@ test('3:3도 다 채우지 않고 1~2마리로 출전할 수 있다 (원작, 형
  for(const selection of [[1],[1,2]]){const s=setup();s.start(3,selection);assert.ok(s.ctx.battle,'출전');assert.equal(s.ctx.battle.state.units.filter(u=>u.team===0).length,selection.length);}
  const src=fs.readFileSync('web/battle-entry.js','utf8');
  assert.match(src,/primary\(\)\.disabled = exactTeam\(\) \? roster\.length !== format : roster\.length === 0/);
- assert.match(src,/offer\?\.setup\?\.link \|\| offer\?\.setup\?\.exportCode/); // 통신 대전 팀 코드만 꽉 채움
+ assert.match(src,/\(offer\?\.setup\?\.link && !offer\.setup\.friend\) \|\| offer\?\.setup\?\.exportCode/); // 통신 대전 팀 코드만 꽉 채움. 친구의 대표 팀에는 1마리부터
 });
 test('연습 배틀: 내 디지몬 둘로 나누어 HP 가득으로 싸우고, 만난 종·프로틴·HP를 바꾸지 않는다',()=>{
  const s=setup(),C=s.ctx.ChampCore;s.ctx.save.digimon[0].hpNow=s.ctx.save.digimon[0].stats.hp-10;

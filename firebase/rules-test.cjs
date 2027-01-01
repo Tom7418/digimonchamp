@@ -116,7 +116,23 @@ async function run() {
     await deny(getCountFromServer(active(a)));
     const count = await allow(getCountFromServer(active(anon)));
     assert.equal(count.data().count,1);
-    console.log('Firestore 저장·소유자·최근 인증·접속 집계 검증 통과');
+    // 테이머 코드·친구 (0.77.1): 실제 통신 모듈 tamer-net.js를 에뮬레이터 REST에 연결한다. 자세한 거부 사례는 tests/tamer-net.test.cjs
+    const friendWindow = {crypto: globalThis.crypto};
+    vm.runInNewContext(script('tamer-net.js'), {window: friendWindow, Uint32Array});
+    const jwt = (uid) => [{alg:'none'}, {sub:uid,user_id:uid,iss:'https://securetoken.google.com/demo-champ-security',aud:'demo-champ-security',iat:0,exp:4102444800,auth_time:0,
+      firebase:{sign_in_provider:'google.com',identities:{}}}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
+    const tamer = (uid) => { const store = new Map(); return friendWindow.TamerNet.create({config:{apiKey:'k',projectId:'demo-champ-security'}, account:()=>({user:{uid,verified:true},token:async()=>jwt(uid)}),
+      storage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}, fetch:(u,i)=>fetch(u.replace('https://firestore.googleapis.com','http://127.0.0.1:8786'),i)}); };
+    const ta = tamer('fa'), tb = tamer('fb'), tc = tamer('fc');
+    const ca = await ta.join('태일'), cb = await tb.join('매튜'); await tc.join('한솔');
+    await assert.rejects(tb.accept(ca), /ACCEPT_DENIED/);
+    await ta.ask(await ta.lookup(cb), '태일'); await tb.accept(ca);
+    assert.equal((await ta.home()).friends[0].card.name, '매튜');
+    await ta.record(cb, 'w'); assert.equal((await tb.home()).friends[0].from.w, 1);
+    await assert.rejects(tc.record(cb, 'w')); await assert.rejects(ta.record(cb, 'w'));
+    await ta.remove(cb); assert.equal((await tb.home()).friends.length, 0);
+    await ta.wipe(); assert.equal(await tamer('fa').myCode(), null);
+    console.log('Firestore 저장·소유자·최근 인증·접속 집계·친구 검증 통과');
   } finally { await env.cleanup(); }
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

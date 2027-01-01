@@ -1763,6 +1763,7 @@
     if (action === 'dex') dexMenu();
     if (action === 'registry') registryMenu();
     if (action === 'medals') medalMenu();
+    if (action === 'friends') { leaveFarm(); friends ? friends.open() : toast('지금은 친구 기능을 쓸 수 없습니다.'); }
     if (action === 'release') releaseMenu();
     if (action === 'hunt') huntMenu();
   }
@@ -1849,7 +1850,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal','tamer-name-modal');
+    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal','tamer-name-modal','friends-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;
@@ -2245,9 +2246,9 @@
     const rest = save.digimon.filter((d) => d.uid !== first.uid && canFight(d));
     return [first, ...rest].slice(0, format);
   }
-  function battleMenu(challengeOnly = false) {
+  function battleMenu(challengeOnly = false, friend = null) {
     leaveFarm();
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,friend,openFriends:friends&&(()=>friends.open()),toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다
@@ -2661,6 +2662,7 @@
     // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
     // 연습 배틀도 같다 (원작은 횟수·승률에 들어가지만 웹판은 남기지 않음, 형규 지정 2027-01-02)
     if (b.setup.link || b.setup.practice) {
+      if (b.setup.friend) friends?.result(b.setup.friend, won ? 'w' : draw ? 'd' : 'l'); // 친구 사이 전적만 남긴다
       const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won || b.setup.practice ? 'won' : 'lost'];
       if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
       globalThis.ChampSound?.setMusic?.(resultSong);
@@ -5602,6 +5604,7 @@
     box.innerHTML = `<h3>테이머 정보</h3>
       <div class="opt-line"><b>${esc(save.tamerName)}</b><button type="button" class="opt-btn" data-tamer-edit ${left > 0 ? '' : 'disabled'}>이름 바꾸기</button><span class="opt-note">이름 변경권 ${left}장${left > 0 ? '' : ' · 이미 썼습니다'}</span></div>
       <div class="tamer-rename" hidden><input type="text" maxlength="${C.TAMER_NAME_MAX * 2}" value="${esc(save.tamerName)}" aria-label="새 테이머 이름" autocomplete="off" spellcheck="false"><button type="button" class="opt-btn" data-tamer-save>변경권 쓰고 바꾸기</button><button type="button" class="opt-btn" data-tamer-cancel>취소</button></div>
+      <div class="opt-line"><span>테이머 코드 <b>${friends?.code ? window.TamerNet.show(friends.code) : '없음'}</b></span><span class="opt-note">${friends?.code ? '친구에게 알려 주면 메뉴 → 친구에서 추가할 수 있습니다' : '메뉴 → 친구에서 받을 수 있습니다'}</span></div>
       <p class="opt-note" role="status">${esc(message)}</p>`;
     const row = box.querySelector('.tamer-rename'), input = row.querySelector('input'), status = box.querySelector('[role=status]');
     box.querySelector('[data-tamer-edit]').onclick = () => { row.hidden = false; status.textContent = `${C.TAMER_NAME_MAX}글자까지. 바꾸면 변경권을 써서 다시 바꿀 수 없습니다.`; input.focus(); input.select(); };
@@ -5609,7 +5612,7 @@
     const apply = () => {
       const r = C.setTamerName(save, input.value);
       if (!r.ok) { status.textContent = r.message; return; }
-      save = r.save; persist(); log(r.message); renderTamerOptions(box, r.message);
+      save = r.save; persist(); log(r.message); renderTamerOptions(box, r.message); friends?.sync();
     };
     box.querySelector('[data-tamer-save]').onclick = apply;
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); apply(); } };
@@ -5779,6 +5782,9 @@
     $('#modal-body').querySelectorAll('[data-mail-kind]').forEach((b) => (b.onclick = () => openMailbox(b.dataset.mailKind)));
   }
   document.querySelectorAll('[data-open-mailbox]').forEach((b) => (b.onclick = () => openMailbox()));
+  // 친구·친선 배틀 (friends-view.js, 0.77.1). 계정은 account-view.js가 game.js 뒤에 실행되므로 쓸 때 찾는다
+  const friends = window.FriendsView?.create({ C, getSave: () => save, showModal, $, esc, nameOf, toast, log, battle: (friend) => battleMenu(false, friend), blocked: () => !!battle || !!hunt || titleOpen || board.editing });
+  if (friends) window.ChampFriends = friends;
   // ---------- 타이틀 화면 (원작 title_menu 그림) ----------
   // 페이지를 열면 먼저 보인다. 닫기 전에는 게임 시간이 흐르지 않는다.
   let titleOpen = true;
@@ -5791,6 +5797,7 @@
     lastTime = 0;
     leaveFarm(); // 이어하기: 지난번에 하던 훈련은 이어지지 않는다(원작도 사육장을 다시 열면 처음부터)
     checkSchedule(); // 하루 마감·경기 안내는 이어하기를 누른 뒤에 띄운다
+    friends?.start(); // 친구 신청·도전 소식
   }
   function startNewGame() {
     farmHealth?.clear();

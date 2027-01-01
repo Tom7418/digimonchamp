@@ -1164,3 +1164,4 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 235. 완료(Claude, 2027-01-02, 0.76.1, 형규 지정) 타이틀 메달 보기 화면. 메뉴 → 타이틀 메달(web/medal-view.js, game.js medalMenu). 원작 prize 화면의 그림·배치표·커서를 tools/extract_prize.py로 뽑아(web/assets/ui/prize, assets/prize-layout.js) 두 화면을 나란히 놓는다. 세로 폰 메뉴는 일곱 칸이 되어 두 줄로 나눔. 검사 tests/medal-view.test.cjs.
 236. 완료(Claude, 2027-01-02, 0.76.2, 형규 지정) 윙드라몬행 조건 강화: 지오그레이몬·엑스브이몬 모두 용40+백신30+배틀10. 코어드라몬(청)은 그대로.
 237. 완료(Claude, 2027-01-02, 0.77.0, 형규 지정) 원작에 있고 웹판에 없던 것 넣기: 챔피언십 우승 축하 화면(web/winner-scene.js, tools/extract_winner.py), 연습 배틀(src/core/practice.ts, battle-entry.js), 테이머 이름·변경권(care.ts setTamerName, 옵션 → 테이머 정보), 진화 예고·궁극체 힌트 편지(진화 조건 가림을 켠 때만). docs/design.md '우승 축하 화면·연습 배틀·테이머 이름·진화 힌트'. 배틀 직접 조작은 하지 않음. 검사 tests/winner-scene.test.cjs, battle-roster, core.
+238. 완료(Claude, 2027-01-02, 0.77.1, 형규 지정) 테이머 코드·친구(신청과 수락, 10명)·대표 팀 친선 배틀·전적과 소식. docs/cloud-save.md '테이머 코드·친구'. 운영 규칙 게시가 필요하다(형규). 나중에: 동시 접속 실시간 대전. 보상·순위는 넣지 않음.

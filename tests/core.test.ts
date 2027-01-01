@@ -4550,7 +4550,8 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     expect(effectiveStats(top).atk).toBe(506); // 오메가몬 공격 369 → 잠재력 S 405 → 디지에그화 100번 +25% 506
   });
   it('2마리 팀은 만들 수 없고, 고친 코드의 능력치는 종의 범위(+디지에그화 보너스 최대치)로 잘린다', () => {
-    expect(() => encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')])).toThrow();
+    expect(decodeLinkTeam(encodeLinkTeam([mon(1, '아구몬'), mon(2, '팔몬')]))).toMatchObject({ ok: true }); // 친구 대표 팀은 1~3마리 (0.77.1)
+    expect(() => encodeLinkTeam([1, 2, 3, 4].map((n) => mon(n, '아구몬')))).toThrow();
     const body = JSON.stringify([1, '해커', [['아구몬', 0, 0, 99999, 99999, 99999, 99999, 99999, 99999, 9999, 9999, 9999, 9999, 9999]]]);
     const fnv = (t: string) => { let h = 0x811c9dc5; for (const ch of new TextEncoder().encode(t)) h = Math.imul(h ^ ch, 0x01000193) >>> 0; return h.toString(36).padStart(7, '0').slice(-5); };
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;

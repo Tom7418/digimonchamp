@@ -611,3 +611,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 ## 2027-01-02 Claude (0.77.0 우승 축하 화면·연습 배틀·테이머 이름·진화 힌트, 배포)
 - 형규 지정. 챔피언십 우승 화면(web/winner-scene.js), 연습 배틀(core practice.ts, 기록 안 남김), 테이머 이름·변경권 1장(core setTamerName, 옵션 → 테이머 정보), 진화 예고와 궁극체 힌트 편지(진화 조건 가림을 켠 때만, 글은 지금 진화표에서 만듦). 근거는 docs/design.md의 같은 제목.
 - 저장에 tamerName·tamerRenames가 더해졌다(없으면 화면이 한 번 묻는다).
+
+## 2027-01-02 Claude (0.77.1 테이머 코드·친구·친선 배틀)
+- web/tamer-net.js(통신)·web/friends-view.js(화면)·firebase/firestore.rules(새 문서 5종). 설명은 docs/cloud-save.md '테이머 코드·친구'.
+- **운영 규칙 게시는 형규가 콘솔에서 해야 한다.** 게시 전에는 친구 화면만 '준비 중'. 에뮬레이터가 되는 환경이면 firebase/rules-test.cjs를 한 번 돌려 주세요(친구 부분을 더했지만 아직 실행해 보지 못함).
+- 통신 대전 팀 코드는 이제 2마리도 읽고 만든다(LINK_TEAM_SIZES).

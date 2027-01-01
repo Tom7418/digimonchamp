@@ -1533,3 +1533,35 @@ dialog#modal.medal-modal{width:min(calc(100vw - 24px),1060px);max-width:none}
 .tamer-rename{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
 .tamer-rename input{width:10em;font-size:16px;padding:5px 8px;border-radius:6px;border:1px solid #6f9bb7;background:#0b1520;color:#e7f6ff}
 .tamer-rename[hidden]{display:none}
+/* 친구 (friends-view.js) */
+dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
+.friends h3{margin:14px 0 6px;font-size:15px}
+.friends code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#ffe9a8}
+.fr-me{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fr-me>div{display:grid;gap:6px;justify-items:start;align-content:start;padding:10px;border:1px solid #618199;border-radius:8px;background:#172f49}
+.fr-me small,.fr-row small{color:#9fc3e6}
+.fr-code{font-size:24px;font-weight:800}
+.fr-add{display:flex;gap:8px}
+.fr-add input{flex:1;min-width:0;font:inherit;font-size:17px;text-transform:uppercase;padding:7px 10px;border-radius:8px;border:1px solid #6f9bb7;background:#0b1520;color:#e7f6ff}
+.fr-add input::placeholder{text-transform:none;font-size:14px}
+.fr-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fr-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px;border:1px solid #4a6a7a;border-radius:8px;background:#112a40}
+.friends>.fr-row{margin-top:8px}
+.fr-row.fresh{border-color:#ffd36a}
+.fr-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;flex:1 1 260px;min-width:0}
+.fr-who b{font-size:16px}
+.fr-log{display:grid;gap:2px;flex:1 1 200px}
+.fr-log em{font-style:normal;color:#1b2a10;background:#ffd36a;border-radius:4px;padding:0 5px}
+.fr-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.fr-team{display:inline-flex;gap:2px;align-items:flex-end;min-height:54px}
+.fr-team>span{display:grid;place-items:end center;width:64px;height:54px;overflow:hidden}
+.fr-status{min-height:1.4em;margin:10px 0 0;color:#bfe3ff;text-align:center}
+.fr-status.bad{color:#ffb4a4}
+.more-btn.has-friend-news{position:relative}
+.more-btn.has-friend-news::before{content:'';position:absolute;top:5px;left:7px;width:9px;height:9px;border-radius:50%;background:#ffd36a;box-shadow:0 0 0 2px #1c2d5c}
+@media(max-width:560px){.fr-me{grid-template-columns:1fr}.fr-log{flex-basis:100%}.fr-btns{margin-left:0;flex-basis:100%}.fr-btns .tbtn{flex:1}}
+.friends .tbtn{width:auto;white-space:nowrap;flex:none}
+.friends .tbtn-row .tbtn{flex:1}
+.fr-add .tbtn{min-width:84px}
+@media(max-width:560px){.fr-btns .tbtn{flex:1}}
+@media(max-height:540px) and (orientation:landscape){.more-menu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;width:300px;min-width:0}}
