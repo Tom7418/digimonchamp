@@ -591,3 +591,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 우승 보상 champion-reward.ts: championBonusPercent(save)를 entrantOf·effectiveStats·linkOwnEntrant·encodeLinkTeam·applyBattleResult(opts.tamerPercent)에 넘긴다. 지금은 등록 보상까지 더한 tamerBonusPercent(save)(registry.ts)를 넘긴다. 개체값 올리기 창은 game.js potentialPickMenu, 쓴 횟수는 save.championPicks.
 - 디지몬 등록 registry.ts: save.registry(종 → 등록한 때). 용량은 capacityOf, 상금은 prizeBonus로 더한다. 메뉴는 #more-registry(본선 우승 뒤에만 보임).
 - **배포 보류(형규 지정)**: 승인 뒤 main에 올린다.
+## 2027-01-01 Claude (0.75.1 케이지 효과 창)
+- 보관하던 케이지 효과 창 개선(로드맵 79)을 0.75.0 위에 올려 배포. game.js trainingMenu, championship.css .cfx*. 규칙·수치 변화 없음.
