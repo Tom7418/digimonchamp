@@ -4461,10 +4461,10 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%) + 챔피언십 우승 보너스 최대(10%)
+    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%) + 챔피언십 우승 보너스 최대(10%) + 등록 보너스 최대(10%)
     const hp = potentialCap(statBounds('아구몬', 'hp').max, 1, 'hp'), def = potentialCap(statBounds('아구몬', 'def').max, 1, 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 35 / 100) / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 35 / 100));
+    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 45 / 100) / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 45 / 100));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');
@@ -5960,5 +5960,60 @@ describe('챔피언십 우승 보상 (웹판, 형규 지정 2027-01-01)', () => 
     const old = upgradeSave({ ...freshEggSave(), champion: true, championPicks: 9 });
     expect(championWins(old)).toBe(1); expect(championPicksLeft(old)).toBe(0);
     expect(championPicksLeft(upgradeSave({ ...freshEggSave(), champion: true }))).toBe(1);
+  });
+});
+
+import { memoryCapacityOf, nextRegistryReward, prizeBonus, registerDigimon, registerReason, registryBonus, registryCount, registryMaxScore, registryPoint, registryScore, REGISTRY_REWARDS, REGISTRY_STAT_MAX, tamerBonusPercent } from '../src/core/registry';
+import { SPECIES as regSpecies, isJogressCurve as regJog } from '../src/core/data';
+describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
+  const base = () => ({ ...freshEggSave(), champion: true, championYears: [4], digimon: [newDigimon(1, '깜몬', () => 0.5), newDigimon(2, '워그레이몬', () => 0.5), newDigimon(3, '오메가몬', () => 0.5)] });
+  const withScore = (n: number) => { const registry: Record<string, number> = {}; let left = n; for (const id of Object.keys(regSpecies)) { const p = registryPoint(id); if (p <= left) { registry[id] = 0; left -= p; } } expect(left).toBe(0); return registry; };
+  it('점수는 유년기Ⅰ부터 1·1·2·3·4·5, 조그레스는 완전체 5·궁극체 6', () => {
+    expect(['깜몬', '토코몬', '아구몬', '그레이몬', '메탈그레이몬', '워그레이몬', '파일드라몬', '오메가몬'].map(registryPoint)).toEqual([1, 1, 2, 3, 4, 5, 5, 6]);
+    for (const id of Object.keys(regSpecies)) expect(registryPoint(id), id).toBeGreaterThan(0);
+    expect(registryPoint('없는몬')).toBe(0);
+    expect(registryMaxScore()).toBeGreaterThanOrEqual(734);
+  });
+  it('보상 단계는 점수 순서이고 종류마다 늘어나며 능력치는 10%에서 끝난다', () => {
+    const last: Record<string, number> = {}; let at = 0;
+    for (const r of REGISTRY_REWARDS) { expect(r.at).toBeGreaterThan(at); at = r.at; expect(r.value).toBeGreaterThan(last[r.kind] ?? 0); last[r.kind] = r.value; }
+    expect(last.stat).toBe(REGISTRY_STAT_MAX); expect(REGISTRY_STAT_MAX).toBe(10);
+  });
+  it('점수에 닿아야 보상이 바뀌고, 용량·메모리카드·상금·능력치에 들어간다', () => {
+    expect(registryBonus({})).toEqual({ stat: 0, capacity: 0, prize: 0, card: 0 });
+    expect(registryBonus({ registry: withScore(9) }).capacity).toBe(0);
+    expect(registryBonus({ registry: withScore(10) }).capacity).toBe(10);
+    const s = { ...base(), registry: withScore(160) };
+    expect(registryScore(s)).toBe(160);
+    expect(registryBonus(s)).toEqual({ stat: 3, capacity: 20, prize: 10, card: 16 });
+    expect(nextRegistryReward(s)?.at).toBe(200);
+    expect(capacityOf(s)).toBe(capacityOf(base()) + 20);
+    expect(memoryCapacityOf(s)).toBe(s.memoryCard + 16);
+    expect(prizeBonus(s, 1405)).toBe(140); expect(prizeBonus(s, -50)).toBe(0);
+    expect(tamerBonusPercent({ ...s, championYears: [4, 8, 12] })).toBe(5);
+  });
+  it('본선 우승 뒤에만, 알·이미 등록한 종·마지막 디지몬은 등록할 수 없다', () => {
+    const s = base();
+    expect(registerReason(s, s.digimon[1])).toBeNull();
+    expect(registerReason({ ...s, champion: false }, s.digimon[1])).toContain('우승');
+    expect(registerReason(s, { ...s.digimon[1], isEgg: true })).toContain('디지에그');
+    expect(registerReason({ ...s, registry: { 워그레이몬: 0 } }, s.digimon[1])).toContain('이미');
+    expect(registerReason({ ...s, digimon: [s.digimon[1]] }, s.digimon[1])).toContain('마지막');
+    expect(registerDigimon(s, 99)).toMatchObject({ ok: false, save: s });
+  });
+  it('등록하면 사육장에서 떠나고 점수와 새 단계를 알려 준다', () => {
+    const s = { ...base(), registry: withScore(5) };
+    const id = s.registry['워그레이몬'] === undefined ? 2 : 3, r = registerDigimon(s, id);
+    expect(r.ok).toBe(true); expect(r.save.digimon.some((d) => d.uid === id)).toBe(false);
+    expect(registryScore(r.save)).toBe(10); expect(r.gained.map((g) => g.at)).toEqual([10]);
+    expect(r.save.huntReleasedList).toEqual(s.huntReleasedList); expect(s.digimon).toHaveLength(3);
+    expect(registryCount(r.save)).toBe(registryCount(s) + 1);
+    expect(registryScore(registerDigimon(base(), 3).save)).toBe(6);
+  });
+  it('옛 저장은 빈 기록으로 읽고, 깨진 기록은 버린다', () => {
+    expect(upgradeSave(freshEggSave()).registry).toEqual({});
+    expect(upgradeSave({ ...freshEggSave(), registry: [] as never }).registry).toEqual({});
+    expect(upgradeSave({ ...freshEggSave(), registry: { 아구몬: 10, 그레이몬: 'x' as never } }).registry).toEqual({ 아구몬: 10 });
+    expect(regJog('오메가몬')).toBe(true);
   });
 });

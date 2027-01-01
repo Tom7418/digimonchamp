@@ -9,6 +9,7 @@ import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
 import { seedMailLog } from './mailbox';
+import { memoryCapacityOf } from './registry';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1% (overlay9_18 0x21186BC).
  * 2026-11-22~12-24에는 형규 지시로 2분마다(원작의 5.5배)였고, 2026-12-24 형규 지정으로 원작 값으로 되돌림.
@@ -427,6 +428,8 @@ export function upgradeSave(save: SaveData): SaveData {
   s.championYears = Array.isArray(s.championYears) ? [...new Set(s.championYears.filter((y) => Number.isInteger(y) && y >= 1 && y <= yearNow))] : [];
   if (s.champion && !s.championYears.length) s.championYears = [yearNow];
   s.championPicks = Math.min(s.championYears.length, Math.max(0, Math.floor(Number(s.championPicks) || 0))); // 우승 보상으로 개체값을 올린 횟수
+  // 디지몬 등록(2027-01-01): 없거나 깨진 기록은 비우고, 지금 없는 종은 지우지 않고 둔다(점수에는 안 들어감)
+  s.registry = s.registry && typeof s.registry === 'object' && !Array.isArray(s.registry) ? Object.fromEntries(Object.entries(s.registry).filter(([, at]) => Number.isFinite(at))) : {};
   // 라이벌 도전장은 '받는다'로 연 배틀 준비 창 안에서만 살아 있다(원작 arm9 0x0208B8A8: 받으면 바로 그 배틀, 도전장이 남지 않음).
   // 창을 연 채 새로고침·종료하면 닫힘 처리가 안 돼 저장에 남으므로, 불러올 때 지운다(2026-12-24)
   delete s.challenge;
@@ -1683,7 +1686,7 @@ export function takeToHuntReason(save: SaveData, d: Digimon | undefined): string
   if (getSpecies(d.speciesId).stage === 6) return '궁극체는 가져갈 수 없습니다.';
   if (d.jogress?.partner) return '조그레스한 디지몬은 데려갈 수 없습니다.';
   if (save.digimon.length <= 1) return '마지막 디지몬은 데려갈 수 없어요.';
-  if (getSpecies(d.speciesId).cap > save.memoryCard) return '메모리카드 용량이 부족합니다.';
+  if (getSpecies(d.speciesId).cap > memoryCapacityOf(save)) return '메모리카드 용량이 부족합니다.';
   return null;
 }
 export function takeToHunt(save: SaveData, uid: number): ActionResult & { taken?: Digimon } {
@@ -1713,7 +1716,8 @@ export function releaseFromCard(save: SaveData, uid: number): { ok: boolean; sav
 /** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 export function capture(save: SaveData, speciesId: string, rng: Rng = defaultRng, carried = 0, personality?: Digimon['personality']): ActionResult {
   const size = getSpecies(speciesId).cap; // 원본 포획 검사도 +33 (overlay0 0x21105C0)
-  if (carried + size > save.memoryCard) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${save.memoryCard}G)`);
+  const card = memoryCapacityOf(save);
+  if (carried + size > card) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${card}G)`);
   if (usedCapacity(save) + size > capacityOf(save)) return fail(save, '용량이 가득 찼습니다. 디지몬을 줄여 주세요.');
   const d = newDigimon(save.nextUid, speciesId, rng, true);
   if (personality) d.personality = personality;

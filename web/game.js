@@ -569,7 +569,7 @@
   // HP와 포만감이 변해도 움직이는 HP 막대를 새로 만들지 않는다.
   let lastVitals;
   function renderVitals(d) {
-    const max = d.isEgg ? 0 : C.effectiveStats(d, C.championBonusPercent(save)).hp;
+    const max = d.isEgg ? 0 : C.effectiveStats(d, C.tamerBonusPercent(save)).hp;
     const hp = d.isEgg ? 0 : Math.round(C.hpOf(d) * max / Math.max(1, d.stats.hp));
     const hunger = d.hunger;
     let v = lastVitals;
@@ -598,8 +598,8 @@
   let statsKey;
   function renderStats(d) {
     // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
-    const champPct = C.championBonusPercent(save), picks = d.isEgg ? 0 : C.championPicksLeft(save);
-    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, picks, d.stats, d.potential, d.ap, d.resistance]);
+    const champPct = C.championBonusPercent(save), regPct = C.registryBonus(save).stat, picks = d.isEgg ? 0 : C.championPicksLeft(save);
+    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance]);
     if (statsKey === key) return;
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
@@ -611,7 +611,7 @@
       // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
       return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
     };
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('') + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('') + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
     const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
@@ -760,6 +760,7 @@
     $('#next-day').disabled = arenaActive || titleOpen || dayEnding;
     $('#training-info').disabled = !d || arenaActive || !!hunt;
     const locked = arenaActive || !!hunt;
+    const regBtn = $('#more-registry'); if (regBtn && regBtn.hidden === !!save.champion) regBtn.hidden = !save.champion;
     document.querySelectorAll('[data-action]').forEach((b) => {
       if (b.disabled !== locked) b.disabled = locked;
     });
@@ -853,7 +854,7 @@
       else if (!d.isEgg && !titleOpen) prepareEvolutionTab();
     }
 
-    setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
+    setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${C.memoryCapacityOf(save)}G`);
     renderSchedule(date, rank);
 
     renderJournal(view.logs);
@@ -1746,6 +1747,7 @@
     if (action === 'shop') shopMenu();
     if (action === 'tamer') tamerInfo();
     if (action === 'dex') dexMenu();
+    if (action === 'registry') registryMenu();
     if (action === 'release') releaseMenu();
     if (action === 'hunt') huntMenu();
   }
@@ -2080,6 +2082,41 @@
   $('#more-cage')?.addEventListener('click', () => { if (!farmInputBlocked() && !board.editing) $('#edit-cages')?.click(); });
   document.addEventListener('click', (e) => { if (moreMenu && !moreMenu.hidden && !e.target.closest?.('#more-menu,#more-btn')) setMore(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreMenu && !moreMenu.hidden) { setMore(false); moreBtn?.focus(); } });
+  // 디지몬 등록 (2회차 도감 보상, 형규 지정 2027-01-01, core registry.ts). 본선에서 우승한 뒤에만 메뉴에 보인다
+  function registryMenu() {
+    leaveFarm();
+    const score = C.registryScore(save), max = C.registryMaxScore(), next = C.nextRegistryReward(save), now = C.registryBonus(save);
+    const have = Object.entries(now).filter(([, v]) => v > 0).map(([k, v]) => C.REGISTRY_LABEL[k](v)).join(' · ');
+    const list = save.digimon.map((d) => {
+      const sp = C.getSpecies(d.speciesId), why = C.registerReason(save, d), pt = C.registryPoint(d.speciesId);
+      const label = d.isEgg ? '디지에그' : d.nick ? `${d.nick} (${sp.name})` : sp.name;
+      return `<button type="button" data-register="${d.uid}" ${why ? 'disabled' : ''}><b>${esc(label)}</b><small>${why ? esc(why) : `${C.STAGE_LABEL[sp.stage]} · +${pt}점`}</small></button>`;
+    }).join('');
+    const steps = C.REGISTRY_REWARDS.map((r) => `<li class="${score >= r.at ? 'done' : r === next ? 'next' : ''}"><b>${r.at}점</b><span>${C.REGISTRY_LABEL[r.kind](r.value)}</span>${score >= r.at ? '<em>받음</em>' : r.at > max ? '<em>새 디지몬이 추가되면</em>' : ''}</li>`).join('');
+    showModal('디지몬 등록', `<p class="registry-score"><b>${score}점</b> <span>등록 ${C.registryCount(save)} / ${C.DEX_ORDER.length}종</span></p>
+      <p class="hint">${have ? `받는 중: ${have}` : '아직 받은 보상이 없습니다.'}${next ? `<br>다음 보상까지 ${next.at - score}점: ${C.REGISTRY_LABEL[next.kind](next.value)}` : ''}</p>
+      <h3>등록할 디지몬</h3><p class="hint">등록한 디지몬은 사육장을 떠나고 돌아오지 않습니다. 종마다 한 번만 점수를 받습니다.</p><div class="menu-list two">${list}</div>
+      <h3>보상</h3><p class="hint">같은 종류는 더 큰 값으로 바뀝니다.</p><ol class="registry-steps">${steps}</ol>`, 'REGISTRY');
+    for (const b of $('#modal-body').querySelectorAll('[data-register]')) b.onclick = () => registerConfirm(+b.dataset.register);
+  }
+  function registerConfirm(uid) {
+    const d = save.digimon.find((x) => x.uid === uid);
+    if (!d || C.registerReason(save, d)) return;
+    const name = nameOf(d);
+    showModal('이 디지몬을 등록할까요?', `<p class="release-warn">⚠ <b>${esc(name)}</b>을(를) 등록하면 <b>사육장을 떠나고 되돌릴 수 없습니다.</b> 사냥터에서도 다시 만날 수 없습니다.</p><p class="hint">${esc(C.getSpecies(d.speciesId).name)} · +${C.registryPoint(d.speciesId)}점</p>${d.jogress?.partner ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<div class="tbtn-row"><button type="button" class="tbtn small red" id="confirm-register">등록한다</button></div>`, 'REGISTRY', '그만둔다');
+    $('#modal-ok').onclick = registryMenu;
+    $('#confirm-register').onclick = () => {
+      const r = C.registerDigimon(save, uid);
+      if (!r.ok) return toast(r.message);
+      save = r.save;
+      feeding.delete(uid);
+      view.selected = 0;
+      log(`${name}: ${r.message}`);
+      for (const g of r.gained) log(`등록 보상: ${C.REGISTRY_LABEL[g.kind](g.value)}`);
+      render(); persist(); registryMenu();
+      toast(r.gained.length ? `등록 보상! ${r.gained.map((g) => C.REGISTRY_LABEL[g.kind](g.value)).join(', ')}` : r.message);
+    };
+  }
   function releaseMenu() {
     leaveFarm();
     const d = current();
@@ -2136,7 +2173,7 @@
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.championBonusPercent(save)) : C.entrantOf(d, undefined, C.championBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
+      team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.tamerBonusPercent(save)) : C.entrantOf(d, undefined, C.tamerBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
       Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
@@ -2546,7 +2583,7 @@
     const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
     const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
     const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
-    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound, tamerPercent: C.championBonusPercent(save) }) : d)) };
+    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound, tamerPercent: C.tamerBonusPercent(save) }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
@@ -2569,6 +2606,9 @@
     // 원본 결과 화면: 레드·브론즈·골드·챔프로 오르면 사장 메일 예약 (overlay9_8 0x2111978)
     save = C.queueMails(save, C.rankUpMails(before, after));
     const why = b.state.reason === 'timeout' ? ' (시간 종료 판정)' : '';
+    // 디지몬 등록 보상: 이번 배틀로 번 돈에 %를 더 붙인다
+    const extraPrize = C.prizeBonus(save, save.bits - bitsBefore);
+    if (extraPrize > 0) save = C.addBits(save, extraPrize);
     const gained = save.bits - bitsBefore;
     // 이미 딴 타이틀을 오늘 5번 넘게 다시 이기면 상금이 없다 (웹판 임시, 형규 지정 2026-12-25)
     if (won && m && /^m\d+$/.test(m.id) && !gained && titlesBefore.includes(m.id)) { const t = `오늘은 이 타이틀의 반복 상금(${C.TITLE_REPEAT_PRIZE_LIMIT}회)을 모두 받았습니다.`; battleLog(t); log(t); }
@@ -3495,7 +3535,7 @@
     const fields = C.huntFields(save);
     showModal(
       '사냥',
-      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
+      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${C.memoryCapacityOf(save)}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
        <div class="hunt-globe-wrap">${window.HuntGlobe ? '<div id="hunt-globe" class="hunt-globe"></div>' : ''}<section id="hunt-globe-info" class="hunt-globe-info" aria-label="사냥터 정보" aria-live="polite" tabindex="-1"></section></div>
        <div class="menu-list hunt-field-list">${fields
          .map((f, i) => {
@@ -4533,7 +4573,7 @@
       const d = digi(c.cardUid), sp = C.getSpecies(d.speciesId);
       return `<li class="hunt-card-mon" data-card="${i}" title="끌어서 사냥터에 놓으면 풀어 줍니다">${window.dexPortraitHtml?.(d.speciesId, { fit: [48, 40, 1] }) ?? ''}<span><b>${esc(nameOf(d))}</b><small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.cap}G</small></span></li>`;
     }).join('');
-    el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${save.memoryCard}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
+    el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${C.memoryCapacityOf(save)}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
     el.hidden = false;
     el.querySelector('[data-card-close]').onclick = closeHuntCard;
     el.querySelectorAll('[data-card]').forEach((li) => (li.onpointerdown = (e) => huntCardDragStart(list[Number(li.dataset.card)], li, e)));
@@ -5026,7 +5066,7 @@
     ctx.fillText(`사냥 · ${hunt.field.id}`, 16, 32);
     ctx.fillStyle = '#e6f2f5';
     ctx.font = '13px "Noto Sans KR",sans-serif';
-    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard):null;
+    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,C.memoryCapacityOf(save)):null;
     ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
     const now = performance.now();
     hunt.notes = hunt.notes.filter((n) => n.until > now);

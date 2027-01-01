@@ -4314,6 +4314,262 @@ var ChampCore = (function(exports) {
 	var roll103 = (rng) => Math.floor(rng() * 103);
 	// src/data/titles.txt?raw
 	var titles_default = "# 원본 실행 코드의 타이틀 매치 표 (tools/extract_titles.py). 손으로 고치지 말 것\n# 번호|이름|계절(0봄)|날짜|별 수(목록 표시, 참가 조건 아님)|등급(열리는 랭크 = 2×등급+1)|상금|참가비|내 인원|상대 인원|참가 세대 제한|디지에그화 조건|홀더 세대|한정 표시(설명 글)|종족 한정|속성 한정|성격 번호|타입 번호|시대 한정(1 초기, 2 펜듀럼)|체중 조건(G 이상)\n0|최고의 용사|2|4|1|0|7000|150|1|1|||성장기|||||||\n1|장군의 힘|2|7|3|1|18000|600|3|2|성숙기||성장기|||||||\n2|빛나는 혁명|1|1|8|4|320000|10000|3|3||||||||||\n3|벡터 파티션|2|8|1|0|4000|350|3|3||||||||||\n4|날카로운 자들|0|5|1|0|6000|300|3|3||||||||||\n5|불굴의 투지|2|1|2|0|10000|600|3|3|성장기|||||||||\n6|파괴자|3|3|7|3|85000|700|1|1|||궁극체|||||||\n7|은빛의 결정체|3|4|5|2|32000|1500|1|3|||성숙기|||||||\n8|봄의 시작|0|3|1|0|5300|100|1|1||||||||||\n9|여름의 신기루|1|2|4|1|25000|600|3|1|성숙기|||||||||\n10|가을의 전쟁|2|2|5|2|26000|850|1|1|||완전체|||||||\n11|겨울의 제왕|3|6|7|3|110000|1500|1|3||||||||||\n51|100 대 1 전쟁|0|2|8|4|250000|1300|1|3||||||||||\n13|용의 군주|1|7|8|3|150000|4300|3|3||||용|용|||||\n14|동물의 왕|2|8|8|3|100000|6600|3|3||||짐승|짐승|||||\n15|물의 제왕|1|3|2|0|7700|500|3|3||||||||||\n16|윙 마스터|0|4|6|2|28000|2300|1|1||||새|새|||||\n17|자연의 신|0|6|4|1|26000|1000|3|3|성숙기|||||||||\n18|성스러운 자들|0|7|5|2|45000|1400|3|3||||성|성|||||\n19|악몽|3|7|4|1|30000|1300|3|3|성숙기|||||||||\n20|금속의 황제|1|2|6|2|88000|1500|3|3||||기계|기계|||||\n21|하늘의 사나이|2|6|5|2|75000|1000|3|3||||새|새,용|||||\n22|어둠의 사나이|0|7|3|1|33000|400|3|3||||암흑|기계,암흑|||||\n23|거친 사냥꾼|3|3|2|0|8000|400|3|3|성장기|||||||||\n24|빛나는 투사|1|6|3|1|16000|1050|3|3||||||||||\n25|작은 도전자|0|8|1|0|4000|100|1|1||||||||||\n26|거대 싸움꾼|2|2|4|1|35000|2700|3|1|성숙기|||||||||\n27|휴즈 맥시멈|2|8|6|2|22000|2600|3|1|완전체|||||||||\n28|완벽한 싸움꾼|2|4|7|3|130000|3600|3|3|궁극체|||||||||\n29|악의 파괴자|0|8|5|2|80000|1000|3|3||||바이러스||바이러스||||\n30|인체 구세주|1|5|1|0|4800|200|1|3|||유년기|||||||\n31|데이터 파괴자|2|6|3|1|30000|600|3|3||||데이터||데이터||||\n32|소음 분할자|2|3|8|3|150000|3300|3|3|궁극체|||||바이러스||||\n33|최후의 일인|0|6|8|3|150000|3400|3|3|궁극체|||||백신||||\n34|거대 문지기|0|8|8|3|150000|3500|1|1|궁극체|||||데이터||||\n35|물을 조정하는 자|1|8|5|2|31000|880|3|3||||||||||\n36|눈보라 성역|3|3|3|1|19000|950|3|3||||||||||\n37|볼케이노 스트라이커|1|4|5|2|42000|900|3|3||||||||||\n38|사막의 습격자|1|7|1|0|3200|60|3|3||||||||||\n39|최고의 검투사|1|3|7|3|39900|1600|1|1||||||||||\n40|최고의 자리|2|1|4|1|20000|300|3|3||||||||||\n41|결투의 여왕|0|7|7|3|50000|1300|3|3||||||||||\n42|춤추는 인형|0|5|3|1|16550|300|1|3|성숙기|||||||||\n43|에메랄드 바다|1|5|5|2|68000|1000|3|3||||식물||||5||\n44|마임 더 월드|2|2|7|3|100000|10000|3|3||||콩알몬||||6||\n45|메탈 아마겟돈|2|3|6|2|18000|900|3|3||||||||||\n46|곤충의 왕|1|8|2|1|28000|950|3|3||||||||||\n47|고대의 파괴자|3|2|5|2|38000|720|3|3||||||||||\n48|최초의 생존자|0|3|3|1|14000|600|1|1||||디지몬|||||1|\n49|펜듀럼 디스토션|3|8|7|3|100000|5000|3|3||||디지몬|||||2|\n50|백의 영혼|0|1|8|3|200000|5100|3|3||3||||||||\n12|천의 영혼|0|5|8|4|660000|12000|3|3||5||||||||\n52|무한의 영혼|2|2|8|4|880000|20000|3|3||10||||||||\n53|그라비티 나이츠|2|5|8|4|340000|9000|3|3||||||||||24\n54|고독한 하늘|2|7|5|2|30000|980|3|3||||겁쟁이|||7|||\n55|도전하는 사람|0|7|1|0|4020|150|1|1||||||||||\n56|레인보우 플라이어|2|5|3|1|26600|450|3|3||||||||||\n57|달빛의 시작|3|1|8|4|600000|8800|3|3||||||||||\n58|수호자|1|3|8|4|500000|15000|3|3||||||||||\n59|황금날개|2|7|7|3|95000|2300|3|3||||||||||\n60|무의미한 전쟁|3|8|7|4|280000|36000|3|3|||궁극체|||||||\n";
+	// src/core/champion-reward.ts
+	/**
+	* 챔피언십 본선 우승 보상 (웹판, 형규 지정 2027-01-01). 원작에는 상금만 있다.
+	*  - 능력치: 첫 우승 뒤부터 우승마다 모든 능력치 +1%, 11번째 우승에 최대 10%. 디지에그화 보너스 %와 더해 계산한다(곱하지 않음).
+	*  - 개체값: 첫 우승을 포함해 우승마다 디지몬 한 마리의 개체값(잠재력) 하나를 골라 한 단계 올린다. 횟수 제한 없이 계속 받고, 안 쓰면 쌓인다.
+	* 우승은 해마다 한 번만 센다(SaveData.championYears). 옛 저장의 우승은 1번으로 본다.
+	*/
+	var CHAMPION_BONUS = {
+		perWin: 1,
+		maxPercent: 10
+	};
+	/** 본선 우승 횟수 (올해 우승 포함) */
+	var championWins = (save) => new Set(save.championYears ?? []).size;
+	/** 우승으로 모든 디지몬에게 붙는 능력치 보너스 % (1번째 0, 2번째 1 … 11번째 10) */
+	var championBonusPercent = (save) => Math.min(CHAMPION_BONUS.maxPercent, Math.max(0, championWins(save) - 1) * CHAMPION_BONUS.perWin);
+	/** 아직 쓰지 않은 개체값 올리기 횟수 */
+	var championPicksLeft = (save) => Math.max(0, championWins(save) - (save.championPicks ?? 0));
+	var GRADE_FLOOR = [
+		0,
+		.1,
+		.4,
+		.7,
+		.9,
+		1
+	];
+	/**
+	* 한 단계 올린 잠재력. 등급 안의 자리를 그대로 옮긴다(B의 가운데 → A의 가운데). 등급 맨 아래로만 옮기면
+	* 높은 B가 낮은 B보다 훨씬 적게 오르기 때문이다. S는 더 올릴 수 없다(null)
+	*/
+	function raisedPotential(p) {
+		if (p === void 0 || !Number.isFinite(p)) return null;
+		const q = Math.max(0, Math.min(1, p)), i = "DCBAS".indexOf(potentialGrade(q));
+		if (i >= 4) return null;
+		const rate = Math.min(.999, (q - GRADE_FLOOR[i]) / (GRADE_FLOOR[i + 1] - GRADE_FLOOR[i]));
+		return GRADE_FLOOR[i + 1] + rate * (GRADE_FLOOR[i + 2] - GRADE_FLOOR[i + 1]);
+	}
+	/** 이 디지몬에서 올릴 수 있는 개체값인가 (알·S·남은 횟수 없음은 안 됨) */
+	var canRaisePotential = (save, d, key) => championPicksLeft(save) > 0 && !!d && !d.isEgg && raisedPotential(d.potential?.[key]) !== null;
+	/** 개체값 하나를 한 단계 올리고 횟수를 하나 쓴다. 올릴 수 없으면 저장을 그대로 돌려준다 */
+	function raisePotential(save, uid, key) {
+		const d = save.digimon.find((x) => x.uid === uid);
+		if (!d || !canRaisePotential(save, d, key)) return save;
+		const next = raisedPotential(d.potential[key]);
+		return {
+			...save,
+			championPicks: (save.championPicks ?? 0) + 1,
+			digimon: save.digimon.map((x) => x.uid === uid ? {
+				...x,
+				potential: {
+					...x.potential,
+					[key]: next
+				}
+			} : x)
+		};
+	}
+	// src/core/registry.ts
+	/**
+	* 디지몬 등록 (2회차 도감 보상, 웹판 — 원작에 없음. 형규 지정 2026-12-15 ~ 2027-01-01).
+	*  - 챔피언십 본선에서 처음 우승하면 열린다. 키운 디지몬을 등록하면 사육장에서 떠나고(되돌릴 수 없음) 그 종의 점수를 한 번 받는다.
+	*  - 유년기Ⅰ부터 등록할 수 있다. 점수: 1·1·2·3·4·5, 조그레스 완전체 5·조그레스 궁극체 6. 조그레스한 디지몬은 짝도 함께 떠난다.
+	*  - 보상은 점수마다가 아니라 정해진 점수에 닿을 때 받는다. 능력치 합계는 10%까지.
+	* 단계는 앞으로 늘어날 종까지 보고 잡았다: 지금 233종 734점, 추가 예정 123종을 모두 넣으면 약 1,098점.
+	* 그래서 마지막 두 단계의 능력치(+9%·+10%)는 종이 더 늘어야 닿는다.
+	*/
+	/** 세대별 점수 (번호 = 세대) */
+	var REGISTRY_POINTS = [
+		0,
+		1,
+		1,
+		2,
+		3,
+		4,
+		5
+	];
+	/** 조그레스 종의 점수 (세대 5·6) */
+	var REGISTRY_JOGRESS_POINTS = {
+		5: 5,
+		6: 6
+	};
+	/** 점수에 닿으면 그 종류의 보상이 value로 바뀐다 (더하지 않는 합계 값) */
+	var REGISTRY_REWARDS = [
+		{
+			at: 10,
+			kind: "capacity",
+			value: 10
+		},
+		{
+			at: 30,
+			kind: "stat",
+			value: 1
+		},
+		{
+			at: 50,
+			kind: "prize",
+			value: 10
+		},
+		{
+			at: 70,
+			kind: "stat",
+			value: 2
+		},
+		{
+			at: 100,
+			kind: "capacity",
+			value: 20
+		},
+		{
+			at: 130,
+			kind: "stat",
+			value: 3
+		},
+		{
+			at: 160,
+			kind: "card",
+			value: 16
+		},
+		{
+			at: 200,
+			kind: "stat",
+			value: 4
+		},
+		{
+			at: 240,
+			kind: "capacity",
+			value: 40
+		},
+		{
+			at: 280,
+			kind: "stat",
+			value: 5
+		},
+		{
+			at: 340,
+			kind: "prize",
+			value: 20
+		},
+		{
+			at: 400,
+			kind: "stat",
+			value: 6
+		},
+		{
+			at: 460,
+			kind: "capacity",
+			value: 60
+		},
+		{
+			at: 530,
+			kind: "stat",
+			value: 7
+		},
+		{
+			at: 600,
+			kind: "card",
+			value: 32
+		},
+		{
+			at: 680,
+			kind: "stat",
+			value: 8
+		},
+		{
+			at: 760,
+			kind: "capacity",
+			value: 80
+		},
+		{
+			at: 850,
+			kind: "stat",
+			value: 9
+		},
+		{
+			at: 930,
+			kind: "capacity",
+			value: 100
+		},
+		{
+			at: 1e3,
+			kind: "stat",
+			value: 10
+		}
+	];
+	var REGISTRY_STAT_MAX = 10;
+	var REGISTRY_LABEL = {
+		stat: (v) => `모든 능력치 +${v}%`,
+		capacity: (v) => `사육 용량 +${v}G`,
+		prize: (v) => `배틀 상금 +${v}%`,
+		card: (v) => `메모리카드 +${v}G`
+	};
+	function registryPoint(speciesId) {
+		if (!SPECIES[speciesId]) return 0;
+		const stage = getSpecies(speciesId).stage;
+		return (isJogressCurve(speciesId) ? REGISTRY_JOGRESS_POINTS[stage] : void 0) ?? REGISTRY_POINTS[stage] ?? 0;
+	}
+	var registryCount = (save) => Object.keys(save.registry ?? {}).filter((id) => SPECIES[id]).length;
+	var registryScore = (save) => Object.keys(save.registry ?? {}).reduce((n, id) => n + registryPoint(id), 0);
+	/** 지금 있는 종을 모두 등록했을 때의 점수 */
+	var registryMaxScore = () => Object.keys(SPECIES).reduce((n, id) => n + registryPoint(id), 0);
+	/** 지금 점수로 받는 보상 합계 */
+	function registryBonus(save) {
+		const out = {
+			stat: 0,
+			capacity: 0,
+			prize: 0,
+			card: 0
+		};
+		if (!save.registry) return out;
+		const score = registryScore(save);
+		for (const r of REGISTRY_REWARDS) if (score >= r.at) out[r.kind] = r.value;
+		return out;
+	}
+	var nextRegistryReward = (save) => {
+		const score = registryScore(save);
+		return REGISTRY_REWARDS.find((r) => r.at > score) ?? null;
+	};
+	/** 테이머가 모든 디지몬에게 주는 능력치 % = 챔피언십 우승 + 디지몬 등록. 디지에그화 보너스와 더해 쓴다 */
+	var tamerBonusPercent = (save) => championBonusPercent(save) + registryBonus(save).stat;
+	/** 사냥에 들고 가는 메모리카드 용량 = 산 카드 + 등록 보상 */
+	var memoryCapacityOf = (save) => save.memoryCard + registryBonus(save).card;
+	/** 배틀로 번 돈에 등록 보상만큼 더 붙는 돈 */
+	var prizeBonus = (save, gained) => Math.floor(Math.max(0, gained) * registryBonus(save).prize / 100);
+	/** 등록할 수 없는 까닭. 할 수 있으면 null */
+	function registerReason(save, d) {
+		if (!save.champion) return "챔피언십 본선에서 우승하면 등록할 수 있습니다.";
+		if (!d) return "디지몬을 찾을 수 없습니다.";
+		if (d.isEgg) return "디지에그는 등록할 수 없습니다.";
+		if (save.registry?.[d.speciesId] !== void 0) return "이미 등록한 종입니다.";
+		if (save.digimon.length <= 1) return "마지막 디지몬은 등록할 수 없습니다.";
+		return null;
+	}
+	/** 디지몬을 등록한다. 사육장에서 떠나고(짝도 함께) 사냥터에도 다시 나오지 않는다. gained = 새로 받은 단계 */
+	function registerDigimon(save, uid) {
+		const d = save.digimon.find((x) => x.uid === uid), why = registerReason(save, d);
+		if (why || !d) return {
+			ok: false,
+			save,
+			message: why ?? "",
+			gained: []
+		};
+		const before = registryScore(save);
+		const next = {
+			...save,
+			registry: {
+				...save.registry,
+				[d.speciesId]: save.clock
+			},
+			digimon: save.digimon.filter((x) => x.uid !== uid)
+		};
+		const after = registryScore(next);
+		return {
+			ok: true,
+			save: next,
+			message: `${getSpecies(d.speciesId).name} 등록! +${after - before}점 (합계 ${after}점)`,
+			gained: REGISTRY_REWARDS.filter((r) => r.at > before && r.at <= after)
+		};
+	}
 	// src/data/championship.txt?raw
 	var championship_default = "# 원본 챔피언십 라운드 (tools/extract_championship.py). 손으로 고치지 말 것\n# series|예선 prelim·본선 final|라운드 수|상금\n# round|series|라운드 번호(0부터)|팀 번호들(src/data/title-holders.txt, 이 중 하나를 무작위)\nseries|prelim|3|50000\nround|prelim|0|71,72,73,74,75,76\nround|prelim|1|77,78,79,80,81,82\nround|prelim|2|83,84,85,86\nseries|final|5|300000\nround|final|0|87,88,89,90\nround|final|1|91,92,93\nround|final|2|94,95\nround|final|3|96,97\nround|final|4|98\n";
 	// src/core/titles.ts
@@ -4532,7 +4788,8 @@ var ChampCore = (function(exports) {
 	*  켜는 코드(2026-12-25 확인): 결과 화면 overlay9_8 0x2110900~0x2110958 — 타이틀을 이긴 뒤 랭크 번호가 8(챔프)이고 61개를 모두 땄으면
 	*  랭크를 9(마스터)로 올리고 +0xEE0 = 1. 그래서 챔프 + 타이틀 전부 = 마스터 = 프리 티켓 (안내 메일 0x5A) */
 	var hasFreeTicket = (save) => !!save.champion && TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
-	var capacityOf = (save) => CAPACITY_BY_RANK[tamerRank(save)] ?? 300;
+	/** 사육 용량 = 랭크 용량 + 디지몬 등록 보상(registry.ts) */
+	var capacityOf = (save) => (CAPACITY_BY_RANK[tamerRank(save)] ?? 300) + registryBonus(save).capacity;
 	var cageSpaceOf = (save) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 	var CHAMP_SEASON = 2;
 	var CHAMP_DAY = 5;
@@ -8158,6 +8415,7 @@ var ChampCore = (function(exports) {
 		s.championYears = Array.isArray(s.championYears) ? [...new Set(s.championYears.filter((y) => Number.isInteger(y) && y >= 1 && y <= yearNow))] : [];
 		if (s.champion && !s.championYears.length) s.championYears = [yearNow];
 		s.championPicks = Math.min(s.championYears.length, Math.max(0, Math.floor(Number(s.championPicks) || 0)));
+		s.registry = s.registry && typeof s.registry === "object" && !Array.isArray(s.registry) ? Object.fromEntries(Object.entries(s.registry).filter(([, at]) => Number.isFinite(at))) : {};
 		delete s.challenge;
 		s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
 		if (s.digimon.some((d) => "fatigue" in d)) s.digimon = s.digimon.map((d) => {
@@ -9827,7 +10085,7 @@ var ChampCore = (function(exports) {
 		if (getSpecies(d.speciesId).stage === 6) return "궁극체는 가져갈 수 없습니다.";
 		if (d.jogress?.partner) return "조그레스한 디지몬은 데려갈 수 없습니다.";
 		if (save.digimon.length <= 1) return "마지막 디지몬은 데려갈 수 없어요.";
-		if (getSpecies(d.speciesId).cap > save.memoryCard) return "메모리카드 용량이 부족합니다.";
+		if (getSpecies(d.speciesId).cap > memoryCapacityOf(save)) return "메모리카드 용량이 부족합니다.";
 		return null;
 	}
 	function takeToHunt(save, uid) {
@@ -9888,7 +10146,8 @@ var ChampCore = (function(exports) {
 	/** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 	function capture(save, speciesId, rng = defaultRng, carried = 0, personality) {
 		const size = getSpecies(speciesId).cap;
-		if (carried + size > save.memoryCard) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${save.memoryCard}G)`);
+		const card = memoryCapacityOf(save);
+		if (carried + size > card) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${card}G)`);
 		if (usedCapacity(save) + size > capacityOf(save)) return fail(save, "용량이 가득 찼습니다. 디지몬을 줄여 주세요.");
 		const d = newDigimon(save.nextUid, speciesId, rng, true);
 		if (personality) d.personality = personality;
@@ -21515,61 +21774,6 @@ var ChampCore = (function(exports) {
 		if (!cell?.kind) return null;
 		return Math.floor(rng() * 103) < cell.chance ? cell.kind : null;
 	}
-	// src/core/champion-reward.ts
-	/**
-	* 챔피언십 본선 우승 보상 (웹판, 형규 지정 2027-01-01). 원작에는 상금만 있다.
-	*  - 능력치: 첫 우승 뒤부터 우승마다 모든 능력치 +1%, 11번째 우승에 최대 10%. 디지에그화 보너스 %와 더해 계산한다(곱하지 않음).
-	*  - 개체값: 첫 우승을 포함해 우승마다 디지몬 한 마리의 개체값(잠재력) 하나를 골라 한 단계 올린다. 횟수 제한 없이 계속 받고, 안 쓰면 쌓인다.
-	* 우승은 해마다 한 번만 센다(SaveData.championYears). 옛 저장의 우승은 1번으로 본다.
-	*/
-	var CHAMPION_BONUS = {
-		perWin: 1,
-		maxPercent: 10
-	};
-	/** 본선 우승 횟수 (올해 우승 포함) */
-	var championWins = (save) => new Set(save.championYears ?? []).size;
-	/** 우승으로 모든 디지몬에게 붙는 능력치 보너스 % (1번째 0, 2번째 1 … 11번째 10) */
-	var championBonusPercent = (save) => Math.min(CHAMPION_BONUS.maxPercent, Math.max(0, championWins(save) - 1) * CHAMPION_BONUS.perWin);
-	/** 아직 쓰지 않은 개체값 올리기 횟수 */
-	var championPicksLeft = (save) => Math.max(0, championWins(save) - (save.championPicks ?? 0));
-	var GRADE_FLOOR = [
-		0,
-		.1,
-		.4,
-		.7,
-		.9,
-		1
-	];
-	/**
-	* 한 단계 올린 잠재력. 등급 안의 자리를 그대로 옮긴다(B의 가운데 → A의 가운데). 등급 맨 아래로만 옮기면
-	* 높은 B가 낮은 B보다 훨씬 적게 오르기 때문이다. S는 더 올릴 수 없다(null)
-	*/
-	function raisedPotential(p) {
-		if (p === void 0 || !Number.isFinite(p)) return null;
-		const q = Math.max(0, Math.min(1, p)), i = "DCBAS".indexOf(potentialGrade(q));
-		if (i >= 4) return null;
-		const rate = Math.min(.999, (q - GRADE_FLOOR[i]) / (GRADE_FLOOR[i + 1] - GRADE_FLOOR[i]));
-		return GRADE_FLOOR[i + 1] + rate * (GRADE_FLOOR[i + 2] - GRADE_FLOOR[i + 1]);
-	}
-	/** 이 디지몬에서 올릴 수 있는 개체값인가 (알·S·남은 횟수 없음은 안 됨) */
-	var canRaisePotential = (save, d, key) => championPicksLeft(save) > 0 && !!d && !d.isEgg && raisedPotential(d.potential?.[key]) !== null;
-	/** 개체값 하나를 한 단계 올리고 횟수를 하나 쓴다. 올릴 수 없으면 저장을 그대로 돌려준다 */
-	function raisePotential(save, uid, key) {
-		const d = save.digimon.find((x) => x.uid === uid);
-		if (!d || !canRaisePotential(save, d, key)) return save;
-		const next = raisedPotential(d.potential[key]);
-		return {
-			...save,
-			championPicks: (save.championPicks ?? 0) + 1,
-			digimon: save.digimon.map((x) => x.uid === uid ? {
-				...x,
-				potential: {
-					...x.potential,
-					[key]: next
-				}
-			} : x)
-		};
-	}
 	// src/core/link-battle.ts
 	var LINK_CODE_PREFIX = "DCT1-";
 	var LINK_MODES = [
@@ -21628,7 +21832,7 @@ var ChampCore = (function(exports) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
 			const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
-			const extra = Math.floor(max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent) / 100);
+			const extra = Math.floor(max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent + 10) / 100);
 			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};
@@ -22226,6 +22430,11 @@ var ChampCore = (function(exports) {
 	exports.RANK_UP = RANK_UP;
 	exports.RANK_UP_MAIL = RANK_UP_MAIL;
 	exports.REACTION_ANIM_FRAMES = REACTION_ANIM_FRAMES;
+	exports.REGISTRY_JOGRESS_POINTS = REGISTRY_JOGRESS_POINTS;
+	exports.REGISTRY_LABEL = REGISTRY_LABEL;
+	exports.REGISTRY_POINTS = REGISTRY_POINTS;
+	exports.REGISTRY_REWARDS = REGISTRY_REWARDS;
+	exports.REGISTRY_STAT_MAX = REGISTRY_STAT_MAX;
 	exports.REMOVED_CAGES = REMOVED_CAGES;
 	exports.RESIST_CURVE = RESIST_CURVE;
 	exports.RESIST_CURVE_EXT = RESIST_CURVE_EXT;
@@ -22546,6 +22755,7 @@ var ChampCore = (function(exports) {
 	exports.medalSlots = medalSlots;
 	exports.meets = meets;
 	exports.meleeTargets = meleeTargets;
+	exports.memoryCapacityOf = memoryCapacityOf;
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;
@@ -22554,6 +22764,7 @@ var ChampCore = (function(exports) {
 	exports.newDigimon = newDigimon;
 	exports.newUnlocks = newUnlocks;
 	exports.nextMorningClock = nextMorningClock;
+	exports.nextRegistryReward = nextRegistryReward;
 	exports.npcTeam = npcTeam;
 	exports.npcTeamFoes = npcTeamFoes;
 	exports.offerText = offerText;
@@ -22593,6 +22804,7 @@ var ChampCore = (function(exports) {
 	exports.potentialFromStats = potentialFromStats;
 	exports.potentialGrade = potentialGrade;
 	exports.preEvolutions = preEvolutions;
+	exports.prizeBonus = prizeBonus;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueMails = queueMails;
 	exports.raisePotential = raisePotential;
@@ -22610,6 +22822,13 @@ var ChampCore = (function(exports) {
 	exports.rebirthPercent = rebirthPercent;
 	exports.recordHuntCatch = recordHuntCatch;
 	exports.rectsTouch = rectsTouch;
+	exports.registerDigimon = registerDigimon;
+	exports.registerReason = registerReason;
+	exports.registryBonus = registryBonus;
+	exports.registryCount = registryCount;
+	exports.registryMaxScore = registryMaxScore;
+	exports.registryPoint = registryPoint;
+	exports.registryScore = registryScore;
 	exports.release = release;
 	exports.releaseFromCard = releaseFromCard;
 	exports.relocate = relocate;
@@ -22673,6 +22892,7 @@ var ChampCore = (function(exports) {
 	exports.supportSkills = supportSkills;
 	exports.takeToHunt = takeToHunt;
 	exports.takeToHuntReason = takeToHuntReason;
+	exports.tamerBonusPercent = tamerBonusPercent;
 	exports.tamerRank = tamerRank;
 	exports.teamDifficulty = teamDifficulty;
 	exports.terrainOf = terrainOf;

@@ -30,3 +30,4 @@ export * from './core/jogress';
 export * from './core/foe-growth';
 export * from './core/championship-growth';
 export * from './core/champion-reward';
+export * from './core/registry';

@@ -431,7 +431,7 @@
       const issue = teamProblem();
       if (issue) return rosterStep(issue);
       const name = linkPrefs().tamer || '';
-      const codeOf = tamer => C.encodeLinkTeam(team(), tamer, C.championBonusPercent(getSave()));
+      const codeOf = tamer => C.encodeLinkTeam(team(), tamer, C.tamerBonusPercent(getSave()));
       step('내 팀 코드', `<p class="entry-match">${esc(team().map(nameOf).join(' → '))}</p>
         <label>테이머 이름 <input id="link-tamer" maxlength="${C.LINK_NAME_MAX}" value="${esc(name)}" placeholder="친구에게 보일 이름"></label>
         <textarea id="link-out" rows="4" readonly spellcheck="false" style="width:100%;font-family:monospace">${esc(codeOf(name))}</textarea>

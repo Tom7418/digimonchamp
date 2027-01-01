@@ -7,6 +7,7 @@ import { PERSONALITIES, STAT_KEYS, type AttackMode, type Digimon, type Personali
 import { entrantOf, type Entrant } from './battle';
 import { CEILING_BONUS, potentialCap } from './stats';
 import { CHAMPION_BONUS } from './champion-reward';
+import { REGISTRY_STAT_MAX } from './registry';
 
 export const LINK_CODE_PREFIX = 'DCT1-';
 export const LINK_MODES: readonly AttackMode[] = ['일반', '지원', '특수'];
@@ -52,9 +53,9 @@ export function encodeLinkTeam(team: Digimon[], tamer = '', tamerPercent = 0): s
 function clampMember(speciesId: string, stats: number[], resist: number[]): Pick<LinkMember, 'stats' | 'resist'> {
   const out = {} as Stats;
   STAT_KEYS.forEach((k, i) => {
-    // 개체 잠재력이 다 찬 최대값(종 최대 +10%, 형규 지정 2026-12-18)에 디지에그화 보너스(최대 100번 × 0.25% = 25%)와 챔피언십 우승 보너스(최대 10%)까지 받아들인다
+    // 개체 잠재력이 다 찬 최대값(종 최대 +10%, 형규 지정 2026-12-18)에 디지에그화 보너스(최대 100번 × 0.25% = 25%)와 챔피언십 우승 보너스(최대 10%)·등록 보너스(최대 10%)까지 받아들인다
     const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
-    const extra = Math.floor((max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent)) / 100);
+    const extra = Math.floor((max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent + REGISTRY_STAT_MAX)) / 100);
     out[k] = Math.max(min, Math.min(max + (k === 'hp' ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
   });
   const r = {} as Record<ResistKey, number>;
