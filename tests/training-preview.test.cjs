@@ -13,8 +13,9 @@ function setup(){
 }
 test('선택 디지몬의 시설부터 안내를 열고 다른 시설로 바꿔도 게임 저장은 변경되지 않는다',()=>{
  const s=setup(),before=vm.runInContext('JSON.stringify({save,view})',s.ctx);s.ctx.openTraining();
- assert.match(s.messages[0].html,/<option value="gym" selected>/);assert.match(s.messages[0].html,/원본 시설 결과표/);assert.match(s.messages[0].html,/발생 비율/);
- assert.match(s.messages[0].html,/훈련 1회당 부가 효과/);assert.match(s.messages[0].html,/현재 HP<\/th><td>-250 ~ -152/);
+ assert.match(s.messages[0].html,/<option value="gym" selected>/);assert.match(s.messages[0].html,/원본 시설 결과표/);assert.match(s.messages[0].html,/발생 비율/);assert.match(s.messages[0].html,/class="cfx-summary">주로 /);
+ assert.match(s.messages[0].html,/훈련 1회당 부가 효과/);assert.match(s.messages[0].html,/cfx-chip down"><b>현재 HP<\/b> -250 ~ -152/);
+ assert.match(s.messages[0].html,/cfx-chip down"><b>부상 위험도<\/b> \+/); // 오르면 나쁜 값은 빨강
  assert.match(s.messages[0].html,/여름/);s.node.onchange({target:{value:'volcano'}});
  assert.match(s.messages[1].html,/<option value="volcano" selected>/);assert.match(s.messages[1].html,/용 수치/);
  assert.equal(vm.runInContext('JSON.stringify({save,view})',s.ctx),before);
@@ -35,11 +36,11 @@ test('휴식 시설의 간격(원본 사육 틱 × 게임 2분)과 적용량을 
  s.ctx.openTraining('spa');
  const spa=s.messages[0].html;
  assert.match(spa,/케이지 상시 효과/);
- assert.match(spa,/현재 HP<\/th><td>게임 4분마다<\/td><td>\+60/);
- assert.match(spa,/스트레스<\/th><td>게임 6분마다<\/td><td>-1/);
- assert.match(spa,/유대<\/th><td>게임 4시간마다<\/td><td>\+1/);
+ assert.match(spa,/<b>현재 HP<\/b><span>게임 4분마다<\/span><span class="cfx-chip up">\+60/);
+ assert.match(spa,/<b>스트레스<\/b><span>게임 6분마다<\/span><span class="cfx-chip up">-1/); // 스트레스 감소는 좋은 쪽(초록)
+ assert.match(spa,/<b>유대<\/b><span>게임 4시간마다<\/span><span class="cfx-chip up">\+1/);
  assert.doesNotMatch(spa,/발생 비율|자동 돌봄/);
  s.node.onchange({target:{value:'zoo'}});
- assert.match(s.messages[1].html,/스트레스<\/th><td>게임 8시간마다<\/td><td>\+1/);
- assert.match(s.messages[1].html,/자동 돌봄<\/b> · 포만감이 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아/);
+ assert.match(s.messages[1].html,/<b>스트레스<\/b><span>게임 8시간마다<\/span><span class="cfx-chip down">\+1/);assert.match(s.messages[1].html,/대신 <b class="down">스트레스 상승/);
+ assert.match(s.messages[1].html,/<h4>자동 돌봄<\/h4><p class="cfx-text">포만감이 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아/);
 });

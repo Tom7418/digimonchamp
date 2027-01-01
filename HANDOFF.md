@@ -583,3 +583,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 수명 연장: 유대 70 + 세대별 배틀(성장기 11·성숙기 20·완전체 36). care.ts canExtendByBond, EXTEND_BATTLES. 테스트의 배틀 수도 같이 올렸다.
 - 패치 글 강조: **핵심 단어**는 노란색, !!주의!!는 붉은색(game.js patchItemHtml, championship.css .pn-key/.pn-warn).
 - 진화 갈래 개편 제안은 비교 페이지(https://claude.ai/artifact/Xjy7JKSuZUD2XRsi9xXqB9)와 Figma 보드에 있고 아직 게임에 넣지 않았다.
+
+## 2027-01-01 Claude (0.75.1 케이지 효과 창)
+- 보관하던 케이지 효과 창 개선(로드맵 79)을 0.75.0 위에 올려 배포. game.js trainingMenu, championship.css .cfx*. 규칙·수치 변화 없음.

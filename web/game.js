@@ -1893,29 +1893,60 @@
   }
 
   // 설치 시설의 훈련과 상시 돌봄을 같은 창에서 조회한다.
+  // 보기 개선 (형규 지정 2026-12-26, 로드맵 79): 맨 위 한 줄 요약, 결과 비율 막대, 좋아지는 값은 초록·나빠지는 값은 빨강 칩,
+  // 안내는 짧은 목록으로. 색은 부호가 아니라 디지몬에게 좋은지로 정한다(스트레스는 오르면 빨강)
   function trainingMenu(cageId=view.team[view.selected]?.cageId) {
     const cages=view.layout,chosen=cages.find(c=>c.id===cageId)||cages[0];
     if(!chosen)return toast('설치된 케이지가 없습니다.');
-    const cage=C.getCage(L.types[chosen.kind].core),date=C.dateOf(save.clock),learner=current(),level=C.cageLevelOf(save,cage.id);
+    const type=L.types[chosen.kind];
+    const cage=C.getCage(type.core),date=C.dateOf(save.clock),learner=current(),level=C.cageLevelOf(save,cage.id);
     const factor=C.CAGE_LEVEL_FACTOR[level]??1;
     const preview=C.isTrainingCage(cage)?C.trainingPreview(cage,date.season,learner?.personality,factor):null;
     const signed=n=>n>0?`+${n}`:String(n);
     const range=({min,max,unit=''})=>min===max?`${signed(min)}${unit}`:`${signed(min)}${unit} ~ ${signed(max)}${unit}`;
-    const rows=preview?.outcomes.map(row=>`<tr><td>${row.weight}%</td><td>${row.changes.length?row.changes.map(c=>`${esc(c.label)} ${range(c)}`).join('<br>'):'능력치·종족·속성·내성 변화 없음'}</td></tr>`).join('');
-    // 각 결과에 공통으로 붙는 효과는 확률 표 아래에서 한 번만 표시한다.
+    const badWhenUp=new Set(['스트레스','부상 위험도']);
+    const tone=(label,min,max)=>{const flip=badWhenUp.has(label)?-1:1;const lo=Math.min(min*flip,max*flip),hi=Math.max(min*flip,max*flip);return lo>=0&&hi>0?'up':hi<=0&&lo<0?'down':'mixed';};
+    const chip=(label,c)=>`<span class="cfx-chip ${tone(label,c.min,c.max)}"><b>${esc(label)}</b> ${range(c)}</span>`;
+    // 각 결과에 공통으로 붙는 효과는 결과 아래에서 한 번만 표시한다.
     const side=C.trainingSidePreview(cage.no,date.season,level);
     if(cage.battleUp)side.push({label:'배틀 수',min:cage.battleUp,max:cage.battleUp});
     const care=C.facilityCareEffects(cage.no,level);
     const careLabel={hp:'현재 HP',stress:'스트레스',bond:'유대'};
     const interval=t=>{const minutes=t*C.CARE_TICK_MINUTES;return minutes%60===0?`${minutes/60}시간`:`${minutes}분`;}; // 원본 사육 틱 → 게임 분
-    showModal('케이지 효과',`<label>시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
-      <p>케이지 Lv${level+1}${preview?` · ${esc(date.seasonName)} 기준${level?` · 훈련 결과 기본값 ×${factor}`:''} · ${preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과'}${learner?.personality==='솔직'?' · 솔직: 증가량1.15배(정수 반올림)':''}`:''}</p>
-      ${preview?`<table class="training-effects-table"><caption>훈련 결과</caption><thead><tr><th>발생 비율</th><th>예상 변화 범위</th></tr></thead><tbody>${rows}</tbody></table>`:''}
-      ${side.length?`<table class="training-effects-table"><caption>훈련 1회당 부가 효과</caption><tbody>${side.map(c=>`<tr><th scope="row">${esc(c.label)}</th><td>${range(c)}</td></tr>`).join('')}</tbody></table>`:''}
-      ${preview?`<p class="hint">시설 동작을 세 번(운동장·경기장·초원·해변의 달리기와 연구소는 한 번) 마치면 훈련 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}. 실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다. 포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다. 훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.</p>`:''}
-      ${care.length?`<table class="training-effects-table"><caption>케이지 상시 효과</caption><thead><tr><th>항목</th><th>간격</th><th>회당 변화</th></tr></thead><tbody>${care.map(c=>`<tr><th scope="row">${careLabel[c.kind]}</th><td>게임 ${interval(c.every)}마다</td><td>${signed(c.amount)}</td></tr>`).join('')}</tbody></table>`:''}
-      ${cage.autoCare?`<p><b>자동 돌봄</b> · 포만감이 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아 주고, 배설물과 오래된 먹이를 빗자루로 치웁니다.</p>`:''}
-      ${!preview&&!side.length&&!care.length&&!cage.autoCare?'<p>기본 사육용 케이지입니다.</p>':''}`,'TRAINING');
+    // 한 줄 요약: 가장 자주 나오는 결과에서 좋아지는 값·나빠지는 값, 휴식 시설은 상시 효과
+    let summary='';
+    if(preview?.outcomes.length){
+      const main=[...preview.outcomes].sort((x,y)=>y.weight-x.weight)[0];
+      const ups=main.changes.filter(c=>tone(c.label,c.min,c.max)==='up').map(c=>c.label),downs=main.changes.filter(c=>tone(c.label,c.min,c.max)==='down').map(c=>c.label);
+      const jong=w=>{const c=w.charCodeAt(w.length-1)-0xac00;return c>=0&&c<11172&&c%28!==0;}; // 받침 있음
+      summary=ups.length?`주로 <b class="up">${ups.map(esc).join('·')}</b>${jong(ups.at(-1))?'을':'를'} 올리는 시설${downs.length?` · 대신 <b class="down">${downs.map(esc).join('·')}</b>${jong(downs.at(-1))?'이':'가'} 내려갈 수 있어요`:''}`:'훈련 결과는 아래를 보세요';
+    }else if(care.length){
+      const words=care.filter(c=>tone(careLabel[c.kind],c.amount,c.amount)==='up').map(c=>({hp:'HP 회복',stress:'스트레스 감소',bond:'유대 상승'})[c.kind]);
+      const worse=care.filter(c=>tone(careLabel[c.kind],c.amount,c.amount)==='down').map(c=>({hp:'HP 감소',stress:'스트레스 상승',bond:'유대 감소'})[c.kind]);
+      summary=words.length?`머무는 동안 <b class="up">${words.join('·')}</b>${worse.length?` · 대신 <b class="down">${worse.join('·')}</b>`:''}`:worse.length?`머무는 동안 <b class="down">${worse.join('·')}</b>`:'머무는 동안 상태가 조금씩 바뀌는 시설';
+    }
+    const tags=[`Lv${level+1}`];
+    if(type.capacity)tags.push(type.capacity>=99?"정원 제한 없음":`정원 ${type.capacity}`);
+    if(preview){tags.push(`${esc(date.seasonName)} 기준`);if(level)tags.push(`훈련 결과 기본값 ×${factor}`);tags.push(preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과');if(learner?.personality==='솔직')tags.push('솔직: 증가량1.15배(정수 반올림)');}
+    const outcomes=preview?preview.outcomes.map(row=>`<div class="cfx-row"><div class="cfx-rate"><b>${row.weight}%</b><i style="width:${Math.max(4,Math.min(100,row.weight))}%"></i></div><div class="cfx-chips">${row.changes.length?row.changes.map(c=>chip(c.label,c)).join(''):'<span class="cfx-chip mixed">능력치·종족·속성·내성 변화 없음</span>'}</div></div>`).join(''):'';
+    const notes=[];
+    if(preview){
+      notes.push(`시설 동작을 세 번(운동장·경기장·초원·해변의 달리기와 연구소는 한 번) 마치면 위 결과 중 하나가 적용됩니다${side.length?'(부가 효과 포함)':''}.`);
+      notes.push('실제 증감은 개체의 상·하한에 따라 달라질 수 있습니다.');
+      notes.push('포만감이 바닥나거나 스트레스가 높으면 부상 위험도가 더 오릅니다.');
+      notes.push('훈련은 배치당 한 번이며, 잠들거나 먹는 동안에는 진행되지 않습니다.');
+    }
+    showModal('케이지 효과',`<div class="cfx">
+      <div class="cfx-top"><label class="cfx-pick">시설 <select id="training-cage">${cages.map(c=>`<option value="${esc(c.id)}"${c.id===chosen.id?' selected':''}>${esc(L.types[c.kind].name)}</option>`).join('')}</select></label>
+      <div class="cfx-tags">${tags.map(t=>`<span>${t}</span>`).join('')}</div></div>
+      ${summary?`<p class="cfx-summary">${summary}</p>`:''}
+      ${preview?`<section class="cfx-sec"><h4>훈련 결과 <small>발생 비율 · 한 번 훈련하면 이 중 하나</small></h4>${outcomes}</section>`:''}
+      ${side.length?`<section class="cfx-sec"><h4>훈련 1회당 부가 효과</h4><div class="cfx-chips">${side.map(c=>chip(c.label,c)).join('')}</div></section>`:''}
+      ${care.length?`<section class="cfx-sec"><h4>케이지 상시 효과</h4>${care.map(c=>`<div class="cfx-care"><b>${careLabel[c.kind]}</b><span>게임 ${interval(c.every)}마다</span>${chip(careLabel[c.kind],{min:c.amount,max:c.amount}).replace(`<b>${careLabel[c.kind]}</b> `,'')}</div>`).join('')}</section>`:''}
+      ${cage.autoCare?`<section class="cfx-sec"><h4>자동 돌봄</h4><p class="cfx-text">포만감이 절반 아래로 내려간 디지몬이 있으면 가진 고기를 바닥에 놓아 주고, 배설물과 오래된 먹이를 빗자루로 치웁니다.</p></section>`:''}
+      ${!preview&&!side.length&&!care.length&&!cage.autoCare?'<p class="cfx-summary">기본 사육용 케이지입니다.</p>':''}
+      ${notes.length?`<ul class="cfx-notes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
+    </div>`,'TRAINING');
     $('#training-cage').onchange=e=>trainingMenu(e.target.value);
   }
 
