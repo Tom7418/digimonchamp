@@ -854,7 +854,7 @@
       else if (!d.isEgg && !titleOpen) prepareEvolutionTab();
     }
 
-    setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${C.memoryCapacityOf(save)}G`);
+    setText('#inventory', `고기 ${save.meat} · 알약 ${save.pills} · 약 ${save.medicine} · 상처약 ${save.salve} · ${C.ropeOf(save.rope).name} · 메모리카드 ${save.memoryCard}G`);
     renderSchedule(date, rank);
 
     renderJournal(view.logs);
@@ -3535,7 +3535,7 @@
     const fields = C.huntFields(save);
     showModal(
       '사냥',
-      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${C.memoryCapacityOf(save)}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
+      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
        <div class="hunt-globe-wrap">${window.HuntGlobe ? '<div id="hunt-globe" class="hunt-globe"></div>' : ''}<section id="hunt-globe-info" class="hunt-globe-info" aria-label="사냥터 정보" aria-live="polite" tabindex="-1"></section></div>
        <div class="menu-list hunt-field-list">${fields
          .map((f, i) => {
@@ -4573,7 +4573,7 @@
       const d = digi(c.cardUid), sp = C.getSpecies(d.speciesId);
       return `<li class="hunt-card-mon" data-card="${i}" title="끌어서 사냥터에 놓으면 풀어 줍니다">${window.dexPortraitHtml?.(d.speciesId, { fit: [48, 40, 1] }) ?? ''}<span><b>${esc(nameOf(d))}</b><small>${esc(C.STAGE_LABEL[sp.stage] ?? '')} · ${sp.cap}G</small></span></li>`;
     }).join('');
-    el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${C.memoryCapacityOf(save)}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
+    el.innerHTML = `<header><b>메모리카드</b><small>${hunt.carried}G / ${save.memoryCard}G</small><button type="button" data-card-close>닫기</button></header>${list.length ? `<ul>${items}</ul><p>디지몬을 끌어 사냥터의 땅에 놓으면 풀어 줍니다.</p>` : '<p>아직 잡은 디지몬이 없습니다.</p>'}`;
     el.hidden = false;
     el.querySelector('[data-card-close]').onclick = closeHuntCard;
     el.querySelectorAll('[data-card]').forEach((li) => (li.onpointerdown = (e) => huntCardDragStart(list[Number(li.dataset.card)], li, e)));
@@ -5066,7 +5066,7 @@
     ctx.fillText(`사냥 · ${hunt.field.id}`, 16, 32);
     ctx.fillStyle = '#e6f2f5';
     ctx.font = '13px "Noto Sans KR",sans-serif';
-    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,C.memoryCapacityOf(save)):null;
+    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard):null;
     ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
     const now = performance.now();
     hunt.notes = hunt.notes.filter((n) => n.until > now);

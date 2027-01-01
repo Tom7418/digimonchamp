@@ -4374,9 +4374,9 @@ var ChampCore = (function(exports) {
 	* 디지몬 등록 (2회차 도감 보상, 웹판 — 원작에 없음. 형규 지정 2026-12-15 ~ 2027-01-01).
 	*  - 챔피언십 본선에서 처음 우승하면 열린다. 키운 디지몬을 등록하면 사육장에서 떠나고(되돌릴 수 없음) 그 종의 점수를 한 번 받는다.
 	*  - 유년기Ⅰ부터 등록할 수 있다. 점수: 1·1·2·3·4·5, 조그레스 완전체 5·조그레스 궁극체 6. 조그레스한 디지몬은 짝도 함께 떠난다.
-	*  - 보상은 점수마다가 아니라 정해진 점수에 닿을 때 받는다. 능력치 합계는 10%까지.
-	* 단계는 앞으로 늘어날 종까지 보고 잡았다: 지금 233종 734점, 추가 예정 123종을 모두 넣으면 약 1,098점.
-	* 그래서 마지막 두 단계의 능력치(+9%·+10%)는 종이 더 늘어야 닿는다.
+	*  - 보상은 50점마다 받는다(형규 지정). 능력치 합계는 10%까지.
+	* 마지막 단계 1,000점은 앞으로 늘어날 종까지 본 값이다: 지금 233종 734점, 추가 예정 123종을 모두 넣으면 약 1,098점.
+	* 지금 종만으로는 700점까지 닿고, 나머지는 디지몬이 추가되면 열린다.
 	*/
 	/** 세대별 점수 (번호 = 세대) */
 	var REGISTRY_POINTS = [
@@ -4396,97 +4396,97 @@ var ChampCore = (function(exports) {
 	/** 점수에 닿으면 그 종류의 보상이 value로 바뀐다 (더하지 않는 합계 값) */
 	var REGISTRY_REWARDS = [
 		{
-			at: 10,
+			at: 50,
 			kind: "capacity",
 			value: 10
 		},
 		{
-			at: 30,
+			at: 100,
 			kind: "stat",
 			value: 1
 		},
 		{
-			at: 50,
+			at: 150,
 			kind: "prize",
 			value: 10
 		},
 		{
-			at: 70,
+			at: 200,
 			kind: "stat",
 			value: 2
 		},
 		{
-			at: 100,
+			at: 250,
 			kind: "capacity",
 			value: 20
 		},
 		{
-			at: 130,
+			at: 300,
 			kind: "stat",
 			value: 3
 		},
 		{
-			at: 160,
-			kind: "card",
-			value: 16
-		},
-		{
-			at: 200,
-			kind: "stat",
-			value: 4
-		},
-		{
-			at: 240,
-			kind: "capacity",
-			value: 40
-		},
-		{
-			at: 280,
-			kind: "stat",
-			value: 5
-		},
-		{
-			at: 340,
+			at: 350,
 			kind: "prize",
-			value: 20
+			value: 15
 		},
 		{
 			at: 400,
 			kind: "stat",
+			value: 4
+		},
+		{
+			at: 450,
+			kind: "capacity",
+			value: 40
+		},
+		{
+			at: 500,
+			kind: "stat",
+			value: 5
+		},
+		{
+			at: 550,
+			kind: "prize",
+			value: 25
+		},
+		{
+			at: 600,
+			kind: "stat",
 			value: 6
 		},
 		{
-			at: 460,
+			at: 650,
 			kind: "capacity",
 			value: 60
 		},
 		{
-			at: 530,
+			at: 700,
 			kind: "stat",
 			value: 7
 		},
 		{
-			at: 600,
-			kind: "card",
-			value: 32
+			at: 750,
+			kind: "prize",
+			value: 30
 		},
 		{
-			at: 680,
+			at: 800,
 			kind: "stat",
 			value: 8
 		},
 		{
-			at: 760,
+			at: 850,
 			kind: "capacity",
 			value: 80
 		},
 		{
-			at: 850,
+			at: 900,
 			kind: "stat",
 			value: 9
 		},
 		{
-			at: 930,
+			at: 950,
 			kind: "capacity",
 			value: 100
 		},
@@ -4500,8 +4500,7 @@ var ChampCore = (function(exports) {
 	var REGISTRY_LABEL = {
 		stat: (v) => `모든 능력치 +${v}%`,
 		capacity: (v) => `사육 용량 +${v}G`,
-		prize: (v) => `배틀 상금 +${v}%`,
-		card: (v) => `메모리카드 +${v}G`
+		prize: (v) => `배틀 상금 +${v}%`
 	};
 	function registryPoint(speciesId) {
 		if (!SPECIES[speciesId]) return 0;
@@ -4517,8 +4516,7 @@ var ChampCore = (function(exports) {
 		const out = {
 			stat: 0,
 			capacity: 0,
-			prize: 0,
-			card: 0
+			prize: 0
 		};
 		if (!save.registry) return out;
 		const score = registryScore(save);
@@ -4531,8 +4529,6 @@ var ChampCore = (function(exports) {
 	};
 	/** 테이머가 모든 디지몬에게 주는 능력치 % = 챔피언십 우승 + 디지몬 등록. 디지에그화 보너스와 더해 쓴다 */
 	var tamerBonusPercent = (save) => championBonusPercent(save) + registryBonus(save).stat;
-	/** 사냥에 들고 가는 메모리카드 용량 = 산 카드 + 등록 보상 */
-	var memoryCapacityOf = (save) => save.memoryCard + registryBonus(save).card;
 	/** 배틀로 번 돈에 등록 보상만큼 더 붙는 돈 */
 	var prizeBonus = (save, gained) => Math.floor(Math.max(0, gained) * registryBonus(save).prize / 100);
 	/** 등록할 수 없는 까닭. 할 수 있으면 null */
@@ -10085,7 +10081,7 @@ var ChampCore = (function(exports) {
 		if (getSpecies(d.speciesId).stage === 6) return "궁극체는 가져갈 수 없습니다.";
 		if (d.jogress?.partner) return "조그레스한 디지몬은 데려갈 수 없습니다.";
 		if (save.digimon.length <= 1) return "마지막 디지몬은 데려갈 수 없어요.";
-		if (getSpecies(d.speciesId).cap > memoryCapacityOf(save)) return "메모리카드 용량이 부족합니다.";
+		if (getSpecies(d.speciesId).cap > save.memoryCard) return "메모리카드 용량이 부족합니다.";
 		return null;
 	}
 	function takeToHunt(save, uid) {
@@ -10146,8 +10142,7 @@ var ChampCore = (function(exports) {
 	/** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 	function capture(save, speciesId, rng = defaultRng, carried = 0, personality) {
 		const size = getSpecies(speciesId).cap;
-		const card = memoryCapacityOf(save);
-		if (carried + size > card) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${card}G)`);
+		if (carried + size > save.memoryCard) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${save.memoryCard}G)`);
 		if (usedCapacity(save) + size > capacityOf(save)) return fail(save, "용량이 가득 찼습니다. 디지몬을 줄여 주세요.");
 		const d = newDigimon(save.nextUid, speciesId, rng, true);
 		if (personality) d.personality = personality;
@@ -22755,7 +22750,6 @@ var ChampCore = (function(exports) {
 	exports.medalSlots = medalSlots;
 	exports.meets = meets;
 	exports.meleeTargets = meleeTargets;
-	exports.memoryCapacityOf = memoryCapacityOf;
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
 	exports.moveOnHuntTerrain = moveOnHuntTerrain;

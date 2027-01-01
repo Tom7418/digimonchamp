@@ -9,7 +9,6 @@ import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
 import { seedMailLog } from './mailbox';
-import { memoryCapacityOf } from './registry';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1% (overlay9_18 0x21186BC).
  * 2026-11-22~12-24에는 형규 지시로 2분마다(원작의 5.5배)였고, 2026-12-24 형규 지정으로 원작 값으로 되돌림.
@@ -1686,7 +1685,7 @@ export function takeToHuntReason(save: SaveData, d: Digimon | undefined): string
   if (getSpecies(d.speciesId).stage === 6) return '궁극체는 가져갈 수 없습니다.';
   if (d.jogress?.partner) return '조그레스한 디지몬은 데려갈 수 없습니다.';
   if (save.digimon.length <= 1) return '마지막 디지몬은 데려갈 수 없어요.';
-  if (getSpecies(d.speciesId).cap > memoryCapacityOf(save)) return '메모리카드 용량이 부족합니다.';
+  if (getSpecies(d.speciesId).cap > save.memoryCard) return '메모리카드 용량이 부족합니다.';
   return null;
 }
 export function takeToHunt(save: SaveData, uid: number): ActionResult & { taken?: Digimon } {
@@ -1716,8 +1715,7 @@ export function releaseFromCard(save: SaveData, uid: number): { ok: boolean; sav
 /** personality: 사냥터에서 미리 정해 둔 성격 (정신 애널라이저로 본 값과 같게) */
 export function capture(save: SaveData, speciesId: string, rng: Rng = defaultRng, carried = 0, personality?: Digimon['personality']): ActionResult {
   const size = getSpecies(speciesId).cap; // 원본 포획 검사도 +33 (overlay0 0x21105C0)
-  const card = memoryCapacityOf(save);
-  if (carried + size > card) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${card}G)`);
+  if (carried + size > save.memoryCard) return fail(save, `메모리카드 용량이 가득 찼습니다. (${carried}/${save.memoryCard}G)`);
   if (usedCapacity(save) + size > capacityOf(save)) return fail(save, '용량이 가득 찼습니다. 디지몬을 줄여 주세요.');
   const d = newDigimon(save.nextUid, speciesId, rng, true);
   if (personality) d.personality = personality;

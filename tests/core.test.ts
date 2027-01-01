@@ -5963,7 +5963,7 @@ describe('챔피언십 우승 보상 (웹판, 형규 지정 2027-01-01)', () => 
   });
 });
 
-import { memoryCapacityOf, nextRegistryReward, prizeBonus, registerDigimon, registerReason, registryBonus, registryCount, registryMaxScore, registryPoint, registryScore, REGISTRY_REWARDS, REGISTRY_STAT_MAX, tamerBonusPercent } from '../src/core/registry';
+import { nextRegistryReward, prizeBonus, registerDigimon, registerReason, registryBonus, registryCount, registryMaxScore, registryPoint, registryScore, REGISTRY_REWARDS, REGISTRY_STAT_MAX, tamerBonusPercent } from '../src/core/registry';
 import { SPECIES as regSpecies, isJogressCurve as regJog } from '../src/core/data';
 describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
   const base = () => ({ ...freshEggSave(), champion: true, championYears: [4], digimon: [newDigimon(1, '깜몬', () => 0.5), newDigimon(2, '워그레이몬', () => 0.5), newDigimon(3, '오메가몬', () => 0.5)] });
@@ -5979,17 +5979,17 @@ describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
     for (const r of REGISTRY_REWARDS) { expect(r.at).toBeGreaterThan(at); at = r.at; expect(r.value).toBeGreaterThan(last[r.kind] ?? 0); last[r.kind] = r.value; }
     expect(last.stat).toBe(REGISTRY_STAT_MAX); expect(REGISTRY_STAT_MAX).toBe(10);
   });
-  it('점수에 닿아야 보상이 바뀌고, 용량·메모리카드·상금·능력치에 들어간다', () => {
-    expect(registryBonus({})).toEqual({ stat: 0, capacity: 0, prize: 0, card: 0 });
-    expect(registryBonus({ registry: withScore(9) }).capacity).toBe(0);
-    expect(registryBonus({ registry: withScore(10) }).capacity).toBe(10);
-    const s = { ...base(), registry: withScore(160) };
-    expect(registryScore(s)).toBe(160);
-    expect(registryBonus(s)).toEqual({ stat: 3, capacity: 20, prize: 10, card: 16 });
-    expect(nextRegistryReward(s)?.at).toBe(200);
+  it('보상은 50점마다 하나씩, 모두 20단계다', () => { expect(REGISTRY_REWARDS.map((r) => r.at)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) * 50)); });
+  it('점수에 닿아야 보상이 바뀌고, 용량·상금·능력치에 들어간다', () => {
+    expect(registryBonus({})).toEqual({ stat: 0, capacity: 0, prize: 0 });
+    expect(registryBonus({ registry: withScore(49) }).capacity).toBe(0);
+    expect(registryBonus({ registry: withScore(50) }).capacity).toBe(10);
+    const s = { ...base(), registry: withScore(360) };
+    expect(registryScore(s)).toBe(360);
+    expect(registryBonus(s)).toEqual({ stat: 3, capacity: 20, prize: 15 });
+    expect(nextRegistryReward(s)?.at).toBe(400);
     expect(capacityOf(s)).toBe(capacityOf(base()) + 20);
-    expect(memoryCapacityOf(s)).toBe(s.memoryCard + 16);
-    expect(prizeBonus(s, 1405)).toBe(140); expect(prizeBonus(s, -50)).toBe(0);
+    expect(prizeBonus(s, 1405)).toBe(210); expect(prizeBonus(s, -50)).toBe(0);
     expect(tamerBonusPercent({ ...s, championYears: [4, 8, 12] })).toBe(5);
   });
   it('본선 우승 뒤에만, 알·이미 등록한 종·마지막 디지몬은 등록할 수 없다', () => {
@@ -6002,10 +6002,10 @@ describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
     expect(registerDigimon(s, 99)).toMatchObject({ ok: false, save: s });
   });
   it('등록하면 사육장에서 떠나고 점수와 새 단계를 알려 준다', () => {
-    const s = { ...base(), registry: withScore(5) };
+    const s = { ...base(), registry: withScore(45) };
     const id = s.registry['워그레이몬'] === undefined ? 2 : 3, r = registerDigimon(s, id);
     expect(r.ok).toBe(true); expect(r.save.digimon.some((d) => d.uid === id)).toBe(false);
-    expect(registryScore(r.save)).toBe(10); expect(r.gained.map((g) => g.at)).toEqual([10]);
+    expect(registryScore(r.save)).toBe(id === 2 ? 50 : 51); expect(r.gained.map((g) => g.at)).toEqual([50]);
     expect(r.save.huntReleasedList).toEqual(s.huntReleasedList); expect(s.digimon).toHaveLength(3);
     expect(registryCount(r.save)).toBe(registryCount(s) + 1);
     expect(registryScore(registerDigimon(base(), 3).save)).toBe(6);

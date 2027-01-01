@@ -589,5 +589,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 저장 칸 titleYears(처음 딴 해)·championYears(본선 우승한 해). upgradeSave가 옛 저장을 지금 해로 채운다.
 - 챔피언십은 championship-growth.ts: championshipLineup(id, round, level, rng)이 로비용 members와 foes를 함께 돌려준다. level = championshipLevel(save)(올해 전 우승한 해의 수). 팀 번호별 진화 대상은 CHAMP_EVOLUTIONS.
 - 우승 보상 champion-reward.ts: championBonusPercent(save)를 entrantOf·effectiveStats·linkOwnEntrant·encodeLinkTeam·applyBattleResult(opts.tamerPercent)에 넘긴다. 지금은 등록 보상까지 더한 tamerBonusPercent(save)(registry.ts)를 넘긴다. 개체값 올리기 창은 game.js potentialPickMenu, 쓴 횟수는 save.championPicks.
-- 디지몬 등록 registry.ts: save.registry(종 → 등록한 때). 용량은 capacityOf, 메모리카드는 memoryCapacityOf, 상금은 prizeBonus로 더한다. 메뉴는 #more-registry(본선 우승 뒤에만 보임).
+- 디지몬 등록 registry.ts: save.registry(종 → 등록한 때). 용량은 capacityOf, 상금은 prizeBonus로 더한다. 메뉴는 #more-registry(본선 우승 뒤에만 보임).
 - **배포 보류(형규 지정)**: 승인 뒤 main에 올린다.
