@@ -90,8 +90,11 @@ export function applyTraining(d: Digimon, cage: Cage, season: number, rng: Rng, 
       before = d.resistance[k] ?? 0;
       after = Math.max(Math.min(before, lo), Math.min(Math.max(before, hi), before + amount));
       d.resistance[k] = after; label = `${k} 내성`;
-      // 내성 진화 조건용: 실제로 바뀐 몫만 이번 세대 훈련치에 더한다 (roadmap 67)
-      if (after !== before) d.resistTrained = { ...d.resistTrained, [k]: (d.resistTrained?.[k] ?? 0) + after - before };
+      // 내성 진화 조건용 이번 세대 훈련치 (roadmap 67). 오른 훈련은 종 상한에 막혀도 오른 양 그대로 센다:
+      // 첫 내성이 높게 나온 개체가 상한 때문에 진화 조건을 못 채우는 일을 막는다(진화 루트 개편, 2027-01-01).
+      // 깎인 훈련은 실제로 깎인 만큼만 뺀다. 전투에 쓰는 내성은 상한을 넘지 않는다.
+      const counted = amount > 0 ? amount : after - before;
+      if (counted !== 0) d.resistTrained = { ...d.resistTrained, [k]: (d.resistTrained?.[k] ?? 0) + counted };
     } else {
       const k = STAT_KEYS[key - 16], bounds = digimonBounds(d, d.speciesId, k);
       before = d.stats[k];
