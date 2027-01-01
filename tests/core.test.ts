@@ -529,13 +529,47 @@ describe('data', () => {
   it('parses the evolution table', () => {
     expect(Object.keys(SPECIES).length).toBeGreaterThan(200);
     expect(getSpecies('아구몬').stage).toBe(3);
-    expect(getSpecies('아구몬').evos.map((e) => e.to)).toEqual(['지오그레이몬', '그레이몬', '스카몬', '티라노몬']);
+    expect(getSpecies('아구몬').evos.map((e) => e.to)).toEqual(['지오그레이몬', '그레이몬', '메라몬', '버드라몬', '레오몬', '모노크로몬', '스카몬', '티라노몬']);
     expect(getSpecies('워그레이몬').stage).toBe(6);
     expect(parseCond('용60+배틀14+승률50+에그1')).toEqual({ ap: { 용: 60 }, battles: 14, winRate: 50, eggs: 1 });
   });
   it('every evolution target and habitat exists, and stages go up by one', () => {
     for (const s of Object.values(SPECIES)) for (const e of s.evos) expect(getSpecies(e.to).stage, `${s.id}>${e.to}`).toBe(s.stage + 1);
     for (const f of FIELDS) for (const [name] of f.spawns) expect(SPECIES[name], `${f.id}:${name}`).toBeDefined();
+  });
+  it('진화 루트 개편 (2027-01-01): 갈래마다 조건을 딱 채우면 그 디지몬이 되고, 하나라도 1 모자라면 그 갈래는 열리지 않는다', () => {
+    let routes = 0;
+    for (const sp of Object.values(SPECIES)) for (const { to, cond } of sp.evos) {
+      routes++;
+      const d = newDigimon(1, sp.id, () => 0.5);
+      for (const [k, v] of Object.entries(cond.ap ?? {})) { d.ap[k as keyof typeof d.ap] = v; if (sp.id !== '파일드라몬') expect(v, `${sp.id}>${to}`).toBeLessThanOrEqual(110); }
+      if (cond.resist) d.resistTrained = { ...cond.resist };
+      d.battles = cond.battles ?? 0; d.wins = Math.ceil((d.battles * (cond.winRate ?? 0)) / 100);
+      d.eggs = cond.eggs ?? 0; d.penalties = cond.penalties ?? 0;
+      if (cond.time) d.stageAge = LIFE[sp.stage];
+      expect(findEvolution(d, 10, 9999), `${sp.id}>${to}`).toEqual({ kind: 'evolve', to });
+      for (const k of Object.keys(cond.ap ?? {}) as (keyof typeof d.ap)[]) expect(meets({ ...d, ap: { ...d.ap, [k]: d.ap[k] - 1 } }, cond), `${sp.id}>${to} ${k}`).toBe(false);
+      if (cond.battles) expect(meets({ ...d, battles: cond.battles - 1, wins: cond.battles - 1 }, cond), `${sp.id}>${to} 배틀`).toBe(false);
+    }
+    expect(routes).toBe(596);
+  });
+  it('물려받은 전적만으로는 연달아 진화하지 않고, 진화한 뒤 배틀을 한 번 하면 진화한다 (2027-01-01)', () => {
+    const base = { ...freshSave(0), champion: true };
+    const koro = { ...newDigimon(1, '코로몬', () => 0.5), battles: 30, wins: 30 };
+    const first = evaluateEvolutions({ ...base, digimon: [koro] }, () => 0.5).save;
+    expect(only(first)).toMatchObject({ speciesId: '아구몬', battles: 30, evolvedAtBattles: 30 });
+    // 같은 전적으로는 그대로 아구몬. 화면에는 한 번 더 필요하다고 보인다
+    expect(evaluateEvolutions(first, () => 0.5).events).toHaveLength(0);
+    expect(explain(only(first), parseCond('배틀11'))).toEqual([{ label: '배틀 11회 이상 (현재 30, 진화한 뒤 1회 더 필요)', met: false }]);
+    // 배틀 한 번이면 그레이몬
+    expect(findEvolution({ ...only(first), battles: 31, wins: 31 }, 9, 999)).toEqual({ kind: 'evolve', to: '그레이몬' });
+    // 속성을 새로 채운 갈래는 배틀을 더 기다리지 않는다
+    expect(findEvolution({ ...only(first), ap: { ...only(first).ap, 용: 20 } }, 9, 999)).toEqual({ kind: 'evolve', to: '지오그레이몬' });
+    // 기록이 없는 옛 저장은 예전처럼 판정하고, 디지에그가 되면 기록을 지운다
+    expect(findEvolution({ ...only(first), evolvedAtBattles: undefined }, 9, 999)).toEqual({ kind: 'evolve', to: '그레이몬' });
+    const reborn = tickOnce(withMon(freshSave(0), { speciesId: '워그레이몬', stageAge: LIFE[6] - 1, hunger: 100, battles: 40, evolvedAtBattles: 35 }), seeded(1)).save;
+    expect(only(reborn)).toMatchObject({ isEgg: true, battles: 0 });
+    expect(only(reborn).evolvedAtBattles).toBeUndefined();
   });
   it('calendar', () => {
     expect(dateOf(480)).toMatchObject({ year: 1, seasonName: '봄', day: 1, hour: 8 });
@@ -729,16 +763,16 @@ describe('evolution', () => {
     expect(evaluateEvolutions(s, () => 0.5, new Set([4])).events).toHaveLength(0);
   });
   it('속성 조건은 태어난 직후에도 진화하며 조건표에 임시20% 대기를 붙이지 않는다', () => {
-    const d = newDigimon(1, '코로몬', () => .5);d.ap.물 = 20;
+    const d = newDigimon(1, '코로몬', () => .5);d.ap.물 = 45;
     expect(d.stageAge).toBe(0);
     expect(findEvolution(d, 1, 100)).toEqual({ kind: 'evolve', to: '스노우아구몬' });
-    expect(explain(d, { ap: { 물: 20 } })).toHaveLength(1);
+    expect(explain(d, { ap: { 물: 45 } })).toHaveLength(1);
     expect(hints(d, new Set(['스노우아구몬'])).find(h => h.name === '스노우아구몬')?.ready).toBe(true);
     expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFE[2] - 1 }, 1, 100)).toBeNull();
     expect(findEvolution({ ...newDigimon(2, '코로몬'), stageAge: LIFE[2] }, 1, 100)?.to).toBe('토이아구몬');
   });
   it('훈련으로 조건을 채운 바로 그 분에 진화하고 다음 시간을 기다리지 않는다', () => {
-    const d = newDigimon(1, '코로몬', () => .5);d.ap.물 = 19;d.cage = '해변';d.trainMinutes = 14;d.hunger = 100;
+    const d = newDigimon(1, '코로몬', () => .5);d.ap.물 = 44;d.cage = '해변';d.trainMinutes = 14;d.hunger = 100;
     d.restCycle = { species: d.speciesId, awakeLeft: 5000, sleepLeft: 0 };
     const s = { ...freshSave(0), digimon: [d] };
     const r = tickFarm(s, () => .5);
@@ -747,7 +781,7 @@ describe('evolution', () => {
     expect(only(r.save).stageAge).toBe(0);
   });
   it('용량과 랭크 제한이 풀린 즉시 시간 진행 없이 다시 진화한다', () => {
-    const d = newDigimon(1, '코로몬');d.ap.물 = 20;
+    const d = newDigimon(1, '코로몬');d.ap.물 = 45;
     const filler = [newDigimon(5, '그레이몬')]; // 코로몬 12G×4 + 그레이몬 16G = 64G 가득
     const full = { ...freshSave(0), digimon: [d, ...[2,3,4].map(uid=>newDigimon(uid, '코로몬')), ...filler] };
     expect(evaluateEvolutions(full).events).toHaveLength(0);
@@ -773,7 +807,7 @@ describe('evolution', () => {
   });
 
   it('같은 사육 틱의 뒤쪽 개체가 로스트되어 용량이 비워져도 앞의 대기 개체가 즉시 진화한다', () => {
-    const digimon = [1,2,3,4].map(uid=>newDigimon(uid, '코로몬',()=>.5));digimon[0].ap.물 = 20;
+    const digimon = [1,2,3,4].map(uid=>newDigimon(uid, '코로몬',()=>.5));digimon[0].ap.물 = 45;
     digimon[3].sick = true;digimon[3].sickMinutes = 2879;digimon[3].dying = true;digimon[3].dyingMinutes = 1440;
     const s = { ...freshSave(0), digimon }, r = tickFarm(s,()=>.5);
     expect(r.events.some(e=>e.type==='lost'&&e.uid===4)).toBe(true);
@@ -1536,8 +1570,8 @@ describe('illness', () => {
     expect(up.digimon[0].memory?.first[1]).toBe('푸치몬');
     expect(up.digimon[1].memory?.first).toEqual({ 1: '푸니몬', 2: '코로몬' });
   });
-  it('뿔몬→사이케몬은 롬 진화표 값(데이터10, 페널티 없음), 나머지는 위키 목록', () => {
-    const tuno = { ...newDigimon(1, '뿔몬'), ap: { ...newDigimon(1, '뿔몬').ap, 데이터: 10 } };
+  it('뿔몬→사이케몬은 페널티 없이 데이터 수치만 본다 (롬 데이터10 → 진화 루트 개편에서 25), 아구몬 페널티4는 바로 스카몬', () => {
+    const tuno = { ...newDigimon(1, '뿔몬'), ap: { ...newDigimon(1, '뿔몬').ap, 데이터: 25 } };
     expect(findEvolution(tuno, 9, 999)).toMatchObject({ kind: 'evolve', to: '사이케몬' });
     // 위키: 아구몬은 페널티4면 바로 스카몬
     expect(findEvolution({ ...newDigimon(2, '아구몬'), penalties: 4 }, 9, 999)).toMatchObject({ kind: 'evolve', to: '스카몬' });
@@ -2170,7 +2204,7 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     expect(changes[1]).toMatch(/^열 내성 -/);
     expect(d.resistance?.천둥 ?? 0).toBeGreaterThan(before);
   });
-  it('내성 진화 조건: 이번 세대 훈련으로 실제 바뀐 내성만 세고, 진화하면 0으로 돌아간다 (roadmap 67)', () => {
+  it('내성 진화 조건: 이번 세대 내성 훈련만 세고(상한에 막힌 훈련도 인정), 진화하면 0으로 돌아간다 (roadmap 67)', () => {
     expect(parseCond('열내성20+배틀6')).toEqual({ resist: { 열: 20 }, battles: 6 });
     expect(parseCond('빛내성30+어둠내성10')).toEqual({ resist: { 빛: 30, 어둠: 10 } });
     expect(() => parseCond('바람내성10')).toThrow();
@@ -2180,15 +2214,21 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     expect(explain(d, cond)[0]).toEqual({ label: '천둥 내성 훈련 5 이상 (이번 세대 0)', met: false });
     const before = { 천둥: d.resistance?.천둥 ?? 0, 열: d.resistance?.열 ?? 0 };
     applyTraining(d, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
-    // 실제로 바뀐 만큼만 (깎인 열도 음수로 센다)
+    // 상한 전에는 실제로 바뀐 만큼 (깎인 열도 음수로 센다)
     expect(d.resistTrained?.천둥).toBe((d.resistance?.천둥 ?? 0) - before.천둥);
     expect(d.resistTrained?.열).toBe((d.resistance?.열 ?? 0) - before.열);
-    // 범위 끝에서 막히면 세지 않는다
+    // 종 상한에 막힌 훈련도 오른 양 그대로 센다 (2027-01-01). 전투 내성은 상한을 넘지 않는다
     const b = resistBounds('아구몬', '천둥'), top = b.max - baseResist('아구몬').천둥;
     const capped = { ...newDigimon(2, '아구몬', () => .5) };
     capped.resistance = { ...capped.resistance, 천둥: top };
     applyTraining(capped, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
-    expect(capped.resistTrained?.천둥 ?? 0).toBe(0);
+    expect(capped.resistTrained?.천둥).toBe(5);
+    expect(capped.resistance?.천둥).toBe(top);
+    // 하한에서 막힌 감소는 실제로 깎인 만큼만 뺀다
+    const floor = { ...newDigimon(4, '아구몬', () => .5) };
+    floor.resistance = { ...floor.resistance, 열: resistBounds('아구몬', '열').min - baseResist('아구몬').열 };
+    applyTraining(floor, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
+    expect(floor.resistTrained?.열 ?? 0).toBe(0);
     // 조건 충족 → 진화하면 훈련치는 사라진다
     d.resistTrained = { 천둥: 5 };
     expect(meets(d, cond)).toBe(true);
@@ -3785,8 +3825,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(jungle.get('추추몬')).toBe('봄여밤드묾');
     for (const n of ['스팅몬', '주엘비몬']) expect(FIELDS.some((field) => field.spawns.some(([name]) => name === n))).toBe(false);
     expect(meadow.spawns.map(([name]) => name)).not.toContain('추추몬');
-    // 잎새몬은 벌레풀 20이면 시드몬, 아니면 시간에 데롱몬
-    expect(findEvolution({ ...newDigimon(7, '잎새몬'), ap: { ...newDigimon(7, '잎새몬').ap, 벌레풀: 20 } }, 9, 999)).toMatchObject({ to: '시드몬' });
+    // 잎새몬은 벌레풀 30이면 시드몬, 아니면 시간에 데롱몬
+    expect(findEvolution({ ...newDigimon(7, '잎새몬'), ap: { ...newDigimon(7, '잎새몬').ap, 벌레풀: 30 } }, 9, 999)).toMatchObject({ to: '시드몬' });
     const rng = seeded(29);
     const caught = capture({ ...freshEggSave(0), digimon: [], champion: true }, line[0], rng);
     expect(caught.ok).toBe(true);
@@ -3802,9 +3842,9 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       }
       if (index === line.length - 1) break;
       d.stageAge = LIFE[getSpecies(speciesId).stage];
-      // 잎새몬(시드몬)·데롱몬(텐타몬)·추추몬(캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 가므로 그 단계만 비운다
-      d.ap.벌레풀 = ['잎새몬', '데롱몬', '추추몬', '주엘비몬'].includes(speciesId) ? 0 : 60;
-      d.ap.바이러스 = 40;
+      // 잎새몬(시드몬)·데롱몬(텐타몬)·추추몬(캅테리몬)·스팅몬(아트라캅테리몬)·주엘비몬(헤라크레스캅테리몬)은 벌레풀을 채우면 다른 갈래로 간다
+      d.ap.벌레풀 = 0;
+      d.ap.바이러스 = 50;
       d.battles = 20 + (WEB_BATTLE_BONUS[getSpecies(speciesId).stage] ?? 0);
       d.wins = Math.ceil(d.battles / 2);
       d.eggs = 1;
@@ -3815,8 +3855,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   });
 
   it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
-    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '쿠가몬']);
-    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '오쿠와몬', '아트라캅테리몬', '쥬레이몬']);
+    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '니드몬', '우드몬', '쿠가몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['아트라캅테리몬', '주엘비몬', '메가드라몬', '오쿠와몬', '쥬레이몬']);
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
@@ -3847,21 +3887,23 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(grow('추추몬', (d) => { d.ap.벌레풀 = 20; d.battles = 6; })).toBe('캅테리몬');
     expect(grow('추추몬', (d) => { d.battles = 6; })).toBe('스팅몬');
     expect(grow('추추몬', () => {})).toBe('쿠가몬');
-    // 스팅몬: 주엘비몬(배틀10+승률50) → 오쿠와몬(벌레풀60+배틀8) → 아트라캅테리몬(벌레풀40+배틀10) → 쥬레이몬
+    // 스팅몬: 아트라캅테리몬(벌레풀40+배틀10) → 주엘비몬(배틀10+승률50) → 메가드라몬(기계70+배틀6) → 오쿠와몬(벌레풀60+바이러스10+배틀8) → 쥬레이몬
     expect(grow('스팅몬', (d) => { d.battles = 10; d.wins = 5; })).toBe('주엘비몬');
-    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 60; d.battles = 8; d.wins = 2; })).toBe('오쿠와몬');
+    expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 60; d.ap.바이러스 = 10; d.battles = 8; d.wins = 2; })).toBe('오쿠와몬');
+    expect(grow('스팅몬', (d) => { d.ap.기계 = 70; d.battles = 6; d.wins = 2; })).toBe('메가드라몬');
+    expect(grow('스팅몬', (d) => { d.ap.기계 = 70; d.battles = 5; d.wins = 2; })).toBe('쥬레이몬');
     expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 10; d.wins = 2; })).toBe('아트라캅테리몬');
     expect(grow('스팅몬', (d) => { d.ap.벌레풀 = 40; d.battles = 8; d.wins = 2; })).toBe('쥬레이몬');
-    // 주엘비몬: 헤라크레스캅테리몬(벌레풀60+배틀18+승률60) → 그랜쿠가몬(바이러스40+배틀18)
-    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.battles = 20; d.wins = 12; })).toBe('헤라크레스캅테리몬');
-    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 60; d.ap.바이러스 = 40; d.battles = 20; d.wins = 11; })).toBe('그랜쿠가몬');
-    // 원작 줄에 넣은 갈래: 텐타몬 → 스팅몬(바이러스20+배틀6, 맨 앞). 원작 새싹몬은 그대로(벌레풀20 → 어니몬)
+    // 주엘비몬: 헤라크레스캅테리몬(벌레풀105+배틀18+승률60) → 샤벨레오몬(짐승75+배틀18) → 그랜쿠가몬(바이러스50+배틀18)
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 105; d.battles = 20; d.wins = 12; })).toBe('헤라크레스캅테리몬');
+    expect(grow('주엘비몬', (d) => { d.ap.벌레풀 = 105; d.ap.바이러스 = 50; d.battles = 20; d.wins = 11; })).toBe('그랜쿠가몬');
+    // 원작 줄에 넣은 갈래: 텐타몬 → 스팅몬(바이러스20+배틀6, 맨 앞). 새싹몬은 벌레풀30 → 어니몬
     expect(grow('새싹몬', (d) => { d.ap.벌레풀 = 30; })).toBe('어니몬');
     for (const baby of ['즈루몬', '뽈뽈몬', '포요몬']) {
-      expect(grow(baby, (d) => { d.ap.벌레풀 = 20; })).toBe('데롱몬');
+      expect(grow(baby, (d) => { d.ap.벌레풀 = 30; })).toBe('데롱몬');
       expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('데롱몬'); // 시간 진화는 원작 그대로
     }
-    expect(grow('즈루몬', (d) => { d.ap.벌레풀 = 20; d.ap.기계 = 20; })).toBe('카프리몬'); // 원작 갈래가 먼저
+    expect(grow('즈루몬', (d) => { d.ap.벌레풀 = 30; d.ap.기계 = 30; })).toBe('카프리몬'); // 원작 갈래가 먼저
     expect(grow('텐타몬', (d) => { d.ap.바이러스 = 20; d.battles = 6; })).toBe('스팅몬');
     expect(grow('텐타몬', (d) => { d.battles = 6; })).toBe('캅테리몬');
   });
@@ -3926,23 +3968,23 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     expect(grow('포로몬', (d) => { d.ap.벌레풀 = 20; d.battles = 3; })).toBe('추추몬');
     expect(grow('포로몬', (d) => { d.battles = 3; })).toBe('호크몬');
     expect(grow('포로몬', () => {})).toBe('팔코몬');
-    // 호크몬: 버드라몬(새20+배틀6) → 아큐라몬(배틀6) → 키위몬(시간)
-    expect(grow('호크몬', (d) => { d.ap.새 = 20; d.battles = 6; })).toBe('버드라몬');
+    // 호크몬: 버드라몬(새25+배틀6) → 아큐라몬(배틀6) → 키위몬(시간)
+    expect(grow('호크몬', (d) => { d.ap.새 = 25; d.battles = 6; })).toBe('버드라몬');
     expect(grow('호크몬', (d) => { d.battles = 6; })).toBe('아큐라몬');
     expect(grow('호크몬', (d) => { d.ap.새 = 20; })).toBe('키위몬');
     // 아큐라몬: 야타가라몬(새40+배틀10+승률50) → 가루다몬(배틀10) → 패롯몬(시간)
     expect(grow('아큐라몬', (d) => { d.ap.새 = 40; d.battles = 10; d.wins = 5; })).toBe('야타가라몬');
     expect(grow('아큐라몬', (d) => { d.ap.새 = 40; d.battles = 10; d.wins = 4; })).toBe('가루다몬');
     expect(grow('아큐라몬', (d) => { d.battles = 9; })).toBe('패롯몬');
-    // 원작 줄에 넣은 갈래: 피치몬·푸니몬·하얀몬 → 포로몬(새20, 원작 수치 갈래 뒤), 피요몬 → 아큐라몬(데이터20+배틀6, 맨 앞)
+    // 원작 줄에 넣은 갈래: 피치몬·푸니몬·하얀몬 → 포로몬(새30, 원작 수치 갈래 뒤), 피요몬 → 아큐라몬(새25+배틀6, 맨 앞)
     for (const baby of ['피치몬', '푸니몬', '하얀몬']) {
-      expect(grow(baby, (d) => { d.ap.새 = 20; })).toBe('포로몬');
+      expect(grow(baby, (d) => { d.ap.새 = 30; })).toBe('포로몬');
       expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('포로몬');
     }
-    expect(grow('피치몬', (d) => { d.ap.새 = 20; d.ap.물 = 20; })).toBe('둥실몬');
-    expect(grow('뽀글몬', (d) => { d.ap.새 = 20; })).toBe('어니몬'); // 원작 새20 갈래는 그대로
-    expect(grow('피요몬', (d) => { d.ap.데이터 = 20; d.battles = 6; })).toBe('아큐라몬');
-    expect(grow('피요몬', (d) => { d.ap.새 = 20; })).toBe('버드라몬');
+    expect(grow('피치몬', (d) => { d.ap.새 = 30; d.ap.물 = 35; })).toBe('둥실몬');
+    expect(grow('뽀글몬', (d) => { d.ap.벌레풀 = 30; })).toBe('어니몬'); // 어니몬은 벌레풀 종족 (원작 새20에서 바꿈)
+    expect(grow('피요몬', (d) => { d.ap.새 = 25; d.battles = 6; })).toBe('아큐라몬');
+    expect(grow('피요몬', (d) => { d.ap.새 = 30; d.resistTrained = { 열: 10 }; })).toBe('버드라몬');
   });
 
   it('호크몬 계열 종 자료와 기술: 새 종족, 호크몬·아큐라몬은 프리, 기술은 원작 기록을 빌림', () => {
@@ -3955,12 +3997,13 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
     for (const s of [...battleSkills('포로몬'), ...battleSkills('호크몬'), ...battleSkills('아큐라몬')]) expect(attackPower(s.record)).toBeGreaterThan(100);
   });
 
-  it('엑스브이몬 → 메탈그레이몬은 용40+기계20+배틀10 (형규 지정 2026-12-04)', () => {
+  it('엑스브이몬 → 메탈그레이몬은 용40+기계20+배틀10(형규 지정 2026-12-04)에 열 내성 훈련 20을 더한다 (2027-01-01)', () => {
     const xv = newDigimon(8, '엑스브이몬');
-    const at = (용: number, 기계: number, battles: number) => findEvolution({ ...xv, ap: { ...xv.ap, 용, 기계 }, battles, wins: 0 }, 9, 999);
+    const at = (용: number, 기계: number, battles: number, 열 = 20) => findEvolution({ ...xv, ap: { ...xv.ap, 용, 기계 }, resistTrained: { 열 }, battles, wins: 0 }, 9, 999);
     expect(at(40, 20, 20)).toMatchObject({ to: '메탈그레이몬' }); // 배틀10 + 웹판 10
-    expect(at(40, 0, 20)).not.toMatchObject({ to: '메탈그레이몬' });
-    expect(at(40, 20, 19)).not.toMatchObject({ to: '메탈그레이몬' });
+    expect(at(40, 0, 20)).toBeNull();
+    expect(at(40, 20, 19)).toBeNull();
+    expect(at(40, 20, 20, 19)).toBeNull();
   });
   it('웹판 추가 엑스브이몬: 브이몬 용20+배틀6으로 진화, 성숙기 용·백신, 기술 둘·지원 기술', () => {
     const xv = getSpecies('엑스브이몬');
@@ -3975,7 +4018,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       save.digimon[0].ap.용 = ap;
       expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
     }
-    expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '맘모스몬']);
+    expect(xv.evos.map((e) => e.to)).toEqual(['메탈그레이몬', '윙드라몬', '사이버드라몬', '맘모스몬']);
     expect(battleSkills('엑스브이몬').map((s) => [s.name, s.rangeType, s.animation])).toEqual([['X 레이저', 'ranged', 'attack1'], ['스트롱 크런치', 'melee', 'attack3']]);
     expect(supportSkills('엑스브이몬', '열혈').map((s) => s.name)).toEqual(['전원 공격업']);
     expect(supportSkills('엑스브이몬', '쿨').map((s) => s.name)).toEqual(['빛 내성']);
@@ -4700,7 +4743,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
   });
   it('파일드라몬 → 황제드라몬: 파이터 모드 (용100+백신60+성50+배틀20+승률60+에그2, 형규 지정), 사이버드라몬은 황제드라몬 대신 파워드라몬', () => {
     expect(getSpecies('파일드라몬').evos.map((e) => e.to)).toEqual(['황제드라몬']);
-    expect(getSpecies('사이버드라몬').evos.map((e) => e.to)).toEqual(['블랙워그레이몬', '파워드라몬']);
+    expect(getSpecies('사이버드라몬').evos.map((e) => e.to)).toEqual(['파워드라몬', '블랙워그레이몬']);
     const grow = (set: (d: Digimon) => void) => {
       const rng = seeded(3);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, '파일드라몬', rng)], champion: true };
@@ -4735,7 +4778,8 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(cyber((d) => { d.wins = 17; })).toBeUndefined();
     expect(cyber((d) => { d.eggs = 0; })).toBeUndefined();
     expect(cyber((d) => { d.ap.기계 = 59; })).toBeUndefined();
-    expect(cyber((d) => { d.ap.용 = 50; })).toBe('블랙워그레이몬'); // 원작 갈래가 먼저
+    expect(cyber((d) => { d.eggs = 0; d.ap.용 = 65; d.resistTrained = { 열: 20 }; })).toBe('블랙워그레이몬'); // 바이러스50+용65+열 훈련20+배틀18
+    expect(cyber((d) => { d.ap.용 = 65; d.resistTrained = { 열: 20 }; })).toBe('파워드라몬'); // 둘 다 채우면 파워드라몬이 먼저
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
   });
   it('실피드몬 = 아큐라몬 + 가트몬 (완전체·새·데이터), 실피드몬 → 발키리몬 (새50+배틀12)', () => {
@@ -4752,7 +4796,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const r = jogress(save, 10, 11, () => 0.5);
     expect(r.ok && r.save.digimon[0].speciesId).toBe('실피드몬');
   });
-  it('토우몬 = 황금아르마몬 + 엔젤몬 (완전체·성·프리), 바이킹몬(물50+성30) · 세인트가르고몬(성60) 두 갈래 (2026-12-14)', () => {
+  it('토우몬 = 황금아르마몬 + 엔젤몬 (완전체·성·프리), 바이킹몬(물110+성30) · 세인트가르고몬(성90) 두 갈래 (2026-12-14, 수치 2027-01-01)', () => {
     expect(jogressResult('엔젤몬', '황금아르마몬')).toBe('토우몬');
     expect(getSpecies('토우몬')).toMatchObject({ stage: 5, family: '성', attr: '프리' });
     // 하위 탱커형: 특기 HP·방어가 19칸, 약점 민첩 16칸 (2026-12-14 등급표)
@@ -4767,10 +4811,10 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
       return getSpecies('토우몬').evos.find((e) => meets(d, e.cond))?.to;
     };
     expect(evo(() => {})).toBeUndefined();
-    expect(evo((d) => { d.ap.성 = 60; })).toBe('세인트가르고몬');
-    expect(evo((d) => { d.ap.물 = 50; d.ap.성 = 30; })).toBe('바이킹몬');
-    expect(evo((d) => { d.ap.물 = 50; d.ap.성 = 60; })).toBe('바이킹몬'); // 둘 다 채우면 위 갈래가 먼저
-    expect(evo((d) => { d.ap.성 = 60; d.wins = 8; })).toBeUndefined(); // 승률 50% 미만
+    expect(evo((d) => { d.ap.성 = 90; })).toBe('세인트가르고몬');
+    expect(evo((d) => { d.ap.물 = 110; d.ap.성 = 30; })).toBe('바이킹몬');
+    expect(evo((d) => { d.ap.물 = 110; d.ap.성 = 90; })).toBe('바이킹몬'); // 둘 다 채우면 위 갈래가 먼저
+    expect(evo((d) => { d.ap.성 = 90; d.wins = 8; })).toBeUndefined(); // 승률 50% 미만
     const base = freshEggSave(0);
     const an = { ...newDigimon(10, '황금아르마몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
     const ag = { ...newDigimon(11, '엔젤몬', () => 0.5), cage: '조그레스 케이지', bond: 95, cageInstance: 'j1' };
@@ -4787,7 +4831,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const j = jogress(save, 10, 11, () => 0.5);
     if (!j.ok) throw new Error(j.reason);
     save = j.save;
-    save.digimon[0] = { ...save.digimon[0], battles: 36, wins: 18, ap: { ...save.digimon[0].ap, 성: 60 } };
+    save.digimon[0] = { ...save.digimon[0], battles: 36, wins: 18, ap: { ...save.digimon[0].ap, 성: 90 } };
     const r = evaluateEvolutions(save, () => 0.5);
     expect(r.save.digimon).toHaveLength(1);
     expect(r.save.digimon[0].speciesId).toBe('세인트가르고몬');

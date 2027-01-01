@@ -39,8 +39,12 @@ function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
     else if (!met) return false;
   }
   if (cond.battles !== undefined) {
-    const met = d.battles >= cond.battles;
-    if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles})`, met });
+    const enough = d.battles >= cond.battles;
+    // 웹판(2027-01-01): 전적은 진화해도 이어지므로, 물려받은 전적만으로 열리는 갈래는 이번 세대에 배틀을 한 번은 해야 한다.
+    // 속성·내성을 함께 보는 갈래는 그 수치가 진화할 때 0이 되어 이미 새로 키운 것이라 그대로 둔다. 기록이 없는 옛 저장은 예전처럼 판정한다.
+    const waiting = enough && !cond.ap && !cond.resist && d.battles <= (d.evolvedAtBattles ?? -1);
+    const met = enough && !waiting;
+    if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles}${waiting ? ', 진화한 뒤 1회 더 필요' : ''})`, met });
     else if (!met) return false;
   }
   if (cond.winRate !== undefined) {
