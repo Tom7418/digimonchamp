@@ -1006,7 +1006,7 @@ function appendWithPartner(next: Digimon[], d: Digimon, nextUid: number, events:
 }
 
 // 웹판 선택 기능. 표시용 시간은 버림하므로 경계 판정은 사육 틱으로 한다.
-export const MANUAL_EGG_PERCENT = 70;
+export const MANUAL_EGG_PERCENT = 80;
 export function manualEggRemaining(d: Digimon): number | null {
   if (d.isEgg || getSpecies(d.speciesId).stage !== 6) return null;
   return Math.max(0, Math.ceil(lifespanOf(d) * MANUAL_EGG_PERCENT / 100) - d.stageAge);

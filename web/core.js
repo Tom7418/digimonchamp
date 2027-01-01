@@ -8891,17 +8891,17 @@ var ChampCore = (function(exports) {
 		});
 		return nextUid + 1;
 	}
-	var MANUAL_EGG_PERCENT = 70;
+	var MANUAL_EGG_PERCENT = 80;
 	function manualEggRemaining(d) {
 		if (d.isEgg || getSpecies(d.speciesId).stage !== 6) return null;
-		return Math.max(0, Math.ceil(lifespanOf(d) * 70 / 100) - d.stageAge);
+		return Math.max(0, Math.ceil(lifespanOf(d) * 80 / 100) - d.stageAge);
 	}
 	function returnToEgg(save, uid, rng = defaultRng) {
 		const index = save.digimon.findIndex((d) => d.uid === uid);
 		const d = save.digimon[index];
 		const events = [];
 		if (!d || manualEggRemaining(d) !== 0) return {
-			...fail(save, `궁극체 수명의 70%가 지나야 디지에그로 돌아갈 수 있어요.`),
+			...fail(save, `궁극체 수명의 80%가 지나야 디지에그로 돌아갈 수 있어요.`),
 			events
 		};
 		const digimon = save.digimon.slice(0, index);

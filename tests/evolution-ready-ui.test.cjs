@@ -10,7 +10,7 @@ function setup(){
  vm.runInContext(src.slice(a,b)+'}',ctx);
  return {src,ctx,nodes,events,get persisted(){return persisted;}};
 }
-test('궁극체 수명 버튼은 70%에 열리고 확인을 취소하거나 두 번 눌러도 중복 저장하지 않는다',()=>{
+test('궁극체 수명 버튼은 80%에 열리고 확인을 취소하거나 두 번 눌러도 중복 저장하지 않는다',()=>{
  const s=setup(),c=s.ctx;
  const button=s.nodes['#return-egg']={addEventListener(_,fn){this.click=fn;}};
  const dialog=s.nodes['#modal']={open:false};
@@ -20,9 +20,9 @@ test('궁극체 수명 버튼은 70%에 열리고 확인을 취소하거나 두 
  const start=s.src.indexOf('  function renderEggChoice(');
  vm.runInContext(s.src.slice(start,s.src.indexOf('  function releaseMenu()',start)),c);
  const d=c.ChampCore.newDigimon(1,'워그레이몬');
- c.save.digimon=[d];d.stageAge=21167;
+ c.save.digimon=[d];d.stageAge=24191;
  c.renderEggChoice(d,false);
- assert.equal(button.disabled,true);assert.match(button.textContent,/2분/);
+ assert.equal(button.disabled,true);assert.match(button.textContent,/80%까지 2분/);
  button.click();assert.equal(dialog.open,false);
  d.stageAge++;c.renderEggChoice(d,false);
  assert.equal(button.disabled,false);assert.equal(button.hidden,false);

@@ -4151,14 +4151,14 @@ describe('사냥 아이템 장비 5칸 (원본 테이머 +0xA00)', () => {
   });
 });
 
-describe('궁극체 수명 70% 직접 디지에그화', () => {
+describe('궁극체 수명 80% 직접 디지에그화', () => {
   const rng = () => 0.5;
   const base = freshEggSave(0);
-  const mega = { ...newDigimon(1, '워그레이몬', rng), stageAge: 21168, bond: 0, battles: 0 };
+  const mega = { ...newDigimon(1, '워그레이몬', rng), stageAge: 24192, bond: 0, battles: 0 };
   const save = { ...base, digimon: [mega], nextUid: 2 };
   it('경계 한 틱 전, 다른 세대, 알, 잘못된 UID는 원본을 그대로 둔다', () => {
-    expect(manualEggRemaining({ ...mega, stageAge: 21167 })).toBe(1);
-    for (const d of [{ ...mega, stageAge: 21167 }, { ...mega, speciesId: '메탈그레이몬' }, { ...mega, isEgg: true }]) {
+    expect(manualEggRemaining({ ...mega, stageAge: 24191 })).toBe(1);
+    for (const d of [{ ...mega, stageAge: 21168 }, { ...mega, stageAge: 24191 }, { ...mega, speciesId: '메탈그레이몬' }, { ...mega, isEgg: true }]) {
       const before = { ...save, digimon: [d] };
       const r = returnToEgg(before, 1, rng);
       expect(r.ok).toBe(false);
@@ -4167,9 +4167,9 @@ describe('궁극체 수명 70% 직접 디지에그화', () => {
     }
     expect(returnToEgg(save, 99, rng).ok).toBe(false);
   });
-  it('정확히 705시간 36분부터 선택 가능하고 선택 전에는 계속 자란다', () => {
+  it('정확히 806시간 24분부터 선택 가능하고 선택 전에는 계속 자란다', () => {
     expect(manualEggRemaining(mega)).toBe(0);
-    expect(manualEggRemaining({ ...mega, stageAge: 21169 })).toBe(0);
+    expect(manualEggRemaining({ ...mega, stageAge: 24193 })).toBe(0);
     expect(tickFarm(save, rng).save.digimon[0].isEgg).toBe(false);
     const r = returnToEgg(save, 1, rng);
     expect(r.ok).toBe(true);
@@ -4776,7 +4776,7 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     const eggs = tickFarm({ ...omega.save, digimon: [{ ...o, stageAge: 10 ** 7, bond: 0 }] }, () => 0.5).save.digimon;
     expect(eggs.map((d) => [d.isEgg, d.memory?.first[6]])).toEqual([[true, '워그레이몬'], [true, '메탈가루몬']]);
     expect(eggs[1].memory?.second[6]).toBe('피에몬'); // 짝이 전에 기억하던 모습은 둘째 칸으로 밀림 (원작 기억 규칙)
-    const manual = returnToEgg({ ...omega.save, digimon:[{ ...o, stageAge:21168 }] }, o.uid, () => 0.5);
+    const manual = returnToEgg({ ...omega.save, digimon:[{ ...o, stageAge:24192 }] }, o.uid, () => 0.5);
     expect(manual.save.digimon.map(d => [d.uid,d.isEgg,d.memory?.first[6],d.pendingEgg]))
       .toEqual([[o.uid,true,'워그레이몬',undefined],[omega.save.nextUid,true,'메탈가루몬',undefined]]);
     expect(manual.save.nextUid).toBe(omega.save.nextUid+1);
