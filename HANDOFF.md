@@ -588,4 +588,5 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - src/core/foe-growth.ts: FOE_GROWTH(%p/단계), FOE_OVER_RATE 0.5, growFoes·freeGrowthSteps·titleGrowthSteps. 적용은 web/game.js prepareBattle(프리·타이틀만, 도전장·챔피언십 제외).
 - 저장 칸 titleYears(처음 딴 해)·championYears(본선 우승한 해). upgradeSave가 옛 저장을 지금 해로 채운다.
 - 챔피언십은 championship-growth.ts: championshipLineup(id, round, level, rng)이 로비용 members와 foes를 함께 돌려준다. level = championshipLevel(save)(올해 전 우승한 해의 수). 팀 번호별 진화 대상은 CHAMP_EVOLUTIONS.
-- **배포 보류(형규 지정)**: 우승 보상·도감 등록 보상을 정해 함께 낸다. 제안은 docs/second-round-registry.md 맨 끝.
+- 우승 보상 champion-reward.ts: championBonusPercent(save)를 entrantOf·effectiveStats·linkOwnEntrant·encodeLinkTeam·applyBattleResult(opts.tamerPercent)에 넘긴다. 도감 등록 보너스를 만들 때도 같은 인자로 더한다. 개체값 올리기 창은 game.js potentialPickMenu, 쓴 횟수는 save.championPicks.
+- **배포 보류(형규 지정)**: 도감 등록 보상을 정해 함께 낸다. 제안은 docs/second-round-registry.md 맨 끝.

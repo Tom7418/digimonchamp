@@ -569,7 +569,7 @@
   // HP와 포만감이 변해도 움직이는 HP 막대를 새로 만들지 않는다.
   let lastVitals;
   function renderVitals(d) {
-    const max = d.isEgg ? 0 : C.effectiveStats(d).hp;
+    const max = d.isEgg ? 0 : C.effectiveStats(d, C.championBonusPercent(save)).hp;
     const hp = d.isEgg ? 0 : Math.round(C.hpOf(d) * max / Math.max(1, d.stats.hp));
     const hunger = d.hunger;
     let v = lastVitals;
@@ -598,7 +598,8 @@
   let statsKey;
   function renderStats(d) {
     // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
-    const key = JSON.stringify([d.speciesId, d.isEgg, C.eggBonusPercent(d), d.stats, d.potential, d.ap, d.resistance]);
+    const champPct = C.championBonusPercent(save), picks = d.isEgg ? 0 : C.championPicksLeft(save);
+    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, picks, d.stats, d.potential, d.ap, d.resistance]);
     if (statsKey === key) return;
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
@@ -610,7 +611,7 @@
       // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
       return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
     };
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k]); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 디지에그화 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%)"> (+${plus})</small>` : ''}</div>`; }).join(''));
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('') + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
     const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };
@@ -1794,7 +1795,7 @@
       field(118, 70, 100, `${open} / ${C.FIELDS.length}`, '', 12) +
       field(118, 113, 100, `${battles}회`, '', 12) +
       field(118, 135, 100, battles ? `${Math.round((wins / battles) * 100)}%` : '-', '', 12) +
-      `</div><p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
+      `</div>${C.championWins(save) ? `<p class="hint">챔피언십 본선 우승 <b>${C.championWins(save)}회</b> · 모든 디지몬 능력치 <b>+${C.championBonusPercent(save)}%</b>${C.championPicksLeft(save) ? ` · 개체값 올리기 ${C.championPicksLeft(save)}회 남음` : ''}</p>` : ''}<p class="hint backup-hint">육성 기록은 이 브라우저에만 저장됩니다. <button type="button" class="quiet" data-backup-save>기록을 파일로 저장</button> (불러오기는 타이틀 화면 '기록 백업')</p>`;
     showModal('테이머 정보', body, 'TAMER INFO');
     $('#modal-body').querySelector('[data-backup-save]').onclick = () => { if (!persist()) return; const snap = window.SaveBackup.snapshot(); if (snap) { window.SaveBackup.download(snap); log('육성 기록을 파일로 저장했습니다.'); } };
   }
@@ -2135,7 +2136,7 @@
     // 도전장은 로비 진입이 아닌 실제 출전 시 소모한다.
     if (setup.rival) { save = { ...save, challenge: undefined }; delete save.challenge; persist(); }
     const state = C.createBattle(
-      team.map((d) => (setup.link ? C.linkOwnEntrant(d) : C.entrantOf(d))), // 통신 대전은 친선 경기라 HP 가득으로
+      team.map((d) => (setup.link ? C.linkOwnEntrant(d, C.championBonusPercent(save)) : C.entrantOf(d, undefined, C.championBonusPercent(save)))), // 통신 대전은 친선 경기라 HP 가득으로
       foes,
       map?.id ?? 0,
       Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
@@ -2545,7 +2546,7 @@
     const kind = m?.id === 'prelim' ? 'prelim' : m?.id === 'final' ? 'final' : m ? 'title' : b.setup.rival ? 'rival' : 'free';
     const champRounds = m?.id === 'prelim' ? C.PRELIM_ROUNDS : m?.id === 'final' ? C.FINAL_ROUNDS : null;
     const nextRound = !!champRounds && won && (m.round ?? 0) + 1 < champRounds.length;
-    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound }) : d)) };
+    save = { ...save, digimon: save.digimon.map((d) => (uids.has(d.uid) ? C.applyBattleResult(d, won, ko.has(d.uid), Math.random, C.dateOf(save.clock).season === C.WINTER, endHp.get(d.uid), { kind, nextRound, tamerPercent: C.championBonusPercent(save) }) : d)) };
     const firstTitleWin=won && /^m\d+$/.test(m?.id||'') && !save.titles.includes(m.id);
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
@@ -2587,6 +2588,12 @@
         champLine('🏆 디지몬 챔피언십 우승! 진정한 디지몬 테이머가 되었습니다.');
         globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.sceneBgm?.champion); // 원작 우승 장면(overlay2) SEQ_N_16
         toast('챔피언십 우승!');
+        // 우승 보상 (core champion-reward.ts): 그해 첫 우승에만. 같은 날 다시 이기면 상금만 받는다
+        if (C.championWins(save) > C.championWins(saveBeforeMatch)) {
+          const pct = C.championBonusPercent(save);
+          if (pct > C.championBonusPercent(saveBeforeMatch)) champLine(`우승 ${C.championWins(save)}회 보상: 모든 디지몬의 능력치 보너스가 +${pct}%가 되었습니다.`);
+          champLine('우승 보상: 디지몬 한 마리의 개체값 하나를 한 단계 올릴 수 있습니다. 디지몬 정보의 능력치 아래 단추에서 고르세요.');
+        }
       } else champLine(`${m.id === 'prelim' ? '예선' : '본선'} 탈락… 오늘 다시 1회전부터 출전할 수 있습니다.`);
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
@@ -5190,6 +5197,34 @@
     $('#modal-ok').onclick = apply;
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
+  // 챔피언십 우승 보상: 지금 보고 있는 디지몬의 개체값 하나를 한 단계 올린다 (형규 지정 2027-01-01, core champion-reward.ts)
+  function potentialPickMenu() {
+    const d = current(), left = C.championPicksLeft(save);
+    if (!d || d.isEgg || !left) return;
+    const rows = C.STAT_KEYS.map((k) => {
+      const p = d.potential?.[k], next = C.raisedPotential(p), base = C.statBounds(d.speciesId, k).max, cap = C.digimonBounds(d, d.speciesId, k).max;
+      const tag = (g) => `<em class="potential potential-${g}">${g}</em>`;
+      return `<button type="button" data-pick-stat="${k}" aria-pressed="false" ${next === null ? 'disabled' : ''}><b>${C.STAT_LABEL[k]} ${tag(C.potentialGrade(p))}${next === null ? '' : ` → ${tag(C.potentialGrade(next))}`}</b><small>${next === null ? '이미 가장 높은 등급입니다' : `훈련 최대치 ${cap} → ${C.potentialCap(base, next, k)}`}</small></button>`;
+    }).join('');
+    showModal('개체값 올리기', `<p class="hint"><b>${esc(nameOf(d))}</b>의 개체값 하나를 골라 한 단계 올립니다. 남은 횟수 ${left}회. 훈련으로 올릴 수 있는 최대치가 늘고, 진화하거나 디지에그가 되어도 남습니다.</p>
+      <div class="menu-list two">${rows}</div><p class="hint">올린 뒤에는 되돌릴 수 없습니다. 다른 디지몬을 올리려면 창을 닫고 그 디지몬을 고르세요.</p>`, 'CHAMPION', '올리기');
+    let key = null;
+    const ok = $('#modal-ok');
+    ok.disabled = true;
+    for (const b of $('#modal-body').querySelectorAll('[data-pick-stat]')) b.onclick = () => {
+      key = b.dataset.pickStat;
+      for (const x of $('#modal-body').querySelectorAll('[data-pick-stat]')) x.setAttribute('aria-pressed', String(x === b));
+      ok.disabled = false;
+    };
+    ok.onclick = () => {
+      const after = key && C.raisePotential(save, d.uid, key);
+      if (!after || after === save) return;
+      save = after; persist();
+      const text = `${nameOf(d)}의 ${C.STAT_LABEL[key]} 개체값이 ${C.potentialGrade(save.digimon.find((x) => x.uid === d.uid).potential[key])}(으)로 올랐다!`;
+      log(text); toast(text); closeModal(); render();
+    };
+  }
+  $('#stats')?.addEventListener('click', (e) => { if (e.target.closest?.('[data-potential-pick]')) potentialPickMenu(); });
   $('#rename')?.addEventListener('click', () => renameMenu());
   // 유대 (형규 지정 2026-12-29): 늘 보이지 않고 이름 옆 하트를 누르면 수치를 보인다. 원작은 유대를 화면에 보이지 않는다(웹판 표시)
   let bondOpenUid = null;

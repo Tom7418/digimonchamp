@@ -426,6 +426,7 @@ export function upgradeSave(save: SaveData): SaveData {
   s.titleYears = Object.fromEntries(s.titles.map((id) => { const y = Math.floor(Number(years[id])); return [id, y >= 1 && y <= yearNow ? y : yearNow]; }));
   s.championYears = Array.isArray(s.championYears) ? [...new Set(s.championYears.filter((y) => Number.isInteger(y) && y >= 1 && y <= yearNow))] : [];
   if (s.champion && !s.championYears.length) s.championYears = [yearNow];
+  s.championPicks = Math.min(s.championYears.length, Math.max(0, Math.floor(Number(s.championPicks) || 0))); // 우승 보상으로 개체값을 올린 횟수
   // 라이벌 도전장은 '받는다'로 연 배틀 준비 창 안에서만 살아 있다(원작 arm9 0x0208B8A8: 받으면 바로 그 배틀, 도전장이 남지 않음).
   // 창을 연 채 새로고침·종료하면 닫힘 처리가 안 돼 저장에 남으므로, 불러올 때 지운다(2026-12-24)
   delete s.challenge;
