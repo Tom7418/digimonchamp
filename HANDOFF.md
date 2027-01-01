@@ -583,3 +583,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 수명 연장: 유대 70 + 세대별 배틀(성장기 11·성숙기 20·완전체 36). care.ts canExtendByBond, EXTEND_BATTLES. 테스트의 배틀 수도 같이 올렸다.
 - 패치 글 강조: **핵심 단어**는 노란색, !!주의!!는 붉은색(game.js patchItemHtml, championship.css .pn-key/.pn-warn).
 - 진화 갈래 개편 제안은 비교 페이지(https://claude.ai/artifact/Xjy7JKSuZUD2XRsi9xXqB9)와 Figma 보드에 있고 아직 게임에 넣지 않았다.
+
+## 2027-01-01 Claude (0.76.0 상대 연차 상승, 배포 전)
+- src/core/foe-growth.ts: FOE_GROWTH(%p/단계), FOE_OVER_RATE 0.5, growFoes·freeGrowthSteps·titleGrowthSteps. 적용은 web/game.js prepareBattle(프리·타이틀만, 도전장·챔피언십 제외).
+- 저장 칸 titleYears(처음 딴 해)·championYears(본선 우승한 해). upgradeSave가 옛 저장을 지금 해로 채운다.
+- 챔피언십 상승은 미정. 시뮬 결과: 해마다 올리면 보통 플레이어만 막히고, 우승 횟수마다 올리는 쪽이 맞다.

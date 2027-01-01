@@ -21,6 +21,7 @@ import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
+import { FOE_GROWTH, freeGrowthSteps, growFoes, grownStats, titleGrowthSteps } from '../src/core/foe-growth';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
 import { huntWeatherCell, rollHuntWeather, HUNT_WEATHER_ROLL } from '../src/core/hunt-weather';
 
@@ -5788,5 +5789,55 @@ describe('조그레스 케이지 해금·황제드라몬 (형규 지정 2026-12-
     expect(statBounds('황제드라몬', 'hp').max).toBe(6990);
     expect(statBounds('황제드라몬', 'int').max).toBe(309);
     expect(statBounds('황제드라몬', 'atk').min).toBe(statBounds('오메가몬', 'atk').min);
+  });
+});
+
+describe('상대 연차 상승 (웹판, 형규 지정 2027-01-01)', () => {
+  const YEAR = 32 * 24 * 60, at = (y: number) => (y - 1) * YEAR + 8 * 60;
+  const id = '아폴로몬', b = (k: 'hp' | 'atk') => statBounds(id, k);
+  const base = { hp: b('hp').min, tp: statBounds(id, 'tp').min, atk: b('atk').min, def: statBounds(id, 'def').min, int: statBounds(id, 'int').min, spd: statBounds(id, 'spd').min };
+  it('연차 시계를 확인한다', () => { for (const y of [1, 2, 5]) expect(dateOf(at(y)).year).toBe(y); });
+  it('0단계는 원작 값 그대로, 단계마다 종 폭의 정해진 %p만큼 오른다', () => {
+    expect(grownStats(id, base, 0)).toEqual(base);
+    const g = grownStats(id, base, 5), w = (k: 'hp' | 'atk') => b(k).max - b(k).min;
+    expect(Math.abs(g.hp - (base.hp + w('hp') * FOE_GROWTH.hp * 5 / 100))).toBeLessThanOrEqual(10);
+    expect(Math.abs(g.atk - (base.atk + w('atk') * FOE_GROWTH.atk * 5 / 100))).toBeLessThanOrEqual(1);
+  });
+  it('종 최고치를 넘으면 절반 속도로 계속 오른다', () => {
+    const w = b('hp').max - b('hp').min;
+    expect(Math.abs(grownStats(id, base, 10).hp - b('hp').max)).toBeLessThanOrEqual(10);
+    expect(Math.abs(grownStats(id, base, 20).hp - (b('hp').max + w * 0.5))).toBeLessThanOrEqual(10);
+  });
+  it('TP는 종 최고치를 넘지 않는다', () => {
+    expect(grownStats(id, base, 25).tp).toBe(statBounds(id, 'tp').max);
+    expect(grownStats(id, base, 60).tp).toBe(statBounds(id, 'tp').max);
+    expect(grownStats(id, base, 60).atk).toBeGreaterThan(statBounds(id, 'atk').max);
+  });
+  it('원작이 종 최저보다 낮은 능력치는 그 차이를 안고 오른다', () => {
+    const low = { ...base, atk: base.atk - 30 };
+    expect(grownStats(id, low, 5).atk).toBe(grownStats(id, base, 5).atk - 30);
+  });
+  it('프리는 2년차부터 한 단계씩', () => { expect([1, 2, 4].map((y) => freeGrowthSteps({ clock: at(y) }))).toEqual([0, 1, 3]); });
+  it('타이틀은 처음 딸 때까지 그대로, 딴 해부터 지난 해만큼', () => {
+    const m = TITLES[0], s0 = { ...freshEggSave(), clock: at(3) };
+    expect(titleGrowthSteps(s0, m.id)).toBe(0);
+    const won = applyMatch(s0, m, true);
+    expect(won.titleYears?.[m.id]).toBe(3);
+    expect(titleGrowthSteps(won, m.id)).toBe(0);
+    expect(titleGrowthSteps({ ...won, clock: at(5) }, m.id)).toBe(2);
+    expect(applyMatch({ ...won, clock: at(5) }, m, true).titleYears?.[m.id]).toBe(3);
+  });
+  it('옛 저장은 지금 해에 딴 것으로 채우고, 있는 기록은 지킨다', () => {
+    const [a, c] = TITLES, old = { ...freshEggSave(), clock: at(4), titles: [a.id, c.id], titleYears: { [c.id]: 2 }, champion: true };
+    const s = upgradeSave(old);
+    expect(s.titleYears).toEqual({ [a.id]: 4, [c.id]: 2 });
+    expect(s.championYears).toEqual([4]);
+    expect(titleGrowthSteps(s, a.id)).toBe(0);
+  });
+  it('원본 상대 배열은 바꾸지 않는다', () => {
+    const foes = [{ speciesId: id, stats: { ...base } }];
+    expect(growFoes(foes, 0)).toBe(foes);
+    growFoes(foes, 3);
+    expect(foes[0].stats).toEqual(base);
   });
 });

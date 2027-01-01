@@ -4895,7 +4895,8 @@ var ChampCore = (function(exports) {
 				qualifiedYear: year
 			} : {
 				...done,
-				champion: true
+				champion: true,
+				championYears: [.../* @__PURE__ */ new Set([...save.championYears ?? [], year])]
 			};
 		}
 		if (!won) return save;
@@ -4903,6 +4904,10 @@ var ChampCore = (function(exports) {
 		if (!save.titles.includes(m.id)) return {
 			...s2,
 			titles: [...save.titles, m.id],
+			titleYears: {
+				...save.titleYears,
+				[m.id]: d.year
+			},
 			bits: Math.min(MONEY_MAX, save.bits + m.prize)
 		};
 		if ((titleRepeatPrizesLeft(save, m.id) ?? 0) <= 0) return s2;
@@ -8145,6 +8150,13 @@ var ChampCore = (function(exports) {
 		if (!s.gear) s.gear = {};
 		delete s.ropeLevel;
 		s.titles = migrateTitleIds(s.titles);
+		const yearNow = dateOf(s.clock).year, years = s.titleYears && typeof s.titleYears === "object" ? s.titleYears : {};
+		s.titleYears = Object.fromEntries(s.titles.map((id) => {
+			const y = Math.floor(Number(years[id]));
+			return [id, y >= 1 && y <= yearNow ? y : yearNow];
+		}));
+		s.championYears = Array.isArray(s.championYears) ? [...new Set(s.championYears.filter((y) => Number.isInteger(y) && y >= 1 && y <= yearNow))] : [];
+		if (s.champion && !s.championYears.length) s.championYears = [yearNow];
 		delete s.challenge;
 		s.titleChecks = Array.isArray(s.titleChecks) ? migrateTitleIds(s.titleChecks) : [];
 		if (s.digimon.some((d) => "fatigue" in d)) s.digimon = s.digimon.map((d) => {
@@ -21662,6 +21674,56 @@ var ChampCore = (function(exports) {
 		...entrantOf(d),
 		hp: void 0
 	});
+	// src/core/foe-growth.ts
+	/**
+	* 상대 디지몬의 연차 상승 (웹판, 형규 지정 2026-12-31 ~ 2027-01-01). 원작에는 없다 — 원작 NPC는 능력치가 늘 같다.
+	*  - 능력치마다 종 범위(최저 0% ~ 최고 100%) 안의 원작 위치에 '단계 × %p'를 더한다. 원작이 최저보다 낮은 팀(공격 −16% 등)은 그 차이를 그대로 안고 오른다.
+	*  - 종 최고치를 넘으면 오르는 폭이 절반이 되고 멈추지 않는다. TP만은 종 최고치에서 멈춘다(형규 지정 2027-01-01).
+	*  - 프리 배틀: 1년차는 원작 그대로, 2년차부터 해마다 한 단계.
+	*  - 타이틀 매치: 처음 딸 때까지 원작 그대로, 딴 해부터 지난 해만큼.
+	*  - 챔피언십은 아직 올리지 않는다(폭 미정). 우승한 해만 적어 둔다(SaveData.championYears).
+	* 값의 근거는 docs/design.md '상대 연차 상승'.
+	*/
+	/** 한 단계(1년)에 오르는 %p (종 최저~최고 폭 기준) */
+	var FOE_GROWTH = {
+		hp: 10,
+		tp: 4,
+		atk: 2,
+		def: 2,
+		int: 2,
+		spd: 2
+	};
+	/** 종 최고치를 넘은 몫에 곱하는 배율 */
+	var FOE_OVER_RATE = .5;
+	/** 종 최고치를 넘지 못하는 능력치 */
+	var FOE_CAPPED = ["tp"];
+	/** steps단계 오른 능력치. 0단계 이하면 원작 값 그대로 */
+	function grownStats(speciesId, stats, steps) {
+		const n = Math.max(0, Math.floor(steps));
+		if (!n) return { ...stats };
+		const out = { ...stats };
+		for (const k of STAT_KEYS) {
+			const b = statBounds(speciesId, k), width = b.max - b.min;
+			if (!(width > 0)) continue;
+			const gain = width * FOE_GROWTH[k] * n / 100, cap = Math.max(b.max, stats[k]);
+			const full = Math.min(gain, cap - stats[k]);
+			const value = stats[k] + full + (gain - full) * (FOE_CAPPED.includes(k) ? 0 : FOE_OVER_RATE);
+			out[k] = k === "hp" ? Math.floor(value / 10) * 10 : Math.round(value);
+		}
+		return out;
+	}
+	var growFoes = (foes, steps) => steps > 0 ? foes.map((f) => ({
+		...f,
+		stats: grownStats(f.speciesId, f.stats, steps)
+	})) : foes;
+	/** 프리 배틀 상대의 단계: 2년차 1, 3년차 2 … */
+	var freeGrowthSteps = (save) => Math.max(0, dateOf(save.clock).year - 1);
+	/** 타이틀 홀더의 단계: 아직 못 딴 타이틀은 0, 딴 타이틀은 처음 딴 해부터 지난 해 수 */
+	function titleGrowthSteps(save, id) {
+		if (!save.titles?.includes(id)) return 0;
+		const year = dateOf(save.clock).year;
+		return Math.max(0, year - (save.titleYears?.[id] ?? year));
+	}
 	exports.ADDED_DIGIMON = ADDED_DIGIMON;
 	exports.ADDED_FOE_NICKS = ADDED_FOE_NICKS;
 	exports.ADDED_FREE_FOES = ADDED_FREE_FOES;
@@ -21747,6 +21809,9 @@ var ChampCore = (function(exports) {
 	exports.FINAL = FINAL;
 	exports.FINAL_ROUNDS = FINAL_ROUNDS;
 	exports.FLASH_RADIUS = FLASH_RADIUS;
+	exports.FOE_CAPPED = FOE_CAPPED;
+	exports.FOE_GROWTH = FOE_GROWTH;
+	exports.FOE_OVER_RATE = FOE_OVER_RATE;
 	exports.FREE_FOES = FREE_FOES;
 	exports.FREE_POOLS = FREE_POOLS;
 	exports.FREE_TEAM_UPSET_CHANCE = FREE_TEAM_UPSET_CHANCE;
@@ -22073,12 +22138,15 @@ var ChampCore = (function(exports) {
 	exports.freeBattleLineup = freeBattleLineup;
 	exports.freeFoeResist = freeFoeResist;
 	exports.freeFoeStats = freeFoeStats;
+	exports.freeGrowthSteps = freeGrowthSteps;
 	exports.freshSave = freshSave;
 	exports.gearCount = gearCount;
 	exports.gearOf = gearOf;
 	exports.getCage = getCage;
 	exports.getSpecies = getSpecies;
 	exports.globeSunAngle = globeSunAngle;
+	exports.growFoes = growFoes;
+	exports.grownStats = grownStats;
 	exports.hasFinalTicket = hasFinalTicket;
 	exports.hasFreeTicket = hasFreeTicket;
 	exports.hasOriginalCapacity = hasOriginalCapacity;
@@ -22283,6 +22351,7 @@ var ChampCore = (function(exports) {
 	exports.tickFarm = tickFarm;
 	exports.tickRevival = tickRevival;
 	exports.titleDifficulty = titleDifficulty;
+	exports.titleGrowthSteps = titleGrowthSteps;
 	exports.titleHolder = titleHolder;
 	exports.titleHolderFoes = titleHolderFoes;
 	exports.titleListEntry = titleListEntry;

@@ -535,6 +535,7 @@
       t?.fee ? ['참가비', `${t.fee.toLocaleString('ko-KR')} bit`] : null,
       ['참가 조건', m.limits ? esc(m.limits) : '없음'],
       m.won ? ['획득', left === null ? '이미 딴 타이틀' : `이미 딴 타이틀 · 오늘 반복 상금 ${left}회 남음`] : null,
+      m.won && C.titleGrowthSteps(save, m.id) > 0 ? ['난이도', `딴 뒤 ${C.titleGrowthSteps(save, m.id)}년이 지나 더 강해짐`] : null,
     ].filter(Boolean);
     return `<div class="sched-detail">${story ? `<p>${esc(story)}</p>` : ''}${rules ? `<p class="sched-rules">${rules}</p>` : ''}<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
   }
@@ -2241,7 +2242,8 @@
     if(champTeam!==null){const t=C.npcTeam(champTeam);return {foes:C.npcTeamFoes(champTeam,Math.random),map:C.battleMapFor(setup.match.id,Math.random),opponent:t?.name,members:t?.members};}
     const holder=setup.match&&C.titleHolderFoes(setup.match.id,Math.random);
     const rival=setup.rival&&C.npcTeamFoes(setup.rival,Math.random);
-    const foes=(rival||holder)||(setup.free?C.freeBattleFoes(setup.free,Math.random):
+    // 상대 연차 상승: 프리는 2년차부터, 타이틀은 처음 딴 뒤 지난 해만큼 (도전장·챔피언십은 그대로)
+    const foes=rival||(holder&&C.growFoes(holder,C.titleGrowthSteps(save,setup.match.id)))||(setup.free?C.growFoes(C.freeBattleFoes(setup.free,Math.random),C.freeGrowthSteps(save)):
       C.makeEnemies(setup.stage,setup.foes??setup.format,setup.scale,Math.random));
     const map=C.battleMapFor(setup.match?.id,Math.random);
     return {foes,map};

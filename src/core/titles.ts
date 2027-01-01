@@ -417,12 +417,13 @@ export function applyMatch(save: SaveData, m: Match, won: boolean): SaveData {
     // 본선은 3 미만일 때 3으로 올리며 본선 체크(+0x4D4)를 지운다. 이미 본선 참가권·우승이 있으면 다시 이겨도 체크는 남는다
     const first = m.id === 'prelim' ? !hasFinalTicket(save) : !save.champion;
     const done = { ...(first ? uncheck(save, m.id) : save), finalRound: 0, champYear: year, bits: Math.min(MONEY_MAX, save.bits + (m.id === 'prelim' ? PRELIM_PRIZE : CHAMP_PRIZE)) };
-    return m.id === 'prelim' ? { ...done, qualifiedYear: year } : { ...done, champion: true };
+    return m.id === 'prelim' ? { ...done, qualifiedYear: year }
+      : { ...done, champion: true, championYears: [...new Set([...(save.championYears ?? []), year])] };
   }
   if (!won) return save;
   // 이기면 딴 표시(+0xC0)를 켜고 체크(+0xBC)를 지운다 (overlay9_8 0x21107D8·0x21107F0)
   const s2 = uncheck(save, m.id);
-  if (!save.titles.includes(m.id)) return { ...s2, titles: [...save.titles, m.id], bits: Math.min(MONEY_MAX, save.bits + m.prize) };
+  if (!save.titles.includes(m.id)) return { ...s2, titles: [...save.titles, m.id], titleYears: { ...save.titleYears, [m.id]: d.year }, bits: Math.min(MONEY_MAX, save.bits + m.prize) };
   // 이미 딴 타이틀: 오늘 반복 상금이 남았을 때만 상금 (웹판 임시)
   const left = titleRepeatPrizesLeft(save, m.id) ?? 0;
   if (left <= 0) return s2;
