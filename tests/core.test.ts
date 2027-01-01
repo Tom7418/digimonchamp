@@ -529,7 +529,7 @@ describe('data', () => {
   it('parses the evolution table', () => {
     expect(Object.keys(SPECIES).length).toBeGreaterThan(200);
     expect(getSpecies('아구몬').stage).toBe(3);
-    expect(getSpecies('아구몬').evos.map((e) => e.to)).toEqual(['지오그레이몬', '그레이몬', '스카몬', '티라노몬']);
+    expect(getSpecies('아구몬').evos.map((e) => e.to)).toEqual(['지오그레이몬', '그레이몬', '메라몬', '버드라몬', '레오몬', '모노크로몬', '스카몬', '티라노몬']);
     expect(getSpecies('워그레이몬').stage).toBe(6);
     expect(parseCond('용60+배틀14+승률50+에그1')).toEqual({ ap: { 용: 60 }, battles: 14, winRate: 50, eggs: 1 });
   });
@@ -711,7 +711,9 @@ describe('evolution', () => {
     d.ap.용 = 20;
     const r = evaluateEvolutions({ ...freshSave(0), digimon: [d] }, () => 0.5);
     expect(only(r.save).speciesId).toBe('브이몬');expect(only(r.save).ap.용).toBe(0); // 원본: 진화하면 속성·종족 수치는 0부터
-    expect(findEvolution({ ...d, battles: 4 }, 1, 100)).toBeNull();
+    // 진화 루트 개편(2027-01-01): 코로몬 → 길몬(용20) 갈래가 생겨 배틀이 모자라면 브이몬 대신 길몬이 된다
+    expect(findEvolution({ ...d, battles: 4 }, 1, 100)).toEqual({ kind: 'evolve', to: '길몬' });
+    expect(findEvolution({ ...d, ap: { ...d.ap, 용: 0 }, battles: 4 }, 1, 100)).toBeNull();
     expect(findEvolution({ ...newDigimon(1, '코로몬'), stageAge: 0 }, 1, 100)).toBeNull();
     expect(findEvolution({ ...newDigimon(1, '아구몬'), battles: 11 }, 1, 100)?.kind).toBe('blocked');
   });
@@ -3815,8 +3817,8 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
   });
 
   it('추추몬·스팅몬은 조건을 못 채우고 수명이 차면 쿠가몬·쥬레이몬으로 진화한다', () => {
-    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '쿠가몬']);
-    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '오쿠와몬', '아트라캅테리몬', '쥬레이몬']);
+    expect(getSpecies('추추몬').evos.map((e) => e.to)).toEqual(['캅테리몬', '스팅몬', '니드몬', '우드몬', '쿠가몬']);
+    expect(getSpecies('스팅몬').evos.map((e) => e.to)).toEqual(['주엘비몬', '메가드라몬', '오쿠와몬', '아트라캅테리몬', '쥬레이몬']);
     for (const [from, to] of [['추추몬', '쿠가몬'], ['스팅몬', '쥬레이몬']]) {
       const rng = seeded(7);
       const save = { ...freshEggSave(0), digimon: [newDigimon(1, from, rng)], champion: true };
@@ -3940,7 +3942,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       expect(getSpecies(baby).evos.at(-1)?.to).not.toBe('포로몬');
     }
     expect(grow('피치몬', (d) => { d.ap.새 = 20; d.ap.물 = 20; })).toBe('둥실몬');
-    expect(grow('뽀글몬', (d) => { d.ap.새 = 20; })).toBe('어니몬'); // 원작 새20 갈래는 그대로
+    expect(grow('뽀글몬', (d) => { d.ap.벌레풀 = 20; })).toBe('어니몬'); // 진화 루트 개편(2027-01-01): 타임 스트레인저·챔피언십·해커스 메모리 근거로 벌레풀20
     expect(grow('피요몬', (d) => { d.ap.데이터 = 20; d.battles = 6; })).toBe('아큐라몬');
     expect(grow('피요몬', (d) => { d.ap.새 = 20; })).toBe('버드라몬');
   });
@@ -3975,7 +3977,7 @@ describe('도감 (원본 순서 0x020EDE78)', () => {
       save.digimon[0].ap.용 = ap;
       expect(evaluateEvolutions(save, rng).events).toContainEqual(expect.objectContaining({ type: 'evolved', to }));
     }
-    expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '맘모스몬']);
+    expect(xv.evos.map((e) => e.to)).toEqual(['사이버드라몬', '메탈그레이몬', '윙드라몬', '맘모스몬']);
     expect(battleSkills('엑스브이몬').map((s) => [s.name, s.rangeType, s.animation])).toEqual([['X 레이저', 'ranged', 'attack1'], ['스트롱 크런치', 'melee', 'attack3']]);
     expect(supportSkills('엑스브이몬', '열혈').map((s) => s.name)).toEqual(['전원 공격업']);
     expect(supportSkills('엑스브이몬', '쿨').map((s) => s.name)).toEqual(['빛 내성']);
@@ -4735,7 +4737,8 @@ describe('조그레스 (웹판, docs/jogress.md)', () => {
     expect(cyber((d) => { d.wins = 17; })).toBeUndefined();
     expect(cyber((d) => { d.eggs = 0; })).toBeUndefined();
     expect(cyber((d) => { d.ap.기계 = 59; })).toBeUndefined();
-    expect(cyber((d) => { d.ap.용 = 50; })).toBe('블랙워그레이몬'); // 원작 갈래가 먼저
+    expect(cyber((d) => { d.ap.용 = 50; })).toBe('파워드라몬'); // 진화 루트 개편(2027-01-01): 블랙워그레이몬은 바이러스40+열내성30
+    expect(cyber((d) => { d.resistTrained = { ...d.resistTrained, 열: 30 }; })).toBe('블랙워그레이몬'); // 원작 갈래가 먼저
     expect(battleSkills('파일드라몬').map((k) => [k.name, k.rangeType])).toEqual([['에스그리마', 'melee'], ['데스페라도 블래스터', 'ranged']]);
   });
   it('실피드몬 = 아큐라몬 + 가트몬 (완전체·새·데이터), 실피드몬 → 발키리몬 (새50+배틀12)', () => {
