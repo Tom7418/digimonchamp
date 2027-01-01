@@ -1399,9 +1399,33 @@ aside:not([data-pane="digimon"]) .partner-name .release-btn{display:none!importa
 .menu-list button[data-pick-stat][aria-pressed=true]{border-color:#ffd36a;background:#3a2f12}
 /* 디지몬 등록 (0.76.0) */
 .more-menu button[hidden]{display:none}
-.registry-score{margin:0 0 4px;font-size:15px}.registry-score b{font-size:26px;color:#ffe399}
-.registry-steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}.registry-steps li{display:grid;grid-template-columns:64px 1fr auto;gap:8px;padding:6px 8px;border-bottom:1px solid #2a4658;font-size:13px}.registry-steps em{font-style:normal;color:#adc4dc;font-size:12px}
-.registry-steps .done{color:#9fe0b0}.registry-steps .next{background:#3a2f12;color:#ffe7a3}
+/* 디지몬 등록 화면: 도감 틀 위에 점수 줄·거르기·상태 표시만 더한다 (형규 지정 2027-01-01) */
+.reg-score{padding:7px 12px;border:1px solid #7ea88b;border-radius:6px;background:#173d36;margin-bottom:10px}
+.reg-score-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.reg-score-top b{font-size:22px;color:#ffe17b}.reg-score-top span{color:#c6e6c8}
+.reg-bar{height:9px;margin:4px 0;border-radius:5px;background:#0b2622;box-shadow:inset 0 0 0 1px #487d91;overflow:hidden}.reg-bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b13a,#ffe17b)}
+.reg-score p{margin:0;line-height:1.5;color:#e4f3e5}.reg-score p b{color:#ffe17b}
+.reg-now{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.reg-now small{color:#9fd0b4}.reg-now span{padding:2px 9px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff2e;color:#fff;font-size:12px;font-weight:700}
+.reg-tabs{grid-template-columns:repeat(2,1fr)}
+.registry-browser .reg-state{margin:7px 0 0;font-size:12px;text-align:left;line-height:1.6;color:#cfe6d6}.registry-browser .reg-state.done{color:#ffe17b}
+.reg-mine{display:grid;gap:6px;margin-top:8px}.reg-mine>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid #487d91;border-radius:5px;background:#14364a}
+.reg-mine span{min-width:0}.reg-mine b{color:#fff}.reg-mine small{display:block;color:#bcdcc6!important;font-size:12px;line-height:1.4}.reg-mine .tbtn{flex:none}.reg-mine .tbtn:disabled{opacity:.45}
+.registry-browser .dex-tab-body{min-height:0}.registry-browser .dex-stats{grid-template-columns:auto 1fr auto 1fr}
+.reg-rewards{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.reg-rewards li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px;align-items:center;padding:5px 7px;border:1px solid #487d91;border-left:4px solid #6d94d6;border-radius:4px;background:#14364a;color:#e4f3e5;font-size:12px}
+.reg-rewards li.stat{border-left-color:#ff9b6a}.reg-rewards li.capacity{border-left-color:#4fb58a}.reg-rewards li.prize{border-left-color:#ffd36a}
+.reg-rewards b{font-variant-numeric:tabular-nums}.reg-rewards em{font-style:normal;font-size:11px;color:#9fd0b4}
+.reg-rewards .done{background:#2c655c}.reg-rewards .done em{color:#ffe17b}.reg-rewards .next{border-color:#ffe17b;background:#3a3010}.reg-rewards .next em{color:#ffe17b;font-weight:700}.reg-rewards .later{opacity:.55}
+.reg-filters{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}.reg-filters button{padding:6px 4px;border:1px solid #487d91;border-radius:5px;background:#14364a;color:#cfe6d6;font-size:13px;font-weight:700;cursor:pointer}
+.reg-filters button small{color:#ffe17b}.reg-filters button[aria-pressed="true"]{background:#2c655c;border-color:#ffe17b;color:#fff}.reg-filters button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.registry-browser .dex-grid em{font-style:normal;font-size:11px;color:#9fd0b4}
+.registry-browser .dex-grid .reg-can{border-color:#ffd34d;background:#3a3010}.registry-browser .dex-grid .reg-can em{color:#1a1200;background:#ffd34d;border-radius:3px;padding:0 6px;font-weight:700}
+.registry-browser .dex-grid .reg-done{background:#1f5148}.registry-browser .dex-grid .reg-done em{color:#ffe17b;font-weight:700}
+.reg-empty{padding:18px;text-align:center}
+.reg-stamp{position:absolute;right:16px;bottom:12px;z-index:1;padding:3px 10px;border:2px solid #0c4930;border-radius:4px;background:#ffe17b;color:#0c4930;font-style:normal;font-weight:900;font-size:13px;transform:rotate(-5deg)}
+.reg-confirm-art{display:flex;justify-content:center;padding:10px 0;border-radius:6px;background:#9fd0b4}
+@media(max-width:650px){.reg-rewards{grid-template-columns:1fr}.reg-filters{grid-template-columns:repeat(2,1fr)}}
+/* 가로 휴대폰: 그림 칸을 왼쪽에 작게, 탭을 오른쪽에 두어 등록 단추가 첫 화면에 보이게 */
+@media(orientation:landscape) and (max-height:540px){.registry-browser .dex-detail.dex-detail-tabs{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"stage panel";align-items:start}.registry-browser .dex-original-stage{zoom:.62}.registry-browser .dex-tab-body{max-height:150px}.registry-browser .dex-detail{min-height:0}}
 .dex-grid button{position:relative}.dex-reg{position:absolute;top:3px;right:5px;font-style:normal;color:#ffd34d;font-size:13px}
 /* ===== 케이지 효과 창 보기 개선 (형규 지정 2026-12-26, 로드맵 79) ===== */
 .cfx{display:flex;flex-direction:column;gap:12px;text-align:left}

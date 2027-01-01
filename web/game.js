@@ -2114,28 +2114,26 @@
   document.addEventListener('click', (e) => { if (moreMenu && !moreMenu.hidden && !e.target.closest?.('#more-menu,#more-btn')) setMore(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreMenu && !moreMenu.hidden) { setMore(false); moreBtn?.focus(); } });
   // 디지몬 등록 (2회차 도감 보상, 형규 지정 2027-01-01, core registry.ts). 본선에서 우승한 뒤에만 메뉴에 보인다
-  function registryMenu() {
+  // 화면은 도감과 같은 틀(registry-view.js, 형규 지정). 고른 탭과 목록 거르기는 다시 열어도 유지한다
+  let registryTab = 'register', registryFilter = 'all';
+  function registryMenu(selectedNo = null) {
     leaveFarm();
-    const score = C.registryScore(save), max = C.registryMaxScore(), next = C.nextRegistryReward(save), now = C.registryBonus(save);
-    const have = Object.entries(now).filter(([, v]) => v > 0).map(([k, v]) => C.REGISTRY_LABEL[k](v)).join(' · ');
-    const list = save.digimon.map((d) => {
-      const sp = C.getSpecies(d.speciesId), why = C.registerReason(save, d), pt = C.registryPoint(d.speciesId);
-      const label = d.isEgg ? '디지에그' : d.nick ? `${d.nick} (${sp.name})` : sp.name;
-      return `<button type="button" data-register="${d.uid}" ${why ? 'disabled' : ''}><b>${esc(label)}</b><small>${why ? esc(why) : `${C.STAGE_LABEL[sp.stage]} · +${pt}점`}</small></button>`;
-    }).join('');
-    const steps = C.REGISTRY_REWARDS.map((r) => `<li class="${score >= r.at ? 'done' : r === next ? 'next' : ''}"><b>${r.at}점</b><span>${C.REGISTRY_LABEL[r.kind](r.value)}</span>${score >= r.at ? '<em>받음</em>' : r.at > max ? '<em>새 디지몬이 추가되면</em>' : ''}</li>`).join('');
-    showModal('디지몬 등록', `<p class="registry-score"><b>${score}점</b> <span>등록 ${C.registryCount(save)} / ${C.DEX_ORDER.length}종</span></p>
-      <p class="hint">${have ? `받는 중: ${have}` : '아직 받은 보상이 없습니다.'}${next ? `<br>다음 보상까지 ${next.at - score}점: ${C.REGISTRY_LABEL[next.kind](next.value)}` : ''}</p>
-      <h3>등록할 디지몬</h3><p class="hint">등록한 디지몬은 사육장을 떠나고 돌아오지 않습니다. 종마다 한 번만 점수를 받습니다.</p><div class="menu-list two">${list}</div>
-      <h3>보상</h3><p class="hint">같은 종류는 더 큰 값으로 바뀝니다.</p><ol class="registry-steps">${steps}</ol>`, 'REGISTRY');
-    for (const b of $('#modal-body').querySelectorAll('[data-register]')) b.onclick = () => registerConfirm(+b.dataset.register);
+    const scroll = $('#modal-body').querySelector('.registry-browser .dex-grid')?.scrollTop || 0;
+    showModal('디지몬 등록', window.registryViewHtml(C, save, selectedNo, esc, registryTab, registryFilter), 'REGISTRY');
+    const body = $('#modal-body'), grid = body.querySelector('.dex-grid');
+    if (grid) grid.scrollTop = scroll;
+    const redraw = (focus, no = selectedNo) => { registryMenu(no); $('#modal-body').querySelector(focus)?.focus({ preventScroll: true }); };
+    for (const b of body.querySelectorAll('[data-reg-no]')) b.onclick = () => { registryTab = 'register'; redraw(`[data-reg-no="${b.dataset.regNo}"]`, +b.dataset.regNo); };
+    for (const b of body.querySelectorAll('[data-reg-tab]')) b.onclick = () => { globalThis.ChampSound?.play('menu'); registryTab = b.dataset.regTab; redraw(`[data-reg-tab="${registryTab}"]`); };
+    for (const b of body.querySelectorAll('[data-reg-filter]')) b.onclick = () => { registryFilter = b.dataset.regFilter; if (grid) grid.scrollTop = 0; redraw(`[data-reg-filter="${registryFilter}"]`); };
+    for (const b of body.querySelectorAll('[data-register]')) b.onclick = () => registerConfirm(+b.dataset.register);
   }
   function registerConfirm(uid) {
     const d = save.digimon.find((x) => x.uid === uid);
     if (!d || C.registerReason(save, d)) return;
-    const name = nameOf(d);
-    showModal('이 디지몬을 등록할까요?', `<p class="release-warn">⚠ <b>${esc(name)}</b>을(를) 등록하면 <b>사육장을 떠나고 되돌릴 수 없습니다.</b> 사냥터에서도 다시 만날 수 없습니다.</p><p class="hint">${esc(C.getSpecies(d.speciesId).name)} · +${C.registryPoint(d.speciesId)}점</p>${d.jogress?.partner ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<div class="tbtn-row"><button type="button" class="tbtn small red" id="confirm-register">등록한다</button></div>`, 'REGISTRY', '그만둔다');
-    $('#modal-ok').onclick = registryMenu;
+    const name = nameOf(d), no = C.DEX_ORDER.indexOf(d.speciesId) + 1;
+    showModal('이 디지몬을 등록할까요?', `<div class="reg-confirm-art">${window.dexPortraitHtml(d.speciesId, { fit: [200, 130, 3] })}</div><p class="release-warn">⚠ <b>${esc(name)}</b>을(를) 등록하면 <b>사육장을 떠나고 되돌릴 수 없습니다.</b> 사냥터에서도 다시 만날 수 없습니다.</p><p class="hint">${esc(C.getSpecies(d.speciesId).name)} · +${C.registryPoint(d.speciesId)}점</p>${d.jogress?.partner ? `<p class="warn">조그레스한 디지몬이라 함께 지내는 ${esc(C.getSpecies(d.jogress.partner.speciesId).name)}도 같이 떠납니다.</p>` : ''}<div class="tbtn-row"><button type="button" class="tbtn small red" id="confirm-register">등록한다</button></div>`, 'REGISTRY', '그만둔다');
+    $('#modal-ok').onclick = () => registryMenu(no);
     $('#confirm-register').onclick = () => {
       const r = C.registerDigimon(save, uid);
       if (!r.ok) return toast(r.message);
@@ -2144,7 +2142,7 @@
       view.selected = 0;
       log(`${name}: ${r.message}`);
       for (const g of r.gained) log(`등록 보상: ${C.REGISTRY_LABEL[g.kind](g.value)}`);
-      render(); persist(); registryMenu();
+      render(); persist(); registryMenu(no);
       toast(r.gained.length ? `등록 보상! ${r.gained.map((g) => C.REGISTRY_LABEL[g.kind](g.value)).join(', ')}` : r.message);
     };
   }

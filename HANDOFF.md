@@ -593,3 +593,7 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - **배포 보류(형규 지정)**: 승인 뒤 main에 올린다.
 ## 2027-01-01 Claude (0.75.1 케이지 효과 창)
 - 보관하던 케이지 효과 창 개선(로드맵 79)을 0.75.0 위에 올려 배포. game.js trainingMenu, championship.css .cfx*. 규칙·수치 변화 없음.
+
+## 2027-01-01 Claude (0.76.0 디지몬 등록 화면, 배포 보류)
+- game.js registryMenu는 registry-view.js의 registryViewHtml을 그리고 단추만 잇는다. 탭·거르기 선택은 registryTab·registryFilter에 남긴다.
+- 이메일 인증 대기 화면 문제는 형규가 해결되었다고 확인(codex/email-verification-review는 배포 대기에서 제외). 추가 디지몬 98종은 제작 중이라 배포하지 않는다.
