@@ -1,5 +1,6 @@
 import table from '../data/training.json';
 import { baseResist, initialResistance, initialStats, ORIGINAL_INITIAL_STAT_SPREAD, resistBounds, RESIST_ORDER, statBounds, type ResistKey } from './data';
+import { megaBonusPercent } from './mega-log';
 import { STAT_KEYS, type Digimon, type StatKey, type Stats } from './types';
 import type { Rng } from './rng';
 
@@ -55,7 +56,7 @@ export function digimonBounds(d: object | null | undefined, id: string | number,
   return { min: b.min, max: Math.max(b.min, potentialCap(b.max, p, key)) };
 }
 
-type BonusSource = { eggs?: number; jogress?: { partner?: { eggs?: number } } } | null | undefined;
+type BonusSource = { eggs?: number; megas?: string[]; jogress?: { partner?: { eggs?: number; megas?: string[] } } } | null | undefined;
 /** 이 개체의 디지에그화 보너스 %: 디지에그화 횟수 × 0.25% (100번 = 25%). 조그레스 몸은 짝과 큰 쪽 */
 export function eggBonusPercent(d: BonusSource): number {
   const eggs = Math.max(0, Math.min(CEILING_BONUS.maxEggs, Math.max(d?.eggs ?? 0, d?.jogress?.partner?.eggs ?? 0)));
@@ -64,14 +65,14 @@ export function eggBonusPercent(d: BonusSource): number {
 
 /** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림). tamerPercent = 챔피언십 우승 보너스(champion-reward.ts), 디지에그화 %와 더한다 */
 export function ceilingBonusAmount(d: BonusSource, id: string | number, key: StatKey, value: number, tamerPercent = 0): number {
-  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d) + tamerPercent;
+  const pct = typeof id === 'number' ? 0 : eggBonusPercent(d) + megaBonusPercent(d) + tamerPercent;
   if (!(pct > 0) || !(value > 0)) return 0;
   const raw = Math.floor((value * pct) / 100);
   return key === 'hp' ? Math.floor(raw / 10) * 10 : raw;
 }
 
-/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 + 챔피언십 우승 보너스(tamerPercent) */
-export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress'>, tamerPercent = 0): Stats {
+/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 + 궁극체 이력 보너스 + 챔피언십 우승 보너스(tamerPercent) */
+export function effectiveStats(d: Pick<Digimon, 'stats' | 'speciesId' | 'isEgg' | 'eggs' | 'jogress' | 'megas'>, tamerPercent = 0): Stats {
   if (d.isEgg) return { ...d.stats };
   return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k], tamerPercent)])) as Stats;
 }

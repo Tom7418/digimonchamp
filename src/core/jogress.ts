@@ -8,6 +8,8 @@ import jogressRaw from '../data/jogress.txt?raw';
 import { baseResist, EGG_CAP, getCage, getSpecies, resistBounds, RESIST_ORDER, type ResistKey } from './data';
 import { maxStageForRank } from './evolution';
 import { digimonBounds, evolvedResistance, evolvedStats } from './stats';
+import { withMega } from './mega-log';
+import { learnJogress } from './route-log';
 import { capacityOf, tamerRank } from './titles';
 import { STAT_KEYS, type ApKey, type Digimon, type SaveData, type Stats } from './types';
 import type { Rng } from './rng';
@@ -69,7 +71,7 @@ const absResist = (d: Digimon, species: string, rel?: Partial<Record<ResistKey, 
  * 두 값의 평균 × 1.15와 큰 부모 값 중 큰 쪽을 결과 종 범위(개체 최대치 보너스 포함)로 자른다. 내성도 같은 식.
  * 최대치 보너스는 능력치마다 두 부모 중 높은 쪽. 부모 훈련 1/4 이월은 evolvedStats(원작 진화 규칙) 안에 들어 있다.
  */
-export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng: Rng): { ok: true; save: SaveData; result: string } | { ok: false; reason: string } {
+export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng: Rng): { ok: true; save: SaveData; result: string; /** 이 조그레스로 진화 루트를 모두 채운 종 */ medals: string[] } | { ok: false; reason: string } {
   const body = save.digimon.find((d) => d.uid === bodyUid), partner = save.digimon.find((d) => d.uid === partnerUid);
   if (!body || !partner) return { ok: false, reason: '디지몬을 찾을 수 없습니다.' };
   const pair = jogressPairs(save).find((p) => p.uids.includes(bodyUid) && p.uids.includes(partnerUid));
@@ -96,12 +98,13 @@ export function jogress(save: SaveData, bodyUid: number, partnerUid: number, rng
     resistance[k] = Math.max(b.min, Math.min(b.max, Math.round(raw))) - base[k];
   }
   const ap = Object.fromEntries(Object.keys(body.ap).map((k) => [k, 0])) as Record<ApKey, number>;
-  const kept: Digimon = { ...partner };
+  const kept: Digimon = withMega({ ...partner }, to); // 궁극체 이력은 몸과 짝이 저마다 적는다
   const next: Digimon = {
     ...body, speciesId: to, stageAge: 0, stats, resistance, resistTrained: undefined, evolvedAtBattles: body.battles, statVersion: 1, ap, hpNow: stats.hp, rottenEaten: 0,
     memory: remember(body), injuryRisk: 0, lifeExtended: false, mateMinutes: 0, contagionMinutes: 0, lonelyMinutes: 0, crampedMinutes: 0,
     jogress: { partner: kept },
   };
-  const digimon = save.digimon.filter((d) => d.uid !== partnerUid).map((d) => (d.uid === bodyUid ? next : d));
-  return { ok: true, result: to, save: { ...save, digimon, seen: save.seen.includes(to) ? save.seen : [...save.seen, to] } };
+  const digimon = save.digimon.filter((d) => d.uid !== partnerUid).map((d) => (d.uid === bodyUid ? withMega(next, to) : d));
+  const learned = learnJogress(save, [body.speciesId, partner.speciesId], to);
+  return { ok: true, result: to, medals: learned.medals, save: { ...learned.save, digimon, seen: save.seen.includes(to) ? save.seen : [...save.seen, to] } };
 }

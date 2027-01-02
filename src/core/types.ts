@@ -119,6 +119,10 @@ export interface Digimon {
   protein?: number;
   /** 사육장을 떠날 때 정해진 다음 배틀의 분노 초(0·10·20·30). 원본 +0x44를 육성 종료(arm9 0x205EB74)가 바꿔 둔 값 */
   proteinRage?: number;
+  /** 궁극체 이력: 키우는 동안 거친 서로 다른 궁극체 (웹판, mega-log.ts). 디지에그가 되어도 남는다 */
+  megas?: string[];
+  /** 궁극체 이력으로 받은 이 디지몬 전용 개체값 올리기를 쓴 횟수 */
+  megaPicks?: number;
   /** 먹은 고기 중 아직 배 한 칸이 안 된 양(원본 개체 +0x194, 0~3). 4가 되면 배 +1·HP +1% */
   mealCarry?: number;
   /** 마지막 식사 뒤 배가 줄기 시작할 때까지 센 분(원본 개체 +0x174, 0~240) */
@@ -250,6 +254,8 @@ export interface SaveData {
   championPicks?: number;
   /** 등록한 디지몬(종 이름 → 등록한 때, 게임 분). registry.ts, 2027-01-01. 옛 저장은 없음 = 등록 안 함 */
   registry?: Record<string, number>;
+  /** 옛 저장의 궁극체 이력을 기억에서 채웠다는 표시 (mega-log.ts upgradeMegaLog) */
+  megaLog?: 1;
   /** 타이틀 반복 상금 기록 (웹판 임시, 형규 지정 2026-12-25): 그날(연·계절·날) 이미 딴 타이틀에서 받은 상금 횟수. 날이 바뀌면 새로 센다 */
   titlePrizeLog?: { day: string; counts: Record<string, number> };
   /** 타이틀 참가 체크(원본 테이머 +0xBC + 타이틀×8, 챔피언십 +0x4D0 예선·+0x4D4 본선 → 'prelim'·'final').
@@ -275,6 +281,8 @@ export interface SaveData {
   met?: string[];
   /** 직접 진화해 본 길 '종>진화체' (형규 지정 2027-01-02). '진화 조건 가림'에서 그 길의 조건을 계속 보여 준다 */
   evoRoutes?: string[];
+  /** 진화 루트를 모두 채워 도감 문장을 받은 종 (route-log.ts) */
+  routeMedals?: string[];
   lastSavedAt: number;
 }
 

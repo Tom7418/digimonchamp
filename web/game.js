@@ -311,8 +311,12 @@
       asset(SPRITE_BY_NAME[n(e.to)]);
       log(`디지에그가 부화해 ${n(e.to)}이(가) 태어났습니다!`);
     }
+    else if (e.type === 'routes') {
+      routeMedalNews(e.species);
+    }
     else if (e.type === 'evolved') {
       log(e.memory ? `✦ 기억 진화! ${n(e.from)}이(가) 예전 생의 모습 ${n(e.to)}(으)로 진화했습니다!` : `✦ ${n(e.from)}이(가) ${n(e.to)}(으)로 진화했습니다!`);
+      if (e.mega) megaLogNews(n(e.to), e.mega);
       evolutionScene.enqueue(e);
     } else if (e.type === 'egg' && e.reason === 'manual') {
       log(e.partner ? '조그레스 짝도 디지에그로 돌아갔습니다.' : `${n(e.from)} → 디지에그 (직접 선택)`);
@@ -485,13 +489,15 @@
     $('#modal-body').querySelectorAll('[data-jogress]').forEach((btn) => (btn.onclick = () => {
       if (btn.dataset.jogress === 'no') { decline(); $('#modal').close(); return; }
       answered = true;
-      const from = body.speciesId, r = C.jogress(save, bodyUid, partnerUid, Math.random);
+      const from = body.speciesId, mega = C.newMegaCount(body, result.id), r = C.jogress(save, bodyUid, partnerUid, Math.random);
       $('#modal').close();
       if (!r.ok) { toast(r.reason); return; }
       save = r.save;
       view.team = view.team.filter((t) => t.uid !== partnerUid);
       feeding.delete(partnerUid);
       log(`✦ 조그레스! ${nameOf(body)}와(과) ${nameOf(partner)}이(가) 합쳐져 ${result.name}이(가) 되었습니다!`);
+      if (mega) megaLogNews(result.name, mega);
+      for (const id of r.medals) routeMedalNews(id);
       evolutionScene.enqueue({ uid: bodyUid, from, to: result.id, jogress: true, partner: partner.speciesId });
       render();
       persist();
@@ -605,11 +611,24 @@
     }
   }
 
+  // 초상 칸 테두리: 궁극체 이력 단계 (형규 지정 2027-01-02, core MEGA_TIERS). 알도 이력이 이어지므로 그대로 보인다
+  let frameKey;
+  function portraitFrame(d) {
+    const kinds = C.megaCount(d), tier = C.megaTier(kinds), key = `${tier.id}:${kinds}`;
+    if (frameKey === key) return;
+    frameKey = key;
+    const el = $('#portrait-frame');
+    if (!el) return;
+    el.dataset.megaTier = tier.id;
+    if (tier.from) { el.dataset.megaLabel = `${tier.name} ${kinds}종`; el.title = `궁극체 이력 ${kinds}종 · ${tier.name} 테두리`; }
+    else { delete el.dataset.megaLabel; el.removeAttribute('title'); }
+  }
   let statsKey;
   function renderStats(d) {
     // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
     const champPct = C.championBonusPercent(save), regPct = C.registryBonus(save).stat, picks = d.isEgg ? 0 : C.championPicksLeft(save);
-    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance, d.protein]);
+    const megas = d.isEgg ? 0 : C.megaCount(d), megaPct = C.megaBonusPercent(d), megaPicks = d.isEgg ? 0 : C.megaPicksLeft(d);
+    const key = JSON.stringify([megas, megaPct, megaPicks, d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance, d.protein]);
     if (statsKey === key) return;
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
@@ -623,8 +642,10 @@
     };
     // 먹은 프로틴이 다음 배틀에서 올려 주는 공격 (형규 지정 2027-01-02, 웹판 표시). 배틀과 같은 값을 엔진이 계산한다
     const protein = C.proteinBoost(d, champPct + regPct);
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('')
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''}${megaPct ? `, 궁극체 이력 +${megaPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('')
       + (protein ? `<p class="protein-boost" title="배틀을 시작하면 분노 상태가 되어 ${protein.seconds}초 동안 일반 공격만 하며, 공격이 ${protein.attack} 오릅니다.">프로틴으로 인한 공격 <b>+${protein.attack}</b> <small>배틀 시작 뒤 ${protein.seconds}초 동안</small></p>` : '')
+      + (megas ? `<button type="button" class="mega-log" data-mega-log><span>궁극체 이력 <b>${megas}종</b>${megaPct ? ` · 능력치 <b>+${megaPct}%</b>` : ''}</span><small>${esc(megaNextText(megas))}</small></button>` : '')
+      + (megaPicks > 0 ? `<button type="button" class="potential-pick" data-potential-pick="mega">궁극체 이력 · 이 디지몬의 개체값 올리기 <b>${megaPicks}회</b></button>` : '')
       + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
@@ -814,6 +835,7 @@
       bondView(null);
       setText('#level', '');
       setText('#stage', '');
+      portraitFrame(null);
       setText('#xp-heading', '');
       htmlCache.delete('#mood');
       setText('#mood', '키우는 디지몬이 없습니다. 사냥터에서 디지몬을 잡아 다시 시작하세요.');
@@ -835,6 +857,7 @@
       setText('#level', d.isEgg ? '부화 대기' : d.nick ? `${sp.name} · ${C.STAGE_LABEL[sp.stage]}` : C.STAGE_LABEL[sp.stage]);
       const renameBtn = $('#rename'); if (renameBtn) renameBtn.hidden = !!d.isEgg;
       bondView(d.isEgg ? null : d);
+      portraitFrame(d);
       setText('#stage', d.isEgg ? `디지에그화 ${d.eggs}회` : `${sp.family} · ${sp.attr} · ${sp.cap}G`);
       const life = d.isEgg ? C.EGG_MINUTES : C.lifespanOf(d);
       setText('#xp-heading', d.isEgg ? '부화 진행' : '이 세대에서 지난 시간 (수명)');
@@ -5827,8 +5850,9 @@
     setTimeout(() => { input.focus(); input.select(); }, 0);
   }
   // 챔피언십 우승 보상: 지금 보고 있는 디지몬의 개체값 하나를 한 단계 올린다 (형규 지정 2027-01-01, core champion-reward.ts)
-  function potentialPickMenu() {
-    const d = current(), left = C.championPicksLeft(save);
+  // mega: 궁극체 이력(5종·10종)으로 받은 횟수로, 그 디지몬에게만 쓴다 (형규 지정 2027-01-02, core mega-log.ts)
+  function potentialPickMenu(mega = false) {
+    const d = current(), left = mega ? C.megaPicksLeft(d) : C.championPicksLeft(save);
     if (!d || d.isEgg || !left) return;
     const rows = C.STAT_KEYS.map((k) => {
       const p = d.potential?.[k], next = C.raisedPotential(p), base = C.statBounds(d.speciesId, k).max, cap = C.digimonBounds(d, d.speciesId, k).max;
@@ -5836,7 +5860,7 @@
       return `<button type="button" data-pick-stat="${k}" aria-pressed="false" ${next === null ? 'disabled' : ''}><b>${C.STAT_LABEL[k]} ${tag(C.potentialGrade(p))}${next === null ? '' : ` → ${tag(C.potentialGrade(next))}`}</b><small>${next === null ? '이미 가장 높은 등급입니다' : `훈련 최대치 ${cap} → ${C.potentialCap(base, next, k)}`}</small></button>`;
     }).join('');
     showModal('개체값 올리기', `<p class="hint"><b>${esc(nameOf(d))}</b>의 개체값 하나를 골라 한 단계 올립니다. 남은 횟수 ${left}회. 훈련으로 올릴 수 있는 최대치가 늘고, 진화하거나 디지에그가 되어도 남습니다.</p>
-      <div class="menu-list two">${rows}</div><p class="hint">올린 뒤에는 되돌릴 수 없습니다. 다른 디지몬을 올리려면 창을 닫고 그 디지몬을 고르세요.</p>`, 'CHAMPION', '올리기');
+      <div class="menu-list two">${rows}</div><p class="hint">올린 뒤에는 되돌릴 수 없습니다. ${mega ? '이 횟수는 여러 궁극체를 거친 이 디지몬에게만 쓸 수 있습니다.' : '다른 디지몬을 올리려면 창을 닫고 그 디지몬을 고르세요.'}</p>`, mega ? 'MEGA LOG' : 'CHAMPION', '올리기');
     let key = null;
     const ok = $('#modal-ok');
     ok.disabled = true;
@@ -5846,14 +5870,42 @@
       ok.disabled = false;
     };
     ok.onclick = () => {
-      const after = key && C.raisePotential(save, d.uid, key);
+      const after = key && (mega ? C.raiseMegaPotential : C.raisePotential)(save, d.uid, key);
       if (!after || after === save) return;
       save = after; persist();
       const text = `${nameOf(d)}의 ${C.STAT_LABEL[key]} 개체값이 ${C.potentialGrade(save.digimon.find((x) => x.uid === d.uid).potential[key])}(으)로 올랐다!`;
       log(text); toast(text); closeModal(); render();
     };
   }
-  $('#stats')?.addEventListener('click', (e) => { if (e.target.closest?.('[data-potential-pick]')) potentialPickMenu(); });
+  $('#stats')?.addEventListener('click', (e) => { 
+    const pick = e.target.closest?.('[data-potential-pick]');
+    if (pick) potentialPickMenu(pick.dataset.potentialPick === 'mega');
+    else if (e.target.closest?.('[data-mega-log]')) megaLogMenu();
+  });
+  const megaRewardText = (r) => [r.percent ? `능력치 +${r.percent}%` : '', r.pick ? '개체값 올리기 1회' : ''].filter(Boolean).join(', ');
+  function megaNextText(kinds) { const next = C.nextMegaReward(kinds); return next ? `${next.at}종: ${megaRewardText(next)}` : '보상을 모두 받았습니다'; }
+  function megaLogNews(name, kinds) {
+    const got = C.nextMegaReward(kinds - 1), reward = got?.at === kinds ? megaRewardText(got) : '';
+    log(`궁극체 이력 ${kinds}종째: ${name}${reward ? ` · ${reward}!` : ''}`);
+    if (reward) toast(`궁극체 이력 ${kinds}종 · ${reward}`);
+  }
+  function routeMedalNews(id) {
+    const name = C.getSpecies(id).name;
+    log(`✦ ${name}의 진화 루트를 모두 채웠습니다! 도감에 문장이 붙습니다.`);
+    toast(`${name} · 진화 루트 완성!`);
+  }
+  // 궁극체 이력 창: 이 디지몬이 거친 궁극체와 보상 표 (형규 지정 2027-01-02, 웹판)
+  function megaLogMenu() {
+    const d = current(), kinds = d ? C.megaCount(d) : 0;
+    if (!kinds) return;
+    const rows = [];
+    for (let r = C.nextMegaReward(0); r; r = C.nextMegaReward(r.at)) rows.push(r);
+    showModal('궁극체 이력', `<p class="hint"><b>${esc(nameOf(d))}</b>이(가) 지금까지 거친 궁극체 <b>${kinds}종</b>입니다. 디지에그로 돌아가 다른 궁극체로 키우면 늘어납니다. 보상은 이 디지몬에게만 적용됩니다.</p>
+      <div class="mega-log-list">${d.megas.map((id) => `<figure>${window.dexPortraitHtml?.(id, { fit: [88, 72, 2] }) ?? ''}<figcaption>${esc(C.getSpecies(id).name)}</figcaption></figure>`).join('')}</div>
+      <div class="mega-tiers" aria-label="테두리 단계">${C.MEGA_TIERS.map((t, i) => { const last = (C.MEGA_TIERS[i + 1]?.from ?? 0) - 1; return `<span data-mega-tier="${t.id}"${t === C.megaTier(kinds) ? ' aria-current="true"' : ''}><b>${t.name}</b><small>${last < 0 ? `${t.from}종~` : last === t.from ? `${t.from}종` : `${t.from}~${last}종`}</small></span>`; }).join('')}</div>
+      <ol class="mega-log-rewards">${rows.map((r) => `<li class="${kinds >= r.at ? 'done' : ''}"><b>${r.at}종</b><span>${megaRewardText(r)}</span><em>${kinds >= r.at ? '✓ 받음' : `${r.at - kinds}종 남음`}</em></li>`).join('')}</ol>
+      <p class="hint">조그레스한 디지몬은 함께 있는 동안 몸과 짝 가운데 이력이 많은 쪽의 능력치 보상을 받습니다.</p>`, 'MEGA LOG', '닫기');
+  }
   $('#rename')?.addEventListener('click', () => renameMenu());
   // 유대 (형규 지정 2026-12-29): 늘 보이지 않고 이름 옆 하트를 누르면 수치를 보인다. 원작은 유대를 화면에 보이지 않는다(웹판 표시)
   let bondOpenUid = null;

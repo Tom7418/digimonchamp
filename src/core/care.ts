@@ -8,6 +8,8 @@ import { CAGE_SPACE_BY_RANK, CAPACITY_BY_RANK, capacityOf, migrateTitleIds, MONE
 import { bestRope, huntFields, MEMORY_CARDS, ROPES, START_ROPE, WIRE_PACK, BAIT_PACK, BAITS, GEARS, gearCount, itemUnlocked, SHOT_PACK, SHOTS } from './hunt';
 import { PLUGIN_SLOTS, pluginPrice, shopPlugins, togglePlugin } from './plugins';
 import { isJogressSpecies } from './jogress';
+import { logMega, newMegaCount, upgradeMegaLog } from './mega-log';
+import { evoRoute, jogressRoutesOf, newRouteMedals } from './route-log';
 import { seedMailLog } from './mailbox';
 /**
  * 자연 회복 간격(게임 분). 원본은 +0x460 세기가 10을 넘으면(11분째) 최대 HP의 1% (overlay9_18 0x21186BC).
@@ -440,6 +442,9 @@ export function upgradeSave(save: SaveData): SaveData {
   if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
   // 진화해 본 길 (2027-01-02 추가). 없던 저장은 키우는 디지몬이 거쳐 온 길로 채운다
   s.evoRoutes = Array.isArray(s.evoRoutes) ? s.evoRoutes.filter((r) => typeof r === 'string') : seedEvoRoutes(s.digimon);
+  s.evoRoutes = [...new Set([...s.evoRoutes, ...jogressRoutesOf(Array.isArray(s.digimon) ? s.digimon : [])])];
+  s.routeMedals = Array.isArray(s.routeMedals) ? s.routeMedals.filter((id) => typeof id === 'string') : [];
+  s.routeMedals = [...s.routeMedals, ...newRouteMedals(s)];
   // 테이머 이름·변경권 (2027-01-02 추가). 없으면 그대로 두어 화면이 한 번 묻는다. 이상한 값은 버린다
   if (typeof s.tamerName !== 'string' || !s.tamerName.trim()) { delete s.tamerName; delete s.tamerRenames; }
   else s.tamerRenames = Math.max(0, Math.min(TAMER_RENAME_TICKETS, Math.floor(Number(s.tamerRenames ?? 0)) || 0));
@@ -464,7 +469,7 @@ export function upgradeSave(save: SaveData): SaveData {
   // 예전 식후 배설 예약·하루 횟수(bowel)는 원본 배설 규칙으로 바꾸며 없앤다(2026-12-05). 배설 타이머는 이어서 센다
   s.digimon = s.digimon.map(d => { const { bowel: _old, ...rest } = upgradeStats(d) as Digimon & { bowel?: unknown };
     return {...rest, poopTimer:Number.isFinite(d.poopTimer)?Math.max(0,d.poopTimer):0, ...fixResistNames(d)}; });
-  return s;
+  return upgradeMegaLog(s);
 }
 
 /** 예전 훈련 기록은 빛·어둠 내성 이름이 서로 바뀌어 있었다. 한 번만 맞바꾸고 resistVersion 1을 붙인다 */
@@ -511,6 +516,7 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
     qualifiedYear: null,
     champion: false,
     nextUid: 2,
+    megaLog: 1,
     seen: ['깜몬'],
     lastSavedAt: now,
   };
@@ -520,7 +526,8 @@ export function freshSave(now = Date.now(), rng: Rng = defaultRng): SaveData {
 export const usedCapacity = (save: SaveData) => save.digimon.reduce((s, d) => s + (d.isEgg ? EGG_CAP : getSpecies(d.speciesId).cap), 0);
 
 export type FarmEvent =
-  | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean }
+  | { type: 'routes'; /** 진화 루트를 모두 채운 종 */ species: string }
+  | { type: 'hatched' | 'evolved'; uid: number; from: string; to: string; memory?: boolean; /** 처음 거친 궁극체면 그 디지몬의 이력이 몇 종이 되었는지 */ mega?: number }
   | { type: 'egg'; uid: number; from: string; reason?: 'sick' | 'manual'; partner?: boolean }
   | { type: 'lost'; uid: number; name: string; reason: string }
   | { type: 'sick'; uid: number; name: string }
@@ -579,8 +586,10 @@ function evolveDigimon(d: Digimon, to: string, rng: Rng, bonus = false): Digimon
   // 부상 위험도(원본 +0x40)·수명 연장(+0x4C)·동거/전염 시간은 이월하지 않아 0. 스트레스(+0x1C)는 50까지만, 유대(+0x20)는 그대로(0x2062660~0x2062694)
   const next: Digimon = { ...d, speciesId: to, stageAge: 0, stats: evolvedStats(d, to, d.eggs, rng), resistance: evolvedResistance(d, to, d.eggs, rng), statVersion: 1, ap, resistTrained: undefined, evolvedAtBattles: d.battles, rottenEaten: 0, memory: remember(d), injuryRisk: 0, lifeExtended: false, mateMinutes: 0, contagionMinutes: 0, lonelyMinutes: 0, crampedMinutes: 0, stress: Math.min(50, d.stress ?? 0) };
   if (bonus) addBond(next, BOND.evolve);
-  return next;
+  return logMega(next, to);
 }
+
+const megaNews = (d: Digimon, to: string) => { const mega = newMegaCount(d, to); return mega === undefined ? {} : { mega }; };
 
 /** 진화표에서 이 후보가 마지막이 아닌가 (원본 +0x1F0 = 고른 후보가 마지막, 0x21167AC) */
 function evoBonus(d: Digimon, normal: string | undefined): boolean {
@@ -630,12 +639,17 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
 }
 
-export const evoRoute = (from: string, to: string) => `${from}>${to}`;
+export { evoRoute } from './route-log';
 /** 진화한 길을 적는다. 기억 진화는 조건을 채운 것이 아니라서, 진화표에 없는 길(조그레스)은 조건이 없어서 뺀다 */
-function learnRoutes(save: SaveData, events: readonly FarmEvent[]): SaveData {
+// 이 진화로 그 종의 길을 모두 채웠으면 문장을 적고 events에 'routes'를 더한다 (route-log.ts)
+function learnRoutes(save: SaveData, events: FarmEvent[]): SaveData {
   const known = new Set(save.evoRoutes), before = known.size;
   for (const e of events) if (e.type === 'evolved' && !e.memory && getSpecies(e.from).evos.some((x) => x.to === e.to)) known.add(evoRoute(e.from, e.to));
-  return known.size === before ? save : { ...save, evoRoutes: [...known] };
+  if (known.size === before) return save;
+  const next = { ...save, evoRoutes: [...known] };
+  const medals = newRouteMedals(next, events.flatMap((e) => (e.type === 'evolved' ? [e.from] : [])));
+  for (const species of medals) events.push({ type: 'routes', species });
+  return medals.length ? { ...next, routeMedals: [...(save.routeMedals ?? []), ...medals] } : next;
 }
 /** 진화한 길 기록이 없던 저장: 지금 디지몬이 이번 생에 거쳐 온 세대(memory)로 채운다.
  *  유년기Ⅰ 기억은 야생·상점 디지몬에게 임의로 넣은 값일 수 있어(seedMemory) 쓰지 않는다 */
@@ -664,7 +678,7 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
       const evo = lifespanEvolution(d, findEvolution(d, rank, free), free, rng);
       if (evo?.kind !== 'evolve') return;
       free -= getSpecies(evo.to).cap - getSpecies(d.speciesId).cap;
-      events.push({ type: 'evolved', uid: d.uid, from: d.speciesId, to: evo.to, ...(evo.memory ? { memory: true } : {}) });
+      events.push({ type: 'evolved', uid: d.uid, from: d.speciesId, to: evo.to, ...(evo.memory ? { memory: true } : {}), ...megaNews(d, evo.to) });
       seen.add(evo.to);evolved.add(d.uid);changed = true;
       digimon[i] = evolveDigimon(d, evo.to, rng, evo.bonus);
     });
@@ -1125,7 +1139,7 @@ function tickOne(d: Digimon, ctx: { rank: number; free: number; rng: Rng; clock:
         finishTraining(d, ctx.season ?? 0, ctx.rng, ctx.cageLevels, events);
         const sp = getSpecies(d.speciesId), evo = lifespanEvolution(d, findEvolution(d, ctx.rank, ctx.free), ctx.free, ctx.rng);
         if (evo?.kind === 'evolve') {
-          events.push({ type: 'evolved', uid: d.uid, from: sp.id, to: evo.to, ...(evo.memory ? { memory: true } : {}) });
+          events.push({ type: 'evolved', uid: d.uid, from: sp.id, to: evo.to, ...(evo.memory ? { memory: true } : {}), ...megaNews(d, evo.to) });
           return evolveDigimon(d, evo.to, ctx.rng, evo.bonus);
         }
       }
@@ -1314,7 +1328,7 @@ function tickOne(d: Digimon, ctx: { rank: number; free: number; rng: Rng; clock:
   // 훈련/발병/나이 등 이번 분에 바뀐 조건을 곧바로 평가한다. 한 시간 경계까지 기다리지 않는다.
   const evo = lifespanEvolution(d, findEvolution(d, ctx.rank, ctx.free), ctx.free, ctx.rng);
   if (evo?.kind === 'evolve') {
-    events.push({ type: 'evolved', uid: d.uid, from: sp.id, to: evo.to, ...(evo.memory ? { memory: true } : {}) });
+    events.push({ type: 'evolved', uid: d.uid, from: sp.id, to: evo.to, ...(evo.memory ? { memory: true } : {}), ...megaNews(d, evo.to) });
     return evolveDigimon(d, evo.to, ctx.rng, evo.bonus);
   }
   const ended = d.stageAge >= lifespanOf(d);
@@ -1768,7 +1782,7 @@ export function captureReleased(save: SaveData, stored: Digimon, rng: Rng = defa
   const r = capture(save, stored.speciesId, rng, carried, stored.personality);
   if (!r.ok) return r;
   const uid = r.save.nextUid - 1;
-  return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory, ...(stored.potential ? { potential: stored.potential } : {}) })) };
+  return { ...r, save: update(r.save, uid, (d) => ({ ...d, stats: { ...stored.stats }, resistance: stored.resistance, ap: stored.ap, eggs: stored.eggs, memory: stored.memory, ...(stored.megas ? { megas: stored.megas } : {}), ...(stored.megaPicks ? { megaPicks: stored.megaPicks } : {}), ...(stored.potential ? { potential: stored.potential } : {}) })) };
 }
 /**
  * 사냥 중 메모리 카드에서 놓아주기 (원본 overlay9_0 상태 4 '메모리 카드'·0x2119D44).

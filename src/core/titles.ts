@@ -165,14 +165,16 @@ export const RANK_UP: readonly [grade: number, need: number][] = [[0, 2], [0, 4]
  *  +8 최대 사육 용량(G, 0x20E2144를 overlay18·19가 읽음) · +12 케이지 공간(0x20E2148, 케이지 편집 overlay15)
  *  +16 케이지 레벨 한도 · +24 진화 가능 세대(0x20E2154, 진화 판정 overlay18 0x2116484 — maxStageForRank와 같음) */
 // 웹판 값 (형규 지정). 원본 표는 용량 64·74·96·112·160·168·180·192·200·200G, 공간 14·14·16·16·18·18·20·20·20·20칸
-export const CAPACITY_BY_RANK = [0, 64, 74, 96, 128, 160, 172, 192, 216, 240, 300];
+// 2027-01-02 레드부터 올림(형규 지정 'B안'): 골드에서 궁극체(평균 24G)가 열리는데 예전 값 172 → 192G로는 채울 수 있는 마릿수가
+// 8.5 → 7.6으로 줄었다. 디지몬 크기를 원작 값(종마다 12~32G)으로 바꾼 뒤(0.49.0) 랭크 용량을 다시 맞추지 않은 탓. 예전 값: 96·128·160·172·192·216·240·300
+export const CAPACITY_BY_RANK = [0, 64, 74, 104, 136, 180, 202, 256, 282, 308, 360];
 export const CAGE_SPACE_BY_RANK = [0, 14, 16, 18, 20, 22, 24, 26, 28, 28, 28];
 /** 프리 티켓 (원본 테이머 +0xEE0, 사냥 출발 ov12 0x2112F30: 켜져 있으면 입장료를 내지 않는다).
  *  켜는 코드(2026-12-25 확인): 결과 화면 overlay9_8 0x2110900~0x2110958 — 타이틀을 이긴 뒤 랭크 번호가 8(챔프)이고 61개를 모두 땄으면
  *  랭크를 9(마스터)로 올리고 +0xEE0 = 1. 그래서 챔프 + 타이틀 전부 = 마스터 = 프리 티켓 (안내 메일 0x5A) */
 export const hasFreeTicket = (save: Pick<SaveData, 'titles' | 'champion'>) => !!save.champion && TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
 /** 사육 용량 = 랭크 용량 + 디지몬 등록 보상(registry.ts) */
-export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'> & Partial<Pick<SaveData, 'registry'>>) => (CAPACITY_BY_RANK[tamerRank(save)] ?? 300) + registryBonus(save).capacity;
+export const capacityOf = (save: Pick<SaveData, 'titles' | 'champion'> & Partial<Pick<SaveData, 'registry'>>) => (CAPACITY_BY_RANK[tamerRank(save)] ?? CAPACITY_BY_RANK[10]) + registryBonus(save).capacity;
 export const cageSpaceOf = (save: Pick<SaveData, 'titles' | 'champion'>) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 
 // ---------- 챔피언십 (원본, 2026-12-02) ----------

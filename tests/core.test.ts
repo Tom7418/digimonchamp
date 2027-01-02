@@ -923,7 +923,7 @@ describe('titles and hunting', () => {
     expect(tamerRank({ ...s, titles: TITLES.map((t) => t.id) })).toBe(8); // 챔피언십 없이는 플래티넘까지
     expect(tamerRank({ ...s, titles: TITLES.map((t) => t.id), champion: true })).toBe(10);
     expect(rankName(tamerRank({ ...s, champion: true }))).toBe('챔프 테이머');
-    expect(capacityOf(s)).toBe(96);
+    expect(capacityOf(s)).toBe(104);
   });
   it('타이틀 매치 61개는 원본 표를 따른다', () => {
     expect(TITLES).toHaveLength(61);
@@ -2761,7 +2761,7 @@ describe('legacy title migration follows current rank rules',()=>{
     expect(after.titles).toEqual(['m8','m4','m55','m25','m30','m38']);
     // 여섯 개 모두 등급0 타이틀 → 원본 조건(등급0 4개)으로 레드
     expect(rankName(rank)).toBe('레드 테이머');expect(rank).toBe(3);
-    expect(capacityOf(after)).toBe(96);expect(cageSpaceOf(after)).toBe(18);expect(maxStageForRank(rank)).toBe(4);
+    expect(capacityOf(after)).toBe(104);expect(cageSpaceOf(after)).toBe(18);expect(maxStageForRank(rank)).toBe(4);
     expect(after.digimon.length).toBe(before.digimon.length);expect(JSON.stringify(before)).toBe(copy);
   });
   it('옛/새 ID 혼합·중복 기록은 한 번만 집계하고 여러 번 불러와도 승리가 추가되지 않는다',()=>{
@@ -4588,10 +4588,10 @@ describe('통신 대전 팀 코드 (웹판, 2026-12-02)', () => {
     const forged = `${LINK_CODE_PREFIX}${btoa(String.fromCharCode(...new TextEncoder().encode(body))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.${fnv(body)}`;
     const read = decodeLinkTeam(forged);
     if (!read.ok) throw new Error(read.error);
-    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%) + 챔피언십 우승 보너스 최대(10%) + 등록 보너스 최대(10%)
+    // 잠재력이 다 찬 최대값(종 최대 +10%) + 디지에그화 보너스 최대(25%) + 챔피언십 우승 보너스 최대(10%) + 등록 보너스 최대(10%) + 궁극체 이력 최대(5%)
     const hp = potentialCap(statBounds('아구몬', 'hp').max, 1, 'hp'), def = potentialCap(statBounds('아구몬', 'def').max, 1, 'def');
-    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 45 / 100) / 10) * 10);
-    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 45 / 100));
+    expect(read.team.members[0].stats.hp).toBe(hp + Math.floor(Math.floor(hp * 50 / 100) / 10) * 10);
+    expect(read.team.members[0].stats.def).toBe(def + Math.floor(def * 50 / 100));
   });
   it('내 쪽도 HP 가득으로 시작하고, 친구 팀과 끝까지 배틀이 돌아간다', () => {
     const mine = mon(1, '엑스브이몬');
@@ -5272,8 +5272,8 @@ describe('타이틀·랭크로 새로 열린 것 (형규 지정 2026-12-09)', ()
     const plain = (l: string[]) => l.map((x) => x.split(MSG_HL).join(''));
     expect(rankUpLines(3, 3)).toEqual([]);
     // 블루→레드: 원작 글이 있는 칸(용량·공간·플러그인 3·성숙기)
-    expect(plain(rankUpLines(2, 3))).toEqual(['최대용량이 96G로 상승!', '케이지 공간이 18으로 상승!', '플러그인 슬롯이 3으로 상승!', '육성 라이센스가 상승!\n디지몬이 성숙기까지 진화할 수 있게 되었다!']);
-    expect(rankUpLines(2, 3)[0]).toBe(`최대용량이 ${MSG_HL}96${MSG_HL}G로 상승!`);
+    expect(plain(rankUpLines(2, 3))).toEqual(['최대용량이 104G로 상승!', '케이지 공간이 18으로 상승!', '플러그인 슬롯이 3으로 상승!', '육성 라이센스가 상승!\n디지몬이 성숙기까지 진화할 수 있게 되었다!']);
+    expect(rankUpLines(2, 3)[0]).toBe(`최대용량이 ${MSG_HL}104${MSG_HL}G로 상승!`);
     // 실버→골드: 케이지 레벨 업이 처음 열린다
     expect(plain(rankUpLines(6, 7))).toContain('케이지의 레벨 업이 가능해졌다!');
     // 화이트→브론즈: 플러그인 4, 예선 참가권
@@ -6100,7 +6100,7 @@ describe('챔피언십 우승 보상 (웹판, 형규 지정 2027-01-01)', () => 
 import { nextRegistryReward, prizeBonus, registerDigimon, registerReason, registryBonus, registryCount, registryMaxScore, registryPoint, registryScore, REGISTRY_REWARDS, REGISTRY_STAT_MAX, tamerBonusPercent } from '../src/core/registry';
 import { SPECIES as regSpecies, isJogressCurve as regJog } from '../src/core/data';
 describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
-  const base = () => ({ ...freshEggSave(), champion: true, championYears: [4], digimon: [newDigimon(1, '깜몬', () => 0.5), newDigimon(2, '워그레이몬', () => 0.5), newDigimon(3, '오메가몬', () => 0.5)] });
+  const base = () => ({ ...freshEggSave(), champion: true, championYears: [4], digimon: [newDigimon(1, '깜몬', () => 0.5), newDigimon(2, '워그레이몬', () => 0.5), newDigimon(3, '오메가몬', () => 0.5)].map((d) => ({ ...d, eggs: 1 })) });
   const withScore = (n: number) => { const registry: Record<string, number> = {}; let left = n; for (const id of Object.keys(regSpecies)) { const p = registryPoint(id); if (p <= left) { registry[id] = 0; left -= p; } } expect(left).toBe(0); return registry; };
   it('점수는 유년기Ⅰ부터 1·1·2·3·4·5, 조그레스는 완전체 5·궁극체 6', () => {
     expect(['깜몬', '토코몬', '아구몬', '그레이몬', '메탈그레이몬', '워그레이몬', '파일드라몬', '오메가몬'].map(registryPoint)).toEqual([1, 1, 2, 3, 4, 5, 5, 6]);
@@ -6134,6 +6134,15 @@ describe('디지몬 등록 (웹판, 형규 지정 2027-01-01)', () => {
     expect(registerReason({ ...s, registry: { 워그레이몬: 0 } }, s.digimon[1])).toContain('이미');
     expect(registerReason({ ...s, digimon: [s.digimon[1]] }, s.digimon[1])).toContain('마지막');
     expect(registerDigimon(s, 99)).toMatchObject({ ok: false, save: s });
+  });
+  it('디지에그화를 한 번도 거치지 않은 디지몬(사냥으로 잡은 디지몬)은 등록할 수 없다 (형규 지정 2027-01-02)', () => {
+    const s = base(), wild = { ...s.digimon[1], eggs: 0 };
+    expect(registerReason(s, wild)).toContain('디지에그화');
+    expect(registerDigimon({ ...s, digimon: [s.digimon[0], wild] }, 2).ok).toBe(false);
+    // 조그레스한 몸은 한쪽만 거쳤어도 된다
+    const partner = newDigimon(9, '메탈가루몬', () => 0.5), body = { ...s.digimon[2], eggs: 0 };
+    expect(registerReason(s, { ...body, jogress: { partner } })).toContain('디지에그화');
+    expect(registerReason(s, { ...body, jogress: { partner: { ...partner, eggs: 2 } } })).toBeNull();
   });
   it('등록하면 사육장에서 떠나고 점수와 새 단계를 알려 준다', () => {
     const s = { ...base(), registry: withScore(45) };
@@ -6330,5 +6339,113 @@ describe('케이지 정리 (형규 지정 2027-01-02)', () => {
       if (level) expect(s.cageLevels).toEqual({ '운동장': 1 });
       expect(upgradeSave(s).bits).toBe(100 + refund);
     }
+  });
+});
+
+import { MEGA_LOG, megaBonusPercent, megaCount, megaPicksLeft, nextMegaReward, megaTier } from '../src/core/mega-log';
+import { raiseMegaPotential } from '../src/core/champion-reward';
+import { CAPACITY_BY_RANK as rankCapacity } from '../src/core/titles';
+describe('랭크 용량 (형규 지정 2027-01-02 B안)', () => {
+  it('새 세대가 열리는 승급에서도 그 세대로 채울 수 있는 평균 마릿수가 줄지 않는다', () => {
+    const size = (stage: number) => { const v = Object.keys(regSpecies).filter((id) => regSpecies[id].stage === stage && !regJog(id)).map((id) => regSpecies[id].cap); return v.reduce((a, b) => a + b, 0) / v.length; };
+    const heads = rankCapacity.slice(1).map((g, i) => g / size(maxStageForRank(i + 1)));
+    for (let i = 1; i < heads.length; i++) expect(heads[i], `랭크 ${i + 1}`).toBeGreaterThan(heads[i - 1]);
+  });
+});
+describe('궁극체 이력 (웹판, 형규 지정 2027-01-02)', () => {
+  const MEGAS = Object.keys(regSpecies).filter((id) => regSpecies[id].stage === 6);
+  const withKinds = (n: number, uid = 1) => ({ ...newDigimon(uid, '워그레이몬', () => 0.5), megas: MEGAS.slice(0, n) });
+  const perfect = (uid: number, from: string, more = {}) => ({ ...newDigimon(uid, from, () => 0.5), stageAge: 10 ** 7, hunger: 100, ...more });
+  it('2종마다 능력치 1%, 10종에 5%까지이고 다른 보너스 %와 더한다', () => {
+    expect([0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 30].map((n) => megaBonusPercent(withKinds(n)))).toEqual([0, 0, 1, 1, 2, 2, 4, 4, 5, 5, 5]);
+    const d = { ...withKinds(10), eggs: 20, stats: { hp: 2000, tp: 200, atk: 200, def: 200, int: 200, spd: 200 } };
+    expect(effectiveStats(d, 10)).toEqual({ hp: 2400, tp: 240, atk: 240, def: 240, int: 240, spd: 240 }); // 5 + 5 + 10%
+    expect(effectiveStats(withKinds(1)).atk).toBe(withKinds(1).stats.atk);
+  });
+  it('보상은 2·4·5·6·8·10종 순서이고 11종부터는 더 없다', () => {
+    const list = []; for (let r = nextMegaReward(0); r; r = nextMegaReward(r.at)) list.push(r);
+    expect(list).toEqual([{ at: 2, percent: 1 }, { at: 4, percent: 2 }, { at: 5, pick: true }, { at: 6, percent: 3 }, { at: 8, percent: 4 }, { at: 10, percent: 5, pick: true }]);
+  });
+  it('5종·10종에 이 디지몬에게만 쓰는 개체값 올리기 1회씩', () => {
+    expect([4, 5, 9, 10, 20].map((n) => megaPicksLeft(withKinds(n)))).toEqual([0, 1, 1, 2, 2]);
+    const s = { ...freshEggSave(), digimon: [{ ...withKinds(5), potential: { ...withKinds(5).potential!, atk: 0.5 } }, withKinds(4, 2)] };
+    const once = raiseMegaPotential(s, 1, 'atk');
+    expect(once.digimon[0].potential!.atk).toBeCloseTo(0.5 + 0.2667, 3); expect(megaPicksLeft(once.digimon[0])).toBe(0);
+    expect(once.championPicks).toBe(s.championPicks); // 챔피언십 보상 횟수는 쓰지 않는다
+    expect(raiseMegaPotential(once, 1, 'atk')).toBe(once);
+    expect(raiseMegaPotential(s, 2, 'atk')).toBe(s);
+  });
+  it('진화해서 된 새 궁극체만 적고, 같은 궁극체와 사냥으로 잡은 모습은 세지 않는다', () => {
+    const rank7 = { ...freshEggSave(), champion: true };
+    const from = '패롯몬', to = '이글몬'; // 시간으로만 진화하는 갈래
+    const r = evaluateEvolutions({ ...rank7, digimon: [perfect(1, from), perfect(2, from, { megas: [to] })] }, () => 0.9);
+    expect(r.save.digimon.map((d) => d.speciesId)).toEqual([to, to]);
+    expect(r.save.digimon.map((d) => d.megas)).toEqual([[to], [to]]);
+    expect(r.events.filter((e) => e.type === 'evolved').map((e) => (e as { mega?: number }).mega)).toEqual([1, undefined]);
+    expect(megaCount(newDigimon(1, '워그레이몬'))).toBe(0);
+  });
+  it('디지에그로 돌아가도 이력과 쓴 횟수가 남는다', () => {
+    const d = { ...withKinds(6), stageAge: 10 ** 7, megaPicks: 1 }, r = returnToEgg({ ...freshEggSave(), digimon: [d] }, 1, () => 0.5);
+    expect(r.ok).toBe(true); expect(r.save.digimon[0]).toMatchObject({ isEgg: true, megaPicks: 1 }); expect(megaCount(r.save.digimon[0])).toBe(6);
+  });
+  it('조그레스하면 몸과 짝이 저마다 적고, 보너스는 큰 쪽을 쓴다', () => {
+    const cage = '조그레스 케이지';
+    const s = { ...freshEggSave(), champion: true, digimon: [{ ...newDigimon(1, '워그레이몬', () => 0.5), bond: 100 }, { ...newDigimon(2, '메탈가루몬', () => 0.5), bond: 100, megas: ['메탈가루몬', '워그레이몬', '듀크몬'] }].map((d) => ({ ...d, cage, cageInstance: 'j' })) };
+    const r = jogress(s, 1, 2, () => 0.5);
+    if (!r.ok) throw new Error(r.reason);
+    const body = r.save.digimon[0];
+    expect(body.megas).toEqual(['오메가몬']); expect(body.jogress!.partner.megas).toEqual(['메탈가루몬', '워그레이몬', '듀크몬', '오메가몬']);
+    expect(megaBonusPercent(body)).toBe(2);
+  });
+  it('옛 저장은 지금 모습과 기억으로 한 번만 채운다', () => {
+    const { megaLog: _m, ...old } = { ...freshEggSave(), digimon: [{ ...newDigimon(1, '워그레이몬'), memory: { first: { 6: '듀크몬' }, second: { 6: '로제몬' } } }, newDigimon(2, '아구몬')] };
+    const up = upgradeSave(old as never);
+    expect(up.digimon[0].megas).toEqual(['로제몬', '듀크몬', '워그레이몬']); expect(up.digimon[1].megas).toBeUndefined();
+    // 그 뒤에 잡은 궁극체는 다시 불러와도 세지 않는다
+    expect(upgradeSave({ ...up, digimon: [...up.digimon, newDigimon(3, '듀크몬')] }).digimon[2].megas).toBeUndefined();
+  });
+  it('테두리 단계: 0~1 회색, 2~3 브론즈, 4~5 실버, 6~7 골드, 8~9 플래티넘, 10 이상 다이아 (형규 지정)', () => {
+    expect(Array.from({ length: 13 }, (_, n) => megaTier(n).id)).toEqual(['gray', 'gray', 'bronze', 'bronze', 'silver', 'silver', 'gold', 'gold', 'platinum', 'platinum', 'diamond', 'diamond', 'diamond']);
+  });
+  it('상한은 통신 대전 검사와 같은 값을 쓴다', () => { expect(MEGA_LOG.maxPercent).toBe(5); });
+});
+
+import { hasRouteMedal, newRouteCount, newRouteMedals, routeMedalCount, routeProgress, routeTargets } from '../src/core/route-log';
+describe('진화 루트 완성 (웹판, 형규 지정 2027-01-02)', () => {
+  const all = (id: string) => routeTargets(id).map((to) => evoRoute(id, to));
+  it('그 종에서 진화표로 갈 수 있는 종을 모두 채워야 완성이고, 궁극체는 대상이 아니다', () => {
+    expect(routeProgress({}, '아구몬')).toEqual({ done: [], total: 8, complete: false });
+    expect(routeProgress({ evoRoutes: all('아구몬').slice(1) }, '아구몬')).toMatchObject({ total: 8, complete: false });
+    expect(routeProgress({ evoRoutes: [...all('아구몬'), '아구몬>없는몬'] }, '아구몬').complete).toBe(true);
+    expect(routeProgress({}, '듀크몬')).toEqual({ done: [], total: 0, complete: false });
+    expect(routeTargets('워그레이몬')).toEqual(['오메가몬']); // 일반 진화가 없어도 조그레스 재료면 대상
+    expect(routeTargets('엑스브이몬')).toContain('파일드라몬');
+    expect(routeMedalCount({ routeMedals: ['아구몬', '없는몬'] })).toEqual({ done: 1, total: 198 });
+  });
+  it('마지막 길로 진화하면 문장과 알림이 한 번 나온다', () => {
+    const grown = (uid: number) => ({ ...newDigimon(uid, '패롯몬', () => 0.5), stageAge: 10 ** 7, hunger: 100 });
+    const rest = all('패롯몬').filter((r) => r !== '패롯몬>이글몬');
+    const r = evaluateEvolutions({ ...freshEggSave(), champion: true, evoRoutes: rest, digimon: [grown(1), grown(2)] }, () => 0.9);
+    expect(r.save.routeMedals).toEqual(['패롯몬']);
+    expect(r.events.filter((e) => e.type === 'routes')).toEqual([{ type: 'routes', species: '패롯몬' }]);
+    const again = evaluateEvolutions({ ...r.save, digimon: [grown(3)] }, () => 0.9);
+    expect(again.events.some((e) => e.type === 'routes')).toBe(false); expect(again.save.routeMedals).toEqual(['패롯몬']);
+  });
+  it('조그레스하면 몸과 짝 둘 다 길을 채운다', () => {
+    const put = (uid: number, id: string) => ({ ...newDigimon(uid, id, () => 0.5), bond: 100, cage: '조그레스 케이지', cageInstance: 'j' });
+    const r = jogress({ ...freshEggSave(), champion: true, digimon: [put(1, '워그레이몬'), put(2, '메탈가루몬')] }, 1, 2, () => 0.5);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.medals).toEqual(['워그레이몬', '메탈가루몬']); expect(r.save.routeMedals).toEqual(['워그레이몬', '메탈가루몬']);
+    expect(r.save.evoRoutes).toEqual(['워그레이몬>오메가몬', '메탈가루몬>오메가몬']);
+    // 조그레스를 세기 전 저장도 지금 함께 있는 짝에서 되살린다
+    expect(upgradeSave({ ...r.save, evoRoutes: [], routeMedals: [] }).routeMedals!.sort()).toEqual(['메탈가루몬', '워그레이몬']);
+  });
+  it('옛 저장은 이미 채운 종에 문장을 주고, 받은 문장은 길이 늘어나도 남는다', () => {
+    const up = upgradeSave({ ...freshEggSave(), evoRoutes: all('아구몬') });
+    expect(up.routeMedals).toEqual(['아구몬']);
+    const less = upgradeSave({ ...up, evoRoutes: all('아구몬').slice(1) });
+    expect(hasRouteMedal(less, '아구몬')).toBe(true); expect(newRouteMedals(less)).toEqual([]);
+    expect(newRouteCount(less, '아구몬')).toBe(1); expect(newRouteCount(up, '아구몬')).toBe(0); expect(newRouteCount({ evoRoutes: [] }, '아구몬')).toBe(0);
+    expect(upgradeSave(freshEggSave()).routeMedals).toEqual([]);
   });
 });

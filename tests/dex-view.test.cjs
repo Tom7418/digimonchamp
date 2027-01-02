@@ -145,3 +145,19 @@ test('진화형태: 모르는 종은 ???, 웹판 조그레스는 재료 종의 �
  assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-tab/);assert.match(fs.readFileSync('web/game.js','utf8'),/data-dex-unknown/);
  assert.match(fs.readFileSync('web/index.html','utf8'),/assets\/dex-text\.js/);
 });
+
+test('진화 루트를 모두 채운 종은 도감 목록과 큰 그림에 문장이 붙는다 (형규 지정 2027-01-02)',()=>{
+ const c=vm.createContext({window:{}});
+ for(const f of ['core.js','assets/dex/portraits.js','dex-view.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
+ const C=c.ChampCore,save=C.freshSave(0),no=C.DEX_ORDER.indexOf('아구몬')+1,all=C.routeTargets('아구몬').map(x=>C.evoRoute('아구몬',x));
+ save.seen=['아구몬','그레이몬'];save.evoRoutes=all.slice(0,3);save.routeMedals=[];
+ let html=c.window.dexViewHtml(C,save,no,String,'evo');
+ assert.match(html,/진화 루트 3 \/ 8/);assert.equal((html.match(/<li class=" went"/g)||[]).length,3);assert.doesNotMatch(html,/dex-route-medal|dex-route-mini/);
+ save.evoRoutes=all;save.routeMedals=['아구몬'];html=c.window.dexViewHtml(C,save,no,String,'status');
+ assert.match(html,/dex-route-medal/);assert.match(html,/루트 완성 1 \/ 198/);assert.equal((html.match(/dex-route-mini/g)||[]).length,1);
+ assert.match(html,/<b>루트 완성<\/b>/);assert.doesNotMatch(html,/새 루트/);
+ // 받은 뒤 루트가 늘면 문장은 남고 새 루트 수를 알린다
+ save.evoRoutes=all.slice(2);html=c.window.dexViewHtml(C,save,no,String,'evo');
+ assert.match(html,/dex-route-medal/);assert.match(html,/새 루트 2개/);assert.match(html,/dex-route-mini fresh/);assert.match(html,/루트 완성 1 \/ 198/);assert.match(html,/새 루트가 2개 생겼습니다/);
+ assert.ok(fs.existsSync('web/assets/ui/route-emblem.svg'));
+});

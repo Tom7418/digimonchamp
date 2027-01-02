@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(){const c=vm.createContext({window:{}});for(const f of ['core.js','assets/dex/portraits.js','dex-view.js','registry-view.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),c);
- const C=c.ChampCore,save=C.freshSave(0);save.champion=true;save.seen=['아구몬','워그레이몬','그레이몬'];save.met=['가루몬'];save.registry={그레이몬:1};save.digimon=[C.newDigimon(1,'아구몬'),C.newDigimon(2,'워그레이몬')];
+ const C=c.ChampCore,save=C.freshSave(0);save.champion=true;save.seen=['아구몬','워그레이몬','그레이몬'];save.met=['가루몬'];save.registry={그레이몬:1};save.digimon=[C.newDigimon(1,'아구몬'),C.newDigimon(2,'워그레이몬')].map(d=>({...d,eggs:1}));
  return {C,save,w:c.window,html:(...a)=>c.window.registryViewHtml(C,save,a[0]??null,String,a[1],a[2])};}
 test('목록은 도감과 같은 순서이고 완료·등록 가능·아는 종·모르는 종을 구분한다',()=>{
  const s=setup(),rows=s.w.registryRows(s.C,s.save),st=n=>rows.find(r=>r.id===n).state;
@@ -27,4 +27,9 @@ test('등록 전에는 키우고 있어도 어둡게, 등록하면 밝은 칸과
  const can=s.html(no('워그레이몬'));assert.match(can,/dex-original-stage reg-off/);assert.doesNotMatch(can,/reg-stamp/);
  const done=s.html(no('그레이몬'));assert.match(done,/dex-original-stage reg-on"/);assert.match(done,/reg-stamp/);
  assert.match(s.w.registryViewHtml(s.C,s.save,no('그레이몬'),String,'register','all',true),/reg-on reg-just/);
+});
+test('디지에그화를 거치지 않은 디지몬은 단추가 잠기고 까닭이 보인다 (형규 지정 2027-01-02)',()=>{
+ const s=setup();s.save.digimon[1].eggs=0;const html=s.html(s.C.DEX_ORDER.indexOf('워그레이몬')+1);
+ assert.match(html,/data-register="2" disabled/);assert.match(html,/디지에그화를 한 번 이상/);
+ assert.equal(s.w.registryRows(s.C,s.save).find(r=>r.id==='워그레이몬').state,'known');
 });

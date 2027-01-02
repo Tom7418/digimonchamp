@@ -3493,6 +3493,127 @@ var ChampCore = (function(exports) {
 			1
 		]
 	];
+	// src/core/mega-log.ts
+	/**
+	* 궁극체 이력 (웹판, 형규 지정 2027-01-02). 원작에 없다.
+	* 한 디지몬이 키워지는 동안 거친 '서로 다른 궁극체'를 적어 두고, 그 디지몬에게만 보상한다.
+	*  - 2종마다 능력치 +1%, 10종에 최대 5%. 디지에그화·챔피언십·등록 보너스 %와 더한다(곱하지 않음).
+	*  - 5종·10종에 이 디지몬의 개체값 하나를 한 단계 올릴 기회 1번씩. 안 쓰면 남아 있고 다른 디지몬에게 쓸 수 없다(챔피언십 보상과 다른 점).
+	*  - 진화하거나 조그레스해서 된 궁극체만 센다. 사냥으로 잡은 궁극체의 지금 모습은 세지 않는다.
+	*  - 조그레스하면 몸과 짝이 저마다 결과 종을 적는다. 함께 있는 동안 능력치 보너스는 둘 중 큰 쪽(디지에그화 보너스와 같은 방식).
+	* 이력은 디지에그가 되고 다시 태어나도 남는다.
+	*/
+	var MEGA_LOG = {
+		kindsPerPercent: 2,
+		maxPercent: 5,
+		pickAt: [5, 10]
+	};
+	var isMega = (id) => !!id && !!SPECIES[id] && getSpecies(id).stage === 6;
+	/** 이 디지몬이 거친 서로 다른 궁극체 수 */
+	var megaCount = (d) => new Set(d?.megas ?? []).size;
+	var percentOf = (kinds) => Math.min(MEGA_LOG.maxPercent, Math.floor(kinds / MEGA_LOG.kindsPerPercent));
+	/** 이력으로 붙는 능력치 보너스 %. 조그레스 몸은 짝과 큰 쪽 */
+	var megaBonusPercent = (d) => percentOf(Math.max(megaCount(d), megaCount(d?.jogress?.partner)));
+	/** 아직 쓰지 않은 이 디지몬 전용 개체값 올리기 횟수 */
+	var megaPicksLeft = (d) => Math.max(0, MEGA_LOG.pickAt.filter((n) => megaCount(d) >= n).length - (d?.megaPicks ?? 0));
+	/** 다음 보상까지: 몇 종이 되면 무엇을 받는가. 다 받았으면 null */
+	function nextMegaReward(kinds) {
+		for (let n = kinds + 1; n <= Math.max(MEGA_LOG.maxPercent * MEGA_LOG.kindsPerPercent, ...MEGA_LOG.pickAt); n++) {
+			const percent = percentOf(n) > percentOf(n - 1) ? percentOf(n) : void 0, pick = MEGA_LOG.pickAt.some((p) => p === n);
+			if (percent || pick) return {
+				at: n,
+				...percent ? { percent } : {},
+				...pick ? { pick } : {}
+			};
+		}
+		return null;
+	}
+	/**
+	* 육성 화면 초상 칸의 테두리 단계 (형규 지정 2027-01-02). from = 그 단계가 시작되는 종 수.
+	* 0~1 회색 · 2~3 브론즈 · 4~5 실버 · 6~7 골드 · 8~9 플래티넘 · 10 이상 다이아
+	*/
+	var MEGA_TIERS = [
+		{
+			id: "gray",
+			name: "회색",
+			from: 0
+		},
+		{
+			id: "bronze",
+			name: "브론즈",
+			from: 2
+		},
+		{
+			id: "silver",
+			name: "실버",
+			from: 4
+		},
+		{
+			id: "gold",
+			name: "골드",
+			from: 6
+		},
+		{
+			id: "platinum",
+			name: "플래티넘",
+			from: 8
+		},
+		{
+			id: "diamond",
+			name: "다이아",
+			from: 10
+		}
+	];
+	var megaTier = (kinds) => [...MEGA_TIERS].reverse().find((t) => kinds >= t.from) ?? MEGA_TIERS[0];
+	/** to로 진화하면 이력이 몇 종이 되는가. 새 궁극체가 아니면 undefined (진화 알림용) */
+	var newMegaCount = (d, to) => isMega(to) && !d?.megas?.includes(to) ? megaCount(d) + 1 : void 0;
+	/** 진화한 종을 이력에 더한다. 궁극체가 아니거나 이미 있으면 그대로 */
+	function withMega(d, to) {
+		return newMegaCount(d, to) === void 0 ? d : {
+			...d,
+			megas: [...d.megas ?? [], to]
+		};
+	}
+	/** 진화로 바뀐 몸에 이력을 적는다. 조그레스한 몸이 일반 궁극체로 진화하면 짝도 함께 거친 것으로 본다 */
+	function logMega(d, to) {
+		const own = withMega(d, to);
+		return own.jogress && isMega(to) ? {
+			...own,
+			jogress: {
+				...own.jogress,
+				partner: withMega(own.jogress.partner, to)
+			}
+		} : own;
+	}
+	/**
+	* 이력이 없던 저장: 지금 모습과 기억에 남은 궁극체(최대 2종)로 한 번만 채운다. 그보다 전에 거친 궁극체는 기록이 없어 알 수 없다.
+	* 사냥으로 잡았는지도 옛 저장에는 남아 있지 않아 지금 모습은 모두 센다.
+	*/
+	function upgradeMegaLog(save) {
+		if (save.megaLog || !Array.isArray(save.digimon)) return save;
+		const fill = (d) => {
+			const own = [
+				d.memory?.second?.[6],
+				d.memory?.first?.[6],
+				d.isEgg ? void 0 : d.speciesId
+			].filter(isMega).reduce((x, id) => withMega(x, id), d);
+			return own.jogress?.partner ? {
+				...own,
+				jogress: {
+					...own.jogress,
+					partner: withMega(fill({
+						...own.jogress.partner,
+						jogress: void 0
+					}), d.speciesId)
+				}
+			} : own;
+		};
+		return {
+			...save,
+			megaLog: 1,
+			digimon: save.digimon.map(fill)
+		};
+	}
 	// src/core/stats.ts
 	/** 원본 재탄생 횟수 보정표. 99의 별도 분기 공백도 임의로 보정하지 않는다. */
 	function rebirthPercent(eggs) {
@@ -3553,12 +3674,12 @@ var ChampCore = (function(exports) {
 	}
 	/** 이 개체가 그 종일 때 늘 더해지는 보너스 값: 지금 능력치 × 보너스% (HP는 10 단위로 내림). tamerPercent = 챔피언십 우승 보너스(champion-reward.ts), 디지에그화 %와 더한다 */
 	function ceilingBonusAmount(d, id, key, value, tamerPercent = 0) {
-		const pct = typeof id === "number" ? 0 : eggBonusPercent(d) + tamerPercent;
+		const pct = typeof id === "number" ? 0 : eggBonusPercent(d) + megaBonusPercent(d) + tamerPercent;
 		if (!(pct > 0) || !(value > 0)) return 0;
 		const raw = Math.floor(value * pct / 100);
 		return key === "hp" ? Math.floor(raw / 10) * 10 : raw;
 	}
-	/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 + 챔피언십 우승 보너스(tamerPercent) */
+	/** 배틀·화면에 쓰는 능력치 = 훈련한 능력치 + 디지에그화 보너스 + 궁극체 이력 보너스 + 챔피언십 우승 보너스(tamerPercent) */
 	function effectiveStats(d, tamerPercent = 0) {
 		if (d.isEgg) return { ...d.stats };
 		return Object.fromEntries(STAT_KEYS.map((k) => [k, d.stats[k] + ceilingBonusAmount(d, d.speciesId, k, d.stats[k], tamerPercent)]));
@@ -4387,6 +4508,22 @@ var ChampCore = (function(exports) {
 		const rate = Math.min(.999, (q - GRADE_FLOOR[i]) / (GRADE_FLOOR[i + 1] - GRADE_FLOOR[i]));
 		return GRADE_FLOOR[i + 1] + rate * (GRADE_FLOOR[i + 2] - GRADE_FLOOR[i + 1]);
 	}
+	/** 궁극체 이력(5종·10종)으로 받은 횟수로 이 디지몬의 개체값 하나를 한 단계 올린다. 올릴 수 없으면 저장을 그대로 돌려준다 */
+	function raiseMegaPotential(save, uid, key) {
+		const d = save.digimon.find((x) => x.uid === uid), next = raisedPotential(d?.potential?.[key]);
+		if (!d || d.isEgg || next === null || !megaPicksLeft(d)) return save;
+		return {
+			...save,
+			digimon: save.digimon.map((x) => x.uid === uid ? {
+				...x,
+				megaPicks: (x.megaPicks ?? 0) + 1,
+				potential: {
+					...x.potential,
+					[key]: next
+				}
+			} : x)
+		};
+	}
 	/** 이 디지몬에서 올릴 수 있는 개체값인가 (알·S·남은 횟수 없음은 안 됨) */
 	var canRaisePotential = (save, d, key) => championPicksLeft(save) > 0 && !!d && !d.isEgg && raisedPotential(d.potential?.[key]) !== null;
 	/** 개체값 하나를 한 단계 올리고 횟수를 하나 쓴다. 올릴 수 없으면 저장을 그대로 돌려준다 */
@@ -4410,6 +4547,8 @@ var ChampCore = (function(exports) {
 	/**
 	* 디지몬 등록 (2회차 도감 보상, 웹판 — 원작에 없음. 형규 지정 2026-12-15 ~ 2027-01-01).
 	*  - 챔피언십 본선에서 처음 우승하면 열린다. 키운 디지몬을 등록하면 사육장에서 떠나고(되돌릴 수 없음) 그 종의 점수를 한 번 받는다.
+	*  - 디지에그화를 한 번 이상 거친 디지몬만 등록할 수 있다(형규 지정 2027-01-02). 사냥으로 잡아 바로 등록하는 것을 막는다.
+	*    조그레스한 몸은 몸과 짝 가운데 한쪽만 거쳤어도 된다(디지에그화 보너스와 같은 기준). 이미 등록한 종은 그대로 둔다.
 	*  - 유년기Ⅰ부터 등록할 수 있다. 점수: 1·1·2·3·4·5, 조그레스 완전체 5·조그레스 궁극체 6. 조그레스한 디지몬은 짝도 함께 떠난다.
 	*  - 보상은 50점마다 받는다(형규 지정). 능력치 합계는 10%까지.
 	* 마지막 단계 1,000점은 앞으로 늘어날 종까지 본 값이다: 지금 233종 734점, 추가 예정 123종을 모두 넣으면 약 1,098점.
@@ -4539,6 +4678,8 @@ var ChampCore = (function(exports) {
 		capacity: (v) => `사육 용량 +${v}G`,
 		prize: (v) => `배틀 상금 +${v}%`
 	};
+	/** 등록에 필요한 디지에그화 횟수 */
+	var REGISTRY_MIN_EGGS = 1;
 	function registryPoint(speciesId) {
 		if (!SPECIES[speciesId]) return 0;
 		const stage = getSpecies(speciesId).stage;
@@ -4574,6 +4715,7 @@ var ChampCore = (function(exports) {
 		if (!d) return "디지몬을 찾을 수 없습니다.";
 		if (d.isEgg) return "디지에그는 등록할 수 없습니다.";
 		if (save.registry?.[d.speciesId] !== void 0) return "이미 등록한 종입니다.";
+		if (Math.max(d.eggs ?? 0, d.jogress?.partner?.eggs ?? 0) < 1) return "디지에그화를 한 번 이상 거친 디지몬만 등록할 수 있습니다.";
 		if (save.digimon.length <= 1) return "마지막 디지몬은 등록할 수 없습니다.";
 		return null;
 	}
@@ -4795,14 +4937,14 @@ var ChampCore = (function(exports) {
 		0,
 		64,
 		74,
-		96,
-		128,
-		160,
-		172,
-		192,
-		216,
-		240,
-		300
+		104,
+		136,
+		180,
+		202,
+		256,
+		282,
+		308,
+		360
 	];
 	var CAGE_SPACE_BY_RANK = [
 		0,
@@ -4822,7 +4964,7 @@ var ChampCore = (function(exports) {
 	*  랭크를 9(마스터)로 올리고 +0xEE0 = 1. 그래서 챔프 + 타이틀 전부 = 마스터 = 프리 티켓 (안내 메일 0x5A) */
 	var hasFreeTicket = (save) => !!save.champion && TITLES.length > 0 && TITLES.every((t) => save.titles.includes(t.id));
 	/** 사육 용량 = 랭크 용량 + 디지몬 등록 보상(registry.ts) */
-	var capacityOf = (save) => (CAPACITY_BY_RANK[tamerRank(save)] ?? 300) + registryBonus(save).capacity;
+	var capacityOf = (save) => (CAPACITY_BY_RANK[tamerRank(save)] ?? CAPACITY_BY_RANK[10]) + registryBonus(save).capacity;
 	var cageSpaceOf = (save) => CAGE_SPACE_BY_RANK[tamerRank(save)] ?? 28;
 	var CHAMP_SEASON = 2;
 	var CHAMP_DAY = 5;
@@ -7759,6 +7901,71 @@ var ChampCore = (function(exports) {
 	}
 	/** 상점에 낼 플러그인 (가지지 않았고 해금된 것). 최대 소지 수는 모두 1 */
 	var shopPlugins = (save) => PLUGINS.filter((p) => !(save.plugins ?? []).includes(p.id) && itemUnlocked(save, p.name));
+	// src/data/jogress.txt?raw
+	var jogress_default = "# 조그레스 조합 (웹판, 원작에 없음 — docs/jogress.md). 결과|재료1,재료2 (순서 상관없음)\n# 그림이 준비된 조합만 넣는다. 결과 종은 src/data/added-digimon.json에 span(훈련 범위 칸 수)과 함께 둔다\n파일드라몬|엑스브이몬,스팅몬\n실피드몬|아큐라몬,가트몬\n오메가몬|워그레이몬,메탈가루몬\n엑자몬|슬레이어드라몬,브레이크드라몬\n토우몬|황금아르마몬,엔젤몬\n";
+	// src/core/route-log.ts
+	/**
+	* 진화 루트 완성 (웹판, 형규 지정 2027-01-02). 한 종에서 갈 수 있는 진화를 모두 직접 해 보면 도감에 금색 문장이 붙는다.
+	*  - 원작 도감도 그 길로 진화시켜 본 종만 진화형태에 그림을 보인다(테이머 +0x5C6). 보상(문장)은 웹판 추가.
+	*  - 세는 길은 save.evoRoutes: 진화표에 있는 진화(care.ts learnRoutes)와 조그레스(jogress.ts, 몸과 짝 둘 다). 기억 진화는 세지 않는다.
+	*  - 갈래가 하나뿐인 종(완전체 39종 등)은 한 번만 진화해도 받고, 여럿이면 모두 채워야 받는다. 조그레스 재료가 되는 종은 조그레스까지 해야 한다.
+	*    일반 진화가 없는 궁극체도 조그레스 재료면(워그레이몬 등) 대상이 된다.
+	*  - 문장은 save.routeMedals에 따로 적는다. 나중에 그 종에 새 진화가 생겨 다시 덜 채운 상태가 되어도 받은 문장은 남는다.
+	*/
+	var evoRoute = (from, to) => `${from}>${to}`;
+	/** 이 종에서 진화표나 조그레스로 갈 수 있는 종 (같은 종으로 가는 조건이 여럿이면 한 번) */
+	var routeTargets = (id) => SPECIES[id] ? [.../* @__PURE__ */ new Set([...getSpecies(id).evos.map((e) => e.to), ...jogressPartnersOf(id).map((j) => j.result)])] : [];
+	function routeProgress(save, id) {
+		const known = new Set(save.evoRoutes ?? []), targets = routeTargets(id), done = targets.filter((to) => known.has(evoRoute(id, to)));
+		return {
+			done,
+			total: targets.length,
+			complete: targets.length > 0 && done.length === targets.length
+		};
+	}
+	/** 문장을 받은 종인가 */
+	var hasRouteMedal = (save, id) => !!save.routeMedals?.includes(id);
+	/** 문장을 받은 뒤 새로 생겨 아직 안 가 본 루트 수 (형규 지정 2027-01-02: 문장은 뺏지 않고 새 루트만 알린다) */
+	function newRouteCount(save, id) {
+		if (!hasRouteMedal(save, id)) return 0;
+		const { done, total } = routeProgress(save, id);
+		return total - done.length;
+	}
+	/** 문장을 받을 수 있는 종 수와 받은 수 */
+	var routeMedalCount = (save) => ({
+		done: (save.routeMedals ?? []).filter((id) => SPECIES[id]).length,
+		total: Object.keys(SPECIES).filter((id) => routeTargets(id).length).length
+	});
+	/** 길을 모두 채웠는데 아직 문장이 없는 종 */
+	var newRouteMedals = (save, ids = Object.keys(SPECIES)) => [...new Set(ids)].filter((id) => !hasRouteMedal(save, id) && routeProgress(save, id).complete);
+	/** 조그레스한 길을 몸과 짝 둘 다에 적고, 새로 완성한 종을 돌려준다 */
+	function learnJogress(save, parts, result) {
+		const routes = [.../* @__PURE__ */ new Set([...save.evoRoutes ?? [], ...parts.map((id) => evoRoute(id, result))])];
+		const next = {
+			...save,
+			evoRoutes: routes
+		}, medals = newRouteMedals(next, parts);
+		return {
+			save: medals.length ? {
+				...next,
+				routeMedals: [...save.routeMedals ?? [], ...medals]
+			} : next,
+			medals
+		};
+	}
+	/** 조그레스를 길로 세기 전 저장: 지금 함께 있는 몸과 짝에서 조그레스한 길을 되살린다. 몸이 그 뒤 일반 궁극체로 진화했으면 기억에서 찾는다 */
+	function jogressRoutesOf(digimon) {
+		return digimon.flatMap((d) => {
+			const partner = d.jogress?.partner?.speciesId, result = [
+				d.speciesId,
+				d.memory?.first?.[5],
+				d.memory?.first?.[6]
+			].find((id) => id && isJogressSpecies(id));
+			if (!partner || !result) return [];
+			const mate = jogressPartnersOf(partner).find((j) => j.result === result)?.partner;
+			return mate && jogressResult(partner, mate) === result ? [evoRoute(partner, result), evoRoute(mate, result)] : [];
+		});
+	}
 	// src/core/jogress.ts
 	/**
 	* 조그레스 진화 (웹판 규칙, 원작 디지몬 챔피언십에는 없음 — docs/jogress.md '한눈에 보기'가 기준).
@@ -7766,7 +7973,7 @@ var ChampCore = (function(exports) {
 	* 먼저 넣은 쪽이 몸(uid·이름·성격·유대), 나중 쪽은 몸 안 jogress.partner에 통째로 보관한다. 분리 기능은 없다.
 	* 수명 끝에 몸과 짝이 각자 알로 돌아간다(care.ts toEgg).
 	*/
-	var JOGRESS = "# 조그레스 조합 (웹판, 원작에 없음 — docs/jogress.md). 결과|재료1,재료2 (순서 상관없음)\n# 그림이 준비된 조합만 넣는다. 결과 종은 src/data/added-digimon.json에 span(훈련 범위 칸 수)과 함께 둔다\n파일드라몬|엑스브이몬,스팅몬\n실피드몬|아큐라몬,가트몬\n오메가몬|워그레이몬,메탈가루몬\n엑자몬|슬레이어드라몬,브레이크드라몬\n토우몬|황금아르마몬,엔젤몬\n".split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
+	var JOGRESS = jogress_default.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
 		const [result, parts] = l.split("|");
 		const [a, b] = parts.split(",");
 		return {
@@ -7879,7 +8086,7 @@ var ChampCore = (function(exports) {
 			resistance[k] = Math.max(b.min, Math.min(b.max, Math.round(raw))) - base[k];
 		}
 		const ap = Object.fromEntries(Object.keys(body.ap).map((k) => [k, 0]));
-		const kept = { ...partner };
+		const kept = withMega({ ...partner }, to);
 		const next = {
 			...body,
 			speciesId: to,
@@ -7901,12 +8108,14 @@ var ChampCore = (function(exports) {
 			crampedMinutes: 0,
 			jogress: { partner: kept }
 		};
-		const digimon = save.digimon.filter((d) => d.uid !== partnerUid).map((d) => d.uid === bodyUid ? next : d);
+		const digimon = save.digimon.filter((d) => d.uid !== partnerUid).map((d) => d.uid === bodyUid ? withMega(next, to) : d);
+		const learned = learnJogress(save, [body.speciesId, partner.speciesId], to);
 		return {
 			ok: true,
 			result: to,
+			medals: learned.medals,
 			save: {
-				...save,
+				...learned.save,
 				digimon,
 				seen: save.seen.includes(to) ? save.seen : [...save.seen, to]
 			}
@@ -8521,6 +8730,9 @@ var ChampCore = (function(exports) {
 		});
 		if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
 		s.evoRoutes = Array.isArray(s.evoRoutes) ? s.evoRoutes.filter((r) => typeof r === "string") : seedEvoRoutes(s.digimon);
+		s.evoRoutes = [.../* @__PURE__ */ new Set([...s.evoRoutes, ...jogressRoutesOf(Array.isArray(s.digimon) ? s.digimon : [])])];
+		s.routeMedals = Array.isArray(s.routeMedals) ? s.routeMedals.filter((id) => typeof id === "string") : [];
+		s.routeMedals = [...s.routeMedals, ...newRouteMedals(s)];
 		if (typeof s.tamerName !== "string" || !s.tamerName.trim()) {
 			delete s.tamerName;
 			delete s.tamerRenames;
@@ -8553,7 +8765,7 @@ var ChampCore = (function(exports) {
 				...fixResistNames(d)
 			};
 		});
-		return s;
+		return upgradeMegaLog(s);
 	}
 	/** 예전 훈련 기록은 빛·어둠 내성 이름이 서로 바뀌어 있었다. 한 번만 맞바꾸고 resistVersion 1을 붙인다 */
 	function fixResistNames(d) {
@@ -8617,6 +8829,7 @@ var ChampCore = (function(exports) {
 			qualifiedYear: null,
 			champion: false,
 			nextUid: 2,
+			megaLog: 1,
 			seen: ["깜몬"],
 			lastSavedAt: now
 		};
@@ -8688,8 +8901,12 @@ var ChampCore = (function(exports) {
 			stress: Math.min(50, d.stress ?? 0)
 		};
 		if (bonus) addBond(next, BOND.evolve);
-		return next;
+		return logMega(next, to);
 	}
+	var megaNews = (d, to) => {
+		const mega = newMegaCount(d, to);
+		return mega === void 0 ? {} : { mega };
+	};
 	/** 진화표에서 이 후보가 마지막이 아닌가 (원본 +0x1F0 = 고른 후보가 마지막, 0x21167AC) */
 	function evoBonus(d, normal) {
 		if (!normal) return false;
@@ -8749,15 +8966,24 @@ var ChampCore = (function(exports) {
 			ratio
 		};
 	}
-	var evoRoute = (from, to) => `${from}>${to}`;
 	/** 진화한 길을 적는다. 기억 진화는 조건을 채운 것이 아니라서, 진화표에 없는 길(조그레스)은 조건이 없어서 뺀다 */
 	function learnRoutes(save, events) {
 		const known = new Set(save.evoRoutes), before = known.size;
 		for (const e of events) if (e.type === "evolved" && !e.memory && getSpecies(e.from).evos.some((x) => x.to === e.to)) known.add(evoRoute(e.from, e.to));
-		return known.size === before ? save : {
+		if (known.size === before) return save;
+		const next = {
 			...save,
 			evoRoutes: [...known]
 		};
+		const medals = newRouteMedals(next, events.flatMap((e) => e.type === "evolved" ? [e.from] : []));
+		for (const species of medals) events.push({
+			type: "routes",
+			species
+		});
+		return medals.length ? {
+			...next,
+			routeMedals: [...save.routeMedals ?? [], ...medals]
+		} : next;
 	}
 	/** 진화한 길 기록이 없던 저장: 지금 디지몬이 이번 생에 거쳐 온 세대(memory)로 채운다.
 	*  유년기Ⅰ 기억은 야생·상점 디지몬에게 임의로 넣은 값일 수 있어(seedMemory) 쓰지 않는다 */
@@ -8792,7 +9018,8 @@ var ChampCore = (function(exports) {
 					uid: d.uid,
 					from: d.speciesId,
 					to: evo.to,
-					...evo.memory ? { memory: true } : {}
+					...evo.memory ? { memory: true } : {},
+					...megaNews(d, evo.to)
 				});
 				seen.add(evo.to);
 				evolved.add(d.uid);
@@ -9393,7 +9620,8 @@ var ChampCore = (function(exports) {
 							uid: d.uid,
 							from: sp.id,
 							to: evo.to,
-							...evo.memory ? { memory: true } : {}
+							...evo.memory ? { memory: true } : {},
+							...megaNews(d, evo.to)
 						});
 						return evolveDigimon(d, evo.to, ctx.rng, evo.bonus);
 					}
@@ -9626,7 +9854,8 @@ var ChampCore = (function(exports) {
 				uid: d.uid,
 				from: sp.id,
 				to: evo.to,
-				...evo.memory ? { memory: true } : {}
+				...evo.memory ? { memory: true } : {},
+				...megaNews(d, evo.to)
 			});
 			return evolveDigimon(d, evo.to, ctx.rng, evo.bonus);
 		}
@@ -10318,6 +10547,8 @@ var ChampCore = (function(exports) {
 				ap: stored.ap,
 				eggs: stored.eggs,
 				memory: stored.memory,
+				...stored.megas ? { megas: stored.megas } : {},
+				...stored.megaPicks ? { megaPicks: stored.megaPicks } : {},
 				...stored.potential ? { potential: stored.potential } : {}
 			}))
 		};
@@ -22290,7 +22521,7 @@ var ChampCore = (function(exports) {
 		const out = {};
 		STAT_KEYS.forEach((k, i) => {
 			const { min } = statBounds(speciesId, k), max = potentialCap(statBounds(speciesId, k).max, 1, k);
-			const extra = Math.floor(max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent + 10) / 100);
+			const extra = Math.floor(max * (CEILING_BONUS.maxEggs * CEILING_BONUS.perEgg + CHAMPION_BONUS.maxPercent + 10 + MEGA_LOG.maxPercent) / 100);
 			out[k] = Math.max(min, Math.min(max + (k === "hp" ? Math.floor(extra / 10) * 10 : extra), Math.round(Number(stats[i]) || 0)));
 		});
 		const r = {};
@@ -22847,6 +23078,8 @@ var ChampCore = (function(exports) {
 	exports.MEAT_MAX = MEAT_MAX;
 	exports.MEAT_REACH = MEAT_REACH;
 	exports.MEAT_UNIT = MEAT_UNIT;
+	exports.MEGA_LOG = MEGA_LOG;
+	exports.MEGA_TIERS = MEGA_TIERS;
 	exports.MEMORY_CARDS = MEMORY_CARDS;
 	exports.MEMORY_SEED_AVOID = MEMORY_SEED_AVOID;
 	exports.MINE_BOX = MINE_BOX;
@@ -22897,6 +23130,7 @@ var ChampCore = (function(exports) {
 	exports.REACTION_ANIM_FRAMES = REACTION_ANIM_FRAMES;
 	exports.REGISTRY_JOGRESS_POINTS = REGISTRY_JOGRESS_POINTS;
 	exports.REGISTRY_LABEL = REGISTRY_LABEL;
+	exports.REGISTRY_MIN_EGGS = REGISTRY_MIN_EGGS;
 	exports.REGISTRY_POINTS = REGISTRY_POINTS;
 	exports.REGISTRY_REWARDS = REGISTRY_REWARDS;
 	exports.REGISTRY_STAT_MAX = REGISTRY_STAT_MAX;
@@ -23168,6 +23402,7 @@ var ChampCore = (function(exports) {
 	exports.hasFinalTicket = hasFinalTicket;
 	exports.hasFreeTicket = hasFreeTicket;
 	exports.hasOriginalCapacity = hasOriginalCapacity;
+	exports.hasRouteMedal = hasRouteMedal;
 	exports.hasStatus = hasStatus;
 	exports.heal = heal;
 	exports.hintText = hintText;
@@ -23214,9 +23449,11 @@ var ChampCore = (function(exports) {
 	exports.jogressPairs = jogressPairs;
 	exports.jogressPartnersOf = jogressPartnersOf;
 	exports.jogressResult = jogressResult;
+	exports.jogressRoutesOf = jogressRoutesOf;
 	exports.judgeWinner = judgeWinner;
 	exports.keepDistance = keepDistance;
 	exports.latchFarmLife = latchFarmLife;
+	exports.learnJogress = learnJogress;
 	exports.leaveFarmProtein = leaveFarmProtein;
 	exports.lifeEndWarning = lifeEndWarning;
 	exports.lifespanOf = lifespanOf;
@@ -23224,6 +23461,7 @@ var ChampCore = (function(exports) {
 	exports.linkEntrants = linkEntrants;
 	exports.linkMemberOf = linkMemberOf;
 	exports.linkOwnEntrant = linkOwnEntrant;
+	exports.logMega = logMega;
 	exports.magnetSticks = magnetSticks;
 	exports.mailArchive = mailArchive;
 	exports.mailEvent = mailEvent;
@@ -23238,6 +23476,10 @@ var ChampCore = (function(exports) {
 	exports.meatBite = meatBite;
 	exports.medalSlots = medalSlots;
 	exports.meets = meets;
+	exports.megaBonusPercent = megaBonusPercent;
+	exports.megaCount = megaCount;
+	exports.megaPicksLeft = megaPicksLeft;
+	exports.megaTier = megaTier;
 	exports.meleeTargets = meleeTargets;
 	exports.memoryEvolution = memoryEvolution;
 	exports.migrateTitleIds = migrateTitleIds;
@@ -23245,7 +23487,11 @@ var ChampCore = (function(exports) {
 	exports.napBlocked = napBlocked;
 	exports.naturalStatWidth = naturalStatWidth;
 	exports.newDigimon = newDigimon;
+	exports.newMegaCount = newMegaCount;
+	exports.newRouteCount = newRouteCount;
+	exports.newRouteMedals = newRouteMedals;
 	exports.newUnlocks = newUnlocks;
+	exports.nextMegaReward = nextMegaReward;
 	exports.nextMorningClock = nextMorningClock;
 	exports.nextRegistryReward = nextRegistryReward;
 	exports.npcTeam = npcTeam;
@@ -23294,6 +23540,7 @@ var ChampCore = (function(exports) {
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueHintMail = queueHintMail;
 	exports.queueMails = queueMails;
+	exports.raiseMegaPotential = raiseMegaPotential;
 	exports.raisePotential = raisePotential;
 	exports.raisedPotential = raisedPotential;
 	exports.raisedStats = raisedStats;
@@ -23352,6 +23599,9 @@ var ChampCore = (function(exports) {
 	exports.ropeSnapDistance = ropeSnapDistance;
 	exports.ropeStartleLift = ropeStartleLift;
 	exports.ropeTick = ropeTick;
+	exports.routeMedalCount = routeMedalCount;
+	exports.routeProgress = routeProgress;
+	exports.routeTargets = routeTargets;
 	exports.runBattle = runBattle;
 	exports.sceneMail = sceneMail;
 	exports.sceneMailOf = sceneMailOf;
@@ -23425,6 +23675,7 @@ var ChampCore = (function(exports) {
 	exports.unlockText = unlockText;
 	exports.upcoming = upcoming;
 	exports.upcomingMatches = upcomingMatches;
+	exports.upgradeMegaLog = upgradeMegaLog;
 	exports.upgradeSave = upgradeSave;
 	exports.upgradeStats = upgradeStats;
 	exports.useGear = useGear;
@@ -23441,5 +23692,6 @@ var ChampCore = (function(exports) {
 	exports.wildSleepSeconds = wildSleepSeconds;
 	exports.wildWanderStarts = wildWanderStarts;
 	exports.wireEnd = wireEnd;
+	exports.withMega = withMega;
 	return exports;
 })({});

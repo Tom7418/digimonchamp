@@ -33,3 +33,5 @@ export * from './core/foe-growth';
 export * from './core/championship-growth';
 export * from './core/champion-reward';
 export * from './core/registry';
+export * from './core/mega-log';
+export * from './core/route-log';

@@ -1,6 +1,8 @@
 /**
  * 디지몬 등록 (2회차 도감 보상, 웹판 — 원작에 없음. 형규 지정 2026-12-15 ~ 2027-01-01).
  *  - 챔피언십 본선에서 처음 우승하면 열린다. 키운 디지몬을 등록하면 사육장에서 떠나고(되돌릴 수 없음) 그 종의 점수를 한 번 받는다.
+ *  - 디지에그화를 한 번 이상 거친 디지몬만 등록할 수 있다(형규 지정 2027-01-02). 사냥으로 잡아 바로 등록하는 것을 막는다.
+ *    조그레스한 몸은 몸과 짝 가운데 한쪽만 거쳤어도 된다(디지에그화 보너스와 같은 기준). 이미 등록한 종은 그대로 둔다.
  *  - 유년기Ⅰ부터 등록할 수 있다. 점수: 1·1·2·3·4·5, 조그레스 완전체 5·조그레스 궁극체 6. 조그레스한 디지몬은 짝도 함께 떠난다.
  *  - 보상은 50점마다 받는다(형규 지정). 능력치 합계는 10%까지.
  * 마지막 단계 1,000점은 앞으로 늘어날 종까지 본 값이다: 지금 233종 734점, 추가 예정 123종을 모두 넣으면 약 1,098점.
@@ -27,6 +29,8 @@ export const REGISTRY_STAT_MAX = 10;
 export const REGISTRY_LABEL: Record<RegistryKind, (v: number) => string> = {
   stat: (v) => `모든 능력치 +${v}%`, capacity: (v) => `사육 용량 +${v}G`, prize: (v) => `배틀 상금 +${v}%`,
 };
+/** 등록에 필요한 디지에그화 횟수 */
+export const REGISTRY_MIN_EGGS = 1;
 type Source = Partial<Pick<SaveData, 'registry'>>;
 
 export function registryPoint(speciesId: string): number {
@@ -59,6 +63,7 @@ export function registerReason(save: SaveData, d: Digimon | undefined): string |
   if (!d) return '디지몬을 찾을 수 없습니다.';
   if (d.isEgg) return '디지에그는 등록할 수 없습니다.';
   if (save.registry?.[d.speciesId] !== undefined) return '이미 등록한 종입니다.';
+  if (Math.max(d.eggs ?? 0, d.jogress?.partner?.eggs ?? 0) < REGISTRY_MIN_EGGS) return '디지에그화를 한 번 이상 거친 디지몬만 등록할 수 있습니다.';
   if (save.digimon.length <= 1) return '마지막 디지몬은 등록할 수 없습니다.';
   return null;
 }

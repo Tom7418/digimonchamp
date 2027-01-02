@@ -63,10 +63,13 @@
    const items=[...info.next.map(id=>({id})),...info.jogressAs.map(j=>({id:j.result,jog:j.partner}))];
    // 조그레스 가지: 이 디지몬 혼자서는 안 되고 짝이 같은 조그레스 케이지에 함께 있어야 한다는 것을 짝 카드로 보인다 (형규 지정 2026-12-28)
    const jogTag=it=>it.jog?`<div class="dex-jog-need"><small>조그레스 · 함께 필요</small><div class="pair"><b>+</b>${card(it.jog,false,true)}</div></div>`:'';
-   const branches=items.length?`<ul class="dex-tree-branches">${items.map(it=>`<li${it.jog?' class="jog"':''}>${card(it.id)}${jogTag(it)}</li>`).join('')}</ul>`:'';
+   const branches=items.length?`<ul class="dex-tree-branches">${items.map(it=>`<li class="${it.jog?'jog':''}${save.evoRoutes?.includes(C.evoRoute(pick.id,it.id))?' went':''}">${card(it.id)}${jogTag(it)}</li>`).join('')}</ul>`:'';
    // 조그레스로 태어나는 디지몬: 재료 두 마리가 모두 있어야 함을 위에 따로 보인다
    const from=info.jogressFrom?`<div class="dex-jog-from"><h4>조그레스 재료 <small>두 마리가 조그레스 케이지에 함께 있어야 합니다</small></h4><div class="row">${card(info.jogressFrom[0],false,true)}<b>+</b>${card(info.jogressFrom[1],false,true)}<b>→</b>${card(pick.id,true,true)}</div></div>`:'';
-   return `${from}<div class="dex-tree${items.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${items.length?'':'<p class="hint">더 이상 진화하지 않습니다.</p>'}`;
+   // 진화 루트: 직접 진화시켜 본 길의 수와 ✓ (형규 지정 2027-01-02, core route-log.ts). 조그레스도 세고 기억 진화는 세지 않는다
+   const route=C.routeProgress(save,pick.id),got=C.hasRouteMedal(save,pick.id);
+   const routeLine=route.total?`<p class="dex-route${got?' done':''}"><b>진화 루트 ${route.done.length} / ${route.total}</b><span>${got?(route.complete?'모든 길로 진화시켜 문장을 받았습니다.':`업데이트로 새 루트가 ${route.total-route.done.length}개 생겼습니다. 받은 문장은 그대로 남습니다.`):'직접 진화시킨 길을 모두 채우면 문장을 받습니다. 조그레스도 세고, 기억 진화는 세지 않습니다.'}</span></p>`:'';
+   return `${routeLine}${from}<div class="dex-tree${items.length?'':' leaf'}"><div class="dex-tree-root">${card(pick.id,true)}</div>${branches}</div>${items.length?'':'<p class="hint">더 이상 진화하지 않습니다.</p>'}`;
   }
   // 스테이터스: 원작과 같은 네 줄
   return `<dl class="dex-stats"><dt>이름</dt><dd>${esc(pick.name)}</dd><dt>속성</dt><dd>${esc(pick.attr)}</dd><dt>세대</dt><dd>${esc(pick.stage)}</dd><dt>종족</dt><dd>${esc(pick.family)}</dd></dl>`;
@@ -81,7 +84,9 @@
   const tabs=`<div class="dex-tabs" role="tablist">${root.DEX_TABS.map(([k,l])=>`<button type="button" role="tab" data-dex-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>`;
   // 위: 원작 그림 칸 + 번호·이름·짧은 정보, 아래: 네 쪽 탭과 내용(전체 폭)
   // 번호와 이름은 그림 위 이름 띠에 함께 (따로 있던 이름·번호 칸은 없앰, 형규 지정 2026-12-28)
-  const detail=pick?`<div class="dex-detail dex-detail-tabs"><div class="dex-original-stage"><b class="dex-stage-title"><small>No.${String(pick.no).padStart(3,'0')}</small> ${esc(pick.name)}</b>${portrait(pick,true)}</div><div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tabBody(C,save,pick,tab,esc,entries)}</div></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
-  return `<section class="dex-browser"><p class="dex-count">등록 ${C.dexCount(save)} / ${entries.length}</p>${detail}<div class="dex-grid">${entries.map(e=>`<button type="button" data-dex="${e.no}" class="${pick?.no===e.no?'active':''}"${e.registered?'':' disabled'} aria-pressed="${pick?.no===e.no}"><small>No.${String(e.no).padStart(3,'0')}</small>${save.registry?.[e.id]!==undefined?'<i class="dex-reg" title="디지몬 등록 완료">✦</i>':''}${e.registered?portrait(e):root.dexPortraitHtml(e.id,e.met?{met:true,fit:GRID}:{silhouette:true,fit:GRID})}<span>${e.registered||e.met?esc(e.name):'???'}</span></button>`).join('')}</div></section>`;
+  const medal=e=>C.hasRouteMedal(save,e.id),fresh=e=>C.newRouteCount(save,e.id),count=C.routeMedalCount(save);
+  const crest=pick&&medal(pick)?`<span class="dex-route-medal"><img src="assets/ui/route-emblem.svg" width="96" height="102" alt="">${fresh(pick)?`<b class="fresh">새 루트 ${fresh(pick)}개</b>`:'<b>루트 완성</b>'}</span>`:'';
+  const detail=pick?`<div class="dex-detail dex-detail-tabs"><div class="dex-original-stage${crest?' route-done':''}"><b class="dex-stage-title"><small>No.${String(pick.no).padStart(3,'0')}</small> ${esc(pick.name)}</b>${portrait(pick,true)}${crest}</div><div class="dex-panel">${tabs}<div class="dex-tab-body" role="tabpanel">${tabBody(C,save,pick,tab,esc,entries)}</div></div></div>`:'<p class="hint">디지몬을 손에 넣거나 진화시키면 도감에 등록됩니다.</p>';
+  return `<section class="dex-browser"><p class="dex-count">등록 ${C.dexCount(save)} / ${entries.length} <span>· 루트 완성 ${count.done} / ${count.total}</span></p>${detail}<div class="dex-grid">${entries.map(e=>`<button type="button" data-dex="${e.no}" class="${pick?.no===e.no?'active':''}${medal(e)?' route-done':''}"${e.registered?'':' disabled'} aria-pressed="${pick?.no===e.no}"><small>No.${String(e.no).padStart(3,'0')}</small>${save.registry?.[e.id]!==undefined?'<i class="dex-reg" title="디지몬 등록 완료">✦</i>':''}${medal(e)?`<i class="dex-route-mini${fresh(e)?' fresh':''}" title="${fresh(e)?`새 루트 ${fresh(e)}개`:'진화 루트 완성'}"><img src="assets/ui/route-emblem.svg" width="30" height="32" alt="${fresh(e)?`진화 루트 완성, 새 루트 ${fresh(e)}개`:'진화 루트 완성'}"></i>`:''}${e.registered?portrait(e):root.dexPortraitHtml(e.id,e.met?{met:true,fit:GRID}:{silhouette:true,fit:GRID})}<span>${e.registered||e.met?esc(e.name):'???'}</span></button>`).join('')}</div></section>`;
  };
 })(typeof window!=='undefined'?window:globalThis);
