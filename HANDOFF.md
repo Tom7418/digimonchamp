@@ -622,3 +622,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2027-01-02 Claude (0.77.3 남은 날·배틀 결과 화면·사냥 화면 전환, 배포)
 - core championshipCountdown, day-result-view.js. 배틀 결과는 web/battle-result-view.js(game.js showBattleResult), 사냥 전환은 web/hunt-transition.js(depart·huntTimeUp), 그림은 tools/extract_scene_fx.py. globe-icons.png는 이제 여덟 색이라 extract_hunt_globe.py가 만들지 않는다. 저장 형식은 그대로.
+
+## 2027-01-02 Claude (0.78.0 튜토리얼 사냥·매치, 대회 이름 글자, 소리 점검, 배포)
+- 연습 사냥 동안 game.js의 `save`는 연습용이다. 진짜 저장은 `huntPractice.save`에 있고 `writeLocal`이 막혀 있다. 사냥 코드에 저장을 더할 때 이 점을 지킨다.
+- 단추 소리는 game-audio.js가 한곳에서 낸다(누른 단추가 제 소리를 안 냈으면 UI_SE_005_1). 새 단추에 따로 `play('menu')`를 달 필요가 없다. 돌아가는 단추는 `data-sound="back"`이나 `.entry-back`.
+- 사냥터 지도가 17개가 됐다(00 = 튜토리얼). 사냥터 목록(FIELDS)은 그대로 16곳.

@@ -31,11 +31,12 @@ test('상금이 없으면 전적 한 쪽만, 상금이 있으면 누르지 않�
 });
 test('결과 글은 팀 이름만 강조하고 앞에서부터 한 글자씩 나온다',()=>{
  const {B}=result({}),text=x=>x.map(l=>l.map(([t])=>t).join('')).join('/');
- assert.equal(text(B.resultLines('win','카피')),'카피팀에게/승리!');
- assert.equal(text(B.resultLines('lose','청팀')),'청팀에게/패배하였습니다.');
- assert.equal(text(B.resultLines('draw','카피')),'카피팀과/비겼습니다.');
- assert.equal(text(B.typed(B.resultLines('win','카피'),4)),'카피팀에/');
+ assert.equal(text(B.resultLines('win','카피')),'카피팀에게 승리!');
+ assert.equal(text(B.resultLines('lose','청팀')),'청팀에게 패배하였습니다.');
+ assert.equal(text(B.resultLines('draw','카피')),'카피팀과 비겼습니다.');
+ assert.equal(text(B.typed(B.resultLines('win','카피'),4)),'카피팀에');
  assert.equal(B.resultLines('win','카피')[0][0][1],true);
+ assert.equal(text(B.resultLines('lose','아주아주긴팀이름')),'아주아주긴팀이름팀에게/패배하였습니다.','길면 두 줄');
 });
 test('첫 타이틀 승리만 메달 연출이고 나머지는 결과 화면이다. 우승 축하가 있으면 그 뒤에 시작한다',()=>{
  const fin=part('  function finishBattle()','  function drawArena(');

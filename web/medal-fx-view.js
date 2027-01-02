@@ -6,15 +6,21 @@
   // 웹판 배치 (형규 지정 2026-12-04: DS처럼 위아래로 나누지 않음): 가로 한 화면.
   // 왼쪽 SX칸 = WIN·상금, 오른쪽 256×192 = 원작 아래 화면(금색 창, 좌표는 원본 장면 그대로). 랭크 띠는 화면 끝까지 잇는다.
   const SX = 192, SW = 256, W = SX + SW, H = 192, K = 3; // 글자를 또렷하게 쓰려고 3배로 그린다
-  const T = { fall: 46, land: 46, textIn: 54, phaseB: 140, orb: 160, fly: 24, rankUp: 40, rankScreen: 80, unlockScreen: 60, end: 40 };
+  // fall 150틱(2.5초)은 형규 지정 2027-01-02 (원작은 두 화면을 지나며 약 250프레임). orbWait 40·orbHold 10·fly 30·stay 60은 원본 0x02112728의 프레임 수
+  const T = { fall: 150, phaseB: 140, orbWait: 40, orbHold: 10, fly: 30, stay: 60, rankUp: 40, rankScreen: 80, unlockScreen: 60, end: 40 };
   const images = {};
   const img = (name) => {
     if (!images[name]) { images[name] = new Image(); images[name].src = ART + name; }
     return images[name];
   };
   const ready = (im) => im && im.complete && im.naturalWidth > 0;
-  const ease = (x) => x * x; // 떨어질 때 점점 빨라짐
-  const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+  const ease = (x) => x; // 원작은 프레임마다 1px씩 일정하게 내려온다
+  // 빛 구슬이 칸으로 가는 길: 3차 베지어 (원본 0x02065E34, 조절점 (0,192)·(128,−192)). 왼쪽 아래로 내려갔다가 위로 크게 돌아 칸에 떨어진다
+  const ORB = [[0, 192], [128, -192]];
+  function orbAt(a, b, t) {
+    const u = 1 - t, mix = (p0, p1, p2, p3) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+    return { x: mix(a.x, ORB[0][0], ORB[1][0], b.x), y: mix(a.y, ORB[0][1], ORB[1][1], b.y) };
+  }
 
   /** NANR 틱 표에서 지금 칸 번호. loop면 반복, 아니면 끝나면 -1 */
   function frameAt(ticks, t, loop) {
@@ -51,7 +57,7 @@
     const target = slots.counts ? slots.filled : -1;
     const tl = {};
     tl.land = T.fall; tl.text = tl.land + 8; tl.b = tl.land + T.phaseB;
-    tl.orb = tl.b + (target >= 0 ? 20 : 0); tl.hit = tl.orb + T.fly;
+    tl.orb = tl.b + (target >= 0 ? T.orbWait : 0); tl.fly = tl.orb + T.orbHold; tl.hit = tl.fly + T.fly;
     tl.break = tl.hit + T.rankUp; tl.newNum = tl.break + 7; tl.upScreen = tl.break + T.rankScreen;
     // 결과 메시지 (C.resultMessages — 원작 결과 화면의 랭크 업 안내·상점 추가·게이트 오픈 글). 예전 호출(rankText·unlocks)도 받는다
     const msgs = (o.messages || [...(o.rankText || []), ...(o.unlocks || [])]).filter(Boolean);
@@ -60,12 +66,15 @@
     const before = target >= 0 ? tl.hit : tl.text + 60; // 칸이 없으면 '타이틀 메달을 획득!'을 120프레임 보여 준다(원본 0x78)
     tl.unlockScreen = !rankUp && msgs.length ? before + T.unlockScreen : Infinity;
     tl.seq = rankUp ? tl.upScreen : tl.unlockScreen;
+    // 메달 장면이 끝나는 때. o.between이 있으면 여기서 멈추고 전적·상금 화면에 넘긴다 (원작 순서: 메달 → 전적 → 상금 → 랭크 업·새로 열림)
+    tl.mid = rankUp ? tl.newNum + 40 : before + T.stay;
     tl.end = msgs.length ? tl.seq + msgs.length * MSG : (rankUp ? tl.upScreen : before) + T.end;
     const msgIndex = () => (t < tl.seq ? -1 : t >= tl.end ? msgs.length : Math.floor((t - tl.seq) / MSG));
     const sparks = [];
     let t = 0, last = 0, raf = 0, stopped = false;
     const reduce = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) t = tl.end;
+    let waiting = false, passed = !o.between;
+    if (reduce) t = passed ? tl.end : tl.mid;
 
     const piece = (name, x, y) => {
       const f = fx.frames[name];
@@ -267,20 +276,20 @@
       } else if (unlockScreen) {
         drawMessages();
       } else {
-        if (t >= tl.land) text(o.title, L.titleName[0], L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
+        if (t >= tl.land && !(o.titleCell >= 0 && root.drawBattleTitle?.(ctx, o.titleCell, L.titleName[0], L.titleName[1], K))) text(o.title, L.titleName[0], L.titleName[1], { size: 15, color: '#ffe153', shadow: '#775a1a' });
         // 떨어지는 메달
         if (t < tl.land) {
-          const p = ease(t / T.fall), y = -40 + (medalPos.y + 40) * p;
+          const p = ease(t / T.fall), y = -30 + (medalPos.y + 30) * p;
           drawMedal(medalPos.x, y);
         } else if (t < tl.orb || target < 0) drawMedal(medalPos.x, medalPos.y);
         if (t >= tl.text && (t < tl.b || !slots.need)) piece('medal-get', L.medalGet[0], L.medalGet[1]);
         if (t >= tl.b && slots.need) drawRankBar(rankUp && t >= tl.newNum ? slots.rankAfter : slots.rankBefore);
         // 메달이 빛 구슬이 되어 칸으로 날아간다
         if (target >= 0 && t >= tl.orb && t < tl.hit) {
-          const a = { x: medalPos.x + 16, y: medalPos.y + 16 }, b = slotCenter(target), p = easeInOut((t - tl.orb) / T.fly);
-          anim('orb', 'orb-', a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, t - tl.orb, true);
+          const p = orbAt({ x: medalPos.x + 16, y: medalPos.y + 16 }, slotCenter(target), Math.max(0, t - tl.fly) / T.fly);
+          piece(t - tl.orb < fx.ticks.orb[0] ? 'orb-0' : 'orb-1', p.x, p.y); // 처음 5틱만 크고 그 뒤로는 작은 구슬 (실행 확인)
         }
-        if (target >= 0) { const c = slotCenter(target); anim('burst', 'burst-', c.x, c.y, t - tl.hit, false); }
+        if (target >= 0) { const c = slotCenter(target); anim('burst', 'burst-', medalPos.x + 16, medalPos.y + 16, t - tl.fly, false); anim('burst', 'burst-', c.x, c.y, t - tl.hit, false); }
         if (rankUp) anim('break', 'break-', L.numberBreak[0], L.numberBreak[1], t - tl.break, false);
         anim('burst', 'burst-', medalPos.x + 16, medalPos.y + 16, t - tl.land, false);
       }
@@ -289,26 +298,48 @@
       if (t >= tl.land) darken();
     }
     function spawn() {
-      // 떨어지는 메달과 날아가는 구슬 뒤에 반짝임을 남긴다 (원본 result_medallight)
+      // 떨어지는 메달 뒤에 반짝임을 남긴다 (원본 result_medallight)
       const falling = t < tl.land && t % 3 === 0;
-      const flying = target >= 0 && t >= tl.orb && t < tl.hit && t % 2 === 0;
       if (falling) {
-        const y = -40 + (medalPos.y + 40) * ease(t / T.fall);
+        const y = -30 + (medalPos.y + 30) * ease(t / T.fall);
         sparks.push({ x: medalPos.x + 16 + (Math.random() * 24 - 12), y: y + 4 + Math.random() * 8, t });
-      } else if (flying) {
-        const a = { x: medalPos.x + 16, y: medalPos.y + 16 }, b = slotCenter(target), p = easeInOut((t - tl.orb) / T.fly);
-        sparks.push({ x: a.x + (b.x - a.x) * p + (Math.random() * 10 - 5), y: a.y + (b.y - a.y) * p + (Math.random() * 10 - 5), t });
       }
       while (sparks.length && t - sparks[0].t > 14) sparks.shift();
     }
+    // 소리 순서 (원작을 실행해 확인 2027-01-02): 메달이 내려오는 동안 0x901 → 다 내려오면 결과 배경곡 → 칸에 들어간 뒤 타이틀 징글 → 랭크 업 화면에서 랭크 업 징글.
+    // 누르거나 움직임 줄이기로 여러 장면을 건너뛰면 징글은 마지막 것 하나만 낸다
+    const cues = [[tl.land, 'land'], [o.between ? tl.mid : before, 'title'], [rankUp ? tl.upScreen : Infinity, 'rankUp']];
+    const fallSound = () => {
+      root.ChampSound?.setLoop?.('medal', !stopped && t < tl.land);
+      if (stopped) return;
+      const due = [];
+      while (cues.length && t >= cues[0][0]) due.push(cues.shift()[1]);
+      if (due[0] === 'land') { o.onCue?.('land'); due.shift(); }
+      if (due.length) o.onCue?.(due.at(-1));
+    };
+    // 전적·상금 화면에 차례를 넘긴다. resume()을 부르면 랭크 업·새로 열림 화면부터 잇는다 (뒤에 보일 것이 없으면 more = false)
+    const more = rankUp || msgs.length > 0;
+    function pause() {
+      if (waiting) return;
+      waiting = true;
+      cancelAnimationFrame(raf);
+      o.between(() => {
+        if (passed || stopped) return;
+        passed = true; waiting = false; last = 0; sparks.length = 0;
+        t = !more || reduce ? tl.end : rankUp ? tl.upScreen : tl.seq;
+        raf = requestAnimationFrame(frame);
+      }, more);
+    }
     function frame(now) {
-      if (stopped || canvas.isConnected === false) return; // 결과 창을 닫으면 멈춘다
+      if (stopped || canvas.isConnected === false) { stopped = true; fallSound(); return; } // 결과 창을 닫으면 멈춘다
       if (!last) last = now;
       const ticks = Math.min(6, Math.floor((now - last) / (1000 / 60)));
-      for (let i = 0; i < ticks && t < tl.end; i++) { t += 1; spawn(); }
+      for (let i = 0; i < ticks && t < (passed ? tl.end : tl.mid); i++) { t += 1; spawn(); if (t === tl.fly && target >= 0) root.ChampSound?.play?.('medalFly'); }
+      fallSound();
       if (ticks) last += ticks * (1000 / 60);
       draw();
-      if (t < tl.end) raf = requestAnimationFrame(frame);
+      if (!passed && t >= tl.mid) return pause();
+      if (t < tl.end || !passed) raf = requestAnimationFrame(frame);
       else { draw(); o.onDone?.(); }
     }
     raf = requestAnimationFrame(frame);
@@ -316,15 +347,17 @@
     return {
       // 누르면 한 단계씩: 메시지 앞이면 첫 메시지로, 메시지 중이면 다음 메시지로, 마지막 뒤면 목록(끝)으로
       skip() {
-        if (t >= tl.end) return;
+        if (t >= tl.end || waiting) return;
         sparks.length = 0;
+        if (!passed) { t = tl.mid; fallSound(); draw(); pause(); return; }
         if (!msgs.length) t = tl.end;
         else if (t < tl.seq) t = tl.seq;
         else t = Math.min(tl.end, tl.seq + (msgIndex() + 1) * MSG);
+        fallSound();
         draw();
       },
-      skipAll() { if (t < tl.end) { t = tl.end; sparks.length = 0; draw(); } },
-      stop() { stopped = true; cancelAnimationFrame(raf); },
+      skipAll() { passed = true; if (t < tl.end) { t = tl.end; sparks.length = 0; fallSound(); draw(); } },
+      stop() { stopped = true; fallSound(); cancelAnimationFrame(raf); },
       get done() { return t >= tl.end; },
       timeline: tl,
     };

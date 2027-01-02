@@ -37,7 +37,7 @@
   };
   root.titleCheckStyle = `left:${((TITLE.cx + 99 - 12) / TITLE.w * 100).toFixed(3)}%;top:${((TITLE.cy - 12) / TITLE.h * 100).toFixed(3)}%;width:${(24 / TITLE.w * 100).toFixed(3)}%`;
 
-  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, openFriends, friend = null, challengeOnly = false }) {
+  root.openBattleEntry = function ({ C, getSave, showModal, $, esc, nameOf, canFight, prepare, start, persist, toggleTitleCheck, renameTeam, openFriends, friend = null, challengeOnly = false, tutorial = null }) {
     const FREE_MAP_KEY = 'champion-free-map';
     const freeMapChoice = () => { try { const v = localStorage.getItem(FREE_MAP_KEY); return v === null || v === '' ? null : Number(v); } catch { return null; } };
     // 내 팀 이름 '○○팀' (원작 로비에서 바꾼다). 없으면 테이머 이름, 그것도 없으면 통신 대전에 쓴 이름·'우리'
@@ -84,15 +84,21 @@
         members: challenger.members, key: `rival:${challenge.id}:${challenge.team}`, challengeId: challenge.id,
         setup: { title: `${challenge.from}의 도전 「${challenge.name}」`, format, stage: 3, scale: 1, prize: challenge.prize, rival: challenge.team } };
     }
+    // 대회 이름은 원작 글자 그림으로 (battle-title.js). 화면 시험처럼 그림 자료가 없으면 글로
+    const titlePlate = (setup, label) => root.battleTitleHtml?.(setup, label) ?? `<p class="entry-match">${label}</p>`;
+    const titleName = (kind, label) => (root.battleTitleName ? root.battleTitleName(root.BATTLE_TITLE_CELL[kind], label) : label);
     function formatStep(notice = '') {
       if (titleRoute) resetSelection();
       titleRoute = false;
       step('배틀 형식 선택', `${noticeHtml(notice)}<div class="battle-format-options">
         ${formatCard(1, ['아구몬'], ['파닥몬'])}
         ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
-        <button type="button" class="entry-title-option" data-title-route><b>타이틀 매치</b><span>경기 규정에 맞춰 출전</span></button>
-        <button type="button" class="entry-title-option" data-link-route><b>통신 대전</b><span>친구와 친선 배틀</span></button>
-        <button type="button" class="entry-title-option" data-practice-route><b>연습 배틀</b><span>내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)</span></button></div>`);
+        <button type="button" class="entry-title-option" data-title-route><b>${titleName('title', '타이틀 매치')}</b><span>경기 규정에 맞춰 출전</span></button>
+        <button type="button" class="entry-title-option" data-link-route><b>${titleName('link', '통신 배틀')}</b><span>친구와 친선 배틀</span></button>
+        <button type="button" class="entry-title-option" data-practice-route><b>${titleName('practice', '연습 배틀')}</b><span>내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)</span></button>
+        ${tutorial ? `<button type="button" class="entry-title-option" data-tutorial-route><b>${titleName('tutorial', '튜토리얼 매치')}</b><span>강한 디지몬을 빌려 배틀을 배웁니다 (기록에 남지 않음)</span></button>` : ''}</div>`);
+      const tutorialButton = body().querySelector('[data-tutorial-route]');
+      if (tutorialButton) tutorialButton.onclick = () => tutorial();
       body().querySelector('[data-practice-route]').onclick = () => { resetSelection(); practiceStep(); };
       body().querySelector('[data-link-route]').onclick = () => { resetSelection(); linkStep(); };
       body().querySelector('[data-title-route]').onclick = () => {
@@ -164,7 +170,7 @@
           ${root.battlePlateHtml(rankBand, free.level, choice.setup.prize)}<b class="entry-plate-name">${esc(choice.name)}</b></button>`];
       }).join('');
       return `<section class="battle-opponent-group entry-free">
-        <h3 id="entry-free-heading">프리 배틀</h3>
+        <h3 id="entry-free-heading">${titleName('free', '프리 배틀')}</h3>
         ${freeOpen(date) ? `<div class="entry-free-preview" aria-live="polite"></div>`
           : '<p class="hint">프리 배틀은 08:00~21:00에 신청할 수 있습니다.</p>'}
         <div class="entry-free-list entry-free-cards" role="region" aria-labelledby="entry-free-heading" tabindex="0">${cards}</div>
@@ -263,7 +269,7 @@
         return `<button type="button" data-entrant="${d.uid}" aria-pressed="false"${problem ? ' disabled' : ''}><b><span class="roster-order"></span>${esc(nameOf(d))}</b>
           <small>${esc(detail)}</small>${sp ? `<small>SP · ${esc(sp)}</small>` : ''}</button>`;
       }).join('');
-      step('출전 디지몬 선택', `<p class="entry-match">${esc(offer.name)}</p>
+      step('출전 디지몬 선택', `${titlePlate(offer.setup, esc(offer.name))}
         <p class="hint">${format === 1 || exactTeam() ? `디지몬 ${format}마리를 골라 주세요.${format === 3 ? ' 선택한 순서대로 출전합니다.' : ''}` : `디지몬을 ${format}마리까지 골라 주세요. 다 채우지 않아도 출전할 수 있고, 선택한 순서대로 출전합니다.`}</p>
         ${error ? `<p class="entry-issue" role="status">${esc(error)}</p>` : ''}
         <div class="battle-roster">${cards || '<p class="hint">사육 중인 디지몬이 없습니다.</p>'}</div>
@@ -349,7 +355,7 @@
         const species = C.getSpecies(f.speciesId).name, nick = (prepared.members ?? offer.members)?.[i]?.nick;
         return `<li>${portrait(f)}<b>${i + 1}. ${esc(nick || species)}</b>${nick && nick !== species ? `<small>${esc(species)}</small>` : ''}${fieldTag(f, false)}</li>`;
       }).join('');
-      step('배틀 로비', `<p class="entry-match">${esc(offer.name)}</p><p class="hint">${roster.length} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
+      step('배틀 로비', `${titlePlate(offer.setup, esc(offer.name))}<p class="hint">${roster.length} vs ${foes.length} · ${esc(map?.name ?? '훈련장')}${element ? ` <span class="entry-field-element">${esc(element)} 필드</span>` : ''} · ${fee ? '참가비 ' + bits(fee) : '무료 출전'} · ${esc(reward(offer))}</p>
         ${freeMap ? `<div class="entry-map-pick" role="group" aria-label="경기장 고르기"><b>경기장</b>${[['', '무작위'], ...C.BATTLE_MAPS.map((m) => [String(m.id), m.name])].map(([id, name]) => `<button type="button" data-free-map="${id}" aria-pressed="${(freeMapChoice() === null ? '' : String(freeMapChoice())) === id}">${esc(name)}</button>`).join('')}</div>` : ''}
         <div class="entry-teams"><section><h3 class="entry-team-head"><span data-team-label>${esc(teamLabel())}</span><button type="button" class="entry-team-rename" data-team-rename title="팀 이름을 바꿉니다 (배틀 중계에 쓰입니다)">팀 이름</button></h3><div class="entry-team-edit" data-team-edit hidden><input type="text" maxlength="9" data-team-input aria-label="팀 이름" placeholder="우리"><button type="button" data-team-save>정하기</button><small data-team-msg></small></div><ol>${allies}</ol></section><section><h3>${esc(prepared.opponent || offer.opponent || '상대 팀')}</h3><ol>${enemies}</ol></section></div>`,
       { back: () => rosterStep(), label: '배틀 시작', next: () => {
@@ -434,7 +440,7 @@
       const card = (d, i) => `<li>${portrait(d)}<b>${i + 1}. ${esc(nameOf(d))}</b><div class="entry-tactics" role="group" aria-label="${esc(nameOf(d))} 작전">${tactics.map(t =>
         `<button type="button" data-tactic="${d.uid}" data-mode="${t}" aria-pressed="${(d.tactic ?? '일반') === t}">${t}</button>`).join('')}</div></li>`;
       const picked = practice.map === null ? '' : String(practice.map);
-      step('연습 배틀 로비', `<p class="hint">${teams[0].length} vs ${teams[1].length} · ${practice.map === null ? '경기장 무작위' : esc(C.BATTLE_MAPS[practice.map].name)} · 기록에 남지 않음</p>
+      step('연습 배틀 로비', `${titlePlate({ practice: true }, '연습 배틀')}<p class="hint">${teams[0].length} vs ${teams[1].length} · ${practice.map === null ? '경기장 무작위' : esc(C.BATTLE_MAPS[practice.map].name)} · 기록에 남지 않음</p>
         <div class="entry-map-pick" role="group" aria-label="경기장 고르기"><b>경기장</b>${[['', '무작위'], ...C.BATTLE_MAPS.map(m => [String(m.id), m.name])].map(([id, name]) => `<button type="button" data-practice-map="${id}" aria-pressed="${picked === id}">${esc(name)}</button>`).join('')}</div>
         <div class="entry-teams">${teams.map((list, side) => `<section><h3>${C.PRACTICE_TEAMS[side]}팀</h3><ol>${list.map(card).join('')}</ol></section>`).join('')}</div>`,
       { back: practiceStep, label: '배틀 시작', next: () => {

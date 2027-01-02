@@ -979,6 +979,11 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .medal-fx{display:none;margin:0 auto;width:min(100%,calc((100dvh - 140px) * 7 / 3));height:auto;aspect-ratio:7/3;image-rendering:pixelated;cursor:pointer;background:#000}
 .title-medal-result.has-fx{display:block}
 .title-medal-result.has-fx .medal-fx{display:block}
+.title-medal-result.show-result .medal-fx{display:none}
+.title-result-modal .battle-result{width:min(100%,calc((100dvh - 140px) * 8 / 3))}
+/* 메달 화면(7:3)에서 전적 화면(8:3)으로 바뀔 때 창 높이가 출렁이지 않게 */
+@media (orientation:landscape){.title-medal-result.show-result{display:flex;align-items:center;justify-content:center;width:min(100%,calc((100dvh - 140px) * 7 / 3));margin:0 auto;aspect-ratio:7/3}.title-medal-result.show-result .battle-result{width:100%}}
+@media (orientation:portrait) and (max-width:900px){.title-result-modal .battle-result{width:min(100%,calc((100dvh - 150px) / 2 * 4 / 3))}}
 .title-medal-result.has-fx>.result-win,.title-medal-result.has-fx>.medal-panel{display:none}
 @media (max-width:520px) and (orientation:portrait){.title-result-modal .title-medal-result{grid-template-columns:1fr}}
 /* 타이틀 매치 결과: 새로 열린 상점 물건·케이지·사냥터 (2026-12-09) */
@@ -1612,3 +1617,42 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
  .hunting .dock{grid-row:4}
  .hunting .hunt-card{right:180px}
 }
+
+/* ---- 대회 이름 글자 그림 (battle-title.js, 원작 battle_title_obj_main) ---- */
+.title-name{--s:1.5;display:inline-block;width:calc(var(--w)*1px*var(--s));height:calc(16px*var(--s));background:url(assets/battle/title-names.png) 0 calc(var(--i)*-16px*var(--s))/calc(121px*var(--s)) auto no-repeat;image-rendering:pixelated;vertical-align:middle}
+.title-plate{--s:2;display:flex;align-items:center;justify-content:center;width:calc(217px*var(--s));max-width:100%;height:calc(35px*var(--s));margin:0 auto 8px;background:url(assets/battle/title-plate.png) center/calc(217px*var(--s)) auto no-repeat;image-rendering:pixelated}
+.title-plate .title-name{--s:2}
+.title-plate+.entry-match{text-align:center}
+#battle-title-label .title-name{--s:1.25}
+@media(max-width:480px){.title-plate,.title-plate .title-name{--s:1.5}}
+/* ---- 튜토리얼 사냥·매치 (tutorial-practice.js) ---- */
+.practice-box{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:12;width:min(620px,calc(100% - 20px));box-sizing:border-box;padding:12px 16px 10px;background:#12263bf2;border:3px solid #d9a441;border-radius:10px;box-shadow:0 0 0 2px #5a3d14,0 4px 14px #0009;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.practice-box p{flex:1 1 100%;min-height:3em;margin:0;font-size:16px;line-height:1.5;color:#fff;white-space:pre-line;word-break:keep-all}
+.practice-box button{min-height:36px;padding:4px 14px;font-size:14px}
+.practice-box .practice-next{order:2;margin-left:auto;background:#b9812b;border-color:#ffde8f;color:#fff;font-weight:700}
+.practice-box .practice-next[hidden]{display:none}
+.practice-box .practice-next.ready{animation:practice-blink .9s steps(2,jump-none) infinite}
+@keyframes practice-blink{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.practice-cover{position:absolute;inset:0;z-index:11}
+.practice-hand{position:fixed;z-index:60;width:48px;height:48px;margin:-47px 0 0 -12px;background:url(assets/tutorial/hand.png) 0 0/384px 48px no-repeat;image-rendering:pixelated;pointer-events:none}
+.practice-hand.below{margin-top:0;transform:scaleY(-1)}
+.practice-pen{position:fixed;z-index:60;width:24px;height:128px;margin:-128px 0 0 -12px;background:url(assets/tutorial/pen.png) 0 0/24px 128px no-repeat;image-rendering:pixelated;pointer-events:none}
+.practice-hand[hidden],.practice-pen[hidden],.practice-cover[hidden]{display:none}
+.practice-link{margin-left:8px;min-height:30px;padding:2px 10px;font-size:13px}
+.guide-practice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.practice-lead{margin:0 0 6px}.practice-tips{margin:0 0 10px;padding-left:20px;line-height:1.6}
+.practice-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.practice-teams h3{margin:0 0 6px}.practice-teams ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.practice-teams li{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid #3b6587;border-radius:6px;background:#0e1f30}
+.practice-teams .foe li{border-color:#7d4a52;background:#2a1a22}
+.practice-teams li small{display:block;color:var(--muted)}
+.practice-portrait{flex:0 0 72px;display:flex;justify-content:center}
+.practice-modes{display:flex;gap:4px;margin-top:4px}.practice-modes button{min-height:34px;padding:2px 12px;font-size:13px;white-space:nowrap;background:#14304a;color:#dbe9f7;border:1px solid #3b6587;border-radius:5px}
+#modal:has(.practice-teams){width:min(820px,96vw);max-width:96vw}
+.guide-practice .tbtn{flex:0 0 auto;width:auto;padding-inline:22px}
+.practice-modes button[aria-pressed="true"]{background:#b9812b;border-color:#ffde8f;color:#fff}
+@media(max-width:700px){.practice-teams{grid-template-columns:1fr}.practice-box{padding:8px 10px}.practice-box p{font-size:14px}}
+/* 휴대폰: 지도가 작아 말풍선을 지도 밖에 둔다. 세로는 화면 아래 빈 곳, 가로는 지도 왼쪽 빈 칸 */
+@media(orientation:portrait) and (max-width:700px){.practice-box{position:fixed;top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}.practice-pen{width:12px;height:64px;margin:-64px 0 0 -6px;background-size:12px 64px}}
+@media(orientation:landscape) and (max-height:540px){.practice-box{left:4px;top:6px;transform:none;width:min(200px,23vw);padding:6px 8px;gap:4px}.practice-box p{font-size:13px;line-height:1.4;min-height:7em}.practice-box button{flex:1 1 auto;min-height:34px;padding:2px 6px;font-size:12px}.practice-pen{width:12px;height:64px;margin:-64px 0 0 -6px;background-size:12px 64px}}
+.shop-qty .shop-step{min-width:44px;font-size:18px;line-height:1;touch-action:none;user-select:none}

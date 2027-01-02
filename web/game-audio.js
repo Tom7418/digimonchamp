@@ -30,6 +30,7 @@
   sounds.spread = sounds.shot;
   sounds.buy = sounds.menu;
   sounds.cancel = [['sine', 620, 420, .07, .15]];
+  sounds.back = sounds.cancel;
   // 원작 대응표(sound-cues.js)와 음원 목록(assets/audio/manifest.js). 음원이 있으면 합성음 대신 재생한다.
   const cues = root.ORIGINAL_SOUND_CUES || {};
   // 항목은 'assets/audio/x.mp3' 문자열 또는 { src, dur, loop: [시작초, 끝초] } (tools/convert_sound_wav.py)
@@ -57,7 +58,7 @@
     if (typeof saved?.footsteps === 'boolean') preferences.footsteps = saved.footsteps;
     else if (saved?.steps === 0) preferences.footsteps = false;
   } catch {} // 저장이 차단돼도 현재 페이지의 설정은 사용할 수 있다.
-  const UI_SYNTH = new Set(['menu', 'cancel', 'buy', 'start', 'cursor']);
+  const UI_SYNTH = new Set(['menu', 'cancel', 'back', 'buy', 'start', 'cursor']);
   function kindOf(file, name) {
     if (file) return /^(SEQ_|STRM_JINGLE)/.test(file) ? 'music' : /^(UI_SE|MENU_SE|MENU_LOOP)/.test(file) ? 'ui' : 'sfx';
     return UI_SYNTH.has(name) ? 'ui' : 'sfx';
@@ -280,7 +281,9 @@
     return cues.effects?.[name];
   }
 
+  let playCount = 0;
   function play(name, detail) {
+    if (name !== 'popup') playCount++; // 단추 소리를 따로 냈는지 (아래 '단추 누름 소리')
     const original = originalOf(name, detail);
     const layers = sounds[name];
     if ((!layers && !hasFile(original)) || !preferences.enabled || preferences.volume === 0 || document.hidden) return;
@@ -330,6 +333,20 @@
     save();
     if (preferences.enabled) { unlock(); play('menu'); }
   });
+  // 단추 누름 소리: 원작은 모든 단추가 소리를 낸다(공통 단추 0x020871D4). 누른 단추가 제 소리를 내지 않았으면 공통 소리를 낸다.
+  // '돌아간다' 구실을 하는 단추는 006_2, 도구 고르기는 강조 칸이 바뀌는 소리(005_2, 음량 0x40)
+  let countAtPress = 0;
+  root.addEventListener?.('click', () => { countAtPress = playCount; }, true);
+  root.addEventListener?.('click', (e) => {
+    const b = e.target?.closest?.('button,[role="button"],summary');
+    if (!b || b.disabled || playCount !== countAtPress || b.matches('[data-shop-step]')) return; // 상점 −/＋는 길게 눌렀다 뗄 때 소리가 없다
+    if (b.matches('.entry-back,[data-sound="back"]')) play('back');
+    else if (b.matches('[data-item],#tool-rope,#tool-wire,#tool-move,#tool-gear,[data-hunt-gear]')) play('cursor', { volume: 64 });
+    else play('menu');
+  });
+  // 이름 입력 칸: 글자를 칠 때 원작 글자판 소리
+  document.addEventListener('input', (e) => { if (e.target?.matches?.('input[type="text"],input:not([type]),textarea')) play('keyType'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.target?.matches?.('input[type="text"],input:not([type])')) play('keySpecial'); });
   document.addEventListener('input', (e) => {
     const input = e.target?.closest?.('[data-volume]'), k = input?.dataset.volume;
     if (!(k in VOLUMES)) return;

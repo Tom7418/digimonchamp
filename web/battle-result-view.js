@@ -7,18 +7,21 @@
   const DIR = 'assets/battle/result/', W = 256, H = 192;
   const FADE = 8, TYPE = 2, NEXT = 90, WAIT = 90, WORD_TICK = 3, WORD_H = 54;
   const WORD = { win: [33, 52], lose: [13, 58] };
-  const STAND = { 3: [[46, 151], [127, 172], [210, 154]], 1: [[127, 172]] }; // 발판 셋 / 하나
+  // 첫 번째 선수가 가운데, 두 번째가 왼쪽, 세 번째가 오른쪽 (원작 튜토리얼 매치 결과 화면에서 확인 2027-01-02)
+  const STAND = { 3: [[127, 172], [46, 151], [210, 154]], 1: [[127, 172]] }; // 발판 셋 / 하나
   // 무승부: 원작은 LOSE! 화면뿐이라 같은 8칸 네모로 짠다 (웹판)
   const DRAW = ['####. ####. .###. #...#', '#...# #...# #...# #...#', '#...# #...# #...# #...#', '#...# ####. ##### #.#.#', '#...# #.#.. #...# #.#.#', '#...# #..#. #...# ##.##', '####. #...# #...# #...#'];
 
   /** 한 프레임에 옮기는 상금: 100보다 많으면 100, 10보다 많으면 10, 아니면 1 (overlay9_8) */
   const countStep = (left) => (left <= 0 ? 0 : left > 100 ? 100 : left > 10 ? 10 : 1);
-  /** 결과 글. 팀 이름만 강조한다: [[글, 강조]…] 줄 두 개 */
+  /** 결과 글. 팀 이름만 강조한다: [[글, 강조]…]. 원작처럼 한 줄에 잇고, 팀 이름이 길면 두 줄로 */
   function resultLines(result, foe) {
     const team = /팀$/.test(foe) ? foe : `${foe}팀`;
-    if (result === 'draw') return [[[team, true], ['과', false]], [['비겼습니다.', false]]];
-    return [[[team, true], ['에게', false]], [[result === 'win' ? '승리!' : '패배하였습니다.', false]]];
+    const link = result === 'draw' ? '과' : '에게', tail = { win: '승리!', draw: '비겼습니다.', lose: '패배하였습니다.' }[result];
+    return [...team].length + tail.length <= 13 ? [[[team, true], [`${link} ${tail}`, false]]] : [[[team, true], [link, false]], [[tail, false]]];
   }
+  /** 첫 타이틀 우승이면 '「이름」의 타이틀을 획득!'을 잇는다 (원작 글 1662). 길면 두 줄로 */
+  const titleLines = (title) => (!title ? [] : [...title].length <= 8 ? [[[`「${title}」의 타이틀을 획득!`, false]]] : [[[`「${title}」의`, false]], [['타이틀을 획득!', false]]]);
   /** 앞에서부터 n글자만 */
   function typed(lines, n) {
     return lines.map((line) => line.map(([t, hot]) => { const cut = [...t].slice(0, Math.max(0, n)).join(''); n -= [...t].length; return [cut, hot]; }));
@@ -40,28 +43,32 @@
     const [top, low] = [...el.querySelectorAll('canvas')].map((c) => c.getContext('2d'));
     const kind = o.result === 'win' ? 'win' : 'lose', wide = o.format === 3 || o.team.length > 1 ? 3 : 1;
     const art = { top: img(`top-${kind}-${wide}`), low: img(`low-${kind}`), word: img(`word-${kind}`), status: img('panel-status'), prize: img('panel-prize'), digits: img('digits') };
-    const lines = resultLines(o.result, o.foe), total = length(lines);
+    const lines = [...resultLines(o.result, o.foe), ...titleLines(o.title)], total = length(lines);
     const prizeLines = [[[`${o.prize}bit를 획득했습니다!`, false]]], prizeTotal = length(prizeLines);
     const sound = o.sound ?? {};
-    let t = 0, page = 1, at = 0, left = o.prize, counting = false, last = 0, rest = 0, on = false, stopped = false;
+    let t = 0, page = 1, at = 0, left = o.prize, counting = false, over = false, last = 0, rest = 0, on = false, stopped = false;
     const font = root.getComputedStyle?.(el).getPropertyValue('--game-display-font') || "'Championship HD','Malgun Gothic',sans-serif";
 
     const setCounting = (v) => { if (counting !== v) { counting = v; sound.loop?.(v); } };
     const finishCount = () => { left = 0; setCounting(false); sound.end?.(); };
     function step() {
       t++; at++;
-      if (page === 1) { if (o.prize > 0 && at >= FADE + total * TYPE + NEXT) turn(); return; }
-      if (!left) return;
+      if (page === 1) { if (at >= FADE + total * TYPE + NEXT) { if (o.prize > 0) turn(); else end(); } return; }
+      if (!left) { if (--hold <= 0) end(); return; }
       if (!counting) { if (at >= WAIT) { if (o.reduced) finishCount(); else setCounting(true); } return; }
       left -= countStep(left);
       if (left <= 0) finishCount();
     }
     function turn() { page = 2; at = 0; }
+    // 다 보였으면 한 번 알린다 (첫 우승: 랭크 업·새로 열림으로 이어짐)
+    let hold = WAIT;
+    function end() { if (over) return; over = true; o.onEnd?.(); }
     /** 누르면 한 단계: 글을 다 보임 → 다음 쪽 → 세기 시작 → 세기 끝 */
     function skip() {
       if (stopped) return;
-      if (page === 1) { if (at < FADE + total * TYPE) at = FADE + total * TYPE; else if (o.prize > 0) turn(); }
+      if (page === 1) { if (at < FADE + total * TYPE) at = FADE + total * TYPE; else if (o.prize > 0) turn(); else end(); }
       else if (left) { if (counting) finishCount(); else setCounting(true); }
+      else end();
       draw();
     }
 

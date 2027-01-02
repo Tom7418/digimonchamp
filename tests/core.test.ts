@@ -2771,7 +2771,8 @@ describe('legacy title migration follows current rank rules',()=>{
 describe('original hunt terrain',()=>{
   const grid=(width=8,height=8):HuntTerrain=>({width,height,tileSize:8,cells:new Uint8Array(width*height)});
   it('16사냥터를 원본 ATR 검증 보고서와 동일하게 복원하고 지도 번호를 공유한다',()=>{
-    expect(Object.keys(HUNT_MAP)).toHaveLength(16);
+    expect(Object.keys(HUNT_MAP)).toHaveLength(17); // 사냥터 16곳 + 튜토리얼 사냥터(00)
+    expect(HUNT_MAP['튜토리얼']).toBe('00'); expect(FIELDS.some((f)=>f.id==='튜토리얼')).toBe(false);
     for(const field of FIELDS){const g=huntTerrain(field.id)!;expect(g).not.toBeNull();expect(g.cells.length).toBe(128*128);expect(g.tileSize).toBe(8);
       const counts:Record<string,number>={};for(const value of g.cells)counts[value]=(counts[value]??0)+1;
       const audit=(terrainAudit.maps as Record<string,{counts:Record<string,number>;solidCells:number}>)[HUNT_MAP[field.id]];

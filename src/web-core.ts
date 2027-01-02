@@ -7,6 +7,7 @@ export * from './core/battle';
 export * from './core/plugins';
 export * from './core/events';
 export * from './core/practice';
+export * from './core/tutorial';
 export * from './core/mailbox';
 export * from './core/dex';
 export * from './core/dex-detail';

@@ -156,7 +156,7 @@ test('도전 받은 배틀 준비: 앞 창의 늦은 close 이벤트로는 도�
   const modal = { open: true, addEventListener: (type, f) => listeners.push(f) };
   const logs = [];
   const context = vm.createContext({ friends: null, leaveFarm: () => {}, save: { challenge: { id: 0x85, team: 111, from: '영희' } }, battle: null, persist: () => {}, log: (m) => logs.push(m),
-    $: () => modal, setTimeout: (f) => f(), window: { openBattleEntry: () => {} }, C: {}, showModal: () => {}, esc: String, nameOf: () => '', canFight: () => true, prepareBattle: () => ({}), startBattle: () => {} });
+    $: () => modal, setTimeout: (f) => f(), window: { openBattleEntry: () => {} }, C: {}, showModal: () => {}, esc: String, nameOf: () => '', canFight: () => true, prepareBattle: () => ({}), startBattle: () => {}, startBattleTutorial: () => {} });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { battleMenu, save: () => save };', context);
   context.api.battleMenu(true);
   listeners[0](); // 창이 다시 열린 채로 앞 창의 close 이벤트가 온 경우

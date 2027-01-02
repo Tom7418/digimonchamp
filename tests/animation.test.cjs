@@ -340,13 +340,13 @@ test('공격 결과는 명중 때 한 번 기록하고 상태 피해로 인한 �
   '동료: 독 피해 2','동료 쓰러짐!',
  ]);
  assert.equal(c.current.flashes.some(f=>f.text==='수면'),false);
- assert.deepEqual(sounds,['hit','guard','critical','cast']);
+ assert.deepEqual(sounds,['hit','guard','critical','skillReady','cast','ko']); // 필살기 시작음·KO음은 원작 034_2·066_5 (2027-01-02)
  c.battleTick(.02);
  assert.deepEqual(logs.slice(5),['공격자 · 필살기 A → 대상 (12 · TP 4)','대상: 수면 상태','대상 쓰러짐!']);
  assert.equal(c.current.flashes.find(f=>f.text==='수면').until,c.current.visualTime+900);
  c.battleTick(.02);
  assert.equal(logs.length,8);
- assert.deepEqual(sounds,['hit','guard','critical','cast','hit']);
+ assert.deepEqual(sounds,['hit','guard','critical','skillReady','cast','ko','hit','ko']);
  assert.deepEqual(routineFlags,[true,true,false,true,false,false,false,false]);
 });
 

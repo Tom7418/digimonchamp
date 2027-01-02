@@ -271,11 +271,18 @@
     const doc = root.document;
     let tour = null;
 
+    const PRACTICE_LABEL = { hunt: '사냥 연습하기', battle: '튜토리얼 매치 해 보기' };
+    /** 안내를 끝까지 본 뒤: 사냥·배틀은 직접 해 볼지 묻는다 (원작 튜토리얼의 사냥·배틀 순서) */
+    function offerPractice() {
+      if (!hooks.practice || hooks.modalOpen()) return;
+      hooks.showModal('직접 해 볼까요?', `<p>사냥과 배틀을 연습으로 먼저 해 볼 수 있습니다. 연습은 기록에 남지 않고, 시간도 흐르지 않습니다.</p><div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="hunt">사냥 연습하기</button><button type="button" class="tbtn small blue" data-offer="battle">튜토리얼 매치</button></div><p class="hint">나중에 플레이 가이드의 '사냥'·'배틀' 장에서도 할 수 있습니다.</p>`, 'TAMER GUIDE', '바로 시작');
+      hooks.$('#modal-body').querySelectorAll('[data-offer]').forEach((b) => (b.onclick = () => hooks.practice[b.dataset.offer]()));
+    }
     function guideHtml(id) {
       const ch = CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
       const nav = CHAPTERS.map((c) => `<button type="button" data-guide="${c.id}" aria-pressed="${c.id === ch.id}">${c.title}</button>`).join('');
       return `<div class="guide-book"><nav class="guide-nav" aria-label="가이드 장">${nav}</nav>
-<article class="guide-page"><h3>${ch.title}</h3>${ch.html}</article></div>
+<article class="guide-page"><h3>${ch.title}</h3>${hooks.practice?.[ch.id] ? `<p class="guide-practice"><button type="button" class="tbtn small yellow" data-guide-practice="${ch.id}">${PRACTICE_LABEL[ch.id]}</button><span class="hint">직접 해 보며 배웁니다. 기록에 남지 않습니다.</span></p>` : ''}${ch.html}</article></div>
 <p class="guide-foot"><button type="button" class="tbtn small blue" data-guide-tour>단계별 안내 다시 보기</button>
 <span class="hint">비공식 비영리 팬게임입니다.</span></p>`;
     }
@@ -290,6 +297,8 @@
       }
       const body = hooks.$('#modal-body');
       body.querySelectorAll('[data-guide]').forEach((b) => (b.onclick = () => { openGuide(b.dataset.guide); hooks.$('#modal-body').querySelector('.guide-page')?.scrollTo?.(0, 0); }));
+      const practice = body.querySelector('[data-guide-practice]');
+      if (practice) practice.onclick = () => { endTour(true, 'done'); hooks.practice[practice.dataset.guidePractice](); };
       const again = body.querySelector('[data-guide-tour]');
       if (again) again.onclick = () => { hooks.$('#modal').close(); startTour(); };
     }
@@ -318,7 +327,7 @@
     function go(i) {
       if (!tour) return;
       const steps = tour.steps;
-      if (i >= steps.length) { endTour(true, 'done'); return; }
+      if (i >= steps.length) { endTour(true, 'done'); offerPractice(); return; }
       tour.index = Math.max(0, i);
       write({ index: tour.index }); // 창을 닫았다 열면 여기서부터 이어 볼 수 있게
       const step = steps[tour.index], L = tour.layer;

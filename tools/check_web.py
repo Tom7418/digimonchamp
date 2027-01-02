@@ -48,7 +48,7 @@ for img in set(re.findall(r"img:'(polished/C\d\d[^']*)'", (web/'cage-layout.js')
 
 # 지형은 원본 ATR 대신 변환된 수치만 배포하며 배경 PNG와 같은8px 칸을 사용한다.
 terrain=json.loads((web.parent/'src/data/hunt-terrain.json').read_text(encoding='utf-8'))
-assert terrain['tileSize']==8 and len(terrain['maps'])==16
+assert terrain['tileSize']==8 and len(terrain['maps'])==17
 assert set(terrain['fields'].values())==set(terrain['maps'])
 for no,grid in terrain['maps'].items():
     runs=grid['runs']

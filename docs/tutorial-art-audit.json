@@ -1,0 +1,27 @@
+{
+  "source_sha256": {
+    "battle/battle_bg_sub.ncgr": "1d7d7c1c953a13cfed8dbe25b92fee697130e62fc5d9e42b3c81fbc0010b00b5",
+    "battle/battle_bg_sub.nclr": "db6e4df9da0678fa36978161102379319554a9765cd5b6039daaf331659511e5",
+    "battle/battle_bg_sub.nscr": "a55df5fcb5110ca5a1076693b9b8a17acd5aca071ab115fa7bb0c166b87c6866",
+    "field/field_hm00_01.atr": "6a288c7e4bb171f9e0dbfc603de94c7f73862dcc28861786866a1864337ec18d",
+    "field/field_hm00_01.esc": "b575fb90ccc5aa8d41f5c80c8048a63c8e3f9e96e87caea2727961c93ef76c9a",
+    "field/field_hm00_01.nbs": "d40aafd04760ca936ddfc65d0bbeafdf93214cb7d9c83ef39789c3d9e60055d1",
+    "field/field_hm00_01.ncgr": "7bf2b01b8892a75efc912ada43230bd898adf2d60bcd3eb918dbbc795fef9bdf",
+    "field/field_hm00_01.nclr": "0d41638c06be4f6ee7760fe61514ea983a9ceac52a1f123de5f833515fec96f0",
+    "field/field_hm00_01_anim.bsa": "679afd3ce7b660ba98050dc7f9655a49c1efc6561a292501ba16e4bc9ef4c2ba",
+    "field/field_hm00_01_anim.ncgr": "a98d2086be99897cb6c3c29473f74d3b349f115882a0544f11d867818bd8c9aa",
+    "field/field_hm00_01_anim.nclr": "0d41638c06be4f6ee7760fe61514ea983a9ceac52a1f123de5f833515fec96f0",
+    "field/field_hm00_01_obj.nanr": "702bb52756c09847a00012a5d9fa9bfd546450bc360b636f13f59b79b35839e2",
+    "field/field_hm00_01_obj.ncbr": "fcb8f9d68efec0b9de3c85152f6389287fdb79450aee6e37a70051d1924c0052",
+    "field/field_hm00_01_obj.ncer": "1ef0f1ac9365d6d3f1c5175c6bc5b71ab679ae563f6e66bbe9d2ca3d8bc34ee9",
+    "field/field_hm00_01_obj.nclr": "a7649e50e869879581b9e44d4afa9636961d66271e9adea3d7c1dd96c9a264fb",
+    "field/field_hm00_01_obj.opm": "d26760af68754a242aa4a98313bad82300babde254ea7754f0be0f183247225c",
+    "tutorial/tutorial.ncbr": "eae783190d425b3bf45dcaca360109a7ac28c70656f6ad8511860a185a6c5bd6",
+    "tutorial/tutorial.ncer": "66302ca86d103b792e4fe9bfe75ca74c1fc3c8556cbf955b24fc7559523fbce5",
+    "tutorial/tutorial.nclr": "b8fcf0b6e8296c37344101c48f5a9b1f05ef4a509a384f9995375cd7cf09b1f7",
+    "ui/battle_title_obj_main.nanr": "01b34f3404849f7d51af7289cc491dd640414cd2bbfc2a33d83bf86dbb4bf877",
+    "ui/battle_title_obj_main.ncbr": "747332b6217aebe969a63bc01b200f14fd5c57fe5d66df8f6b2849bfdac74ca3",
+    "ui/battle_title_obj_main.ncer": "322cc7dfeee0f0fc2b5791c5370bbf7da4675efae7f49b3ac7b94b9a07035ebf",
+    "ui/battle_title_obj_main.nclr": "b28ea24fe477efb87899c9e80a0dbc72069e3de0780d2bd379a8117f9379b033"
+  }
+}

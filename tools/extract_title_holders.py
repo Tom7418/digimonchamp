@@ -30,7 +30,7 @@ teams.update(range(101, 152))
 for line in (REPO / 'src/data/championship.txt').read_text(encoding='utf-8').splitlines():
     if line.startswith('round|'):
         teams.update(int(x) for x in line.split('|')[3].split(','))
-for i in range(61):
+for i in range(62):  # 마지막 61번은 튜토리얼 매치
     team = struct.unpack_from('<i', arm9, 0xCC524 + i * 40 + 8)[0]
     teams.add(team)
 for t in sorted(teams):

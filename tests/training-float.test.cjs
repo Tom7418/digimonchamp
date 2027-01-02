@@ -35,7 +35,7 @@ test('육성과 사냥은 현실 4초마다 게임 10분(원작 400ms/분) 진�
  const source=fs.readFileSync('web/game.js','utf8');
  const a=source.indexOf('  function frame(now)'),b=source.indexOf("  document.addEventListener('visibilitychange'",a);
  const ctx=vm.createContext({window:{},document:{hidden:false},titleOpen:false,selectedItem:null,pendingNames:[],askCaughtName(){},
-   lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,
+   lastTime:1,battle:null,paused:false,board:{editing:false},mailOpen:false,dayEnding:false,hunt:null,huntPractice:null,
    clock:0,speed:1,view:{foods:[]},drawTitleArt(){},farmInputBlocked(){return false},syncTeam(){},pettingNow(){return new Set()},logEvent(){},
    spoilFoods(){},checkSchedule(){},render(){},persist(){},tickPersistAt:0,tickPersistDirty:false,TICK_PERSIST_MS:5000,poopReady(){return true},autoCareCtx(){return {screen:false,reservedMeat:0}},drawFarm(){},drawHunt(){},huntTick(){},farmSounds(){},farmPan(){},drawPortrait(){},requestAnimationFrame(){}});
  ctx.$=id=>({open:id==='#options-dialog'?!!ctx.optionsOpen:!!ctx.menuOpen});

@@ -170,13 +170,14 @@
     view.logs.push({ time: stamp(), text: '디지몬 챔피언십 참가 메일이 도착했습니다. 디지에그를 잘 돌봐 주세요.' });
   }
   let hunt = null;
+  let huntPractice = null; // 튜토리얼 사냥 중이면 { save: 진짜 저장, logs, director }
   let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
   const TICK_PERSIST_MS = 5000;
   let tickPersistAt = 0, tickPersistDirty = false;
   function persist() { tickPersistDirty = false; return writeLocal(false); }
   function writeLocal(manual) {
     // 로그인 전 타이틀의 임시 알을 새 계정의 실제 기록으로 만들지 않는다.
-    if (skipPersist || (!hadSave && titleOpen)) return false;
+    if (skipPersist || huntPractice || (!hadSave && titleOpen)) return false; // 사냥 연습 중의 save는 연습용이라 저장하지 않는다
     try {
       save = { ...save, lastSavedAt: Date.now() };
       localStorage.setItem(
@@ -912,11 +913,13 @@
     activeMail = m || null;
     const box = $('#mail');
     if (!m) {
+      if (mailOpen) globalThis.ChampSound?.play('back'); // 편지 닫기 (원작 0x0208C790)
       mailOpen = false;
       box.hidden = true;
       globalThis.ChampMailView?.hide(box);
       return;
     }
+    if (!mailOpen) globalThis.ChampSound?.play('popup'); // 편지 도착 (원작 0x0208BE78)
     mailOpen = true;
     box.hidden = false;
     (box.querySelector('#mail-sender')||box.querySelector('.mail-from')).textContent = `From: ${m.from}`;
@@ -1869,11 +1872,18 @@
     $('#modal-ok').onclick = closeModal;
     $('#modal-ok').disabled = false;
     $('#close-modal').disabled = false;
-    if (!$('#modal').open) $('#modal').showModal();
+    if (!$('#modal').open) {
+      $('#modal').showModal();
+      // 원작: 안내·확인 창이 열리는 소리는 누름 소리보다 3프레임 늦다. 상점·도감·사냥·배틀 접수는 창이 아니라 장면이라 나지 않는다
+      if (!SCENE_MODAL.has(kicker)) setTimeout(() => globalThis.ChampSound?.play('popup'), 50);
+    }
+    $('#modal-ok').dataset.sound = SCENE_MODAL.has(kicker) && /닫기|취소|돌아/.test(ok) ? 'back' : '';
     // 메뉴 창의 원작 장면 배경곡 (sound-cues.js sceneBgm)
     const menu = { SHOP: 'shop', 'DIGIMON DEX': 'dex', HUNT: 'huntSelect', 'BATTLE ENTRY': 'battleEntry' }[kicker];
     globalThis.ChampSound?.setMenu?.(menu ? globalThis.ChampSound.cues?.sceneBgm?.[menu] : null);
   }
+  // 원작에서 창이 아니라 따로 된 장면인 메뉴
+  const SCENE_MODAL = new Set(['SHOP', 'DIGIMON DEX', 'HUNT', 'BATTLE ENTRY', 'AUTO BATTLE', 'BATTLE RESULT', 'TITLE MATCH RESULT']);
   function closeModal() {
     if (battle && !battle.done) return;
     $('#modal').close();
@@ -2034,6 +2044,24 @@
         return n;
       };
       body.querySelectorAll('[data-shop-qty]').forEach((b) => { b.onclick = () => { setQty(+b.dataset.shopQty); if (input) input.value = b.dataset.shopQty; globalThis.ChampSound?.play('menu'); }; });
+      // −/＋ (원작 상점 개수 단추, overlay9_17 0x02111748~): 짧게 누르면 1개, 40프레임 넘게 누르고 있으면 프레임마다 1개, 60프레임부터 2개
+      body.querySelectorAll('[data-shop-step]').forEach((b) => {
+        const step = +b.dataset.shopStep, qty = () => Number(globalThis.shopQty) || 1;
+        let raf = 0, from = 0, done = 0, held = false, pressed = false;
+        const put = (n) => { const before = qty(), now = setQty(before + n); if (input) input.value = String(now); return now !== before; };
+        const tick = (now) => {
+          const frames = Math.floor((now - from) / (1000 / 60));
+          if (!b.isConnected || !pressed) return stop();
+          for (; done < frames; done++) if (done >= 40 && !put(step * (done >= 60 ? 2 : 1))) break;
+          done = frames;
+          if (frames >= 40 && !held) { held = true; globalThis.ChampSound?.setLoop?.('quantity', true); }
+          raf = requestAnimationFrame(tick);
+        };
+        const stop = () => { pressed = false; cancelAnimationFrame(raf); globalThis.ChampSound?.setLoop?.('quantity', false); };
+        b.onpointerdown = (e) => { if (e.button) return; pressed = true; held = false; done = 0; from = performance.now(); b.setPointerCapture?.(e.pointerId); raf = requestAnimationFrame(tick); };
+        b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
+        b.onclick = () => { if (held) { held = false; return; } put(step); globalThis.ChampSound?.play('quantity'); };
+      });
       if (input) {
         input.oninput = () => { if (input.value !== '') setQty(input.value); };
         input.onchange = input.onblur = () => { input.value = String(setQty(input.value)); };
@@ -2259,7 +2287,7 @@
   }
   function battleMenu(challengeOnly = false, friend = null) {
     leaveFarm();
-    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,friend,openFriends:friends&&(()=>friends.open()),toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
+    window.openBattleEntry({C,getSave:()=>save,showModal,$,esc,nameOf,canFight,prepare:prepareBattle,start:startBattle,persist,challengeOnly,friend,tutorial:startBattleTutorial,openFriends:friends&&(()=>friends.open()),toggleTitleCheck:(id)=>{save=C.toggleTitleCheck(save,id);globalThis.ChampSound?.play('menu');persist();},renameTeam:(name)=>{const r=C.renameTeam(save,name);if(r.ok){save=r.save;persist();}return r;}});
     // 원작은 도전을 받으면 바로 그 배틀로 넘어가고 도전장이 따로 남지 않는다(arm9 0x0208B8A8). 배틀을 시작하지 않고 창을 닫으면 도전은 사라진다
     if (challengeOnly) $('#modal').addEventListener('close', () => setTimeout(() => {
       if ($('#modal').open || !save.challenge || battle) return; // 다시 열린 창(앞 창의 늦은 close 이벤트)이면 포기가 아니다
@@ -2269,10 +2297,10 @@
     }, 0), { once: true });
   }
   function startBattle(setup, selection, prepared) {
-    const team = members(setup.format,selection);
+    const team = setup.tutorial ? setup.tutorial.team : members(setup.format,selection);
     if (!team.length || team.some(d=>!canFight(d))) return toast('출전할 수 있는 디지몬이 없어요. (알·병·부상은 출전 불가)');
     // 원작처럼 3:3도 1~3마리로 출전할 수 있다(형규 확인 2026-12-25). 고른 디지몬이 사라졌으면 다른 디지몬으로 채우지 않고 거부한다
-    if (Array.isArray(selection) && team.length !== Math.min(selection.length, setup.format)) return toast('고른 디지몬을 찾을 수 없어요. 다시 골라 주세요.');
+    if (!setup.tutorial && Array.isArray(selection) && team.length !== Math.min(selection.length, setup.format)) return toast('고른 디지몬을 찾을 수 없어요. 다시 골라 주세요.');
     if(new Set(team.map(d=>d.uid)).size!==team.length)return toast('같은 디지몬을 중복 출전시킬 수 없어요.');
     if(setup.match){const problems=C.entryProblems(setup.match,team);if(problems.length)return toast(problems.join(', '));}
     // 원본: 타이틀 참가비는 출전을 정할 때 내고, 모자라면 출전할 수 없다 (overlay9_10 0x2115DE8)
@@ -2288,13 +2316,13 @@
       map?.id ?? 0,
       Math.random, // 이동 속도 난수 배율 (원본 0x0211795C)
     );
-    if (!red) save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
+    if (!red && !setup.tutorial) save = C.markMet(save, foes.map((f) => f.speciesId)); // 배틀 상대는 만난 종(도감에서 어둡게)
     battleBackdrop.preload(map);
     globalThis.ChampSound?.setMusic?.(globalThis.ChampSound.cues?.battleBgm?.[map?.id ?? 0]); // 맵 번호별 원작 배경곡
     for(const u of state.units)spriteOf(u.speciesId,false); // 배경과 출전 그림을 함께 미리 읽는다.
     // 윗화면 이름 칸: 왼쪽은 테이머 이름(없으면 통신 대전에 쓴 이름·'나'), 오른쪽은 상대 테이머·팀 이름
     let tamer = save.tamerName || ''; if (!tamer) { try { tamer = JSON.parse(localStorage.getItem('champion-link-v1') || '{}')?.tamer || ''; } catch { /* 이름 없음 */ } }
-    const foeName = prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
+    const foeName = (setup.tutorial && C.tutorialFoeTeam().name) || prepared?.opponent || (setup.match && C.titleHolder(setup.match.id)?.name) || (setup.rival && C.npcTeam(setup.rival)?.name)
       || setup.link?.tamer || (setup.free && setup.free.label.replace(/^Lv\d+ /, '')) || '상대';
     // 케이지 편집 중에 배틀을 열었으면 편집을 끝낸다. 편집 중에는 육성 시간과 진화 연출이 멈춰 있어서, 그대로 두면 배틀 뒤 시간이 흐르지 않고
     // 배틀로 생긴 진화 연출이 끝나지 않아 화면이 멈췄다(형규 제보 2026-12-05). (board가 없는 화면 시험 환경에서도 돌도록 typeof로 확인)
@@ -2492,8 +2520,9 @@
       if (e.type === 'ko') {
         const message = `${b.state.units[e.id].name} 쓰러짐!`;
         const pending = hitFeedbackByTarget?.get(e.id);
-        if (pending) pending.push(() => battleLog(message));
-        else battleLog(message);
+        const down = () => { battleLog(message); globalThis.ChampSound?.play('ko'); }; // 원작 BATTLE_SE_066_5
+        if (pending) pending.push(down);
+        else down();
       }
     }
     function tickBattleArt(b,dt,allows,focus) {
@@ -2606,6 +2635,7 @@
             const duration=leadIn+attackDuration*playback;
             b.actions.set(e.from,{kind:'attack',left:duration,duration,state:attackState,holdUntil:0,playback,leadIn,flip:target.x>attacker.x,event:e});
           }
+          globalThis.ChampSound?.play('skillReady'); // 원작: 필살기를 쓰기 시작할 때
           globalThis.ChampSound?.play('cast',{record:e.skill.record});
           b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
         }
@@ -2633,6 +2663,7 @@
             hitThisStep.add(e.to);
           }
           if(e.special&&e.skill&&!e.shot){
+            globalThis.ChampSound?.play('skillReady');
             globalThis.ChampSound?.play('cast',{record:e.skill.record}); // 원작 연출음은 레코드 +0x60(0x02121D40)
             b.flashes.push({id:e.from,text:e.skill.name,until:b.visualTime+1000,color:'#a9e7ff',skill:true});
           }
@@ -2672,6 +2703,7 @@
     const draw = b.state.winner === null;
     // 통신 대전은 친선 경기: 배틀 수·승수·HP·상금·랭크·진화에 반영하지 않는다(웹판 결정)
     // 연습 배틀도 같다 (원작은 횟수·승률에 들어가지만 웹판은 남기지 않음, 형규 지정 2027-01-02)
+    if (b.setup.tutorial) return finishBattleTutorial(b, won, draw);
     if (b.setup.link || b.setup.practice) {
       if (b.setup.friend) friends?.result(b.setup.friend, won ? 'w' : draw ? 'd' : 'l'); // 친구 사이 전적만 남긴다
       const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won || b.setup.practice ? 'won' : 'lost'];
@@ -2705,9 +2737,11 @@
     // 결과 화면 배경곡: 이번 경기를 이겼으면 SEQ_N_15, 졌으면 SEQ_N_14 (overlay9_8 0x021106F4)
     const resultSong = globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost'];
     // 승패 합성음은 원작 결과곡 음원이 없을 때만 (원작에는 따로 없다)
-    if (firstTitleWin) globalThis.ChampSound?.play('medal');
+    // 첫 우승은 메달 연출이 장면에 맞춰 소리를 낸다 (원작: 메달이 다 내려온 뒤 배경곡, 징글은 그다음)
+    const fxSound = firstTitleWin && !!window.playTitleMedalFx && !!window.MEDAL_FX;
+    if (firstTitleWin) { if (!fxSound) globalThis.ChampSound?.play('medal'); }
     else if (!globalThis.ChampSound?.hasFile?.(resultSong)) globalThis.ChampSound?.play(won ? 'win' : 'lose');
-    globalThis.ChampSound?.setMusic?.(resultSong);
+    globalThis.ChampSound?.setMusic?.(fxSound ? globalThis.ChampSound.SILENCE : resultSong);
     // 타이틀은 이겼을 때만, 챔피언십 예선·본선은 진 것도 기록한다
     const bitsBefore = save.bits;
     const titlesBefore = save.titles;
@@ -2764,7 +2798,7 @@
       // 원작 결과 화면처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)를 한 줄씩 (C.rankUpLines)
       for (const line of C.rankUpLines(before, after)) { const plain = line.split(C.MSG_HL).join('').replace(/\n/g, ' '); battleLog(plain); log(plain); }
       toast('랭크 업!');
-      globalThis.ChampSound?.play('rankUp'); // 원작 STRM_JINGLE_ME_S_010 (음원이 있을 때만)
+      if (!fxSound) globalThis.ChampSound?.play('rankUp'); // 원작 STRM_JINGLE_ME_S_010 (음원이 있을 때만)
     }
     // 새로 열린 상점 물건·케이지·사냥터 (형규 지정 2026-12-09). 랭크 업뿐 아니라 타이틀 획득으로 열리는 것도 알린다
     const unlocked = won ? C.newUnlocks(saveBeforeMatch, save) : null;
@@ -2795,7 +2829,16 @@
         const slots = C.medalSlots(titlesBefore, m.id, !!save.champion);
         const messages = C.resultMessages(before, after, unlocked);
         const medalFile = (id) => window.titleMedalSrc({ id }).replace('assets/day-result/', '');
-        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, slots, messages, prize: gained });
+        const player = window.playTitleMedalFx(fxCanvas, { medal: medalFile(m.id), ownedMedals: slots.owned.map(medalFile), title: m.name, titleCell: window.battleTitleCell?.({ match: m }) ?? -1, slots, messages, prize: window.BattleResult ? 0 : gained,
+          between: window.BattleResult && ((resume, more) => { // 원작 순서: 메달 다음에 전적·상금 화면
+            const host = fxCanvas.closest('.title-medal-result'), { battles, wins } = tamerRecord();
+            host.classList.add('show-result');
+            host.insertAdjacentHTML('beforeend', window.BattleResult.html(esc(`${m.name} 타이틀 획득. 획득상금 ${gained}bit`)));
+            const el = host.querySelector('.battle-result');
+            window.BattleResult.play(el, resultOptions(b, { result: 'win', team: champTeam, prize: gained, battles, rate: battles ? Math.floor(wins / battles * 100) : 0, titles: save.titles.length, title: m.name,
+              onEnd: more ? () => { el.remove(); host.classList.remove('show-result'); resume(); } : undefined })).start();
+          }),
+          onCue: (cue) => (cue === 'land' ? globalThis.ChampSound?.setMusic?.(resultSong) : globalThis.ChampSound?.play(cue === 'rankUp' ? 'rankUp' : 'medal')) });
         fxCanvas.closest?.('.title-medal-result')?.classList.add('has-fx');
         fxCanvas.addEventListener?.('click', () => player.skip());
       }
@@ -2818,19 +2861,77 @@
   }
   // 배틀 결과 화면 (battle-result-view.js): 전적 → 상금 세기. 아래에 안내·새로 열림·전투 기록을 붙인다
   const drawResultMon = (ctx, d, x, y, state, age, flip) => body(ctx, d.speciesId, false, x, y, 1, animations.sample(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id], state, age), flip);
-  function showBattleResult(b, { result, team, prize, notes, unlockLines }) {
-    const box = $('#modal-body'), record = box.querySelector?.('.battle-log-panel'), { battles, wins } = tamerRecord(), foe = b.names[1];
+  function showBattleResult(b, { result, team, prize, notes, unlockLines, blank = false }) {
+    // blank: 튜토리얼 매치. 원작처럼 횟수·승률·타이틀을 0으로 보인다
+    const box = $('#modal-body'), record = box.querySelector?.('.battle-log-panel'), { battles, wins } = blank ? { battles: 0, wins: 0 } : tamerRecord(), foe = b.names[1], titles = blank ? 0 : save.titles.length;
     const rate = battles ? Math.floor(wins / battles * 100) : 0, word = { win: '승리', lose: '패배', draw: '무승부' }[result];
-    box.innerHTML = window.BattleResult.html(esc(`${foe}팀과의 배틀 ${word}. 배틀 횟수 ${battles}회, 승률 ${rate}%, 타이틀 ${save.titles.length}개${prize ? `, 획득상금 ${prize}bit, 소지금 ${save.bits}bit` : ''}`))
+    box.innerHTML = window.BattleResult.html(esc(`${foe}팀과의 배틀 ${word}. 배틀 횟수 ${battles}회, 승률 ${rate}%, 타이틀 ${titles}개${prize ? `, 획득상금 ${prize}bit, 소지금 ${save.bits}bit` : ''}`))
       + (notes.length ? `<ul class="battle-result-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '') + unlockListHtml(unlockLines);
     if (record) box.append(recordDetails(record));
     $('#modal').classList?.remove('battle-modal');
     $('#modal').classList?.add('battle-result-modal');
     $('#modal-kicker').textContent = 'BATTLE RESULT';
     $('#modal').scrollTop = 0;
-    return window.BattleResult.play(box.querySelector('.battle-result'), { result, foe, team, format: b.setup.format, battles, rate, titles: save.titles.length, prize, money: save.bits,
-      drawMon: drawResultMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-      sound: { loop: (on) => globalThis.ChampSound?.setLoop?.('prize', on), end: () => globalThis.ChampSound?.play('prizeEnd') } });
+    return window.BattleResult.play(box.querySelector('.battle-result'), resultOptions(b, { result, team, prize, battles, rate, titles }));
+  }
+  const resultOptions = (b, more) => ({ foe: b.names[1], format: b.setup.format, money: save.bits,
+    drawMon: drawResultMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    sound: { loop: (on) => globalThis.ChampSound?.setLoop?.('prize', on), end: () => globalThis.ChampSound?.play('prizeEnd') }, ...more });
+  // ---- 튜토리얼 매치·튜토리얼 사냥 (core tutorial.ts, tutorial-practice.js, 형규 지정 2027-01-02). 아무 기록도 남기지 않는다 ----
+  function startBattleTutorial() {
+    const P = window.TutorialPractice; if (!P || battle || hunt) return;
+    const loans = C.tutorialLoans(), foes = C.tutorialFoeTeam(), map = C.tutorialMap();
+    const portrait = (id) => `<span class="practice-portrait">${window.dexPortraitHtml?.(id, { fit: [72, 60, 1] }) ?? ''}</span>`;
+    const show = () => {
+      showModal('튜토리얼 매치', P.battleLobbyHtml({ C, esc, loans, foes, portrait, title: window.battleTitleHtml?.({ tutorial: true }, '튜토리얼 매치') ?? '' }), 'BATTLE ENTRY', '배틀 시작');
+      $('#modal-body').querySelectorAll('[data-practice-mode]').forEach((b) => (b.onclick = () => { const [i, mode] = b.dataset.practiceMode.split(':'); loans[i].tactic = mode; show(); }));
+      $('#modal-ok').onclick = () => startBattle({ title: '튜토리얼 매치', format: 3, prize: 0, tutorial: { team: loans } }, loans.map((d) => d.uid), { foes: C.tutorialFoes(Math.random), map });
+    };
+    show();
+  }
+  function finishBattleTutorial(b, won, draw) {
+    globalThis.ChampSound?.setMusic?.(globalThis.ChampSound?.cues?.resultBgm?.[won ? 'won' : 'lost']);
+    const view = showBattleResult(b, { result: won ? 'win' : draw ? 'draw' : 'lose', team: b.setup.tutorial.team, prize: 0, unlockLines: [], blank: true,
+      notes: ['배틀에서 이기려면 훈련으로 능력치를 올리고, 디지몬을 진화시켜야 합니다.', '배틀 → 프리 배틀에서 상대를 골라 시작해 보세요. 이 경기는 기록에 남지 않았습니다.'] });
+    $('#modal-title').textContent = won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
+    $('#modal-ok').disabled = false;
+    $('#close-modal').disabled = false;
+    render();
+    view.start();
+  }
+  function startHuntPractice() {
+    if (!window.TutorialPractice || battle || hunt || huntPractice) return;
+    persist();
+    huntPractice = { save, logs: view.logs.slice(), director: null };
+    save = C.tutorialHuntSave(save);
+    const begin = () => {
+      if (!startHunt(C.TUTORIAL_FIELD)) { leaveHuntPractice(); return; }
+      const rectOf = () => canvas.getBoundingClientRect();
+      const toScreen = (p) => ({ x: (p.x - hunt.cam.x) * hunt.zoom, y: (p.y - hunt.cam.y) * hunt.zoom });
+      const toClient = (p) => { const s = toScreen(p), r = rectOf(); return { x: r.left + s.x * r.width / 960, y: r.top + s.y * r.height / 560 }; };
+      huntPractice.director = window.TutorialPractice.createHuntPractice({ C, doc: document, host: $('.canvas-wrap'), hunt: () => hunt, setTool, center: huntCenter, toClient, faint,
+        gear: () => (hunt.tool === 'gear' ? $('#gear-select').value : ''),
+        spawn: (id) => { const w = spawnWild(C.TUTORIAL_FIELD, id); hunt.wilds = hunt.wilds.filter((x) => !x.gone); hunt.wilds.push(w); return w; },
+        visible: (p) => { const s = toScreen(p); return s.x > 120 && s.x < 840 && s.y > 110 && s.y < 480; },
+        release: () => { hunt.pull = null; hunt.drawing = false; hunt.trail = []; },
+        pointer: (type, p) => { // 펜 시범: 진짜 포인터가 아니라서 포인터 붙잡기만 잠시 끈다
+          const c = toClient(p); canvas.setPointerCapture = undefined;
+          try { huntPointer(type, { type, clientX: c.x, clientY: c.y, pointerId: -1, pointerType: 'mouse', button: 0, preventDefault() {} }); } finally { delete canvas.setPointerCapture; }
+        },
+        end: (all) => { endHunt(); if (all) huntPracticeDone(); } });
+    };
+    if (window.HuntTransition) window.HuntTransition.enter({ loaded: () => !hunt || hunt.map?.complete !== false, onCovered: begin }); else begin();
+  }
+  /** 연습용 저장을 버리고 시작하기 전으로 돌아간다 */
+  function leaveHuntPractice() {
+    const p = huntPractice; huntPractice = null;
+    p.director?.stop();
+    save = p.save; view.logs = p.logs;
+  }
+  function huntPracticeDone() {
+    showModal('사냥 연습 끝!', `<p>둘러싸기 → 당기기 → 누르기. 이 세 가지면 충분합니다.</p><p>이어서 <b>튜토리얼 매치</b>로 배틀도 배워 볼까요? 강한 디지몬 세 마리를 빌려 드립니다.</p>
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-practice-battle>튜토리얼 매치</button></div>`, 'TAMER GUIDE', '닫기');
+    $('#modal-body').querySelector('[data-practice-battle]').onclick = startBattleTutorial;
   }
   const unlockListHtml = (lines) => (lines.length ? `<section class="unlock-list"><h3>새로 열림</h3><ul>${lines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>` : '');
   function recordDetails(panel) {
@@ -3004,7 +3105,12 @@
       if (el && el.textContent !== value) el.textContent = value;
     };
     label('#battle-map-name', battle.map.name);
-    label('#battle-title-label', battle.setup?.title ?? '');
+    const titleLabel = $('#battle-title-label'), titleText = battle.setup?.title ?? '';
+    if (titleLabel && titleLabel.dataset?.title !== titleText) { // 대회 이름은 원작 글자 그림으로 (battle-title.js). 프리 배틀·통신은 상대 이름을 글로
+      const cell = window.battleTitleCell?.(battle.setup) ?? -1, own = battle.setup?.free || battle.setup?.link;
+      if (cell >= 0 && !own && titleLabel.dataset) titleLabel.innerHTML = window.battleTitleName(cell, esc(titleText)); else titleLabel.textContent = titleText;
+      if (titleLabel.dataset) titleLabel.dataset.title = titleText;
+    }
     const pauseButton = $('#battle-pause');
     if (pauseButton && pauseButton.disabled !== s.over) pauseButton.disabled = s.over;
     label('#battle-time', `TIME ${Math.max(0,Math.ceil(C.TIME_LIMIT-s.t))}`);
@@ -3615,7 +3721,7 @@
   // 원본 사냥 지도(tools/extract_hunt_maps.py로 변환한 root/field/field_hmNN). 사냥터와 번호의 짝은
   // 형규가 원작 기준으로 확인(2026-11-12, docs/design.md). _01=낮, _02=밤. 실내(크롬 광산·기계 공장·하수도)는 밤 지도가 없다.
   const HUNT_MAP = C.HUNT_MAP; // 배경과 충돌 지형의 사냥터 번호를 공유한다.
-  const HUNT_NO_NIGHT = ['09', '10', '11'];
+  const HUNT_NO_NIGHT = ['00', '09', '10', '11']; // 00 = 튜토리얼 사냥터
   const huntMaps = {};
   function huntUsesNightMap(field) {
     return huntIsNight() && !HUNT_NO_NIGHT.includes(HUNT_MAP[field.id]);
@@ -3690,7 +3796,7 @@
     const fields = C.huntFields(save);
     showModal(
       '사냥',
-      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>
+      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G${window.TutorialPractice ? ' <button type="button" class="practice-link" data-hunt-practice>사냥 연습하기</button>' : ''}</p>
        <div class="hunt-globe-wrap">${window.HuntGlobe ? '<div id="hunt-globe" class="hunt-globe"></div>' : ''}<section id="hunt-globe-info" class="hunt-globe-info" aria-label="사냥터 정보" aria-live="polite" tabindex="-1"></section></div>
        <div class="menu-list hunt-field-list">${fields
          .map((f, i) => {
@@ -3704,6 +3810,7 @@
       '취소',
     );
     mountHuntGlobe(fields, date, selected);
+    { const b = $('#modal-body').querySelector?.('[data-hunt-practice]'); if (b) b.onclick = () => startHuntPractice(); }
     $('#modal-body').querySelectorAll('[data-plugin]').forEach((b) => (b.onclick = () => {
       const scroll=$('#modal').scrollTop,id=b.dataset.plugin;
       save = C.togglePlugin(save, id); persist(); huntMenu(huntPrep?.selected());
@@ -4011,7 +4118,7 @@
     // 원작: 사냥터·밤낮·계절 출현 표의 마릿수(6~12)만큼 놓는다 (arm9 0x020CBA20). 고른 칸은 다시 안 고르고,
     // 3번에 1번은 같은 종이 한 마리 더 나온다(무리, 마릿수 +1). 놓아준 디지몬과 이 사냥터의 특별 출현도 여기서 놓는다
     // (core startHuntSpawns, 원본 0x0211DAE0)
-    const roll = C.startHuntSpawns(save, field, save.clock, Math.random, hunt.night, taken);
+    const roll = huntPractice ? { save, count: 0, released: [], names: [] } : C.startHuntSpawns(save, field, save.clock, Math.random, hunt.night, taken);
     save = roll.save;
     hunt.wildCount = roll.count;
     hunt.released = roll.released;
@@ -4065,6 +4172,7 @@
     hunt = null;
     $('#hunt-analyzer').hidden = true;
     document.body.classList.remove('hunting');
+    if (huntPractice) leaveHuntPractice();
     render();
     persist();
   }
@@ -4287,6 +4395,7 @@
       w.drowsyProgress = 0;
       const oldX = w.x, oldY = w.y;
       w.flash = Math.max(0, w.flash - dt);
+      if (w.script) continue; // 사냥 연습이 직접 옮기는 동안 (tutorial-practice.js)
       // 넘어지며 밀려나기 (원본 상태 10 갱신 0x2114D74): 60프레임 기준으로 속도만큼 옮기고 매 프레임 절반
       if (w.knock) {
         w.knockAcc = (w.knockAcc ?? 0) + dt;
@@ -4425,6 +4534,8 @@
         }
         continue;
       }
+      if (w.feast) { w.eating = true; continue; } // 사냥 연습: 고기를 먹으며 기다린다
+      if (w.still) continue; // 사냥 연습: 제자리에 선다
       // 졸음: 깨어 있는 동안 1초에 1씩 오르고(배가 가득이면 2씩), 최대치에 닿으면 그 자리에서 잠든다 (원본 상태 1·2 → 4)
       if (!w.recovering) {
         w.sleepy = (w.sleepy || 0) + dt * ((w.belly ?? 0) >= C.wildBellyMax(w.id) ? 2 : 1);
@@ -4585,6 +4696,7 @@
     hunt.fx = hunt.fx.filter((f) => f.left > 0);
     hunt.wilds = hunt.wilds.filter((w) => !w.gone || now < 0);
     tickHuntAway(dt);
+    if (huntPractice) { huntPractice.director?.tick(dt); return; } // 연습: 새로 나타나지 않고 시간도 끝나지 않는다
     hunt.respawn -= dt;
     if (hunt.wilds.length + (hunt.away?.length ?? 0) < (hunt.wildCount ?? C.HUNT_WILD_COUNT) && hunt.respawn <= 0) {
       hunt.respawn = 6;
@@ -4696,6 +4808,11 @@
     huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (2.5초가 지나면 회복하기 시작해요)`);
   }
   function captureFainted(w) {
+    if (huntPractice) { // 연습에서는 데려오지 않는다
+      globalThis.ChampSound?.play('capture');
+      w.gone = true;
+      return huntNote(`${C.getSpecies(w.id).name}을(를) 잡았습니다!`);
+    }
     // 데려간 개체는 이미 카드 용량을 차지하고 있으니 다시 잡아도 더하지 않는다
     const own = w.taken ? C.getSpecies(w.id).cap : 0;
     // 메모리 카드에서 놓아준 개체(w.stored)는 다시 잡으면 같은 디지몬으로 돌아온다(원작은 같은 배우를 다시 야생으로 돌림)
@@ -4870,7 +4987,7 @@
       const target = roped.length ? ([...roped].sort((a,b)=>b.y-a.y).find((w) => wildSpriteHit(w,p))
         || roped.reduce((b, w) => Math.hypot(w.x - p.x, w.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? w : b)) : null;
       hunt.pull = target ? { w: target, to: p, pointerId: e.pointerId } : null;
-      if (target) target.anchor = { x: p.x, y: p.y };
+      if (target) { target.anchor = { x: p.x, y: p.y }; globalThis.ChampSound?.play('ropePull'); } // 원작 HUNT_SE_019_3
       hunt.drawing = !target;
       hunt.trail = target ? [] : [p];
       if (!target && !wireMode()) ropeTrail()?.start(p);
@@ -5543,7 +5660,7 @@
     }
   };
   $('#modal-ok').onclick = closeModal;
-  $('#close-modal').onclick = () => { globalThis.ChampSound?.play('cancel'); closeModal(); }; // 원작 닫기 UI_SE_015_2
+  $('#close-modal').onclick = () => { globalThis.ChampSound?.play(SCENE_MODAL.has($('#modal-kicker').textContent) ? 'back' : 'cancel'); closeModal(); }; // 원작 닫기 UI_SE_015_2, 장면의 '돌아간다' UI_SE_006_2
   $('#modal').addEventListener('cancel', (e) => {
     e.preventDefault();
     if (winnerScene) return winnerScene.skip(); // 우승 화면이 떠 있으면 그것만 넘긴다
@@ -5574,7 +5691,7 @@
   };
   // 다음 날로: 남은 낮 시간을 1분씩 한꺼번에 처리하고(배고픔·진화·안내 편지 등은 그대로 일어나고, 배틀 신청·매입 제안은 굴리지 않는다) 하루 마감을 연다
   $('#next-day').onclick = () => {
-    if (battle || titleOpen || dayEnding || board.editing) return;
+    if (battle || titleOpen || dayEnding || board.editing || huntPractice) return;
     if (hunt) endHunt('다음 날로 넘김');
     leaveFarm(); // 원작은 하루가 끝나면 사육장 장면이 바뀌어 훈련이 끝난다
     // 넘기는 동안은 디지몬이 움직이지 않으므로 똥 자리는 지금 서 있는 칸만 본다(poopReady)
@@ -5617,7 +5734,7 @@
     let asked = false;
     try { asked = localStorage.getItem(HIDE_EVO_ASKED) === '1' || localStorage.getItem(HIDE_EVO_KEY) !== null; } catch { return; }
     if (asked) return;
-    const busy = !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || tutorial?.active;
+    const busy = !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || tutorial?.active || !!hunt || !!battle;
     if (busy) { if (tries < 300) setTimeout(() => askEvoHideOnce(tries + 1), 2000); return; }
     const choose = (hide) => {
       try { localStorage.setItem(HIDE_EVO_KEY, hide ? '1' : '0'); localStorage.setItem(HIDE_EVO_ASKED, '1'); } catch { /* 저장 못 하면 다음에 다시 */ }
@@ -5830,6 +5947,7 @@
   const tutorial = window.ChampTutorial?.create({
     showModal, $,
     modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden,
+    practice: window.TutorialPractice && { hunt: startHuntPractice, battle: startBattleTutorial },
   });
   document.querySelectorAll('[data-open-guide]').forEach((b) => (b.onclick = () => tutorial?.openGuide()));
   // 패널 곳곳의 '?' 단추: 그 내용을 다룬 가이드 장을 바로 연다 (다른 창이 열려 있을 때는 열지 않는다)
@@ -6108,13 +6226,13 @@
         // 1.5배속이면 게임 시간도 1.5배로 흐른다(형규 지정 2026-12-29: 배속이 시간상 유리하지 않게, 한 배틀에 드는 게임 시간은 배속과 같다).
         // 일시 정지·결과 화면에서는 멈춘다. 사육장 변화(배고픔·똥 등)는
         // 배틀 화면이 닫힌 뒤 첫 프레임에 쌓인 분만큼 한꺼번에 처리한다(아래 while, '다음 날'과 같은 방식)
-        if (battle && !battle.paused && !battle.state?.over && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND * (globalThis.ChampBattleSpeed ?? 1);
+        if (battle && !battle.paused && !battle.state?.over && !battle.setup?.tutorial && !titleOpen && !dayEnding) clock += elapsed * speed * MINUTES_PER_SECOND * (globalThis.ChampBattleSpeed ?? 1);
       }
       // 메뉴 창이 열린 동안 게임 시간은 멈춘다(형규 지정 2026-12-14). 원작: 장면을 들어가고 나갈 때 시계를 멈추고(arm9 0x0207A2A4·0x0207A380 → 0x0207B004)
       // 다시 켜는 곳은 육성(overlay9_18)·사냥(overlay9_0 0x0211A21C)·배틀(overlay9_19 0x021136A0)뿐이다. 상점·도감·사냥터 지구본(overlay12)·케이지 편집(overlay15) 등은 시계가 멈춘 채로 돈다
       else if (!titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && !$('#modal').open && (!window.evolutionScene?.busy || !!hunt)) {
         if (hunt) huntTick(dt);
-        clock += elapsed * speed * MINUTES_PER_SECOND;
+        if (!huntPractice) clock += elapsed * speed * MINUTES_PER_SECOND; // 사냥 연습에서는 시간이 흐르지 않는다
         let changed = false;
         while (clock+1e-8 >= C.CLOCK_STEP_MINUTES && !dayEnding && (!window.evolutionScene?.busy || !!hunt)) {
           clock = Math.max(0,clock-C.CLOCK_STEP_MINUTES);

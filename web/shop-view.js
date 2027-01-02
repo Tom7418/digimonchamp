@@ -166,7 +166,7 @@
     const most = C.shopMaxBuy ? C.shopMaxBuy(save, sel) : 1;
     const n = Math.max(1, Math.min(most || 1, Math.floor(qty) || 1));
     const qtyRow = sel.stock && most > 0
-      ? `<div class="shop-qty" role="group" aria-label="개수">${[1, 5, 10].map((v) => `<button type="button" data-shop-qty="${v}" aria-pressed="${n === v}"${v > most ? ' disabled' : ''}>${v}</button>`).join('')}<label>개수 <input type="number" inputmode="numeric" min="1" max="${most}" step="1" value="${n}" data-shop-qty-input aria-label="원하는 개수"></label><small>최대 ${most}${(sel.stock.add || 1) > 1 ? '묶음' : '개'}</small></div>`
+      ? `<div class="shop-qty" role="group" aria-label="개수"><button type="button" class="shop-step" data-shop-step="-1" aria-label="하나 줄이기 (길게 누르면 계속)">−</button><button type="button" class="shop-step" data-shop-step="1" aria-label="하나 늘리기 (길게 누르면 계속)">＋</button>${[1, 5, 10].map((v) => `<button type="button" data-shop-qty="${v}" aria-pressed="${n === v}"${v > most ? ' disabled' : ''}>${v}</button>`).join('')}<label>개수 <input type="number" inputmode="numeric" min="1" max="${most}" step="1" value="${n}" data-shop-qty-input aria-label="원하는 개수"></label><small>최대 ${most}${(sel.stock.add || 1) > 1 ? '묶음' : '개'}</small></div>`
       : '';
     return `<div class="shop-art">${info.art}</div><div class="shop-copy"><b>${esc(sel.name)}</b>${useTag(useOf(sel))}<p>${esc(info.text)}</p>${held}<p class="shop-price">${sel.price.toLocaleString('ko-KR')} ฿${sel.stock ? ` <small>/ ${(sel.stock.add || 1) > 1 ? `1묶음(${sel.stock.add}개)` : '1개'}</small>` : ''}</p>${qtyRow}<button type="button" class="primary" data-shop-buy="${selected}"${short || full ? ' disabled' : ''}>${root.shopBuyLabel(C, save, sel, n)}</button></div>`;
   };
