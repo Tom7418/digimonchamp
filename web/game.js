@@ -609,7 +609,7 @@
   function renderStats(d) {
     // 엔진은 매 분 객체를 복사한다. 화면에 쓰는 값만 비교하고 이전 저장 객체는 붙잡지 않는다.
     const champPct = C.championBonusPercent(save), regPct = C.registryBonus(save).stat, picks = d.isEgg ? 0 : C.championPicksLeft(save);
-    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance]);
+    const key = JSON.stringify([d.uid, d.speciesId, d.isEgg, C.eggBonusPercent(d), champPct, regPct, picks, d.stats, d.potential, d.ap, d.resistance, d.protein]);
     if (statsKey === key) return;
     // 최대치 보너스(디지에그화로 쌓임, 웹판 규칙)가 있으면 능력치 옆에 작게 보인다
     // 디지에그화 보너스(웹판 규칙)는 훈련 값에 늘 더해진다: '훈련 값 +보너스' 로 보인다
@@ -621,7 +621,11 @@
       // 휴대폰은 title이 안 보여 눌러서 알림으로 보여 준다 (형규 지정 2026-12-25)
       return `<em class="potential potential-${g}" role="button" tabindex="0" data-potential-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)}">${g}</em>`;
     };
-    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('') + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
+    // 먹은 프로틴이 다음 배틀에서 올려 주는 공격 (형규 지정 2027-01-02, 웹판 표시). 배틀과 같은 값을 엔진이 계산한다
+    const protein = C.proteinBoost(d, champPct + regPct);
+    setHtml('#stats', C.STAT_KEYS.map((k) => { const plus = d.isEgg ? 0 : C.ceilingBonusAmount(d, d.speciesId, k, d.stats[k], champPct + regPct); return `<div><span>${C.STAT_LABEL[k]}${potentialTag(k)}</span><strong>${d.stats[k] + plus}</strong>${plus > 0 ? `<small title="훈련 ${d.stats[k]} + 보너스 ${plus} (디지에그화 ${Math.round(C.eggBonusPercent(d) / 0.25)}번 × 0.25% = ${C.eggBonusPercent(d)}%${champPct ? `, 챔피언십 우승 +${champPct}%` : ''}${regPct ? `, 디지몬 등록 +${regPct}%` : ''})"> (+${plus})</small>` : ''}</div>`; }).join('')
+      + (protein ? `<p class="protein-boost" title="배틀을 시작하면 분노 상태가 되어 ${protein.seconds}초 동안 일반 공격만 하며, 공격이 ${protein.attack} 오릅니다.">프로틴으로 인한 공격 <b>+${protein.attack}</b> <small>배틀 시작 뒤 ${protein.seconds}초 동안</small></p>` : '')
+      + (picks > 0 ? `<button type="button" class="potential-pick" data-potential-pick>우승 보상 · 개체값 올리기 <b>${picks}회</b></button>` : ''));
     const ap = Object.entries(d.ap).filter(([, v]) => v >= 1);
     // 종족·속성 수치와 내성을 두 칸으로 나눠 보이기 (형규 지정 2026-12-25). 내성은 열·추위·빛·어둠·천둥 5칸 격자
     const RESIST_CLASS = { 열: 'heat', 추위: 'cold', 빛: 'light', 어둠: 'dark', 천둥: 'thunder' };

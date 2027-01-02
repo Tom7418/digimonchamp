@@ -18564,6 +18564,17 @@ var ChampCore = (function(exports) {
 		while (i + 1 < curve.length && curve[i + 1] <= value) i++;
 		return Math.max(1, (curve[Math.min(curve.length - 1, i + 1)] ?? value) - (curve[i] ?? value));
 	}
+	/**
+	* 먹은 프로틴이 다음 배틀에 주는 공격 값과 시간 (능력치 창 표시용, 웹판). 먹지 않았으면 null.
+	* 분노(상태 1)와 같은 계산(strikeNumbers): 보너스까지 더한 공격 능력치가 놓인 곡선의 한 칸
+	*/
+	function proteinBoost(d, tamerPercent = 0) {
+		const seconds = d.isEgg ? 0 : proteinRageSeconds(d.protein);
+		return seconds ? {
+			attack: curveStep(effectiveStats(d, tamerPercent).atk, 2),
+			seconds
+		} : null;
+	}
 	/** 지형 상성: 종의 지형 번호(종 표 +72) × 배틀 맵 번호 → +1 유리, -1 불리 */
 	var terrainOf = (speciesId, field) => FORMULA.terrain[FORMULA.habitat[getSpecies(speciesId).id] ?? 0]?.[field] ?? 0;
 	/**
@@ -23279,6 +23290,7 @@ var ChampCore = (function(exports) {
 	exports.practiceProblem = practiceProblem;
 	exports.preEvolutions = preEvolutions;
 	exports.prizeBonus = prizeBonus;
+	exports.proteinBoost = proteinBoost;
 	exports.proteinRageSeconds = proteinRageSeconds;
 	exports.queueHintMail = queueHintMail;
 	exports.queueMails = queueMails;

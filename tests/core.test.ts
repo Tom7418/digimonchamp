@@ -19,7 +19,7 @@ import { manualEggRemaining, returnToEgg } from '../src/core/care';
 import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogress';
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
-import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
+import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinBoost, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
 import { championshipCountdown, championshipToday, CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { FOE_GROWTH, freeGrowthSteps, growFoes, grownStats, titleGrowthSteps } from '../src/core/foe-growth';
@@ -2015,6 +2015,17 @@ describe('약·상처약·알약(프로틴): 원작 문장 기준으로 역할�
     expect(s.units[1].status).toBeUndefined();
   });
 
+  it('프로틴 효과 표시: 배틀의 분노와 같은 공격 한 칸, 보너스까지 더한 공격 기준 (웹판 표시)', () => {
+    const d = { ...newDigimon(1, '그레이몬', () => 0.5), eggs: 20 };
+    expect(proteinBoost(d)).toBeNull();
+    expect(proteinBoost({ ...d, protein: 2, isEgg: true })).toBeNull();
+    for (const percent of [0, 10]) {
+      const e = entrantOf({ ...d, protein: 2 }, undefined, percent);
+      expect(proteinBoost({ ...d, protein: 2 }, percent)).toEqual({ attack: curveStep(e.stats.atk, 2), seconds: 20 });
+      expect(e.rageSeconds).toBe(20);
+    }
+    expect(proteinBoost({ ...d, protein: 5 })!.seconds).toBe(30);
+  });
   it('프로틴: 사육장을 떠날 때 분노 초를 정하고, 그냥 다녀오면 최대 2개, 날이 바뀌어도 남는다 (원본 arm9 0x205EB74·overlay18 0x2111D30)', () => {
     const base = withMon(freshSave(0), {});
     const s = { ...base, digimon: [{ ...base.digimon[0], protein: 4 }] };
