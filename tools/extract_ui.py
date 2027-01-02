@@ -12,6 +12,9 @@
 import extract_title as art
 from extract_title import ROOT, cells, screen
 
+SLEEP_BOX = (-15, -13, 16, 16)  # 원점 (15,13) = 맨 아래 점
+
+
 if __name__ == '__main__':
     icons = ['hand', 'meat', 'pill', 'poop', 'heal', 'shot', 'cage', 'back']
     cells(ROOT / 'ui/UI_Icon_training', {i + 1: f'icon_{n}' for i, n in enumerate(icons)}
@@ -40,6 +43,8 @@ if __name__ == '__main__':
     cells(ROOT / 'common/e001_ikusei', {115 + i: f'fx_aura_{i + 1}' for i in range(10)}, box=(-20, -67, 40, 72))  # 원점 (20,67)
     # 머리 위 상태 말풍선 (애니메이션 6번의 셀): 부상·병·배고픔·스트레스(낙서)
     cells(ROOT / 'common/e001_ikusei', {30: 'bubble_injured', 31: 'bubble_sick', 34: 'bubble_hungry', 36: 'bubble_stress'})
+    # 잠든 동안 머리 위 'Zzz' (애니메이션 9번, 셀 48~50, 10틱씩 반복). 원점은 그림의 (15,13)
+    cells(ROOT / 'common/e001_ikusei', {48 + i: f'sleep_{i + 1}' for i in range(3)}, box=SLEEP_BOX)
     cells(ROOT / 'common/e001_ikusei', {137: 'poop_1', 138: 'poop_2'}, box=(-14, -19, 24, 24))  # 원점 (14,19)
     cells(ROOT / 'common/e001_ikusei', {139: 'broom_1', 140: 'broom_2'}, box=(-16, -28, 34, 34))
     # 도구 줄 그림: 손 커서, 말풍선 안의 주사기·반창고, 쓰다듬을 때 나오는 음표 4프레임

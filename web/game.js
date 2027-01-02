@@ -1849,17 +1849,29 @@
     approachFood(p,f,spot,dt);
     return true;
   }
-  // 머리 위 상태 말풍선
+  // 머리 위 상태 말풍선. 이름 = web/assets/ui 그림. 잠든 동안은 말풍선 대신 원작 'Zzz'(sleep)만 띄운다.
+  // 똥·프로틴 말풍선은 원작에 없어 쓰지 않는다 (형규 확인 2027-01-02)
   function bubbleOf(d) {
     if (d.isEgg) return null;
-    if (C.isSleeping(d)) return '💤';
-    if (d.sick) return '🤢';
-    if (d.injured) return '🩹';
-    if ((d.stress ?? 0) >= C.STRESS.show) return 'stress';
-    if (d.hunger < 30) return '🍖';
-    if (d.poop >= 3) return '💩';
-    if (d.protein) return '💪';
+    if (C.isSleeping(d)) return 'sleep';
+    if (d.sick) return 'bubble_sick';
+    if (d.injured) return 'bubble_injured';
+    if ((d.stress ?? 0) >= C.STRESS.show) return 'bubble_stress';
+    if (d.hunger < 30) return 'bubble_hungry';
     return null;
+  }
+  // 원작 Zzz (common/e001_ikusei 애니메이션 9번: 셀 48~50, 10틱씩 반복). 원점은 그림의 (15,13)이고 몸이 보는 쪽으로 떠오른다
+  const SLEEP_FX = { frames: 3, ticks: 10, ox: 15, oy: 13 };
+  function drawSleep(g, at, scale, facingRight, t) {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const im = fxImage(`sleep_${still ? 1 : Math.floor(t * 60 / SLEEP_FX.ticks) % SLEEP_FX.frames + 1}`);
+    if (!im.complete || !im.naturalWidth) return;
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(at.cx, at.top);
+    if (facingRight) g.scale(-1, 1);
+    g.drawImage(im, -SLEEP_FX.ox * scale, -SLEEP_FX.oy * scale, im.naturalWidth * scale, im.naturalHeight * scale);
+    g.restore();
   }
 
   // ---------- 돌보기 ----------
@@ -3548,7 +3560,6 @@
     const poopsNow = [];
     // 그리는 동안만 재사용한다. 지연 실행하는 훈련 글자에는 숫자만 넘기고, 클릭 판정은 별도 결과를 받는다.
     const scratch={pose:{},bounds:{}};
-    const bubbleImages={ '🤢': 'bubble_sick', '🩹': 'bubble_injured', stress: 'bubble_stress', '🍖': 'bubble_hungry' };
     // 사육장 전체에 적용된 카메라 배율을 공유한다.
     const sprites = window.PixelScale?.spriteBatch?.(ctx);
     if (animDt > 0) { farmLiveAt = performance.now(); autoCareStep(animDt); }
@@ -3686,7 +3697,7 @@
       drawn.frame=frame;drawn.speciesId=d.speciesId;drawn.isEgg=!!d.isEgg;drawn.lift=trainingLift;
       body(ctx, d.speciesId, d.isEgg && eggName(d), p.x, p.y-trainingLift, scale, frame, p.direction > 0, sprites); // 원본 도트는 왼쪽을 향하므로 오른쪽 이동에서만 반전
       if(!d.isEgg)farmHealth?.draw(ctx,d.uid,C.hpOf(d),d.stats.hp,p.x-32,p.y+12,64,9,false,undefined,sprites??ctx);
-      // 머리 위 상태 말풍선 (배고픔·병·부상·똥·피로)
+      // 머리 위 상태 말풍선 (병·부상·스트레스·배고픔, 수면)
       const bub = bubbleOf(d);
       // 같은 자세에서 말풍선, 선택 표식, 훈련 결과의 머리 위치를 공유한다.
       let visual;
@@ -3718,22 +3729,16 @@
         p.dyingCueTime = 0;
       }
       // 병·부상·스트레스·배고픔은 원작 말풍선 그림(common/e001_ikusei 30·31·34·36)
-      const bubImage = bub && fxImage(bubbleImages[bub] || 'bubble_stress');
-      if (bub && (bub === 'stress' || '🤢🩹🍖'.includes(bub)) && bubImage.complete && bubImage.naturalWidth) {
-        const top = (visual ??= petVisualBounds(p,d,scratch)).top - 6;
-        (sprites || ctx).drawImage(bubImage, p.x + 2, top - 26, 40, 40);
-      } else if (bub && bub !== 'stress') {
-        const top = (visual ??= petVisualBounds(p,d,scratch)).top - 6;
-        ctx.fillStyle = '#ffffffe8';
-        ctx.strokeStyle = '#203040';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(p.x + 6, top - 26, 28, 22, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.font = '15px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(bub, p.x + 20, top - 9);
+      if (bub === 'sleep') {
+        p.sleepTime = (p.sleepTime ?? 0) + animDt;
+        drawSleep(ctx, visual ??= petVisualBounds(p,d,scratch), scale, p.direction > 0, p.sleepTime);
+      } else {
+        p.sleepTime = 0;
+        const bubImage = bub && fxImage(bub);
+        if (bubImage && bubImage.complete && bubImage.naturalWidth) {
+          const top = (visual ??= petVisualBounds(p,d,scratch)).top - 6;
+          (sprites || ctx).drawImage(bubImage, p.x + 2, top - 26, 40, 40);
+        }
       }
       // 육성 화면의 발밑 이름은 숨긴다. 이름/상태는 선택 시 오른쪽 정보창에서 확인한다.
       ctx.textAlign = 'center';
