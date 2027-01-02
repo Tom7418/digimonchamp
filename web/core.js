@@ -6273,6 +6273,25 @@ var ChampCore = (function(exports) {
 		u.retreat = 0;
 		return true;
 	}
+	/** 일어난 뒤 외침(동작 33번) 길이. 원작을 프레임마다 읽어 68프레임 확인 */
+	var RISE_SHOUT_SECONDS = 68 / 60;
+	/** 외치며 살짝 뛰는 높이(원본 px, 60분의 1초마다. 원작 실행에서 읽은 값: 뛰는 속도 0x333, 2~13프레임) */
+	var RISE_HOP = [
+		0,
+		0,
+		1,
+		2,
+		3,
+		5,
+		7,
+		8,
+		8,
+		8,
+		8,
+		6,
+		2,
+		0
+	];
 	/** 원본19의 마지막 판정·20의 HP 복구. TP는 실제로 일어날 때만 소비한다. */
 	function tickRevival(s, u, events, rng) {
 		if (u.riseAt === void 0 || s.t + 1e-9 < u.riseAt) return;
@@ -6295,7 +6314,9 @@ var ChampCore = (function(exports) {
 		u.status = void 0;
 		u.target = void 0;
 		u.hp = Math.max(1, Math.trunc(u.maxHp * (skill?.id === 29 ? 30 : 5) / 100));
-		u.cd = 2;
+		u.shoutUntil = s.t + RISE_SHOUT_SECONDS;
+		u.cd = 0;
+		u.act = 0;
 		if (skill) {
 			u.tp -= skill.tpCost;
 			events.push({
@@ -6691,6 +6712,27 @@ var ChampCore = (function(exports) {
 	*    깨어난 뒤에도 80%까지는 계속 회복하고, 누르기로는 못 잡아 다시 로프를 감아야 한다.
 	*/
 	var WILD_REGEN_PER_SECOND = 12;
+	/**
+	* 로프가 감긴 순간의 놀람 (원본 두뇌 상태 6, 0x02114044): 몸이 7프레임 동안 튀어 오르고(속도 4에서 1씩 줄며 끝나면 절반으로 다시)
+	* 끝나자마자 묶인 상태 8로 가서 달아난다. 잠·마비·감전·먹기·달라붙음 등 어떤 상태에 있어도 판정 맨 앞에서 로프 메시지 0x23을 받는다
+	* (상태 1·2·3·4·5·7·9·13·14·17·18·19). 그래서 자던 디지몬도 바로 깨어 달아난다.
+	*/
+	var ROPE_STARTLE_LIFT = [
+		3,
+		5,
+		6,
+		8,
+		9,
+		10,
+		0
+	];
+	var ROPE_STARTLE_SECONDS = ROPE_STARTLE_LIFT.length / 60;
+	/** 감긴 뒤 left초가 남았을 때 몸이 떠 있는 높이(px) */
+	function ropeStartleLift(left) {
+		if (!(left > 0)) return 0;
+		const i = Math.floor((ROPE_STARTLE_SECONDS - left) * 60 + 1e-6);
+		return ROPE_STARTLE_LIFT[Math.max(0, Math.min(ROPE_STARTLE_LIFT.length - 1, i))];
+	}
 	/** 기절 뒤 회복이 시작되기까지 초. 웹판 5초(형규 지정 2027-01-02). 예전 값 2.5초는 원본 기절 두뇌 단계 150프레임에서 가져온 것 */
 	var FAINT_RECOVER_DELAY = 5;
 	var WILD_WAKE_RATIO = .5;
@@ -19195,6 +19237,8 @@ var ChampCore = (function(exports) {
 		const kills = battleSkills(u.speciesId).filter((k) => k.tpCost <= tp && estimateDamage(s, u, near, k) >= near.hp);
 		return kills.length ? kills.reduce((a, b) => b.tpCost < a.tpCost || b.tpCost === a.tpCost && estimateDamage(s, u, near, b) > estimateDamage(s, u, near, a) ? b : a) : void 0;
 	}
+	/** 일어난 뒤 외치는 중인지 (원본 +0x9A 비트 1: 상대 고르기 0x2115758~·행동 판단 0x2118EC8이 이 비트가 선 배우를 건너뛴다) */
+	var isShouting = (u, t) => u.shoutUntil !== void 0 && t + 1e-9 < u.shoutUntil;
 	function stepBattle(s, rng, { deferHits = false } = {}) {
 		const events = [];
 		if (s.over) return events;
@@ -19215,6 +19259,7 @@ var ChampCore = (function(exports) {
 			u.moving = false;
 			tickStatus(s, u, events, rng);
 			if (!u.alive) continue;
+			if (isShouting(u, s.t)) continue;
 			u.cd -= DT;
 			if (u.act) {
 				u.act = Math.max(0, u.act - DT);
@@ -19224,15 +19269,18 @@ var ChampCore = (function(exports) {
 			u.retreat -= DT;
 			if (u.react) continue;
 			if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
-			const foes = s.units.filter((o) => o.alive && o.team !== u.team);
+			const foes = s.units.filter((o) => o.alive && o.team !== u.team && !isShouting(o, s.t));
 			const allies = s.units.filter((o) => o.alive && o.team === u.team);
-			if (!foes.length) break;
+			if (!foes.length) {
+				if (s.units.some((o) => o.alive && o.team !== u.team)) continue;
+				break;
+			}
 			const chosen = foes.find((f) => f.id === u.target);
 			let near = (u.taunt?.until ?? 0) > s.t && foes.find((f) => f.id === u.taunt?.from) || chosen || foes.reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
 			let d = dist(u, near);
 			const speed = (originalSpecies(u.speciesId)?.speed || 1) * (u.moveK ?? 1) * 60 * ARENA_SCALE * (hasStatus(u, s.t, 6, 13) ? .5 : 2) * (u.personality === "게으름" ? .85 : u.personality === "대담" ? 1.1 : 1) * (buffMultiplier(u, "spd", s.t) > 1 ? 1.25 : 1);
 			if (hasStatus(u, s.t, 5)) {
-				near = s.units.filter((o) => o.alive && o.id !== u.id).reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
+				near = s.units.filter((o) => o.alive && o.id !== u.id && !isShouting(o, s.t)).reduce((a, b) => dist(u, a) <= dist(u, b) ? a : b);
 				d = dist(u, near);
 				if (u.cd <= 0 && !u.intent) {
 					if ((u.act ?? 0) > 0) u.cd = thinkSeconds(u.stats.int);
@@ -19492,7 +19540,7 @@ var ChampCore = (function(exports) {
 	function meleeTargets(s, u, near) {
 		const confused = hasStatus(u, s.t, 5);
 		const box = attackBox(u, near.x > u.x);
-		const hits = s.units.filter((o) => o.alive && o.id !== u.id && (confused || o.team !== u.team) && rectsTouch(box, hitBody(o, facesRight(o, s), s)));
+		const hits = s.units.filter((o) => o.alive && !isShouting(o, s.t) && o.id !== u.id && (confused || o.team !== u.team) && rectsTouch(box, hitBody(o, facesRight(o, s), s)));
 		return [...hits.filter((o) => o.id === near.id), ...hits.filter((o) => o.id !== near.id)];
 	}
 	/** 노린 대상 말고 함께 맞는 디지몬 */
@@ -19561,7 +19609,7 @@ var ChampCore = (function(exports) {
 					t: sy - hy,
 					b: sy + hy
 				};
-				const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && rectsTouch(shotBox, hitBody(o, facesRight(o, s), s)));
+				const victim = s.units.find((o) => o.alive && !isShouting(o, s.t) && o.id !== u.id && (sh.confused || o.team !== u.team) && rectsTouch(shotBox, hitBody(o, facesRight(o, s), s)));
 				if (victim) {
 					strike(s, u, victim, sh.skill, rng, events, false, {
 						shot: sh.id,
@@ -22847,6 +22895,8 @@ var ChampCore = (function(exports) {
 	exports.RESIST_KEYS = RESIST_KEYS;
 	exports.RESIST_ORDER = RESIST_ORDER;
 	exports.REST_HP_BOOST = REST_HP_BOOST;
+	exports.RISE_HOP = RISE_HOP;
+	exports.RISE_SHOUT_SECONDS = RISE_SHOUT_SECONDS;
 	exports.RIVAL_HOURS = RIVAL_HOURS;
 	exports.ROPES = ROPES;
 	exports.ROPE_DRAG_SPEED = ROPE_DRAG_SPEED;
@@ -22854,6 +22904,8 @@ var ChampCore = (function(exports) {
 	exports.ROPE_RESIST_CHANCE = ROPE_RESIST_CHANCE;
 	exports.ROPE_SAFE_DISTANCE = ROPE_SAFE_DISTANCE;
 	exports.ROPE_SNAP_DISTANCE = ROPE_SNAP_DISTANCE;
+	exports.ROPE_STARTLE_LIFT = ROPE_STARTLE_LIFT;
+	exports.ROPE_STARTLE_SECONDS = ROPE_STARTLE_SECONDS;
 	exports.SCENE_FIRST = SCENE_FIRST;
 	exports.SCENE_LAST = SCENE_LAST;
 	exports.SCENE_MAIL = SCENE_MAIL;
@@ -23137,6 +23189,7 @@ var ChampCore = (function(exports) {
 	exports.isJogressCurve = isJogressCurve;
 	exports.isJogressSpecies = isJogressSpecies;
 	exports.isNight = isNight;
+	exports.isShouting = isShouting;
 	exports.isSleeping = isSleeping;
 	exports.isStraightShot = isStraightShot;
 	exports.isTitleChecked = isTitleChecked;
@@ -23285,6 +23338,7 @@ var ChampCore = (function(exports) {
 	exports.ropeOf = ropeOf;
 	exports.ropeResistRoll = ropeResistRoll;
 	exports.ropeSnapDistance = ropeSnapDistance;
+	exports.ropeStartleLift = ropeStartleLift;
 	exports.ropeTick = ropeTick;
 	exports.runBattle = runBattle;
 	exports.sceneMail = sceneMail;

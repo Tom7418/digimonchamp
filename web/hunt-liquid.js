@@ -121,7 +121,7 @@
     const zoom = o.zoom || 1;
     // 화면에 보이는 사냥 좌표 범위(1px 여유) → 원본 지도 좌표
     let hx = Math.max(0, Math.floor(o.cam?.x || 0) - 2), hy = Math.max(0, Math.floor(o.cam?.y || 0) - 2);
-    let vw = Math.min((o.size?.w ?? 960) - hx, Math.ceil(960 / zoom) + 4);
+    let vw = Math.min((o.size?.w ?? 960) - hx, Math.ceil((o.w || 960) / zoom) + 4);
     let vh = Math.min((o.size?.h ?? 560) - hy, Math.ceil(560 / zoom) + 4);
     if (vw <= 0 || vh <= 0) return;
     let sx = (o.view?.x || 0) + hx, sy = (o.view?.y || 0) + hy;

@@ -300,6 +300,19 @@ export function wildHp(d: { stats: { hp: number } }): number {
  *    깨어난 뒤에도 80%까지는 계속 회복하고, 누르기로는 못 잡아 다시 로프를 감아야 한다.
  */
 export const WILD_REGEN_PER_SECOND = 12;
+/**
+ * 로프가 감긴 순간의 놀람 (원본 두뇌 상태 6, 0x02114044): 몸이 7프레임 동안 튀어 오르고(속도 4에서 1씩 줄며 끝나면 절반으로 다시)
+ * 끝나자마자 묶인 상태 8로 가서 달아난다. 잠·마비·감전·먹기·달라붙음 등 어떤 상태에 있어도 판정 맨 앞에서 로프 메시지 0x23을 받는다
+ * (상태 1·2·3·4·5·7·9·13·14·17·18·19). 그래서 자던 디지몬도 바로 깨어 달아난다.
+ */
+export const ROPE_STARTLE_LIFT = [3, 5, 6, 8, 9, 10, 0];
+export const ROPE_STARTLE_SECONDS = ROPE_STARTLE_LIFT.length / 60;
+/** 감긴 뒤 left초가 남았을 때 몸이 떠 있는 높이(px) */
+export function ropeStartleLift(left: number): number {
+  if (!(left > 0)) return 0;
+  const i = Math.floor((ROPE_STARTLE_SECONDS - left) * 60 + 1e-6);
+  return ROPE_STARTLE_LIFT[Math.max(0, Math.min(ROPE_STARTLE_LIFT.length - 1, i))];
+}
 /** 기절 뒤 회복이 시작되기까지 초. 웹판 5초(형규 지정 2027-01-02). 예전 값 2.5초는 원본 기절 두뇌 단계 150프레임에서 가져온 것 */
 export const FAINT_RECOVER_DELAY = 5;
 export const WILD_WAKE_RATIO = 0.5;

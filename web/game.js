@@ -1626,19 +1626,53 @@
   // 식사 자리: 디지몬 몸 절반(사육장 배율) + 먹이 그림 가장자리(용품 배율). 입이 먹이 가장자리에 닿는다 (2026-12-04 용품 3배에 맞춤)
   const eatGap=d=>Math.max(26,(meta.get(animationId(d))?.body??24)*FARM_SCALE/2+6*CARE_SCALE);
   function eatSpot(d,f,side,gap=eatGap(d)){const dir=side<0?-1:1,row=side-dir*2;return {x:f.x+dir*gap,y:f.y+row*EAT_ROW_DY,side};}
+  // 먹이를 케이지 테두리 가까이 놓으면 몸을 밖으로 내밀고 먹던 것(형규 제보 2027-01-02)을 막는다.
+  // 원작: 벽 칸(0x207BD60이 0)에는 먹이를 놓지 못하고(0x2120ACC), 디지몬이 있는 쪽 자리를 골라(0x210F2FC) 안쪽에서 먹는다. 먹이로 걷는 동안의 칸 검사는 없다.
+  // 웹판은 몸과 먹이 자리가 원작보다 커서 몸이 케이지 안에 드는 자리(standable)에만 앉고, 그런 자리가 하나도 없으면 먹이가 안쪽으로 조금 굴러온다.
+  const seatInside=(p,spot)=>board.standable?.(p,spot)!==false;
+  const FOOD_ROLL_SPEED=260, FOOD_ROLL_MAX=360, noRollRoom=new WeakMap();
+  const insideSeats=(p,d,f,gap)=>EAT_SLOTS.filter(s=>seatInside(p,eatSpot(d,f,s.side,gap))).length;
+  /** 몸이 케이지 안에 드는 자리가 두 곳(없으면 한 곳) 이상 나오는 가장 가까운 먹이 위치. 옮길 필요가 없거나 그런 곳이 없으면 null */
+  function foodRollTarget(p,d,f){
+    const gap=eatGap(d),key=`${d.uid}|${d.speciesId}|${Math.round(f.x)}|${Math.round(f.y)}`;
+    if(!board.cageAt||noRollRoom.get(f)===key||insideSeats(p,d,f,gap))return null;
+    let one=null;
+    for(let r=8;r<=FOOD_ROLL_MAX;r+=8){
+      const n=Math.max(8,Math.ceil(r/3));
+      for(let i=0;i<n;i++){
+        const a=i/n*Math.PI*2,q={x:f.x+Math.cos(a)*r,y:f.y+Math.sin(a)*r};
+        const seats=insideSeats(p,d,q,gap);
+        if(!seats||(seats<2&&one)||board.cageAt(q)?.id!==(f.cageId??p.cageId))continue;
+        if(seats>=2)return q;
+        one=q;
+      }
+      if(one&&r>=Math.hypot(one.x-f.x,one.y-f.y)+64)return one;
+    }
+    if(!one)noRollRoom.set(f,key);
+    return one;
+  }
+  function rollFood(d,f,dt){
+    const to=f.roll;if(!to)return;
+    if(feeding.get(to.uid)?.food!==f)to.uid=d.uid; // 굴리던 디지몬이 떠나면 다음 디지몬이 이어서 굴린다
+    if(to.uid!==d.uid)return;
+    const dist=Math.hypot(to.x-f.x,to.y-f.y),step=Math.min(dist,FOOD_ROLL_SPEED*Math.max(0,dt));
+    if(dist>0.01){f.x+=(to.x-f.x)*step/dist;f.y+=(to.y-f.y)*step/dist;}
+    if(step>=dist){f.x=to.x;f.y=to.y;delete f.roll;board.attachFloorItem?.(f);}
+  }
   const seatPenalty=(p,spot)=>Number(board.standable?.(p,spot)===false)+Number(board.walkable?.(p,spot)===false);
   // 먹이 중앙을 밟지 않고 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   // 새로 자리를 잡을 때는 원작처럼 디지몬이 서 있는 쪽(먹이 기준 왼/오른쪽 두 자리 + 위/아래 두 자리)에서만 고르고
   // 대각선 반대편 자리는 고르지 않는다(원작 0x0210F2FC: x·y가 먹이보다 작으면 왼쪽·위쪽, 같거나 크면 오른쪽·아래쪽). 형규 지정 2026-12-05.
   // 이미 자리를 잡은 디지몬(preferred)은 원작처럼 다시 고르지 않고 그 자리를 지킨다.
-  function foodSide(p,d,f,preferred){
-    if(f.cageId && p.cageId && f.cageId!==p.cageId)return null;
+  function foodSide(p,d,food,preferred){
+    const f=food.roll??food; // 굴러가는 중이면 멈출 자리를 기준으로 앉는다
+    if(food.cageId && p.cageId && food.cageId!==p.cageId)return null;
     if(!board.canMove(p,f))return null;
     // 네 자리(-3,-1,1,3)의 예약을 비트로 표시한다. 다른 개체가 먼저 옮긴 경우도 매번 확인한다.
     let occupied=0;
     const own=feeding.get(d.uid);
-    for(const e of feeding.values())if(e.food===f&&e!==own)occupied|=1<<(e.side+3);
+    for(const e of feeding.values())if(e.food===food&&e!==own)occupied|=1<<(e.side+3);
     const gap=eatGap(d);
     let fallback=null, penalty=Infinity;
     // 예약이 유효하면 후보 배열과 거리 정렬을 생략한다. 불편한 자리도 대안이 없으면 유지한다.
@@ -1663,7 +1697,10 @@
       if(!out)return spot;
       if(out<penalty){fallback=spot;penalty=out;}
     }
-    return fallback;
+    if(!fallback||seatInside(p,fallback))return fallback;
+    // 남은 자리가 모두 케이지 밖이면 대각선 반대편이라도 안쪽 자리를 찾고, 안쪽 자리가 다 찼으면 기다린다
+    const all=EAT_SLOTS.map(s=>eatSpot(d,f,s.side,gap)).filter(s=>seatInside(p,s)&&board.canMove(p,s));
+    return all.find(s=>!(occupied&(1<<(s.side+3))))??(all.length?null:fallback);
   }
   function approachFood(p,f,spot,dt){
     // 먹이로 가는 속도: 평소 걷기의 2.5배(초당 100, 원작 걷기와 거의 같음 — 형규 지정 2026-12-27), 배고픔·스트레스 등 기운 없는 상태면 ×1.5로 서두른다(원본 +0x184, C.farmWalkSpeed)
@@ -1686,6 +1723,7 @@
         feeding.delete(d.uid);
         return false;
       }
+      rollFood(d,eating.food,dt);
       const spot=foodSide(p,d,eating.food,eating.side);
       if(!spot){feeding.delete(d.uid);return false;}
       eating.side=spot.side;
@@ -1727,13 +1765,22 @@
       if (f.kind === 'pill' ? (d.protein ?? 0) >= 5 : d.hunger >= 100) continue;
       // 병든 디지몬은 썩은 먹이를 거부한다. 먹지 못하는 먹이 앞에서 계속 멈추지 않는다.
       if (f.kind === 'rotten' && d.sick) continue;
-      const spot=foodSide(p,d,f);if(!spot)continue;
+      let spot=foodSide(p,d,f);if(!spot)continue;
+      if(!f.roll&&!seatInside(p,spot)){
+        // 먹고 있는 디지몬이 있으면 굴리지 않고 기다린다
+        if([...feeding.values()].some(e=>e.food===f))continue;
+        else{
+          const to=foodRollTarget(p,d,f);
+          if(to){const next=foodSide(p,d,{...f,roll:to});if(next){spot=next;best=best&&best.dist<=Math.hypot(spot.x-p.x,spot.y-p.y)?best:{f,spot,dist:Math.hypot(spot.x-p.x,spot.y-p.y),roll:to};continue;}}
+        }
+      }
       const dist=Math.hypot(spot.x-p.x,spot.y-p.y);
       if(!best||dist<best.dist)best={f,spot,dist};
       if(dist===0)break;
     }
     if(!best)return false;
     const {f,spot}=best;
+    if(best.roll)f.roll={x:best.roll.x,y:best.roll.y,uid:d.uid};
     // 접근할 때부터 자리를 예약해 다섯째 개체가 같은 자리에 겹쳐 들어오지 않게 한다.
     feeding.set(d.uid,{food:f,elapsed:0,species:d.speciesId,cageId:p.cageId,side:spot.side});
     approachFood(p,f,spot,dt);
@@ -2921,11 +2968,11 @@
       if (!startHunt(C.TUTORIAL_FIELD)) { leaveHuntPractice(); return; }
       const rectOf = () => canvas.getBoundingClientRect();
       const toScreen = (p) => ({ x: (p.x - hunt.cam.x) * hunt.zoom, y: (p.y - hunt.cam.y) * hunt.zoom });
-      const toClient = (p) => { const s = toScreen(p), r = rectOf(); return { x: r.left + s.x * r.width / 960, y: r.top + s.y * r.height / 560 }; };
+      const toClient = (p) => { const s = toScreen(p), r = rectOf(); return { x: r.left + s.x * r.width / (hunt?.vw||960), y: r.top + s.y * r.height / 560 }; };
       huntPractice.director = window.TutorialPractice.createHuntPractice({ C, doc: document, host: $('.canvas-wrap'), hunt: () => hunt, setTool, center: huntCenter, toClient, faint,
         gear: () => (hunt.tool === 'gear' ? $('#gear-select').value : ''),
         spawn: (id) => { const w = spawnWild(C.TUTORIAL_FIELD, id); hunt.wilds = hunt.wilds.filter((x) => !x.gone); hunt.wilds.push(w); return w; },
-        visible: (p) => { const s = toScreen(p); return s.x > 120 && s.x < 840 && s.y > 110 && s.y < 480; },
+        visible: (p) => { const s = toScreen(p); return s.x > 120 && s.x < (hunt?.vw||960) - 120 && s.y > 110 && s.y < 480; },
         release: () => { hunt.pull = null; hunt.drawing = false; hunt.trail = []; },
         pointer: (type, p) => { // 펜 시범: 진짜 포인터가 아니라서 포인터 붙잡기만 잠시 끈다
           const c = toClient(p); canvas.setPointerCapture = undefined;
@@ -3131,7 +3178,8 @@
       const rf=riseFrame(u),trying=rf>=190&&(rf<210||rf>=230&&rf<250||rf>=270);
       const frame=!u.alive?(reacting&&phase?actionFrame:trying?animations.sample(spriteId,'seq_32',(rf-(rf>=270?270:rf>=230?230:190))/60):animations.sample(spriteId,'sleep2',now/1000)):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
       // 흔들림(2프레임마다 ±1)과 뜬 높이는 원본 단위라 경기장 배율(480/256)을 곱한다. 밀려나는 거리는 엔진 위치에 들어 있다
-      const reactDx=((phase?.shake??0)+(rf>=295?[1,2,1,0][Math.floor(rf)&3]:0))*480/256, reactDy=-(phase?.h??0)*480/256;
+      const hop=u.alive&&u.shoutUntil!==undefined&&!s.over?C.RISE_HOP[Math.floor((simNow-u.shoutUntil+C.RISE_SHOUT_SECONDS)*60)]??0:0;
+      const reactDx=((phase?.shake??0)+(rf>=295?[1,2,1,0][Math.floor(rf)&3]:0))*480/256, reactDy=-((phase?.h??0)+hop)*480/256;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
       // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
       if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
@@ -4035,13 +4083,28 @@
   // 화면의 잘라낸 좌표를 ATR의 원본 지도 좌표로 바꾼다. 사육장 카메라/줌은 쓰지 않는다.
   function huntMapPoint(p){return {x:p.x+hunt.view.x,y:p.y+hunt.view.y};}
   // ---- 사냥 카메라: 지도 좌표 ↔ 화면(960×560) ----
+  /** 사냥 캔버스가 차지한 칸의 비율에 맞춰 보이는 폭을 정한다(높이 560 기준, 960 이상). 폭이 바뀌어도 보던 가운데는 그대로 (형규 지정 2027-01-02) */
+  function fitHuntWidth(){
+    const r=globalThis.PixelScale?.rect?.(canvas),now=hunt.vw||960;
+    const w=r?.width>0&&r.height>0?Math.max(960,Math.round(560*r.width/r.height)):now;
+    if(w!==now){if(hunt.cam)hunt.cam.x-=(w-now)/2/hunt.zoom;hunt.vw=w;}
+    const low=w>1200&&r.height<400; // 가로로 든 휴대폰: 디지몬과 글자가 너무 작지 않게 처음 배율과 정보 글자를 키운다
+    hunt.hudK=low?Math.min(1.7,1.7*261/r.height):1;
+    const zoom=low&&!hunt.lowFit?Math.max(hunt.zoom,Math.min(HUNT_ZOOM.max,1.05*560/r.height)):Math.max(hunt.zoom,huntMinZoom());
+    hunt.lowFit=low;
+    if(zoom!==hunt.zoom&&hunt.cam){const cx=hunt.cam.x+w/2/hunt.zoom,cy=hunt.cam.y+280/hunt.zoom;hunt.zoom=zoom;hunt.cam.x=cx-w/2/zoom;hunt.cam.y=cy-280/zoom;}
+    huntClampCam();
+    return w;
+  }
+  /** 가장 많이 줄여도 지도 밖 빈 곳이 보이지 않는 배율 */
+  function huntMinZoom(){return Math.max(HUNT_ZOOM.min,Math.min(HUNT_ZOOM.max,(hunt.vw||960)/(hunt.size?.w||960)));}
   function huntClampCam(){
     if(!hunt?.cam)return;
-    const vw=960/hunt.zoom,vh=560/hunt.zoom;
+    const vw=(hunt.vw||960)/hunt.zoom,vh=560/hunt.zoom;
     hunt.cam.x=Math.max(0,Math.min(Math.max(0,hunt.size.w-vw),hunt.cam.x));
     hunt.cam.y=Math.max(0,Math.min(Math.max(0,hunt.size.h-vh),hunt.cam.y));
   }
-  function huntCenter(x,y){if(!hunt?.cam)return;hunt.cam.x=x-480/hunt.zoom;hunt.cam.y=y-280/hunt.zoom;huntClampCam();}
+  function huntCenter(x,y){if(!hunt?.cam)return;hunt.cam.x=x-(hunt.vw||960)/2/hunt.zoom;hunt.cam.y=y-280/hunt.zoom;huntClampCam();}
   function huntToWorld(s){return hunt?.cam?{x:s.x/hunt.zoom+hunt.cam.x,y:s.y/hunt.zoom+hunt.cam.y}:s;}
   function huntGroundClear(p,radius=4){
     return p.x>=AREA.x0&&p.x<=AREA.x1&&p.y>=AREA.y0&&p.y<=AREA.y1&&C.canStandOnHuntTerrain(hunt.terrain,huntMapPoint(p),radius);
@@ -4111,7 +4174,7 @@
   // 사냥 위치 효과음: 화면 중앙에서의 거리로 원작 음량·좌우를 정한다 (web/hunt-sound.js, overlay9_0 0x021214D8)
   // 웹판 화면(960×560 ÷ 확대)을 원작 256×192 화면 비율로 환산해, 확대해도 화면 끝 = 원작 화면 끝이 되게 한다.
   function huntSoundOffset(x,y){
-    const cam=hunt?.cam,zoom=hunt?.zoom||1,vw=960/zoom,vh=560/zoom;
+    const cam=hunt?.cam,zoom=hunt?.zoom||1,vw=(hunt?.vw||960)/zoom,vh=560/zoom;
     if(!cam)return {dx:0,dy:0};
     const dx=x-(cam.x+vw/2),dy=y-(cam.y+vh/2);
     return window.HuntSound?.toDs?window.HuntSound.toDs(dx,dy,vw,vh):{dx,dy};
@@ -4328,6 +4391,14 @@
     w.sleepy = Math.min(w.sleepy || 0, wildSleepMax(w) * C.SLEEP_HIT_RATIO);
     w.stun = 0; w.stunKind = '';
   }
+  // 로프가 감기면 자던·마비된·감전된·달라붙은·먹던 디지몬도 바로 깨어 잠깐 튀어 오른 뒤 달아난다 (원본 두뇌 상태 6 → 8, core ROPE_STARTLE_*).
+  // 함정에 붙잡힌 디지몬만 함정이 놓아줄 때까지 제자리에 있다.
+  function freeForRope(w) {
+    w.startle = C.ROPE_STARTLE_SECONDS;
+    w.spark = false; w.scatter = null; w.stuckWire = null; w.drowsy = false; w.eatTime = 0;
+    if (w.trapped && hunt.traps.includes(w.trapped)) return;
+    w.stun = 0; w.stunKind = '';
+  }
   // 아이템 대미지(HP 최대치의 %, 원본). 0이 되면 기절한다
   function itemHit(w, id) {
     const dmg = C.itemDamage(w.id, id, w.max);
@@ -4518,9 +4589,12 @@
         if (w.tumble > 0) { w.tumble = Math.max(0, w.tumble - dt); if (hunt.pull?.w === w) w.tumble = 0; }
         // 원본: 도주 속도는 종 속도 배율·성격으로 정해지고(성격이 맞으면 ×1.43·×2.0), 로프를 쥐고 있는 동안은 절반이며, 매 프레임 1/80 확률로 0.5~1.5초 버틴다(C.boundRunSpeed·C.ropeResistRoll)
         const holding = hunt.pull?.w === w;
+        if (w.startle > 0) w.startle = Math.max(0, w.startle - dt);
+        // 사격·폭탄으로 멈춘 동안은 달아나지 못하지만, 시간이 지나면 다시 달아난다 (함정은 붙잡고 있는 동안 계속)
+        else if (w.stun > 0 && !(w.trapped && hunt.traps.includes(w.trapped))) { w.stun = Math.max(0, w.stun - dt); if (!w.stun) w.stunKind = ''; }
         if (w.resist > 0) w.resist = Math.max(0, w.resist - dt);
         else if (holding) w.resist = C.ropeResistRoll(Math.random, dt);
-        if (!(w.stun > 0) && !(w.tumble > 0)) {
+        if (!(w.stun > 0) && !(w.tumble > 0) && !(w.startle > 0)) {
           const runSpeed = C.boundRunSpeed(w.id, holding, w.personality);
           // 원본: 달아날 방향은 로프와 상관없이 사냥터 도주 지도(.esc) 발밑 칸의 방향을 따른다(C.steerEscape).
           // 시작 방향은 원본처럼 직전에 움직이던 방향(+0x60, 멈춰 있었으면 마지막으로 움직인 방향, 움직인 적 없으면 0 → 칸 방향 그대로)
@@ -4624,7 +4698,7 @@
       // 졸음: 깨어 있는 동안 1초에 1씩 오르고(배가 가득이면 2씩), 최대치에 닿으면 그 자리에서 잠든다 (원본 상태 1·2 → 4)
       if (!w.recovering) {
         w.sleepy = (w.sleepy || 0) + dt * ((w.belly ?? 0) >= C.wildBellyMax(w.id) ? 2 : 1);
-        if (w.sleepy >= wildSleepMax(w)) {
+        if (!(w.flee > 0) && w.sleepy >= wildSleepMax(w)) { // 로프를 끊고 달아나는 동안에는 잠들지 않는다
           w.stun = C.wildSleepSeconds(); w.stunKind = '수면'; w.flee = 0; w.vx = 0; w.vy = 0; w.scatter = null;
           continue;
         }
@@ -4753,7 +4827,7 @@
       b.left -= dt;
       if (b.kind === 'toy' && b.idle > 0 && (b.idle -= dt) <= 0) {
         // 원본: 3초 뒤 지금 보이는 화면 안 아무 곳 쪽으로 걷기 시작한다
-        const vw = 960 / hunt.zoom, vh = 560 / hunt.zoom, cam = hunt.cam || { x: AREA.x0, y: AREA.y0 };
+        const vw = (hunt.vw||960) / hunt.zoom, vh = 560 / hunt.zoom, cam = hunt.cam || { x: AREA.x0, y: AREA.y0 };
         const tx = cam.x + Math.random() * vw, ty = cam.y + Math.random() * vh, d = Math.hypot(tx - b.x, ty - b.y) || 1;
         b.vx = ((tx - b.x) / d) * C.DECOY_SPEED; b.vy = ((ty - b.y) / d) * C.DECOY_SPEED;
       }
@@ -4845,6 +4919,7 @@
         continue;
       }
       w.bound = w.boundMax = C.ropeHoldSeconds(save);
+      freeForRope(w);
       w.wander = null; w.wanderRun = false; w.escV = null;
       w.resist = 0; // 원본: 묶일 때(두뇌 8 진입 0x02114874) 버티기를 지운다
       globalThis.ChampSound?.play('rope');
@@ -4889,7 +4964,7 @@
   }
   /** 잡은 디지몬이 빛 구슬이 되어 메모리카드 단추로 날아 들어간다 (capture-fx.js, 원작 순서·궤적) */
   function flyToCard(w, added) {
-    const r = canvas.getBoundingClientRect(), k = r.width / 960 * hunt.zoom, h = hunt;
+    const r = canvas.getBoundingClientRect(), k = r.width / (hunt.vw||960) * hunt.zoom, h = hunt;
     h.flying = (h.flying ?? 0) + added; // 도착하기 전에는 카드 용량 숫자를 올리지 않는다
     const done = () => { h.flying -= added; if (hunt === h) render(); };
     if (!window.playCaptureFx) return done();
@@ -5029,7 +5104,7 @@
   function screenPoint(e) {
     const r = canvas.getBoundingClientRect();
     // 캔버스 실제 픽셀은 화면 크기를 따라가므로(PixelScale.fit) 논리 크기 960×560으로 바꾼다
-    return { x: (e.clientX - r.left) * 960 / r.width,
+    return { x: (e.clientX - r.left) * (hunt?.vw||960) / r.width,
       y: (e.clientY - r.top) * 560 / r.height };
   }
   function huntPointer(type, e) {
@@ -5131,7 +5206,7 @@
       const last=t.at(-1);
       if(last&&(last.x!==p.x||last.y!==p.y))t.push(p);
       const zoom=hunt.zoom||1;
-      const scale=canvas.getBoundingClientRect ? 960/canvas.getBoundingClientRect().width : 1;
+      const scale=canvas.getBoundingClientRect ? (hunt.vw||960)/canvas.getBoundingClientRect().width : 1;
       const tolerance=Math.min(24,(e.pointerType==='touch'?10:6)*scale)/zoom;
       if(!wrapRope(t,tolerance)&&t.length>=4)huntNote('선을 이어 닫힌 고리로 둘러싸세요.');
     }
@@ -5141,7 +5216,7 @@
   // 로프를 당기는 개체, 지금 포인터 아래의 개체, 마지막에 누른 개체 순으로 확인한다.
   function huntAnalysisTarget(){
     const cam=hunt.cam||{x:0,y:0},zoom=hunt.zoom||1;
-    const visible=w=>w&&!w.gone&&w.x>=cam.x&&w.x<=cam.x+960/zoom&&w.y>=cam.y&&w.y<=cam.y+560/zoom;
+    const visible=w=>w&&!w.gone&&w.x>=cam.x&&w.x<=cam.x+(hunt.vw||960)/zoom&&w.y>=cam.y&&w.y<=cam.y+560/zoom;
     const live=hunt.wilds.filter(visible);
     if(live.includes(hunt.pull?.w))return hunt.pull.w;
     if(hunt.inspectScreen){
@@ -5150,7 +5225,7 @@
       if(pointed)return pointed;
     }
     if(live.includes(hunt.inspectWild))return hunt.inspectWild;
-    const x=cam.x+480/zoom,y=cam.y+280/zoom;
+    const x=cam.x+(hunt.vw||960)/2/zoom,y=cam.y+280/zoom;
     return live.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]||null;
   }
   function drawHuntMinimap() {
@@ -5207,13 +5282,13 @@
   function huntMinimapBox() {
     if (!hunt?.size || !C.equippedPlugins(save).some(p=>p.category===3)) return null;
     const k = 150 / Math.max(hunt.size.w, hunt.size.h);
-    return { x: 960 - hunt.size.w * k - 24, y: 560 - hunt.size.h * k - 12, w: hunt.size.w * k, h: hunt.size.h * k, k };
+    return { x: (hunt.vw||960) - hunt.size.w * k - 24, y: 560 - hunt.size.h * k - 12, w: hunt.size.w * k, h: hunt.size.h * k, k };
   }
   function huntWheel(e) {
     if (!hunt?.cam) return;
     e.preventDefault();
     const s = screenPoint(e), before = huntToWorld(s);
-    hunt.zoom = Math.max(HUNT_ZOOM.min, Math.min(HUNT_ZOOM.max, hunt.zoom * Math.exp(-e.deltaY * 0.0015)));
+    hunt.zoom = Math.max(huntMinZoom(), Math.min(HUNT_ZOOM.max, hunt.zoom * Math.exp(-e.deltaY * 0.0015)));
     hunt.cam.x = before.x - s.x / hunt.zoom;
     hunt.cam.y = before.y - s.y / hunt.zoom;
     huntClampCam();
@@ -5235,7 +5310,7 @@
     if (huntKeys.has('ArrowDown') || huntKeys.has('s')) dy += v;
     if ((hunt.drawing || hunt.pull) && hunt.lastScreen) {
       const m = 36, e = hunt.lastScreen, k = 360 / hunt.zoom * dt;
-      if (e.x < m) dx -= k; else if (e.x > 960 - m) dx += k;
+      if (e.x < m) dx -= k; else if (e.x > (hunt.vw||960) - m) dx += k;
       if (e.y < m) dy -= k; else if (e.y > 560 - m) dy += k;
     }
     hunt.cam.x += dx;
@@ -5250,9 +5325,10 @@
     if (w.tumble > 0) return 'sleep2'; // 로프를 놓아 넘어짐 (원본 상태 10, 동작 15)
     const bound = w.bound > 0;
     const moving = !!(w.movedX || w.movedY);
+    if (bound && w.startle > 0) return 'boundSurprised'; // 로프가 감긴 순간 놀람 (원본 동작 4 → 묶인 20)
     if (w.stun > 0 && w.stunKind === '수면') return bound ? 'boundSleep' : 'sleep';
     if (w.stun > 0 && w.stunKind === '감전') return 'zapped';
-    if (bound) return moving ? 'boundRun' : 'boundIdle';
+    if (bound) return moving ? 'boundRunScared' : 'boundIdle'; // 원본 상태 8 진입 0x021148A4: 동작 11 → 묶인 21
     if (w.eating) return 'eat';
     if (w.runAway > 0) return moving ? 'run' : 'idle';
     if (w.wanderRun && moving) return 'run'; // 원본 두뇌 3 달리기
@@ -5271,7 +5347,7 @@
       hunt.rapidShot=null;
       return;
     }
-    if(!screen||screen.x<0||screen.x>960||screen.y<0||screen.y>560)return;
+    if(!screen||screen.x<0||screen.x>(hunt.vw||960)||screen.y<0||screen.y>560)return;
     const mm=huntMinimapBox();
     if(mm&&screen.x>=mm.x&&screen.x<=mm.x+mm.w&&screen.y>=mm.y&&screen.y<=mm.y+mm.h)return;
     useGearAt(huntToWorld(screen));
@@ -5287,7 +5363,7 @@
     const [c1, c2] = FIELD_LOOK[hunt.field.id] || ['#7fb069', '#6a9a57'];
     const map = hunt.map;
     ctx.fillStyle = '#0b1d2a';
-    ctx.fillRect(0, 0, 960, 560);
+    ctx.fillRect(0, 0, hunt.vw || 960, 560);
     // 지도 좌표로 그린다 (카메라 이동·확대)
     ctx.save();
     ctx.scale(hunt.zoom || 1, hunt.zoom || 1);
@@ -5297,7 +5373,7 @@
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(map, hunt.view.x, hunt.view.y, hunt.size?.w ?? 960, hunt.size?.h ?? 560, 0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);
       // 물·용암 움직임(원본 움직이는 칸 + 웹판 물결·반짝임·불티, web/hunt-liquid.js)
-      window.HuntLiquid?.draw(ctx, { key: hunt.mapKey, t, dt, view: hunt.view, size: hunt.size, cam: hunt.cam, zoom: hunt.zoom, night: huntUsesNightMap(hunt.field) });
+      window.HuntLiquid?.draw(ctx, { key: hunt.mapKey, t, dt, view: hunt.view, size: hunt.size, cam: hunt.cam, zoom: hunt.zoom, w: hunt.vw, night: huntUsesNightMap(hunt.field) });
     } else {
       ctx.fillStyle = c2;
       ctx.fillRect(0, 0, hunt.size?.w ?? 960, hunt.size?.h ?? 560);
@@ -5320,7 +5396,7 @@
       huntEquipmentArt.draw(ctx,b,dt);
     }
     const left = hunt.cam?.x ?? 0, top = hunt.cam?.y ?? 0;
-    const right = left + 960 / (hunt.zoom || 1), bottom = top + 560 / (hunt.zoom || 1);
+    const right = left + (hunt.vw||960) / (hunt.zoom || 1), bottom = top + 560 / (hunt.zoom || 1);
     const order = [...hunt.wilds].sort((a, b) => a.y - b.y);
     const objectLayer = huntObjectsFor(hunt.mapKey);
     const objects = objectLayer?.data.objs ?? [];
@@ -5356,7 +5432,7 @@
         ctx.stroke();
       }
       if (w.flash > 0 && Math.floor(w.flash * 20) % 2) ctx.globalAlpha = 0.4;
-      body(ctx, w.id, false, w.x, w.y, HUNT_SPRITE_SCALE, motion.frame, motion.flip);
+      body(ctx, w.id, false, w.x, w.y - (w.bound > 0 ? C.ropeStartleLift(w.startle) : 0), HUNT_SPRITE_SCALE, motion.frame, motion.flip);
       ctx.globalAlpha = 1;
       // 앞쪽 고리는 해당 디지몬 위, 이름·HP 안내 아래에 그려 갇힌 모습을 유지한다.
       if(w.trapped&&hunt.traps.includes(w.trapped))huntEquipmentArt.drawTrap(ctx,w.trapped,0,'front');
@@ -5436,36 +5512,41 @@
     }
     ctx.restore();
     // 날씨는 원작처럼 사냥 화면 맨 앞(지도·디지몬 위, 미니맵·정보 아래)에 덮는다
-    if (hunt.weather) window.HuntWeather?.draw(ctx, { kind: hunt.weather, t, cam: hunt.cam, zoom: hunt.zoom, night: hunt.night });
+    if (hunt.weather) window.HuntWeather?.draw(ctx, { kind: hunt.weather, t, cam: hunt.cam, zoom: hunt.zoom, w: hunt.vw, night: hunt.night });
     drawHuntMinimap();
     const analyzer=$('#hunt-analyzer');
     if (analyzer.hidden !== !hunt.plug?.species) analyzer.hidden = !hunt.plug?.species;
     if(!analyzer.hidden)hunt.pluginHud?.analysis(analyzer,huntAnalysisTarget(),hunt.plug.analyze,C,esc);
     // 카메라 이동/줌과 관계없이 플래시는 사냥 캔버스 안에서만 밝힌다. 정보 글자는 뒤에 그린다.
     const flash=Math.max(0,...hunt.fx.map(f=>huntEquipmentArt.flashAlpha(f)));
-    if(flash){ctx.save();ctx.globalAlpha=flash;ctx.fillStyle='#fff';ctx.fillRect(0,0,960,560);ctx.restore();}
+    if(flash){ctx.save();ctx.globalAlpha=flash;ctx.fillStyle='#fff';ctx.fillRect(0,0,hunt.vw||960,560);ctx.restore();}
     // 상단 정보
     const d = C.dateOf(save.clock);
+    // 가로로 든 휴대폰은 화면이 낮아 글자가 작아지므로 정보 줄과 알림 글을 키운다
+    const hudK = hunt.hudK || 1, hudW = (hunt.vw || 960) / hudK, hudH = 560 / hudK, hudY = hudK > 1 ? 9 : 0;
+    ctx.save();
+    ctx.scale(hudK, hudK);
     ctx.fillStyle = '#0b1d2acc';
-    ctx.fillRect(0, 0, 960, 52);
+    ctx.fillRect(0, 0, hudW, 52 - hudY * 2);
     ctx.fillStyle = '#ffd36a';
     ctx.font = 'bold 16px "Noto Sans KR",sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`사냥 · ${hunt.field.id}`, 16, 32);
+    ctx.fillText(`사냥 · ${hunt.field.id}`, 16, 32 - hudY);
     ctx.fillStyle = '#e6f2f5';
     ctx.font = '13px "Noto Sans KR",sans-serif';
-    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard):null;
-    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31,memory?memory.x-240:710);
+    const memory=hunt.plug?.memory?hunt.pluginHud?.memory(ctx,hunt.carried,save.memoryCard,hudW,hudY):null;
+    ctx.fillText(`${d.seasonName} ${d.day}일 ${pad(d.hour)}:${pad(d.minute - d.minute % 10)} (22:00 종료)${hunt.weather ? ` · ${HUNT_WEATHER_NAME[hunt.weather] ?? ''}` : ''} · ${C.ropeOf(save.rope).name}${hunt.plug?.check.has('wire') ? ` · 와이어 ${save.wires}개` : ''}`,230,31-hudY,memory?memory.x-240:hudW-250);
     const now = performance.now();
     hunt.notes = hunt.notes.filter((n) => n.until > now);
     ctx.textAlign = 'left';
     hunt.notes.forEach((n, i) => {
       ctx.fillStyle = '#0b1d2abb';
       const w = ctx.measureText(n.text).width + 20;
-      ctx.fillRect(16, 520 - i * 26 - 18, w, 22);
+      ctx.fillRect(16, hudH - 40 - i * 26 - 18, w, 22);
       ctx.fillStyle = '#fff';
-      ctx.fillText(n.text, 26, 520 - i * 26 - 2);
+      ctx.fillText(n.text, 26, hudH - 40 - i * 26 - 2);
     });
+    ctx.restore();
     hunt.health?.end();
     window.HDText?.end(ctx);
   }
@@ -6367,8 +6448,8 @@
         // 멈춘 동안(메일·일시정지)은 합성 환경음만 멈추고 사냥터 곡은 유지한다(전에는 육성 곡이 대신 나왔다).
         globalThis.ChampSound?.setHunt?.(hunt.field.id, huntUsesNightMap(hunt.field), !active);
         globalThis.ChampSound?.setLoop?.('draw', active && hunt.drawing); // 선을 긋는 동안 원작 반복음
-        // 사육장·사냥 캔버스: 논리 크기 960×560으로 그리고, 실제 픽셀은 화면 크기 × DPR (web/pixel-scale.js)
-        globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
+        // 사육장·사냥 캔버스: 논리 높이 560, 폭은 화면 비율대로(960 이상) 그리고, 실제 픽셀은 화면 크기 × DPR (web/pixel-scale.js)
+        globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, fitHuntWidth(), 560));
         drawHunt(now / 1000, active ? dt : 0);
       } else {
         if (huntPractice?.raising && !$('#modal').open) huntPractice.director?.tick(dt);

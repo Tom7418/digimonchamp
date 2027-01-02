@@ -126,6 +126,10 @@ export function reviveSupport(s:BattleState,u:Unit,_events:BattleEvent[],rng:()=
   u.riseAt=s.t+310/60;u.intent=undefined;u.keep=undefined;u.retreat=0;
   return true;
 }
+/** 일어난 뒤 외침(동작 33번) 길이. 원작을 프레임마다 읽어 68프레임 확인 */
+export const RISE_SHOUT_SECONDS=68/60;
+/** 외치며 살짝 뛰는 높이(원본 px, 60분의 1초마다. 원작 실행에서 읽은 값: 뛰는 속도 0x333, 2~13프레임) */
+export const RISE_HOP=[0,0,1,2,3,5,7,8,8,8,8,6,2,0];
 /** 원본19의 마지막 판정·20의 HP 복구. TP는 실제로 일어날 때만 소비한다. */
 export function tickRevival(s:BattleState,u:Unit,events:BattleEvent[],rng:()=>number): void {
   if(u.riseAt===undefined||s.t+1e-9<u.riseAt)return;
@@ -136,8 +140,9 @@ export function tickRevival(s:BattleState,u:Unit,events:BattleEvent[],rng:()=>nu
   if(!s.units.some(a=>a.team===u.team&&a.alive)||roll103(rng)>=chance)return;
   u.revived=true;u.alive=true;u.koBy=undefined;u.status=undefined;u.target=undefined;
   u.hp=Math.max(1,Math.trunc(u.maxHp*(skill?.id===29?30:5)/100));
-  // 웹판 행동 대기 2초는 유지. 종별 원본 NANR33 기상 동작은 화면에서 재생한다.
-  u.cd=2;
+  // 원본 상태 20(0x2117314): 외침 동작 33번이 끝날 때까지(거의 모든 종 68프레임) 그 자리에서 외치고, 끝나면 바로 행동을 정한다.
+  // 쓰러지기 전에 남아 있던 행동 시간(act)이 남으면 외치는 중에 공격이 시작되므로 지운다 (형규 제보 2027-01-02).
+  u.shoutUntil=s.t+RISE_SHOUT_SECONDS;u.cd=0;u.act=0;
   if(skill){u.tp-=skill.tpCost;events.push({type:'support',from:u.id,targets:[u.id],skill});}
   events.push({type:'revive',id:u.id,amount:u.hp});
 }

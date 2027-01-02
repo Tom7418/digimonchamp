@@ -384,6 +384,8 @@ export interface Unit {
   /** 원본 +0x98: 남은 기상 판정 횟수(초기 2). 전투 중에만 존재한다. */
   revivalTries?: number;
   riseAt?: number;
+  /** 일어나 외치는 동안의 끝 시각(원본 배우 상태 20 = 동작 33번 한 번, 68프레임). 그동안 움직이지도 노려지지도 맞지도 않는다 */
+  shoutUntil?: number;
   /** 이 유닛을 쓰러뜨린 상대 유닛 id (원본 배우 +0x68로 보임 — 프리 배틀 매입 후보 판정 overlay9_19 0x2111A88) */
   koBy?: number;
   /** 맞은 뒤 반응(원본 배우 상태 15): 프레임 계획과 밀려나는 방향. 끝날 때까지 행동하지 않는다 */
@@ -1021,6 +1023,8 @@ export function cheapestKill(s: BattleState, u: Unit, near: Unit, tp: number) {
   const kills = battleSkills(u.speciesId).filter((k) => k.tpCost <= tp && estimateDamage(s, u, near, k) >= near.hp);
   return kills.length ? kills.reduce((a, b) => (b.tpCost < a.tpCost || (b.tpCost === a.tpCost && estimateDamage(s, u, near, b) > estimateDamage(s, u, near, a)) ? b : a)) : undefined;
 }
+/** 일어난 뒤 외치는 중인지 (원본 +0x9A 비트 1: 상대 고르기 0x2115758~·행동 판단 0x2118EC8이 이 비트가 선 배우를 건너뛴다) */
+export const isShouting = (u: Pick<Unit, 'shoutUntil'>, t: number) => u.shoutUntil !== undefined && t + 1e-9 < u.shoutUntil;
 export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {}): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (s.over) return events;
@@ -1043,6 +1047,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     u.moving = false;
     tickStatus(s, u, events, rng);
     if (!u.alive) continue;
+    if (isShouting(u, s.t)) continue; // 원본 상태 20: 외침이 끝나야 상태 1로 돌아가 행동을 정한다 (0x211743C)
     u.cd -= DT;
     // 공격 속도는 민첩만 정한다 (형규 지정 2026-12-19): 행동 시간(민첩)이 끝나면 지능 대기를 기다리지 않고 바로 다음 행동을 정한다.
     // 원작은 대기가 끝났을 때 행동 중이면 이동하고 대기를 다시 해, 공격 간격이 '행동 시간을 대기 단위로 올림'이 되어
@@ -1053,9 +1058,9 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
     if (u.react) continue;
     // 얼음·수면·마비·석화는 움직이지도 행동하지도 못한다 (0x2116B08 상태 동작)
     if (hasStatus(u, s.t, 8, 9, 10, 12)) continue;
-    const foes = s.units.filter((o) => o.alive && o.team !== u.team);
+    const foes = s.units.filter((o) => o.alive && o.team !== u.team && !isShouting(o, s.t));
     const allies = s.units.filter((o) => o.alive && o.team === u.team);
-    if (!foes.length) break;
+    if (!foes.length) { if (s.units.some((o) => o.alive && o.team !== u.team)) continue; break; } // 남은 상대가 일어나 외치는 중이면 서서 기다린다
     // 도발에 걸리면 시전자, 아니면 성격 규칙으로 고른 상대(쓰러졌거나 아직 없으면 가장 가까운 상대)
     const chosen = foes.find((f) => f.id === u.target);
     let near = ((u.taunt?.until??0)>s.t && foes.find(f=>f.id===u.taunt?.from)) || chosen || foes.reduce((a, b) => (dist(u, a) <= dist(u, b) ? a : b));
@@ -1068,7 +1073,7 @@ export function stepBattle(s: BattleState, rng: Rng, { deferHits = false } = {})
       * (buffMultiplier(u,'spd',s.t) > 1 ? 1.25 : 1);
     // 혼란(상태 동작 10, 0x2119E18): 편을 가리지 않고 가장 가까운 디지몬을 일반 공격으로 노린다
     if (hasStatus(u, s.t, 5)) {
-      const others = s.units.filter((o) => o.alive && o.id !== u.id);
+      const others = s.units.filter((o) => o.alive && o.id !== u.id && !isShouting(o, s.t));
       near = others.reduce((a, b) => (dist(u, a) <= dist(u, b) ? a : b));
       d = dist(u, near);
       if (u.cd <= 0 && !u.intent) {
@@ -1271,7 +1276,7 @@ export const rectsTouch = (a: HitRect, b: HitRect) => !(a.l > b.r || a.r < b.l |
 export function meleeTargets(s: BattleState, u: Unit, near: Unit): Unit[] {
   const confused = hasStatus(u, s.t, 5);
   const box = attackBox(u, near.x > u.x);
-  const hits = s.units.filter((o) => o.alive && o.id !== u.id && (confused || o.team !== u.team)
+  const hits = s.units.filter((o) => o.alive && !isShouting(o, s.t) && o.id !== u.id && (confused || o.team !== u.team)
     && rectsTouch(box, hitBody(o, facesRight(o, s), s)));
   return [...hits.filter((o) => o.id === near.id), ...hits.filter((o) => o.id !== near.id)];
 }
@@ -1318,7 +1323,7 @@ function moveShots(s: BattleState, rng: Rng, events: BattleEvent[]) {
       const sx = sh.x * ORIGINAL_ARENA.w / ARENA.w, sy = sh.y * ORIGINAL_ARENA.h / ARENA.h;
       const [hx, hy] = sh.halfO ?? [sh.half[0] * ORIGINAL_ARENA.w / ARENA.w, sh.half[1] * ORIGINAL_ARENA.h / ARENA.h];
       const shotBox = { l: sx - hx, r: sx + hx, t: sy - hy, b: sy + hy };
-      const victim = s.units.find((o) => o.alive && o.id !== u.id && (sh.confused || o.team !== u.team) && rectsTouch(shotBox, hitBody(o, facesRight(o, s), s)));
+      const victim = s.units.find((o) => o.alive && !isShouting(o, s.t) && o.id !== u.id && (sh.confused || o.team !== u.team) && rectsTouch(shotBox, hitBody(o, facesRight(o, s), s)));
       if (victim) { strike(s, u, victim, sh.skill, rng, events, false, { shot: sh.id, at: { x: sh.x, y: sh.y } }); return false; }
       if (sh.x + sh.half[0] < 0 || sh.x - sh.half[0] > ARENA.w || sh.y + sh.half[1] < 0 || sh.y - sh.half[1] > ARENA.h + FEET) {
         events.push({ type: 'shotEnd', id: sh.id, x: sh.x, y: sh.y });

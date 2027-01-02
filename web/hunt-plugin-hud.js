@@ -31,14 +31,14 @@
      ctx.lineWidth=1;ctx.strokeStyle='#fff0ad';ctx.strokeRect(x-4,y-4,8,8);
     }
    }
-   cell(ctx,data.viewport,mm.x+hunt.cam.x*mm.k,mm.y+hunt.cam.y*mm.k,960/hunt.zoom*mm.k,560/hunt.zoom*mm.k);ctx.restore();
+   cell(ctx,data.viewport,mm.x+hunt.cam.x*mm.k,mm.y+hunt.cam.y*mm.k,(hunt.vw||960)/hunt.zoom*mm.k,560/hunt.zoom*mm.k);ctx.restore();
   }
-  function memory(ctx,current,max){
+  function memory(ctx,current,max,right=960,up=0){
    const text=String(Math.max(0,Math.trunc(current)))+'G/'+String(Math.max(0,Math.trunc(max)))+'G',scale=2;
    const ids=Array.from(text,ch=>ch==='G'?data.g:ch==='/'?data.divider:data.digits[Number(ch)]);
-   const width=ids.reduce((n,id)=>n+data.cells[id].w*scale+2,0),x=944-width;let pen=x;
-   ctx.save();ctx.imageSmoothingEnabled=false;ctx.fillStyle='#102d35';ctx.fillRect(x-8,8,width+16,34);
-   for(const id of ids){const c=data.cells[id];cell(ctx,id,pen,25-c.h*scale/2,c.w*scale,c.h*scale);pen+=c.w*scale+2;}ctx.restore();
+   const width=ids.reduce((n,id)=>n+data.cells[id].w*scale+2,0),x=right-16-width;let pen=x;
+   ctx.save();ctx.imageSmoothingEnabled=false;ctx.fillStyle='#102d35';ctx.fillRect(x-8,8-up,width+16,34);
+   for(const id of ids){const c=data.cells[id];cell(ctx,id,pen,25-up-c.h*scale/2,c.w*scale,c.h*scale);pen+=c.w*scale+2;}ctx.restore();
    return {x:x-8,width:width+16};
   }
   let analysisMarkup;

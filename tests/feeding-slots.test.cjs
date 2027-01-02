@@ -128,3 +128,40 @@ test('먼저 찬 자리는 건너뛰고 빈자리가 없으면 대기한다',()=
  ctx.feeding.delete(2);
  assert.equal(ctx.foodSide(p,d,food,-3).side,-3);
 });
+
+// 형규 제보 2027-01-02: 먹이를 케이지 테두리 가까이 두면 몸을 케이지 밖으로 내밀고 먹었다
+function edgeSetup(species,h,half){
+ const s=setup(species);
+ s.ctx.board.bodyHeight=()=>h;s.ctx.board.bodyHalfWidth=()=>half;
+ const c=s.ctx.view.layout[0],o=s.ctx.board.homePoint(0);
+ const edge=(dx,dy)=>{let q={x:o.x,y:o.y};for(;;){const n={x:q.x+dx,y:q.y+dy};if(s.ctx.board.cageAt(n)?.id!==c.id)return q;q=n;}};
+ return {...s,o,edge};
+}
+for(const [name,dx,dy] of [['위',0,-1],['아래',0,1],['왼쪽',-1,0],['오른쪽',1,0]])
+ test(`케이지 ${name} 테두리 가까이 놓은 먹이도 몸이 케이지 안에 드는 자리에서 먹는다`,()=>{
+  const {ctx,food,step,edge,o}=edgeSetup(['아구몬'],90,45);
+  const q=edge(dx,dy);food.x=q.x;food.y=q.y;
+  const p=ctx.view.team[0];p.x=o.x;p.y=o.y+20;
+  assert.ok(ctx.board.standable(p,p));
+  for(let i=0;i<200;i++)step(0.05);
+  const spot=ctx.foodSide(p,ctx.digi(1),food,ctx.feeding.get(1).side);
+  assert.ok(Math.hypot(spot.x-p.x,spot.y-p.y)<1,'자리에 도착');
+  assert.ok(ctx.board.standable(p,p),'몸이 케이지 안');
+  assert.equal(food.roll,undefined);
+  assert.equal(ctx.board.cageAt(food).id,ctx.view.layout[0].id);
+ });
+test('케이지 한가운데 먹이는 굴러가지 않는다',()=>{
+ const {ctx,food,step}=edgeSetup(['아구몬'],60,30),at={x:food.x,y:food.y};
+ for(let i=0;i<100;i++)step(0.05);
+ assert.deepEqual({x:food.x,y:food.y},at);
+});
+test('안쪽 자리가 다 차 있으면 케이지 밖 자리로 가지 않고 기다린다',()=>{
+ const {ctx,food}=setup(['아구몬']);
+ const p=ctx.view.team[0],d=ctx.digi(1);
+ ctx.board.canMove=ctx.board.walkable=()=>true;
+ ctx.board.standable=(_,spot)=>!(spot.side<0);
+ ctx.feeding.set(2,{food,side:1});ctx.feeding.set(3,{food,side:3});
+ assert.equal(ctx.foodSide(p,d,food),null);
+ ctx.feeding.delete(2);
+ assert.equal(ctx.foodSide(p,d,food).side,1); // 대각선 반대편이라도 안쪽이면 간다
+});

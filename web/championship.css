@@ -340,8 +340,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-top{flex:none}
  .canvas-wrap{flex:1;min-height:180px;container-type:size;align-items:center}
  #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh}
- /* 사육장은 양옆까지 채운다 (보이는 폭은 cage-editor setViewWidth가 맞춘다, 형규 지정 2027-01-02) */
- body:not(.hunting) #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
+ /* 사육장과 사냥터는 양옆까지 채운다 (보이는 폭은 cage-editor setViewWidth·game.js fitHuntWidth가 맞춘다, 형규 지정 2027-01-02) */
+ #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
  .cage-toolbar,.dock{flex:none}
  aside{display:flex!important;flex-direction:column;min-height:0}
  .side-body{flex:1;min-height:0;overflow:auto}
@@ -855,7 +855,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-top #next-day,.world-top .wallet{flex:none;white-space:nowrap}
  .canvas-wrap{flex:1;min-height:120px;container-type:size;align-items:center;border-width:0!important}
  #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh!important}
- body:not(.hunting) #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
+ #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
  .canvas-wrap>.tray{position:absolute!important;padding:2px 4px!important;gap:3px!important}
  .canvas-wrap>.tray .tray-item.tool{min-width:38px!important;height:34px!important;padding:1px 3px!important}
  .canvas-wrap>.tray .tray-item.tool img{width:18px!important;height:18px!important}
@@ -1641,7 +1641,10 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
 .practice-hand.below{margin-top:0;transform:scaleY(-1)}
 .practice-pen{position:fixed;z-index:60;width:24px;height:128px;margin:-128px 0 0 -12px;background:url(assets/tutorial/pen.png) 0 0/24px 128px no-repeat;image-rendering:pixelated;pointer-events:none}
 .practice-hand[hidden],.practice-pen[hidden],.practice-cover[hidden]{display:none}
-.hunt-prep-head{display:flex;align-items:center;gap:12px;margin:0 0 10px}.hunt-prep-head p{flex:1;margin:0}.practice-link.tbtn{flex:none;width:auto;padding-inline:16px;white-space:nowrap}
+.hunt-prep-head{display:flex;align-items:center;gap:12px;margin:0 0 10px}.hunt-prep-head p{flex:1;margin:0}/* PC 육성 화면 오른쪽 칸: HP·포만감 막대를 줄이고 숫자를 크게 (형규 지정 2027-01-02) */
+@media (min-width:1001px){#vitals .vital{grid-template-columns:54px minmax(0,1fr) max-content!important;gap:10px;align-items:center}#vitals .vital>span:first-child{font-size:14px}#vitals .vital>span:last-child{font:800 17px/1.1 'Malgun Gothic',system-ui,sans-serif;color:#fff;min-width:96px}#vitals .vital .original-hp{max-width:140px}#vitals .vital .track{max-width:140px;height:9px}}
+.entry-practice-links{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}.hunting #next-day{display:none!important}
+.battle-format-options .entry-practice-links .practice-link{min-height:0;height:auto;padding:8px 16px}.practice-link.tbtn{flex:none;width:auto;padding-inline:16px;white-space:nowrap}
 .guide-practice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .practice-lead{margin:0 0 6px}.practice-tips{margin:0 0 10px;padding-left:20px;line-height:1.6}
 .practice-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}

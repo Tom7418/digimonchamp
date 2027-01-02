@@ -4334,6 +4334,7 @@ describe('유대(원본 +0x20)와 수명 연장(+0x4C)', () => {
 });
 
 
+import { RISE_SHOUT_SECONDS } from '../src/core/support-skills';
 describe('원본 배틀 자력 기상·부활 SP',()=>{
   const setup=(sp=false)=>{
     const d={...newDigimon(1,sp?'파닥몬':'아구몬',()=>.5),personality:'쿨' as const};
@@ -4377,6 +4378,24 @@ describe('원본 배틀 자력 기상·부활 SP',()=>{
 });
 
 
+it('일어난 디지몬은 외침 68프레임이 끝날 때까지 움직이지도 공격하지도 노려지지도 않는다 (원본 상태 20 0x2117314)',()=>{
+  const d=(id:number)=>({...newDigimon(id,'아구몬',()=>.5),personality:'쿨' as const});
+  const s=createBattle([entrantOf(d(1)),entrantOf(d(2))],[entrantOf(d(3))]),[u,ally,foe]=s.units,ev:BattleEvent[]=[];
+  for(const x of s.units){x.hp=x.maxHp=1e6;}
+  u.alive=false;u.hp=0;u.act=.3;u.cd=.5;u.riseAt=s.t;tickRevival(s,u,ev,()=>0);
+  expect(u.alive).toBe(true);expect(u.act).toBe(0);expect(u.shoutUntil).toBeCloseTo(s.t+RISE_SHOUT_SECONDS);
+  Object.assign(u,{x:240,y:150});Object.assign(foe,{x:250,y:150});Object.assign(ally,{x:400,y:150});
+  const end=u.shoutUntil!,from={x:u.x,y:u.y},hp=u.hp;let early=0,late=0;
+  for(let i=0;i<60;i++){const out=stepBattle(s,()=>.5);const mine=out.filter(e=>'from' in e&&e.from===u.id).length;
+    if(s.t<end){early+=mine;expect({x:u.x,y:u.y}).toEqual(from);expect(u.hp).toBe(hp);expect(foe.target).not.toBe(u.id);}else late+=mine;}
+  expect(early).toBe(0);expect(late).toBeGreaterThan(0);
+});
+it('남은 상대가 모두 외치는 중이면 멈춰 기다리고 배틀은 끝나지 않는다',()=>{
+  const d=(id:number)=>({...newDigimon(id,'아구몬',()=>.5),personality:'쿨' as const});
+  const s=createBattle([entrantOf(d(1))],[entrantOf(d(3))]);s.units[1].shoutUntil=1;
+  for(let i=0;i<8;i++)expect(stepBattle(s,()=>.5).some(e=>(e.type as string)==='end')).toBe(false);
+  expect(s.over).toBeFalsy();
+});
 it('부활β는30%·TP10, 적 팀도 동일한 자력 기상 규칙을 적용한다',()=>{
   const pair=Object.entries(supportTable.species).find(([,r])=>r.pairs.some(p=>p.includes(29)))!;
   const [species,row]=pair,index=row.pairs.findIndex(p=>p.includes(29));

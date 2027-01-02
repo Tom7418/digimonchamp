@@ -7,7 +7,7 @@ function setup(){
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  vm.runInContext('globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.clock=540;globalThis.huntKeys=new Set();',ctx);
  const src=fs.readFileSync('web/game.js','utf8');
- for(const [start,end] of [['  function huntMapPoint(','  function spawnWild('],['  function setTool(','  // 사냥 장비'],['  function crosses(','  // 로프를 감는다'],['  // 로프를 감는다','  // 미니맵:'],['  function huntPanPointer(','  function huntMinimapBox('],['  function huntWheel(','  function drawHunt(']]){
+ for(const [start,end] of [['  // 로프가 감기면 자던','  // 아이템 대미지('],['  function huntMapPoint(','  function spawnWild('],['  function setTool(','  // 사냥 장비'],['  function crosses(','  // 로프를 감는다'],['  // 로프를 감는다','  // 미니맵:'],['  function huntPanPointer(','  function huntMinimapBox('],['  function huntWheel(','  function drawHunt(']]){
   const a=src.indexOf(start),b=src.indexOf(end,a);assert.ok(a>0&&b>a,start);vm.runInContext(src.slice(a,b),ctx);
  }
  ctx.hunt={tool:'rope',cam:{x:200,y:300},size:{w:1024,h:1024},zoom:2,view:{x:0,y:0},trail:[],wilds:[],wires:[],baits:[],traps:[],fx:[],respawn:1000,notes:[],carried:0};
@@ -123,12 +123,12 @@ test('래피드 건은 누른 포인터만 따라가고 손을 떼거나 취소�
  c.huntPointer('down',e(260,240));c.tickRapidShot(true);
  assert.equal(fires.length,5);assert.equal(c.hunt.rapidShot,null);
 });
-// 원본 기절 회복 (형규 지정 2026-12-16): 2.5초 뒤 회복 시작(0x02115474), 50%에서 깨어나 평소처럼(0x021153B8), 80%까지 회복(0x0210FD8C)
-test('기절한 야생 디지몬은 2.5초 기다린 뒤 회복해 50%에서 깨어나고, 깨어난 뒤에도 80%까지 회복한다',()=>{
+// 원본 기절 회복 (형규 지정 2026-12-16): 5초(2027-01-02, 예전 2.5초 0x02115474) 뒤 회복 시작, 50%에서 깨어나 평소처럼(0x021153B8), 80%까지 회복(0x0210FD8C)
+test('기절한 야생 디지몬은 5초 기다린 뒤 회복해 50%에서 깨어나고, 깨어난 뒤에도 80%까지 회복한다',()=>{
  const {ctx:c,notes}=setup();c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};
  const noop=()=>{};Object.assign(c,{wildSleepMax:()=>10,lureTakes:()=>false,eatLoopSeconds:()=>1,itemHit:()=>false,huntGroundLine:()=>true});
  const w={id:'깜몬',x:350,y:400,hp:0,max:120,ko:true,koTime:0,vx:0,vy:0,stun:0,flash:0,bound:0};c.hunt.wilds=[w];
- for(let i=0;i<24;i++)c.huntTick(.1);assert.equal(w.hp,0);assert.equal(w.ko,true);
+ for(let i=0;i<49;i++)c.huntTick(.1);assert.equal(w.hp,0);assert.equal(w.ko,true);
  let t=0;while(w.ko&&t<600){c.huntTick(.1);t++;}
  assert.equal(w.ko,false);assert.equal(w.recovering,true);assert.ok(w.hp>=60-1e-9&&w.hp<61.3,'실제 HP 단위로 초당 12씩 회복해 50%(60)에서 깨어난다');assert.ok(notes.some(n=>n.includes('정신을 차렸다')));
  assert.ok(!w.runAway,'예전 웹판처럼 뛰어 달아나지 않는다');
@@ -151,4 +151,38 @@ test('야생 디지몬은 출현 때 만든 개체의 HP를 체력으로 쓰고,
  ctx.w=w;vm.runInContext('captureFainted(w)',ctx);
  const got=vm.runInContext('save.digimon[save.digimon.length-1]',ctx);
  assert.equal(JSON.stringify(got.stats),JSON.stringify(w.wild.stats));assert.equal(got.personality,w.wild.personality);
+});
+
+// 형규 제보 2027-01-02: 자는 디지몬에 로프를 감으면 '도망간다'고 나오면서 그대로 자고 있었다.
+// 원본은 어떤 상태든 판정 맨 앞에서 로프 메시지 0x23을 받아 잠깐 튀어 오르고(상태 6) 바로 달아난다(상태 8).
+function roped(patch){
+ const s=setup(),c=s.ctx,w={id:'깜몬',x:350,y:435,hp:100,max:100,vx:0,vy:0,flash:0,bound:0,stun:0,stunKind:'',...patch};
+ c.hunt.cam=null;c.hunt.terrain={width:128,height:128,tileSize:8,cells:new Uint8Array(128*128)};c.hunt.wilds=[w];c.hunt.escape=null;
+ Object.assign(c,{huntGroundMove:(from,to)=>({x:to.x,y:to.y,path:[from,to]}),escapeWild(){}});
+ if(patch.trapped)c.hunt.traps=[patch.trapped];if(patch.stuckWire)c.hunt.wires=[patch.stuckWire];
+ const loop=Array.from({length:25},(_,i)=>({x:350+60*Math.cos(i/24*Math.PI*2),y:420+60*Math.sin(i/24*Math.PI*2)}));
+ assert.ok(c.wrapRope(loop,20));assert.ok(w.bound>0);
+ return {c,w,...s};
+}
+for(const [name,patch] of Object.entries({
+ '자던':{stun:15,stunKind:'수면'},'마비된':{stun:25,stunKind:'마비'},'감전된':{stun:.4,stunKind:'감전',spark:true},
+ '마그넷 와이어에 붙은':{stun:.1,stunKind:'달라붙음',stuckWire:{a:{},b:{}}},'샷에 멈춘':{stun:3},'눈가리기에 걸린':{stun:12,stunKind:'눈가리기'}}))
+ test(`${name} 디지몬도 로프가 감기면 바로 깨어 달아난다`,()=>{
+  const {c,w}=roped(patch),x0=w.x,y0=w.y;
+  assert.equal(w.stun,0);assert.equal(w.stunKind,'');assert.ok(w.startle>0&&w.startle<.2);
+  for(let i=0;i<30;i++)c.huntTick(1/60);
+  assert.equal(w.startle,0);assert.equal(w.stun,0);
+  assert.ok(Math.hypot(w.x-x0,w.y-y0)>5,'0.5초 안에 달아나기 시작');
+ });
+test('함정에 붙잡힌 디지몬은 로프를 감아도 함정 안에 그대로 있다',()=>{
+ const trap={g:{kind:'trap'},x:350,y:435,left:Infinity},{c,w}=roped({stun:.1,stunKind:'포획',trapped:trap}),x0=w.x;
+ for(let i=0;i<30;i++)c.huntTick(1/60);
+ assert.equal(w.x,x0);assert.equal(w.stunKind,'포획');
+});
+test('묶인 디지몬을 샷으로 멈추면 그 시간만 멈췄다가 다시 달아난다',()=>{
+ const {c,w}=roped({});for(let i=0;i<12;i++)c.huntTick(1/60);
+ w.stun=.3;const x0=w.x,y0=w.y;for(let i=0;i<10;i++)c.huntTick(1/60);
+ assert.equal(Math.hypot(w.x-x0,w.y-y0),0);
+ for(let i=0;i<40;i++)c.huntTick(1/60);
+ assert.equal(w.stun,0);assert.ok(Math.hypot(w.x-x0,w.y-y0)>3);
 });

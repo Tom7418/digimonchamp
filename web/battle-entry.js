@@ -95,8 +95,7 @@
         ${formatCard(3, ['가오몬', '아구몬', '파닥몬'], ['브이몬', '팔몬', '피요몬'])}
         <button type="button" class="entry-title-option" data-title-route><b>${titleName('title', '타이틀 매치')}</b><span>경기 규정에 맞춰 출전</span></button>
         <button type="button" class="entry-title-option" data-link-route><b>${titleName('link', '통신 배틀')}</b><span>친구와 친선 배틀</span></button>
-        <button type="button" class="entry-title-option" data-practice-route><b>${titleName('practice', '연습 배틀')}</b><span>내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)</span></button>
-        ${tutorial ? `<button type="button" class="entry-title-option" data-tutorial-route><b>${titleName('tutorial', '튜토리얼 매치')}</b><span>강한 디지몬을 빌려 배틀을 배웁니다 (기록에 남지 않음)</span></button>` : ''}</div>`);
+        <div class="entry-practice-links"><button type="button" class="tbtn small navy practice-link" data-practice-route title="내 디지몬을 두 팀으로 나누어 배틀 (기록에 남지 않음)">연습 배틀</button>${tutorial ? '<button type="button" class="tbtn small navy practice-link" data-tutorial-route title="강한 디지몬을 빌려 배틀을 배웁니다 (기록에 남지 않음)">튜토리얼 매치</button>' : ''}</div></div>`);
       const tutorialButton = body().querySelector('[data-tutorial-route]');
       if (tutorialButton) tutorialButton.onclick = () => tutorial();
       body().querySelector('[data-practice-route]').onclick = () => { resetSelection(); practiceStep(); };

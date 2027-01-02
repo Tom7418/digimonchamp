@@ -4,7 +4,8 @@
 // DS 화면 256×192 판의 삼각형마다 텍스처를 아핀으로 붙이고, nsbta의 텍스처 이동(60fps 프레임마다)·nsbma의 재질 알파(spark)를 따른다.
 // 웹 화면(960×560)에는 DS 화면을 가로에 맞춰 3.75배로 키워 가운데에 덮는다(웹판 배치). 모델이 없거나 그림을 못 읽으면 아래 입자 근사로 그린다.
 (function (root) {
-  const W = 960, H = 560;
+  const H = 560;
+  let W = 960; // 보이는 폭은 화면 비율에 따라 넓어진다 (game.js fitHuntWidth)
   // 번호별 0~1 고정 난수
   const hash = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   const wrap = (v, m) => ((v % m) + m) % m;
@@ -82,9 +83,10 @@
     return true;
   }
 
-  /** o: {kind, t(초), cam:{x,y}, zoom, night} — 화면 좌표(960×560)로 그린다 */
+  /** o: {kind, t(초), cam:{x,y}, zoom, night} — 화면 좌표(w×560, 기본 960)로 그린다 */
   function draw(ctx, o) {
     const kind = o?.kind;
+    W = o?.w || 960;
     const model = root.HUNT_WEATHER_MODELS?.[kind];
     if (model && drawModel(ctx, model, o.t || 0)) return true;
     if (!KINDS[kind]) return false;
