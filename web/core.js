@@ -2988,6 +2988,15 @@ var ChampCore = (function(exports) {
 			capacity: 2,
 			apUp: ["기계"],
 			apDown: ["벌레풀"]
+		},
+		{
+			id: "미니 운동장",
+			no: 30,
+			price: 0,
+			minRank: 1,
+			capacity: 2,
+			up: ["hp"],
+			down: ["tp"]
 		}
 	];
 	/** 조그레스 케이지 값 (형규 지정 2026-12-30: 50만 ฿. 예전 2026-12-15 100만 ฿) */
@@ -2998,7 +3007,7 @@ var ChampCore = (function(exports) {
 			no: 0,
 			price: 0,
 			minRank: 1,
-			capacity: 99
+			capacity: 30
 		},
 		{
 			id: "공터",
@@ -3234,15 +3243,6 @@ var ChampCore = (function(exports) {
 			battleUp: 1
 		},
 		{
-			id: "미니 운동장",
-			no: 30,
-			price: 0,
-			minRank: 1,
-			capacity: 2,
-			up: ["hp"],
-			down: ["tp"]
-		},
-		{
 			id: "양호실",
 			no: 31,
 			price: 2e3,
@@ -3333,7 +3333,6 @@ var ChampCore = (function(exports) {
 		"기본 케이지",
 		"미니 양호실",
 		"공터",
-		"미니 운동장",
 		"운동장"
 	];
 	var FIELD_LIST = [
@@ -8418,7 +8417,7 @@ var ChampCore = (function(exports) {
 		if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
 		if (Array.isArray(s.cages) && !s.cages.includes("운동장")) s.cages = [...s.cages, "운동장"];
 		if (Array.isArray(s.cages) && s.cages.some((c) => c in REMOVED_CAGES)) {
-			const refund = s.cages.reduce((n, c) => n + (REMOVED_CAGES[c] ?? 0), 0);
+			const refund = removedCageRefund(s);
 			s.cages = s.cages.filter((c) => !(c in REMOVED_CAGES));
 			s.bits = Math.min(MONEY_MAX, (s.bits ?? 0) + refund);
 		}
@@ -10604,8 +10603,19 @@ var ChampCore = (function(exports) {
 	var REMOVED_CAGES = {
 		"미니 숲": 400,
 		"미니 공장": 400,
-		"미니 얼음": 0
+		"미니 얼음": 0,
+		"미니 운동장": 0
 	};
+	/** 뺀 케이지의 환불액: 산 값 + 레벨 업에 쓴 값(웹판 결정 2027-01-02). 옛 저장을 올리기 전의 값으로 센다 */
+	function removedCageRefund(save) {
+		return (save.cages ?? []).reduce((n, c) => {
+			if (!(c in REMOVED_CAGES)) return n;
+			const level = Math.max(0, Math.min(2, Math.floor(save.cageLevels?.[c] ?? 0))), price = CAGE_SHOP[c]?.levelPrice ?? 0;
+			for (let next = 1; next <= level; next++) n += levelUpPrice(next, price);
+			return n + REMOVED_CAGES[c];
+		}, 0);
+	}
+	var levelUpPrice = (next, price) => next * price - (next === 2 ? price >> 1 : 0);
 	/** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 	function cageUnlocked(save, cageId) {
 		const shop = CAGE_SHOP[cageId];
@@ -10642,7 +10652,7 @@ var ChampCore = (function(exports) {
 		return {
 			ok: true,
 			next,
-			price: next * shop.levelPrice - (next === 2 ? shop.levelPrice >> 1 : 0)
+			price: levelUpPrice(next, shop.levelPrice)
 		};
 	}
 	function buy(save, item) {
@@ -21502,6 +21512,32 @@ var ChampCore = (function(exports) {
 			huntItems: [TUTORIAL_HUNT.shot, TUTORIAL_HUNT.bait]
 		};
 	}
+	/** 튜토리얼 육성에서 만들어 보이는 상태 (웹판 값): 배고픔 그림이 뜨는 포만감, 훈련 뒤 줄여 둘 HP */
+	var TUTORIAL_RAISING = {
+		hungry: 25,
+		tired: 40
+	};
+	/** 튜토리얼 육성에서 빌려 주는 디지에그의 번호. 음수라 진짜 디지몬과 섞이지 않는다 */
+	var TUTORIAL_EGG_UID = -100;
+	/**
+	* 튜토리얼 육성 동안만 쓰는 저장: 처음 시작할 때와 같은 사육장에 깜몬이 태어날 디지에그 하나 (원작 튜토리얼도 진짜 기록과 따로 알 하나로 한다).
+	* 이름만 지금 테이머 것을 쓰고, 끝나면 통째로 버린다
+	*/
+	function tutorialRaisingSave(save, rng = Math.random) {
+		const base = freshSave(0, rng);
+		return {
+			...base,
+			clock: base.clock + 180,
+			tamerName: save.tamerName,
+			teamName: save.teamName,
+			pendingMails: [],
+			digimon: [{
+				...base.digimon[0],
+				uid: TUTORIAL_EGG_UID,
+				personality: "솔직"
+			}]
+		};
+	}
 	// src/core/dex-detail.ts
 	/**
 	* 도감 상세 4쪽 (원작 도감 overlay9_16의 '스테이터스·프로필·필살기·진화형태', 형규 지적 2026-12-28).
@@ -22877,11 +22913,13 @@ var ChampCore = (function(exports) {
 	exports.TRAINING_MINUTES = TRAINING_MINUTES;
 	exports.TRAP_BOX = TRAP_BOX;
 	exports.TREAT_CHANCE = TREAT_CHANCE;
+	exports.TUTORIAL_EGG_UID = TUTORIAL_EGG_UID;
 	exports.TUTORIAL_FIELD = TUTORIAL_FIELD;
 	exports.TUTORIAL_FIRST = TUTORIAL_FIRST;
 	exports.TUTORIAL_HUNT = TUTORIAL_HUNT;
 	exports.TUTORIAL_LAST = TUTORIAL_LAST;
 	exports.TUTORIAL_MAP_ID = TUTORIAL_MAP_ID;
+	exports.TUTORIAL_RAISING = TUTORIAL_RAISING;
 	exports.TUTORIAL_SPOTS = TUTORIAL_SPOTS;
 	exports.TUTORIAL_TEAM = TUTORIAL_TEAM;
 	exports.WAKE_CHANCE = WAKE_CHANCE;
@@ -23217,6 +23255,7 @@ var ChampCore = (function(exports) {
 	exports.releaseFromCard = releaseFromCard;
 	exports.relocate = relocate;
 	exports.remember = remember;
+	exports.removedCageRefund = removedCageRefund;
 	exports.renameDigimon = renameDigimon;
 	exports.renameTeam = renameTeam;
 	exports.reqScale = reqScale;
@@ -23314,6 +23353,7 @@ var ChampCore = (function(exports) {
 	exports.tutorialHuntSave = tutorialHuntSave;
 	exports.tutorialLoans = tutorialLoans;
 	exports.tutorialMap = tutorialMap;
+	exports.tutorialRaisingSave = tutorialRaisingSave;
 	exports.typicalStats = typicalStats;
 	exports.unlockLines = unlockLines;
 	exports.unlockText = unlockText;

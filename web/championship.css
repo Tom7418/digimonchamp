@@ -1656,3 +1656,9 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
 @media(orientation:portrait) and (max-width:700px){.practice-box{position:fixed;top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}.practice-pen{width:12px;height:64px;margin:-64px 0 0 -6px;background-size:12px 64px}}
 @media(orientation:landscape) and (max-height:540px){.practice-box{left:4px;top:6px;transform:none;width:min(200px,23vw);padding:6px 8px;gap:4px}.practice-box p{font-size:13px;line-height:1.4;min-height:7em}.practice-box button{flex:1 1 auto;min-height:34px;padding:2px 6px;font-size:12px}.practice-pen{width:12px;height:64px;margin:-64px 0 0 -6px;background-size:12px 64px}}
 .shop-qty .shop-step{min-width:44px;font-size:18px;line-height:1;touch-action:none;user-select:none}
+.tutorial-order{margin:8px 0 12px;padding-left:24px;line-height:1.9}.tutorial-order b{margin-right:6px;color:#ffde8f}
+/* 튜토리얼 육성: 케이지가 위쪽에 있어 말풍선은 사육장 아래에 둔다 */
+.practice-box.raising{top:auto;bottom:64px}
+.raising-practice .dock,.raising-practice #next-day,.raising-practice [data-open-guide]{opacity:.45}
+@media(orientation:portrait) and (max-width:700px){.practice-box.raising{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:540px){.practice-box.raising{top:auto;bottom:52px;left:6px;width:min(530px,62vw);flex-wrap:nowrap}.practice-box.raising p{flex:1 1 auto;min-height:4.2em}.practice-box.raising button{flex:0 0 auto}}

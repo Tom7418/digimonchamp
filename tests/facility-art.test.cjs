@@ -1,13 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 test('facility art uses hex assets and remains clipped at every rotation',()=>{
  // 미니 숲(C33)·미니 공장(C38)은 원작 시설 표에 없어 게임에서 뺐다(2026-11-29). 그림 파일은 펜스 기준으로 남아 있다
- const cases=Object.values(JSON.parse(fs.readFileSync('docs/cage-art-refresh.json','utf8')).facilities).filter(a=>!['cm33','cm38'].includes(a.kind));
- assert.equal(cases.length,31);
+ const cases=Object.values(JSON.parse(fs.readFileSync('docs/cage-art-refresh.json','utf8')).facilities).filter(a=>!['cm33','cm38','field'].includes(a.kind));
+ assert.equal(cases.length,30); // 미니 운동장은 0.78.1에 뺐다
  for(const art of cases)for(let rotation=0;rotation<6;rotation++){
   const kind=art.kind;
   const noop=()=>{}, toolbar={classList:{toggle:noop},querySelector:()=>({}),querySelectorAll:()=>[]};
   const window={},images=[];
-  function Image(){this.complete=true;this.naturalWidth=kind==='field'?208:104;this.naturalHeight=kind==='field'?210:120;images.push(this);}
+  function Image(){this.complete=true;this.naturalWidth=kind==='cm02'?208:104;this.naturalHeight=kind==='cm02'?210:120;images.push(this);}
   const sandbox=vm.createContext({window,Image,document:{createElement:()=>toolbar}});
   for(const name of ['cage-layout.js','cage-fence.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+name,'utf8'),sandbox);
   const canvas={style:{},closest:()=>({after:noop}),addEventListener:noop};

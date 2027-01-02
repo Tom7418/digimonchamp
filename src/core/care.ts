@@ -386,9 +386,9 @@ export function upgradeSave(save: SaveData): SaveData {
   if (!s.ropes.includes(s.rope)) s.rope = bestRope(s.ropes);
   // 원작은 운동장을 처음부터 가진다(원본 아이템 표 '처음 가진 수' 1). 2026-11-29 이전 저장에도 넣어 준다(설치는 하지 않음)
   if (Array.isArray(s.cages) && !s.cages.includes('운동장')) s.cages = [...s.cages, '운동장'];
-  // 원작에 없는 미니 숲·미니 공장·미니 얼음: 가진 것은 산 값을 돌려주고, 안에 있던 디지몬은 기본 케이지로
+  // 뺀 케이지(원작에 없는 미니 숲·미니 공장·미니 얼음, 운동장과 겹치는 미니 운동장): 산 값과 레벨 업에 쓴 값을 돌려주고, 안에 있던 디지몬은 기본 케이지로
   if (Array.isArray(s.cages) && s.cages.some((c) => c in REMOVED_CAGES)) {
-    const refund = s.cages.reduce((n, c) => n + (REMOVED_CAGES[c] ?? 0), 0);
+    const refund = removedCageRefund(s);
     s.cages = s.cages.filter((c) => !(c in REMOVED_CAGES));
     s.bits = Math.min(MONEY_MAX, (s.bits ?? 0) + refund);
   }
@@ -1945,7 +1945,17 @@ export function cagePrice(cageId: string): number {
   return shop ? shop.buy : getCage(cageId).jogress ? getCage(cageId).price : 0;
 }
 /** 원작 시설 표에 없어 뺀 케이지와 그때 웹판에서 받던 값(2026-11-29) */
-export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미니 공장': 400, '미니 얼음': 0 };
+export const REMOVED_CAGES: Record<string, number> = { '미니 숲': 400, '미니 공장': 400, '미니 얼음': 0, '미니 운동장': 0 };
+/** 뺀 케이지의 환불액: 산 값 + 레벨 업에 쓴 값(웹판 결정 2027-01-02). 옛 저장을 올리기 전의 값으로 센다 */
+export function removedCageRefund(save: Partial<Pick<SaveData, 'cages' | 'cageLevels'>>): number {
+  return (save.cages ?? []).reduce((n, c) => {
+    if (!(c in REMOVED_CAGES)) return n;
+    const level = Math.max(0, Math.min(2, Math.floor(save.cageLevels?.[c] ?? 0))), price = CAGE_SHOP[c]?.levelPrice ?? 0;
+    for (let next = 1; next <= level; next++) n += levelUpPrice(next, price);
+    return n + REMOVED_CAGES[c];
+  }, 0);
+}
+const levelUpPrice = (next: number, price: number) => next * price - (next === 2 ? price >> 1 : 0);
 /** 케이지 해금 (원본 아이템 표 +0x10 종류·+0x14 값: 0 처음, 1 랭크(값 1~8 = 블루~챔프), 2 타이틀 매치 번호) */
 export function cageUnlocked(save: Pick<SaveData, 'titles' | 'champion'> & Partial<Pick<SaveData, 'qualifiedYear'>>, cageId: string): boolean {
   const shop = CAGE_SHOP[cageId];
@@ -1970,7 +1980,7 @@ export function cageLevelUp(save: SaveData, cageId: string): { ok: true; next: n
   if (next >= 3) return { ok: false, reason: '이 이상의 케이지는 레벨 업 할 수 없습니다.' };
   const row = CAGE_LEVEL_ROWS[Math.max(0, Math.min(CAGE_LEVEL_ROWS.length - 1, tamerRank(save) - 1))] ?? 1;
   if (next >= row) return { ok: false, reason: '지금의 테이머 랭크로는 레벨 업 할 수 없습니다.' };
-  return { ok: true, next, price: next * shop.levelPrice - (next === 2 ? shop.levelPrice >> 1 : 0) };
+  return { ok: true, next, price: levelUpPrice(next, shop.levelPrice) };
 }
 
 export function buy(save: SaveData, item: ShopItem): ActionResult {

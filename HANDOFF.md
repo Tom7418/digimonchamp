@@ -627,3 +627,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 연습 사냥 동안 game.js의 `save`는 연습용이다. 진짜 저장은 `huntPractice.save`에 있고 `writeLocal`이 막혀 있다. 사냥 코드에 저장을 더할 때 이 점을 지킨다.
 - 단추 소리는 game-audio.js가 한곳에서 낸다(누른 단추가 제 소리를 안 냈으면 UI_SE_005_1). 새 단추에 따로 `play('menu')`를 달 필요가 없다. 돌아가는 단추는 `data-sound="back"`이나 `.entry-back`.
 - 사냥터 지도가 17개가 됐다(00 = 튜토리얼). 사냥터 목록(FIELDS)은 그대로 16곳.
+
+## 2027-01-02 Claude (0.78.1 튜토리얼 육성·케이지 정리, 배포)
+- 튜토리얼 육성 동안 game.js의 `save`와 `view`는 모두 연습용이다. 진짜 것은 `huntPractice.save`·`huntPractice.view`에 있고 `writeLocal`이 막혀 있다(`huntPractice.raising`으로 구분).
+- 말풍선·손가락은 tutorial-practice.js `createStage`를 사냥·육성이 함께 쓴다.
+- 배치 종류 `field`(미니 운동장)는 없다. 옛 저장은 load()에서 `L.retireField`가 정리하고, 디지몬 자리는 사육장이 만들어진 뒤 `board.sendHome`이 정한다.

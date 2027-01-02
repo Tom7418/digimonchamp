@@ -359,7 +359,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  // 맞닿은 변은 제거하여 여러 칸 시설을 하나의 방처럼 표시한다.
  function outerBorder(ctx,c){const edges=new Map();for(const [q,r] of L.cells(c)){const p=center(q,r),v=Array.from({length:6},(_,i)=>{const a=(i*60-30)*Math.PI/180;return [p.x+R*Math.cos(a),p.y+R*Math.sin(a)];});for(let i=0;i<6;i++){const a=v[i],b=v[(i+1)%6],key=[a.map(Math.round).join(','),b.map(Math.round).join(',')].sort().join('/');if(edges.has(key))edges.delete(key);else edges.set(key,[a,b]);}}ctx.beginPath();for(const [a,b] of edges.values()){ctx.moveTo(...a);ctx.lineTo(...b);}ctx.stroke();return [...edges.values()];}
  const toolbar=document.createElement('section');toolbar.className='cage-toolbar';
- toolbar.innerHTML='<div class="cage-toolbar-head"><button id="edit-cages">케이지 편집</button><button id="rotate-cage">↻ 회전</button><button id="remove-cage">선택 케이지 철거</button><button id="unlock-cell" hidden>🔓 해금</button></div><div class="cage-palette">'+Object.entries(L.types).map(([k,t])=>`<button data-build="${k}" draggable="false"><img loading="lazy" src="assets/facilities/${t.img||k}.png" alt="${t.name} 시설">${footprint(k)}${t.name}<small>${t.cells.length}칸 · 정원 ${k==='free'?'원본 미확인':t.capacity}</small></button>`).join('')+'</div><p id="cage-instruction"></p>';
+ toolbar.innerHTML='<div class="cage-toolbar-head"><button id="edit-cages">케이지 편집</button><button id="rotate-cage">↻ 회전</button><button id="remove-cage">선택 케이지 철거</button><button id="unlock-cell" hidden>🔓 해금</button></div><div class="cage-palette">'+Object.entries(L.types).map(([k,t])=>`<button data-build="${k}" draggable="false"><img loading="lazy" src="assets/facilities/${t.img||k}.png" alt="${t.name} 시설">${footprint(k)}${t.name}<small>${t.cells.length}칸 · 정원 ${t.capacity}</small></button>`).join('')+'</div><p id="cage-instruction"></p>';
  canvas.closest('.canvas-wrap').after(toolbar);
  const instruction=toolbar.querySelector('#cage-instruction');
  // 배틀 중 쌓인 시간이 반영돼도 같은 안내 글을 다시 쓰면 캔버스를 그릴 때 강제 배치가 일어난다.
@@ -593,7 +593,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 육성 시설 지형(원본 ATR, assets/facilities/terrain.js). 케이지 그림 칸 비율로 원본 칸에 대응한다. 없으면 0
    terrainAt(p){const at=terrainCell(p);if(!at)return 0;if(!at.inside)return 1;return layer(at.T,'runs','cells')[at.index];},
    // 바닥 깊이(원본 field_cmNN_01.col): 벽 0, 벽·가장자리에 붙은 칸 1, 안쪽으로 2·3·4… 똥은 2 이상인 칸에서만 눈다(원본 0x02119AC4).
-   // 원본 자료가 없는 웹판 시설(기본 케이지·미니 양호실·미니 운동장·미니 체육관·조그레스 케이지)은 바깥 벽까지 거리로 같은 깊이를 셈한다
+   // 원본 자료가 없는 웹판 시설(기본 케이지·미니 양호실·미니 체육관·조그레스 케이지)은 바깥 벽까지 거리로 같은 깊이를 셈한다
    // (원본 칸 8px = 육각 한 칸 너비의 1/12 ≈ 20px). 케이지가 없는 자리는 null — 부르는 쪽이 막지 않는다
    floorDepthAt(p){return floorDepth(p);},
    walkable(p,to){const c=cageById(p.cageId);return !!c&&canWalk(p,to,c);},
@@ -606,6 +606,11 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
      return cells.find(p=>safeInCage(p,c))||null;},
    // 새로 들어온 디지몬(첫 알·사냥으로 잡은 디지몬)은 기본 케이지 가운데에 둔다(형규 지정 2026-12-04). 여러 마리면 가운데 둘레로 조금씩 벌린다.
    // 기본 케이지가 없으면 첫 케이지, 케이지가 하나도 없으면 null(예전처럼 가까운 케이지로 튕겨 들어감)
+   // 디지몬들을 기본 케이지로 돌려보낸다(배틀 뒤, 형규 지정 2027-01-02). 기본 케이지를 철거해 둔 사람은 있던 자리에 그대로 둔다
+   sendHome(uids){const s=getState(),c=s.layout.find(c=>c.kind==='free');if(!c)return 0;let n=0;
+     s.team.forEach((p,i)=>{if(!uids.has(p.uid))return;const at=this.homePoint(i);if(p.cageId!==c.id){L.assign(s,p,c.id);delete p.training;}
+       placePet(p,at,c);bounces.delete(p.uid);n++;});
+     return n;},
    homePoint(i=0){const s=getState(),c=s.layout.find(c=>c.kind==='free')||s.layout[0];if(!c)return null;
      const cells=L.cells(c).map(([q,r])=>center(q,r)),mid={x:cells.reduce((n,p)=>n+p.x,0)/cells.length,y:cells.reduce((n,p)=>n+p.y,0)/cells.length};
      const o=i?{x:mid.x+Math.cos(i*2.4)*Math.min(70,22*Math.sqrt(i)),y:mid.y+Math.sin(i*2.4)*Math.min(50,16*Math.sqrt(i))}:mid;
@@ -640,6 +645,14 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    // 화면(캔버스) 좌표 이벤트 → 월드 좌표
    toWorld:e=>coordinate(e),
    centerOn(x,y){cam.x=x-VIEW.w/(2*zoom);cam.y=y-VIEW.h/(2*zoom);clampCam();},
+   // 월드 좌표 → 화면(브라우저) 좌표. 튜토리얼 손가락이 쓴다
+   toClient(p){const box=canvas.getBoundingClientRect();return {x:box.left+(p.x-cam.x)*zoom*box.width/VIEW.w,y:box.top+(p.y-cam.y)*zoom*box.height/VIEW.h};},
+   cageCenter(c){const cells=L.cells(c).map(([q,r])=>center(q,r));return {x:cells.reduce((n,p)=>n+p.x,0)/cells.length,y:cells.reduce((n,p)=>n+p.y,0)/cells.length};},
+   // 놓인 시설이 모두 보이게 한다(휴대폰은 centerLayout이 디지몬 쪽으로 확대하므로 따로 둔다)
+   showAll(){const points=getState().layout.flatMap(c=>L.cells(c).map(([q,r])=>center(q,r)));if(!points.length)return;
+     const xs=points.map(p=>p.x),ys=points.map(p=>p.y),left=Math.min(...xs)-R,right=Math.max(...xs)+R,top=Math.min(...ys)-R,bottom=Math.max(...ys)+R;
+     zoom=Math.max(0.5,Math.min(1,VIEW.w/(right-left+40),VIEW.h/(bottom-top+40)));cam.x=(left+right)/2-VIEW.w/(2*zoom);cam.y=(top+bottom)/2-VIEW.h/(2*zoom);clampCam();},
+   cameraState(next){if(next){zoom=next.zoom;cam.x=next.x;cam.y=next.y;clampCam();}return {zoom,x:cam.x,y:cam.y};},
    // 키보드로 둘러보기(웹판, 형규 지정 2026-12-25): 화면 픽셀 단위로 옮긴다
    panBy(dx,dy){cam.x+=dx/zoom;cam.y+=dy/zoom;clampCam();},
    // 배치된 시설의 실제 범위를 기준으로 화면 중심과 배율을 맞춘다.

@@ -55,7 +55,7 @@
   const START_LAYOUT = [
     { id: 'start-basic', kind: 'free', q: 0, r: 0, rotation: 0 },
     { id: 'start-clinic', kind: 'clinic', q: 2, r: 0, rotation: 0 },
-    { id: 'start-field', kind: 'field', q: 3, r: 0, rotation: 0 },
+    { id: 'start-field', kind: 'cm02', q: 3, r: 0, rotation: 0 }, // 운동장 (예전 미니 운동장 자리, 형규 지정 2027-01-02)
   ];
 
   // 217장을 한 번에 받지 않도록 처음 그릴 때 불러온다
@@ -145,6 +145,7 @@
   function freshView() {
     return { layout: START_LAYOUT.map((c) => ({ ...c })), storedCages: [], layoutVersion: 6, team: [], selected: 0, logs: [], poops: [], foods: [], tips: {}, entryNoticeRead: null, farmWorld: 2 };
   }
+  let retiredField = null; // 옛 저장에서 미니 운동장을 뺐으면 옮길 디지몬·바닥 물건 (사육장을 만든 뒤 자리를 정한다)
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY));
@@ -153,8 +154,11 @@
         view = { ...freshView(), ...raw.view };
         view.poops=(view.poops||[]).map(({sweeping,...poop})=>poop);
         const removed = (raw.save.cages || []).filter((c) => c in C.REMOVED_CAGES);
-        if (removed.length)
-          view.logs.unshift({ time: stamp(), text: `원작에 없는 케이지(${removed.join('·')})를 없애고 산 값(${removed.reduce((n, c) => n + C.REMOVED_CAGES[c], 0).toLocaleString('ko-KR')} ฿)을 돌려드렸습니다.` });
+        retiredField = L.retireField(view);
+        if (removed.length) {
+          const refund = C.removedCageRefund(raw.save);
+          view.logs.unshift({ time: stamp(), text: `없어진 케이지: ${removed.join('·')}.${retiredField?.swapped ? ' 그 자리에 운동장을 놓았습니다.' : ''}${retiredField?.moved.length ? ' 안에 있던 디지몬은 기본 케이지로 옮겼습니다.' : ''}${refund ? ` 들인 값 ${refund.toLocaleString('ko-KR')} ฿을 돌려드렸습니다.` : ''}` });
+        }
         if (raw.save.digimon.some(d => d.statVersion !== 1))
           view.logs.unshift({ time: stamp(), text: '디지몬 능력치를 원작 수치 기준으로 갱신했습니다.' });
         view.farmWorld = raw.view.farmWorld; // 없으면 옛 좌표 → 시작할 때 새 월드 크기로 옮긴다
@@ -170,7 +174,7 @@
     view.logs.push({ time: stamp(), text: '디지몬 챔피언십 참가 메일이 도착했습니다. 디지에그를 잘 돌봐 주세요.' });
   }
   let hunt = null;
-  let huntPractice = null; // 튜토리얼 사냥 중이면 { save: 진짜 저장, logs, director }
+  let huntPractice = null; // 튜토리얼 사냥·육성 중이면 { save: 진짜 저장, logs, director }. 육성은 raising과 진짜 view도 함께
   let skipPersist = false; // 백업 파일을 불러와 다시 여는 동안 지금 상태로 덮어쓰지 않는다
   const TICK_PERSIST_MS = 5000;
   let tickPersistAt = 0, tickPersistDirty = false;
@@ -1924,7 +1928,7 @@
     const careLabel = { hp: '현재 HP', stress: '스트레스', bond: '유대' };
     // 간격은 원본 사육 틱 → 게임 분 (C.CARE_TICK_MINUTES = 2)
     const interval = (t) => { const m = t * C.CARE_TICK_MINUTES; return m % 60 === 0 ? `${m / 60}시간` : `${m}분`; };
-    const parts = [`<b>${esc(type.name)}</b> <small>정원 ${kind === 'free' ? '원본 미확인' : type.capacity}</small>`];
+    const parts = [`<b>${esc(type.name)}</b> <small>정원 ${type.capacity}</small>`];
     if (side.length) parts.push(`<div class="tip-head">훈련 1회당</div><p>${side.map((c) => `${esc(c.label)} ${range(c)}`).join(', ')}</p>`);
     if (care.length) parts.push(`<div class="tip-head">상시 효과</div><p>${care.map((c) => `${careLabel[c.kind]} ${signed(c.amount)} / ${interval(c.every)}`).join(', ')}</p>`);
     if (cage.autoCare) parts.push('<div class="tip-head">자동 돌봄</div><p>포만감이 절반 아래면 고기를 놓아 주고, 배설물·오래된 먹이를 치웁니다.</p>');
@@ -1981,7 +1985,7 @@
       summary=words.length?`머무는 동안 <b class="up">${words.join('·')}</b>${worse.length?` · 대신 <b class="down">${worse.join('·')}</b>`:''}`:worse.length?`머무는 동안 <b class="down">${worse.join('·')}</b>`:'머무는 동안 상태가 조금씩 바뀌는 시설';
     }
     const tags=[`Lv${level+1}`];
-    if(type.capacity)tags.push(type.capacity>=99?"정원 제한 없음":`정원 ${type.capacity}`);
+    if(type.capacity)tags.push(`정원 ${type.capacity}`);
     if(preview){tags.push(`${esc(date.seasonName)} 기준`);if(level)tags.push(`훈련 결과 기본값 ×${factor}`);tags.push(preview.source==='original'?'원본 시설 결과표':'웹판 임시 효과');if(learner?.personality==='솔직')tags.push('솔직: 증가량1.15배(정수 반올림)');}
     const outcomes=preview?preview.outcomes.map(row=>`<div class="cfx-row"><div class="cfx-rate"><b>${row.weight}%</b><i style="width:${Math.max(4,Math.min(100,row.weight))}%"></i></div><div class="cfx-chips">${row.changes.length?row.changes.map(c=>chip(c.label,c)).join(''):'<span class="cfx-chip mixed">능력치·종족·속성·내성 변화 없음</span>'}</div></div>`).join(''):'';
     const notes=[];
@@ -2717,7 +2721,9 @@
       $('#modal-title').textContent = winner ? `${winner} WIN!` : won ? 'WIN!' : draw ? 'DRAW' : 'LOSE';
       $('#modal-ok').disabled = false;
       $('#close-modal').disabled = false;
+      battleTeamHome(b);
       render();
+      persist();
       return;
     }
     const ko = new Set(b.state.units.filter((u) => u.team === 0 && !u.alive).map((u) => u.uid));
@@ -2854,10 +2860,17 @@
     const evolution = C.evaluateEvolutions(save, Math.random);
     save = evolution.save;
     evolution.events.forEach(logEvent);
+    battleTeamHome(b);
     render();
     persist();
     if (won && m?.id === 'final' && !nextRound) showWinnerScene(champTeam);
     if (resultView) { if (typeof winnerScene !== 'undefined' && winnerScene) afterWinnerScene = () => resultView.start(); else resultView.start(); }
+  }
+  // 배틀에 나간 내 디지몬은 배틀이 끝나면 기본 케이지로 돌아온다 (형규 지정 2027-01-02). 케이지를 떠났으므로 다시 넣으면 새로 훈련한다
+  function battleTeamHome(b) {
+    if (b.setup.tutorial) return; // 빌린 디지몬
+    const mine = new Set(b.state.units.filter((u) => u.team === 0 || b.setup.practice).map((u) => u.uid));
+    if (boardRef?.sendHome?.(mine)) syncTeam();
   }
   // 배틀 결과 화면 (battle-result-view.js): 전적 → 상금 세기. 아래에 안내·새로 열림·전투 기록을 붙인다
   const drawResultMon = (ctx, d, x, y, state, age, flip) => body(ctx, d.speciesId, false, x, y, 1, animations.sample(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id], state, age), flip);
@@ -2922,15 +2935,77 @@
     };
     if (window.HuntTransition) window.HuntTransition.enter({ loaded: () => !hunt || hunt.map?.complete !== false, onCovered: begin }); else begin();
   }
+  // 새로 시작한 사람의 차례 (형규 지정 2027-01-02): 튜토리얼 육성 → 사냥 → 배틀 → 화면 안내. 도중에 그만두거나 창을 닫으면 바로 화면 안내로 간다
+  let tutorialChain = false;
+  function checkTutorialChain() {
+    if (!tutorialChain || huntPractice || hunt || battle || $('#modal').open) return;
+    tutorialChain = false;
+    tutorial?.startTour();
+  }
+  /** 튜토리얼 육성 (형규 지정 2027-01-02): 사육장을 처음 시작할 때 모습으로 잠시 바꿔 두고, 우리 도구 줄·케이지로 직접 해 본다 */
+  function startRaisingPractice() {
+    if (!window.TutorialPractice || battle || hunt || huntPractice || dayEnding || mailOpen) return;
+    persist();
+    if ($('#modal').open) closeModal();
+    board.close?.();
+    huntPractice = { save, view, logs: view.logs, director: null, raising: true, camera: board.cameraState(), paused };
+    paused = false;
+    save = C.tutorialRaisingSave(save); view = freshView();
+    clearItemTool(); board.reset(); syncTeam(); board.centerLayout();
+    const uid = C.TUTORIAL_EGG_UID, patch = (x) => { save = { ...save, digimon: save.digimon.map((d) => (d.uid === uid ? { ...d, ...x } : d)) }; render(); };
+    // 연습 중에는 사육장과 도구 줄만 쓴다. 상점·배틀·메뉴는 막아 연습용 상태로 다른 화면에 들어가지 않게 한다
+    huntPractice.guard = (e) => {
+      const el = e.target;
+      if (!el?.closest || el === canvas || el.closest('.practice-box,#tray,.side-tabs,#side-open,dialog,[role="dialog"]') || !el.closest('button,a,summary,[role="button"],[data-action]')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      toast("튜토리얼 중에는 쓸 수 없습니다. '그만두기'를 누르면 내 사육장으로 돌아갑니다.");
+    };
+    document.addEventListener('click', huntPractice.guard, true);
+    document.body.classList.add('raising-practice');
+    huntPractice.director = window.TutorialPractice.createRaisingPractice({ C, doc: document, host: $('.canvas-wrap'), toClient: (p) => board.toClient(p), patch,
+      mon: () => ({ d: digi(uid), p: view.team.find((p) => p.uid === uid) }), view: () => view, tool: () => selectedItem, clearTool: clearItemTool,
+      moving: () => board.isDragging(uid) || board.isBouncing(uid), hatching: () => hatching.has(uid) || digi(uid).isEgg,
+      minutes: (n) => { for (let i = 0; i < n; i++) { const r = C.tickFarm(save, undefined, false, [], new Set(), 'animation', () => false, { screen: true, reservedMeat: 0 }); save = r.save; r.events.forEach(logEvent); } render(); },
+      poop: () => { dropPoop(uid, true); patch({ poop: 1 }); },
+      nap: () => { const d = digi(uid); patch({ restCycle: { species: d.speciesId, sleepLeft: 999, awakeLeft: 0 } }); },
+      cage: (name) => { const c = view.layout.find((c) => L.types[c.kind].core === name); return { id: c.id, ...board.cageCenter(c) }; },
+      // 말풍선이 사육장 위에 떠 있는 화면(가로 폰)에서 디지몬·똥이 그 뒤에 숨지 않게 사육장을 조금씩 민다
+      reveal: (box) => {
+        const r = canvas.getBoundingClientRect(), p = view.poops[0] ?? view.team.find((x) => x.uid === uid);
+        if (!p || board.isDragging(uid) || box.top > r.bottom || box.bottom < r.top) return;
+        const y = board.toClient(p).y, over = y - (box.top - 16), under = r.top + 60 - y;
+        if (over > 0) board.panBy(0, Math.min(over, 6) * 560 / r.height); else if (under > 0) board.panBy(0, -Math.min(under, 6) * 560 / r.height);
+      },
+      showCages: () => board.showAll(), pane: (name) => $(`.side-tabs [data-pane="${name}"]`)?.click(),
+      end: (all) => { leaveHuntPractice(); render(); if (all) raisingPracticeDone(); } });
+    render();
+  }
+  function raisingPracticeDone() {
+    showModal('튜토리얼 육성 끝!', `<p>먹이기 → 치우기 → 훈련하기 → 쉬게 하기. 이것만 챙기면 디지몬은 잘 자랍니다.</p><p>내 사육장으로 돌아왔습니다. 이어서 <b>사냥</b>도 배워 볼까요?</p>
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-practice-hunt>사냥 연습하기</button></div>`, 'TAMER GUIDE', tutorialChain ? '건너뛰기' : '닫기');
+    $('#modal-body').querySelector('[data-practice-hunt]').onclick = () => { closeModal(); startHuntPractice(); };
+  }
   /** 연습용 저장을 버리고 시작하기 전으로 돌아간다 */
   function leaveHuntPractice() {
     const p = huntPractice; huntPractice = null;
+    if (tutorialChain) setTimeout(checkTutorialChain, 0); // 그만뒀으면 화면 안내로, 끝까지 했으면 다음 창이 열려 있다
     p.director?.stop();
+    if (p.raising) {
+      document.removeEventListener('click', p.guard, true);
+      document.body.classList.remove('raising-practice');
+      $('.side-tabs [data-pane="digimon"]')?.click();
+      for (const m of [feeding, hatching, trainingFloats]) m.delete(C.TUTORIAL_EGG_UID);
+      forecastReady.delete(C.TUTORIAL_EGG_UID);
+      window.HDText?.clearTraining?.();
+      save = p.save; view = p.view; paused = p.paused;
+      clearItemTool(); board.reset(); board.cameraState(p.camera);
+      return;
+    }
     save = p.save; view.logs = p.logs;
   }
   function huntPracticeDone() {
     showModal('사냥 연습 끝!', `<p>둘러싸기 → 당기기 → 누르기. 이 세 가지면 충분합니다.</p><p>이어서 <b>튜토리얼 매치</b>로 배틀도 배워 볼까요? 강한 디지몬 세 마리를 빌려 드립니다.</p>
-<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-practice-battle>튜토리얼 매치</button></div>`, 'TAMER GUIDE', '닫기');
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-practice-battle>튜토리얼 매치</button></div>`, 'TAMER GUIDE', tutorialChain ? '건너뛰기' : '닫기');
     $('#modal-body').querySelector('[data-practice-battle]').onclick = startBattleTutorial;
   }
   const unlockListHtml = (lines) => (lines.length ? `<section class="unlock-list"><h3>새로 열림</h3><ul>${lines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>` : '');
@@ -5466,6 +5541,12 @@
     }
     view.farmWorld = 2;
   }
+  if (retiredField) {
+    board.sendHome(new Set(retiredField.moved));
+    const home = board.homePoint();
+    if (home) for (const o of retiredField.items) Object.assign(o, { x: home.x, y: home.y, cageId: home.cageId, cagePosition: home.cagePosition });
+    retiredField = null;
+  }
   // 카메라보다 큰 월드의 좌표를 옛 960x560 범위로 잘라내지 않는다.
   view.foods = C.restoreFloorFood(save, view.foods, board.roam);
   // 예전 버그로 케이지 밖(잠긴 칸·빈 칸)에 놓인 먹이는 아무도 먹지 못하니 거둬서 재고로 돌린다 (바닥 먹이는 재고에서 예약된 몫)
@@ -5678,6 +5759,7 @@
     for (const [id, node] of byId) if (!node.isConnected) byId.delete(id);
   }
   // 창이 닫히면 메뉴 창의 배경곡을 내리고 기본 화면 곡으로 돌아간다
+  $('#modal').addEventListener('close', () => { if (tutorialChain) setTimeout(checkTutorialChain, 0); });
   $('#modal').addEventListener('close', () => {
     if ($('#modal').open) return;
     huntPrep?.destroy();
@@ -5734,7 +5816,7 @@
     let asked = false;
     try { asked = localStorage.getItem(HIDE_EVO_ASKED) === '1' || localStorage.getItem(HIDE_EVO_KEY) !== null; } catch { return; }
     if (asked) return;
-    const busy = !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || tutorial?.active || !!hunt || !!battle;
+    const busy = !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || tutorial?.active || !!hunt || !!battle || !!huntPractice || tutorialChain;
     if (busy) { if (tries < 300) setTimeout(() => askEvoHideOnce(tries + 1), 2000); return; }
     const choose = (hide) => {
       try { localStorage.setItem(HIDE_EVO_KEY, hide ? '1' : '0'); localStorage.setItem(HIDE_EVO_ASKED, '1'); } catch { /* 저장 못 하면 다음에 다시 */ }
@@ -5946,8 +6028,9 @@
   // 플레이 가이드·단계별 안내 (tutorial.js, 형규 지정 2026-12-24). 예전 한 장짜리 도움말을 대신한다
   const tutorial = window.ChampTutorial?.create({
     showModal, $,
-    modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden,
-    practice: window.TutorialPractice && { hunt: startHuntPractice, battle: startBattleTutorial },
+    modalOpen: () => !!document.querySelector('dialog[open]') || !$('#title-screen').hidden || !$('#mail').hidden || !!huntPractice,
+    practice: window.TutorialPractice && { start: startRaisingPractice, care: startRaisingPractice, hunt: startHuntPractice, battle: startBattleTutorial },
+    beginChain: () => { tutorialChain = true; },
   });
   document.querySelectorAll('[data-open-guide]').forEach((b) => (b.onclick = () => tutorial?.openGuide()));
   // 패널 곳곳의 '?' 단추: 그 내용을 다룬 가이드 장을 바로 연다 (다른 창이 열려 있을 때는 열지 않는다)
@@ -6271,6 +6354,7 @@
         globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
         drawHunt(now / 1000, active ? dt : 0);
       } else {
+        if (huntPractice?.raising && !$('#modal').open) huntPractice.director?.tick(dt);
         farmSounds(dt);
         farmPan(dt);
         // 배틀과 상점 뒤의 사육장은 일시 정지 상태다. 닫힌 첫 프레임부터 다시 그린다.

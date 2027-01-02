@@ -2,7 +2,7 @@
 // 원작은 튜토리얼을 진짜 기록과 따로 돌리고, 끝나면 시작하기 전 아침으로 돌아간다. 웹판도 아무것도 남기지 않는다.
 import { npcTeam, npcTeamFoes, type Entrant } from './battle';
 import { BATTLE_MAPS } from './battle-maps';
-import { newDigimon } from './care';
+import { freshSave, newDigimon } from './care';
 import { dateOf } from './data';
 import type { Digimon, Personality, SaveData, Stats } from './types';
 import type { Rng } from './rng';
@@ -38,4 +38,18 @@ export function tutorialHuntSave(save: SaveData): SaveData {
   const { hour, minute } = dateOf(save.clock);
   return { ...save, clock: save.clock - hour * 60 - minute + 10 * 60, rope: 'digi1',
     gear: { [TUTORIAL_HUNT.shot]: 30, [TUTORIAL_HUNT.bait]: 10 }, huntItems: [TUTORIAL_HUNT.shot, TUTORIAL_HUNT.bait] };
+}
+
+/** 튜토리얼 육성에서 만들어 보이는 상태 (웹판 값): 배고픔 그림이 뜨는 포만감, 훈련 뒤 줄여 둘 HP */
+export const TUTORIAL_RAISING = { hungry: 25, tired: 40 } as const;
+/** 튜토리얼 육성에서 빌려 주는 디지에그의 번호. 음수라 진짜 디지몬과 섞이지 않는다 */
+export const TUTORIAL_EGG_UID = -100;
+/**
+ * 튜토리얼 육성 동안만 쓰는 저장: 처음 시작할 때와 같은 사육장에 깜몬이 태어날 디지에그 하나 (원작 튜토리얼도 진짜 기록과 따로 알 하나로 한다).
+ * 이름만 지금 테이머 것을 쓰고, 끝나면 통째로 버린다
+ */
+export function tutorialRaisingSave(save: SaveData, rng: Rng = Math.random): SaveData {
+  const base = freshSave(0, rng);
+  return { ...base, clock: base.clock + 3 * 60, tamerName: save.tamerName, teamName: save.teamName, pendingMails: [],
+    digimon: [{ ...base.digimon[0], uid: TUTORIAL_EGG_UID, personality: '솔직' }] };
 }

@@ -6,7 +6,7 @@ function setup(saved,rng,limit){
  for(const f of ['assets/facilities/terrain.js','cage-layout.js','cage-editor.js'])vm.runInContext(fs.readFileSync('web/'+f,'utf8'),ctx);
  const events={},box={left:80,top:40,width:480,height:280};
  const canvas={style:{},closest:()=>({after:noop}),addEventListener:(k,f)=>events[k]=f,getBoundingClientRect:()=>box,setPointerCapture:noop};
- const state=saved??{layoutVersion:6,layout:[{id:'clinic',kind:'clinic',q:1,r:1,rotation:0},{id:'field',kind:'field',q:2,r:2,rotation:0}],team:[],selected:0};
+ const state=saved??{layoutVersion:6,layout:[{id:'clinic',kind:'clinic',q:1,r:1,rotation:0},{id:'field',kind:'cm02',q:2,r:2,rotation:0}],team:[],selected:0};
  if(limit!==undefined)window.CageLayout.space=limit;
  const board=window.createCageEditor(canvas,()=>state,noop,noop,()=>false);
  if(!saved){const p=board.center(0,0);state.team=[{uid:1,...p,target:p.x,cage:'free',cageId:null}];}
@@ -203,7 +203,7 @@ test('철거한 케이지의 디지몬은 다른 케이지로 이동하고 마�
 
 test('옛시작배치이전은기본왼쪽위·양호실옆으로옮기고디지몬과먹이를같이이동한다',()=>{
  const ref=setup(),old=ref.board.center(1,2);
- const raw={layoutVersion:6,layout:[{id:'start-basic',kind:'free',q:1,r:2,rotation:0},{id:'start-clinic',kind:'clinic',q:0,r:0,rotation:0},{id:'start-field',kind:'field',q:2,r:1,rotation:0}],team:[{uid:1,x:old.x,y:old.y,cageId:'start-basic',cage:'free'}],foods:[{x:old.x+10,y:old.y,cageId:'start-basic'}],poops:[]};
+ const raw={layoutVersion:6,layout:[{id:'start-basic',kind:'free',q:1,r:2,rotation:0},{id:'start-clinic',kind:'clinic',q:0,r:0,rotation:0},{id:'start-field',kind:'cm02',q:2,r:1,rotation:0}],team:[{uid:1,x:old.x,y:old.y,cageId:'start-basic',cage:'free'}],foods:[{x:old.x+10,y:old.y,cageId:'start-basic'}],poops:[]};
  const s=setup(raw,undefined,14),basic=s.state.layout.find(c=>c.id==='start-basic'),clinic=s.state.layout.find(c=>c.id==='start-clinic'),point=s.board.center(0,0);
  assert.equal(basic.q,0);assert.equal(basic.r,0);assert.equal(clinic.q,2);assert.equal(clinic.r,0);
  near(s.state.team[0].x,point.x);near(s.state.team[0].y,point.y);near(s.state.foods[0].x,point.x+10);
@@ -256,4 +256,11 @@ test('케이지 편집 효과음: 놓인 시설을 집으면 lift, 놓이면(원
  // 못 놓는 자리(잠긴 칸 밖)로 끌어도 원래 자리로 돌아가며 set
  s.canvas.onpointerdown(s.event(c));s.canvas.onpointerup(s.event({x:-900,y:-900}));
  assert.deepEqual(sounds,['lift','set','lift','set']);
+});
+
+test('배틀에서 돌아온 디지몬은 기본 케이지 가운데로 가고, 기본 케이지가 없으면 있던 자리에 남는다',()=>{
+ const raw={layoutVersion:6,layout:[{id:'b',kind:'free',q:0,r:0,rotation:0},{id:'t',kind:'cm02',q:3,r:0,rotation:0}],team:[{uid:1,x:900,y:250,cageId:'t',cage:'cm02',training:{}},{uid:2,x:900,y:250,cageId:'t',cage:'cm02'}],foods:[],poops:[]};
+ const s=setup(raw,undefined,16);assert.equal(s.board.sendHome(new Set([1])),1);
+ const [a,b]=s.state.team;assert.equal(a.cageId,'b');assert.equal(a.cage,'free');assert.equal(a.training,undefined);assert.equal(s.board.cageAt(a).id,'b');assert.equal(b.cageId,'t');
+ s.state.layout=s.state.layout.filter(c=>c.id!=='b');assert.equal(s.board.sendHome(new Set([2])),0);assert.equal(b.cageId,'t');
 });

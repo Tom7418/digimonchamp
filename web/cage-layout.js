@@ -7,9 +7,9 @@ window.CageLayout = {
     // core: 규칙 엔진(web/core.js)의 케이지 이름. img: assets/facilities의 그림. fit: 점유 칸 상자에 꽉 맞춰 그린다.
     // polished: 원본 바닥+OPM 구조물 참고, 승인한 미니 양호실 스타일로 다듬은 그림.
     // 그림은 육각 점유 모양에 맞춘 전용 그림(<이름>-hex.png, tools/make_hex_facilities.py. clinic·field는 Codex가 만든 것).
-    // 시설 크기는 개별 확인한다. 기본 케이지 4칸, 미니 운동장 3칸 (사용자 확인).
-    // free·clinic·field·gym은 예전 저장과 맞추려고 남긴 이름이다 (field=미니 운동장, gym=미니 체육관).
-    free: {name:'기본 케이지',core:'기본 케이지',img:'polished/C00-scene5',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1],[1,1]],capacity:99},
+    // 시설 크기는 개별 확인한다. 기본 케이지 4칸, 운동장 3칸 (사용자 확인).
+    // free·clinic·gym은 예전 저장과 맞추려고 남긴 이름이다 (gym=미니 체육관). field=미니 운동장은 0.78.1에 뺐다(아래 retireField).
+    free: {name:'기본 케이지',core:'기본 케이지',img:'polished/C00-scene5',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1],[1,1]],capacity:30},
     cm01: {name:'공터',core:'공터',img:'polished/C01-fence3',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
     cm02: {name:'운동장',core:'운동장',img:'polished/C02-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1]],capacity:6},
     cm03: {name:'경기장',core:'경기장',img:'polished/C03-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[2,0],[0,1],[1,1]],capacity:10},
@@ -39,7 +39,6 @@ window.CageLayout = {
     cm25: {name:'동물원',core:'동물원',img:'polished/C25-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0]],capacity:4},
     cm26: {name:'목장',core:'목장',img:'polished/C26-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[-1,1],[0,1]],capacity:8},
     cm27: {name:'링',core:'링',img:'polished/C27-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[-1,1],[0,1]],capacity:6},
-    field: {name:'미니 운동장',core:'미니 운동장',img:'polished/C30-fence3',fit:true,polished:true,webp:true,cells:[[0,0],[1,0],[0,1]],capacity:2},
     cm31: {name:'양호실',core:'양호실',img:'polished/C31-scene4',fit:true,polished:true,webp:true,cells:[[0,0],[1,0]],capacity:4},
     cm32: {name:'미니 화원',core:'미니 화원',img:'polished/C32-fence3',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
     gym: {name:'미니 체육관',core:'미니 체육관',img:'polished/C34-fence3',fit:true,polished:true,webp:true,cells:[[0,0]],capacity:2},
@@ -86,6 +85,28 @@ window.CageLayout = {
   // 구버전의 잘못된 모양을 바꿀 때 충돌한 시설은 빈자리로 이동한다.
   // 자리가 없으면 보관함으로 돌려보내며 원래 배치는 호출자가 백업한다.
   migrate(raw){const placed=[],stored=[];for(const original of Array.isArray(raw)?raw:[]){if(!original||!this.types[original.kind])continue;let c={...original};if(!this.valid(placed,c)){let found=false;for(let r=0;r<5&&!found;r++)for(let q=-Math.floor(r/2);q<5+(r%2===0?1:0)-Math.floor(r/2)&&!found;q++)for(let rotation=0;rotation<6;rotation++){const next={...c,q,r,rotation};if(this.valid(placed,next)){c=next;found=true;break;}}if(!found){stored.push(c);continue;}}placed.push(c);}return {placed,stored};},
+  // 미니 운동장을 뺀 옛 저장 정리 (형규 지정 2027-01-02): 운동장을 아직 놓지 않았으면 같은 3칸 자리를 운동장으로 바꾸고, 이미 있으면 뺀다.
+  // 안에 있던 디지몬은 기본 케이지로 보낸다. 기본 케이지 자리는 사육장이 만들어진 뒤 정하므로 옮긴 디지몬 번호를 돌려준다
+  retireField(state){
+    const kind=c=>this.rename(c?.kind),layout=Array.isArray(state.layout)?state.layout:[],stored=Array.isArray(state.storedCages)?state.storedCages:[];
+    const old=layout.filter(c=>kind(c)==='field');
+    if(!old.length&&!stored.some(c=>kind(c)==='field'))return null;
+    let track=layout.some(c=>kind(c)==='cm02'),swapped=false;
+    const gone=new Set(),from=new Set(old.map(c=>c.id));
+    state.layout=layout.flatMap(c=>{
+      if(kind(c)!=='field')return [c];
+      if(track){gone.add(c.id);return [];}
+      track=swapped=true;return [{...c,kind:'cm02'}];
+    });
+    state.storedCages=stored.filter(c=>kind(c)!=='field'&&!(swapped&&kind(c)==='cm02'));
+    const basic=state.layout.find(c=>kind(c)==='free')??null,moved=[];
+    for(const p of state.team||[])if(from.has(p.cageId)){
+      moved.push(p.uid);p.cageId=basic?.id??null;p.cage='free';p.cageSeconds=0;p.cagePosition=null;delete p.training;
+    }
+    // 뺀 자리에 남은 똥·먹이는 바닥이 없어지므로 기본 케이지로 옮긴다(자리는 호출한 쪽에서)
+    const items=[...(state.foods||[]),...(state.poops||[]),...(state.floorItems||[])].filter(o=>gone.has(o.cageId||o.cagePosition?.id));
+    return {swapped,removed:gone.size>0,moved,items};
+  },
   // 케이지에 정원보다 많이 들어가 있는가
   over(state,id){const cage=state.layout.find(c=>c.id===id);return !!cage&&state.team.filter(p=>p.cageId===id).length>this.types[cage.kind].capacity;},
   // 정원을 넘긴 케이지에 있는 디지몬 uid 목록

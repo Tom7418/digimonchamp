@@ -102,3 +102,11 @@ test('휴대폰 세로·가로 화면은 그 화면의 단추와 글로 안내�
  // 화면별 글에 '가로 폰은'처럼 다른 화면을 가리키는 옛 문구가 남지 않는다
  assert.doesNotMatch(src,/가로 폰은 아래/);
 });
+test('새로 시작하면 튜토리얼 육성 → 사냥 → 배틀이 먼저고 화면 안내는 그 뒤다 (형규 지정 2027-01-02)',()=>{
+ const L=load();const f=fakeHooks();let chain=0,started=0;
+ const t=L.T.create({...f.hooks,practice:{start:()=>started++},beginChain:()=>chain++});t.startForNewGame();
+ assert.equal(chain,1);assert.equal(t.active,false,'화면 안내는 아직 시작하지 않는다');assert.equal(f.calls[0][0],'튜토리얼');
+ assert.ok(f.calls[0][1].indexOf('육성')<f.calls[0][1].indexOf('사냥')&&f.calls[0][1].indexOf('사냥')<f.calls[0][1].indexOf('배틀'));
+ f.btns['[data-offer="start"]'].onclick();assert.equal(started,1);
+ assert.match(game,/if \(!tutorialChain \|\| huntPractice \|\| hunt \|\| battle \|\| \$\('#modal'\)\.open\) return;\n    tutorialChain = false;\n    tutorial\?\.startTour\(\);/);
+});

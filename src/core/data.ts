@@ -434,11 +434,13 @@ export const DISABLED_CAGES: Cage[] = [
   { id: '미니 숲', no: 33, price: 400, minRank: 1, capacity: 2, apUp: ['벌레풀'], apDown: ['기계'] },
   { id: '미니 얼음', no: 36, price: 0, minRank: 99, capacity: 2, resist: '추위' },
   { id: '미니 공장', no: 38, price: 400, minRank: 1, capacity: 2, apUp: ['기계'], apDown: ['벌레풀'] },
+  // 원작에는 있는 시설(원본 시설 표 30번)이지만 운동장과 겹쳐 뺐다 (형규 지정 2027-01-02, 0.78.1)
+  { id: '미니 운동장', no: 30, price: 0, minRank: 1, capacity: 2, up: ['hp'], down: ['tp'] },
 ];
 /** 조그레스 케이지 값 (형규 지정 2026-12-30: 50만 ฿. 예전 2026-12-15 100만 ฿) */
 export const JOGRESS_CAGE_PRICE = 500_000;
 export const CAGES: Cage[] = [
-  { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 99 },
+  { id: '기본 케이지', no: 0, price: 0, minRank: 1, capacity: 30 }, // 정원 30 (웹판, 형규 지정 2027-01-02. 예전 99 = 제한 없음)
   { id: '공터', no: 1, price: 0, minRank: 1, capacity: 2, up: ['def'], down: ['atk'] },
   { id: '운동장', no: 2, price: 2000, minRank: 3, capacity: 6, up: ['hp'], gain: 2 },
   { id: '경기장', no: 3, price: 4500, minRank: 5, capacity: 10, up: ['spd'], gain: 2 },
@@ -466,7 +468,6 @@ export const CAGES: Cage[] = [
   { id: '동물원', no: 25, price: 1500, minRank: 2, capacity: 4, autoCare: true },
   { id: '목장', no: 26, price: 4000, minRank: 4, capacity: 8, autoCare: true },
   { id: '링', no: 27, price: 2500, minRank: 3, capacity: 6, battleUp: 1 },
-  { id: '미니 운동장', no: 30, price: 0, minRank: 1, capacity: 2, up: ['hp'], down: ['tp'] },
   { id: '양호실', no: 31, price: 2000, minRank: 3, capacity: 4, rest: true },
   { id: '미니 화원', no: 32, price: 400, minRank: 1, capacity: 2, apUp: ['성'], apDown: ['암흑'] },
   { id: '미니 체육관', no: 34, price: 300, minRank: 1, capacity: 2, up: ['atk'], down: ['def'] },
@@ -494,8 +495,8 @@ export const CAGE_RENAMES: Record<string, string> = {
 // 훈련 여부와 동작을 매 프레임 확인하므로 시설 표는 한 번만 색인한다.
 const cageById = new Map(CAGES.map(c => [c.id, c]));
 export const getCage = (id: string) => cageById.get(id) ?? CAGES[0];
-// 원작 시작 소지: 공터·운동장·미니 양호실(아이템 표 '처음 가진 수'). 기본 케이지·미니 운동장은 웹판 시작 배치(형규 지정)
-export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '미니 운동장', '운동장'];
+// 원작 시작 소지: 공터·운동장·미니 양호실(아이템 표 '처음 가진 수'). 기본 케이지는 웹판. 처음 배치는 기본 케이지·미니 양호실·운동장(형규 지정 2027-01-02)
+export const START_CAGES = ['기본 케이지', '미니 양호실', '공터', '운동장'];
 
 // ---------- 사냥터 ----------
 // 사냥터 이름·순서: GameFAQs Digimon World Championship FAQ(영문판 14곳 + 잉카 유적)와

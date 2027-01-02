@@ -30,7 +30,7 @@ test('사냥 연습은 시범 → 푸니몬 → 달아나는 코로몬 → 고�
  const hunt={tool:'move',baits:[],drawing:false,pull:null},log=[];let gear='',mon=null,seen=false,ended=null;
  const body=el(),doc={createElement:()=>el(),body,querySelector:()=>el()};
  const faint=w=>{w.ko=true;w.hp=0;w.bound=0;};
- const host=el();let box;host.append=(...x)=>{box=x[1];};
+ const host=el();let box;host.append=(...x)=>{box??=x[0];};
  const d=win.TutorialPractice.createHuntPractice({C,doc,host,hunt:()=>hunt,setTool:t=>hunt.tool=t,center(){},toClient:p=>p,faint,gear:()=>gear,visible:()=>seen,release(){},
   spawn:id=>{log.push(id);return mon={id,x:0,y:0,hp:100,max:100,bound:0};},
   pointer:(type,p)=>{if(type==='up'&&!mon.ko&&!mon.bound)mon.bound=5;else if(type==='move'&&mon.bound){mon.hp-=10;if(mon.hp<=0)faint(mon);}else if(type==='down'&&mon.ko)mon.gone=true;},end:x=>ended=x});
@@ -47,6 +47,39 @@ test('사냥 연습은 시범 → 푸니몬 → 달아나는 코로몬 → 고�
   else if(t.startsWith('쓰러졌'))mon.gone=true;
  }
  assert.equal(ended,true);assert.deepEqual(log,['푸니몬','푸니몬','코로몬','코로몬']);assert.equal(mon.stunKind,'마비');
+});
+test('튜토리얼 육성은 부화 → 먹이 → 청소 → 약 → 훈련 → 회복 → 상처약 → 잠 순서로 끝까지 간다',()=>{
+ const el=()=>({style:{},classList:{toggle(){}},hidden:false,append(){},remove(){this.gone=true;},setAttribute(){},getBoundingClientRect:()=>({left:0,top:0,width:10,height:10}),_q:{},querySelector(q){return this._q[q]??=el();}});
+ const win={};vm.runInNewContext(read('web/tutorial-practice.js'),{window:win});
+ const host=el();let box;host.append=x=>{box??=x;};const doc={createElement:()=>el(),body:el(),querySelector:()=>el()};
+ let save=C.tutorialRaisingSave(C.freshSave(0)),tool=null,ended=null,pane='';
+ assert.equal(save.digimon.length,1);assert.equal(save.digimon[0].isEgg,true);assert.ok(save.digimon[0].uid<0);
+ const v={foods:[],poops:[]},p={x:100,y:100,cageId:'b'},ids={'기본 케이지':'b','운동장':'t','미니 양호실':'c'},log=[];
+ const patch=x=>{save={...save,digimon:save.digimon.map(d=>({...d,...x}))};};
+ const d=win.TutorialPractice.createRaisingPractice({C,doc,host,toClient:q=>q,patch,mon:()=>({d:save.digimon[0],p}),view:()=>v,tool:()=>tool,clearTool(){tool=null;},moving:()=>false,hatching:()=>save.digimon[0].isEgg,
+  minutes:n=>{for(let i=0;i<n;i++)save=C.tickFarm(save,()=>.5,false,[],new Set(),'animation',()=>false).save;},poop:()=>v.poops.push({x:0,y:0}),nap(){log.push('잠');},cage:n=>({id:ids[n],x:50,y:50}),showCages(){},pane:n=>pane=n,end:x=>ended=x});
+ const next=box.querySelector('.practice-next');
+ for(let i=0;i<9000&&ended===null;i++){
+  d.tick(.05);const m=save.digimon[0];
+  if(!next.hidden){next.onclick();continue;}
+  const t=box.querySelector('p').textContent;
+  if(t.includes('세 번 눌러'))patch({eggTaps:3});
+  else if(/'고기'를 (고르고|놓아야)/.test(t)&&!v.foods.length){log.push('고기');v.foods.push({kind:'meat',cageId:log.length>1?'b':'t'});}
+  else if(t.startsWith('냄새'))patch({hunger:100});
+  else if(t.includes("'빗자루'를 고르고")){log.push('빗자루');v.poops.length=0;}
+  else if(t.includes("'약'을 고르고")){assert.equal(m.sick,true);log.push('약');save=C.cure(save,m.uid).save;}
+  else if(t.includes('운동장에 놓으세요')){log.push('훈련');p.cageId='t';}
+  else if(t.startsWith('케이지에 넣으면'))patch({trainDone:true});
+  else if(t.includes('양호실로 옮기세요')){assert.ok(C.hpOf(m)<m.stats.hp);log.push('회복');p.cageId='c';patch({cage:'미니 양호실',cageInstance:'c'});}
+  else if(t.includes("'상처약'을 고르고")){assert.equal(m.injured,true);log.push('상처약');save=C.treat(save,m.uid).save;}
+ }
+ assert.equal(ended,true,'멈춘 장면 '+d.scene);assert.equal(pane,'evo');
+ assert.deepEqual(log.filter((x,i)=>x!==log[i-1]),['고기','빗자루','약','훈련','회복','상처약','잠'],'다른 케이지에 놓은 고기는 다시 놓게 한다');
+});
+test('튜토리얼 육성은 진짜 저장과 사육장을 통째로 바꿔 두었다가 되돌린다',()=>{
+ assert.match(game,/huntPractice = \{ save, view, logs: view\.logs, director: null, raising: true/);
+ assert.match(game,/save = p\.save; view = p\.view; paused = p\.paused;/);
+ assert.match(game,/document\.addEventListener\('click', huntPractice\.guard, true\)/);assert.match(game,/document\.removeEventListener\('click', p\.guard, true\)/);
 });
 test('대회 이름 글자는 82개이고 경기 종류마다 맞는 칸을 쓴다',()=>{
  const w={};vm.runInNewContext(read('web/assets/battle/title-names.js')+read('web/battle-title.js'),{window:w});

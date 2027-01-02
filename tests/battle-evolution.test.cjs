@@ -1,7 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 test('실제 배틀 종료는 다섯 번째 배틀 결과를(배틀3 + 웹판 2) 진화 큐/저장에 한 번만 전달한다',()=>{
  const events=[],noop=()=>{},nodes={};let persisted=0;
- const ctx=vm.createContext({window:{},esc:String,$:key=>nodes[key]??={insertAdjacentHTML:(_position,html)=>nodes.result=html},battleLog:noop,log:noop,toast:noop,render:noop,persist:()=>persisted++,logEvent:e=>events.push(e)});
+ const home=[];
+ const ctx=vm.createContext({window:{},boardRef:{sendHome:uids=>{home.push([...uids]);return uids.size;}},syncTeam:noop,esc:String,$:key=>nodes[key]??={insertAdjacentHTML:(_position,html)=>nodes.result=html},battleLog:noop,log:noop,toast:noop,render:noop,persist:()=>persisted++,logEvent:e=>events.push(e)});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  if(ctx.window)vm.runInContext(fs.readFileSync('web/day-result-view.js','utf8'),ctx);
  vm.runInContext(`globalThis.C=ChampCore;globalThis.save=C.freshSave(0);save.digimon=[{...C.newDigimon(1,'코로몬'),battles:4,stageAge:0}];
@@ -10,6 +11,7 @@ test('실제 배틀 종료는 다섯 번째 배틀 결과를(배틀3 + 웹판 2)
  vm.runInContext(src.slice(a,b),ctx);const time=ctx.save.clock;ctx.finishBattle();ctx.finishBattle();
  assert.equal(ctx.save.digimon[0].battles,5);assert.equal(ctx.save.digimon[0].speciesId,'아구몬');assert.equal(ctx.save.clock,time);
  assert.equal(events.length,1);assert.equal(events[0].from,'코로몬');assert.equal(events[0].to,'아구몬');assert.equal(persisted,1);
+ assert.deepEqual(home,[[1]],'배틀에 나간 디지몬은 기본 케이지로 (형규 지정 2027-01-02)');
 });
 test('옛 배틀5회 저장도 시작 시 평가해 진화시키고 다시 열면 중복 진화하지 않는다',()=>{
  const events=[],ctx=vm.createContext({logEvent:e=>events.push(e)});vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
@@ -21,7 +23,7 @@ test('옛 배틀5회 저장도 시작 시 평가해 진화시키고 다시 열�
 });
 
 test('타이틀로 랭크가 풀리면 출전하지 않은 대기 개체도 결과 반영 직후 진화한다',()=>{
- const events=[],noop=()=>{},nodes={},ctx=vm.createContext({window:{},esc:String,$:key=>nodes[key]??={insertAdjacentHTML:(_position,html)=>nodes.result=html},battleLog:noop,log:noop,toast:noop,render:noop,persist:noop,logEvent:e=>events.push(e)});
+ const events=[],noop=()=>{},nodes={},ctx=vm.createContext({window:{},boardRef:null,esc:String,$:key=>nodes[key]??={insertAdjacentHTML:(_position,html)=>nodes.result=html},battleLog:noop,log:noop,toast:noop,render:noop,persist:noop,logEvent:e=>events.push(e)});
  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
  if(ctx.window)vm.runInContext(fs.readFileSync('web/day-result-view.js','utf8'),ctx);
  vm.runInContext(`globalThis.C=ChampCore;globalThis.save=C.freshSave(0);const g0=C.TITLES.filter(t=>t.grade===0);save.titles=g0.slice(0,3).map(t=>t.id);
@@ -45,7 +47,7 @@ test('최초 타이틀 승리만 메달을 안내하고 재우승은 상금과 �
    append:detail=>resultDetails.push(detail),
   };
   const document={createElement:tag=>({tag,append(...children){this.children=children;}})};
-  const c=vm.createContext({window:{},document,esc:String,ChampSound:{play:name=>sounds.push(name)},$:key=>nodes[key]??={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},battleLog:()=>{},log:s=>messages.push(s),toast:()=>{},render:()=>{},persist:()=>{},logEvent:()=>{}});
+  const c=vm.createContext({window:{},boardRef:null,document,esc:String,ChampSound:{play:name=>sounds.push(name)},$:key=>nodes[key]??={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},battleLog:()=>{},log:s=>messages.push(s),toast:()=>{},render:()=>{},persist:()=>{},logEvent:()=>{}});
   for(const file of ['web/core.js','web/day-result-view.js'])vm.runInContext(fs.readFileSync(file,'utf8'),c);
   vm.runInContext(`globalThis.C=ChampCore;globalThis.save=C.freshSave(0);globalThis.m=C.TITLES[0];save.titles=${repeat?'[m.id]':'[]'};globalThis.oldBits=save.bits;
    globalThis.battle={done:false,state:{winner:0,reason:'hp',units:[]},setup:{match:m,prize:0,title:m.name}};`+src.slice(start,end),c);

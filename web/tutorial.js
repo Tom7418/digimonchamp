@@ -68,7 +68,8 @@
 <li>훈련하면 HP·포만감이 줄고 스트레스가 쌓입니다. 쉬는 시설과 번갈아 쓰세요. 배가 비었거나 스트레스가 높을 때 훈련하면 다치기 쉽습니다.</li>
 <li>시설에 따라 능력치와 함께 <b>종족·속성 수치</b>(짐승·데이터 등)가 오릅니다. 이 수치가 진화 조건이 됩니다.</li>
 <li><b>케이지 레벨</b> — 랭크가 오르면 상점에서 시설 레벨을 올릴 수 있고, 훈련 효과가 2배·3배가 됩니다. 랭크가 오르면 잠긴 칸도 케이지 편집에서 골라 열 수 있습니다.</li>
-<li>한 시설에 너무 많이 넣으면 좁아서 스트레스가 쌓입니다. 시설마다 정원이 있습니다.</li>
+<li>한 시설에 너무 많이 넣으면 좁아서 스트레스가 쌓입니다. 시설마다 정원이 있습니다(기본 케이지는 30마리).</li>
+<li>배틀에 나갔던 디지몬은 끝나면 <b>기본 케이지</b>로 돌아옵니다. 훈련을 이어 하려면 시설에 다시 넣어 주세요.</li>
 </ul>` },
     { id: 'potential', title: '개체값(잠재력)', html: `
 <ul>
@@ -271,10 +272,10 @@
     const doc = root.document;
     let tour = null;
 
-    const PRACTICE_LABEL = { hunt: '사냥 연습하기', battle: '튜토리얼 매치 해 보기' };
+    const PRACTICE_LABEL = { start: '튜토리얼 육성 해 보기', care: '튜토리얼 육성 해 보기', hunt: '사냥 연습하기', battle: '튜토리얼 매치 해 보기' };
     /** 안내를 끝까지 본 뒤: 사냥·배틀은 직접 해 볼지 묻는다 (원작 튜토리얼의 사냥·배틀 순서) */
     function offerPractice() {
-      if (!hooks.practice || hooks.modalOpen()) return;
+      if (!hooks.practice || read().practiced || hooks.modalOpen()) return;
       hooks.showModal('직접 해 볼까요?', `<p>사냥과 배틀을 연습으로 먼저 해 볼 수 있습니다. 연습은 기록에 남지 않고, 시간도 흐르지 않습니다.</p><div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="hunt">사냥 연습하기</button><button type="button" class="tbtn small blue" data-offer="battle">튜토리얼 매치</button></div><p class="hint">나중에 플레이 가이드의 '사냥'·'배틀' 장에서도 할 수 있습니다.</p>`, 'TAMER GUIDE', '바로 시작');
       hooks.$('#modal-body').querySelectorAll('[data-offer]').forEach((b) => (b.onclick = () => hooks.practice[b.dataset.offer]()));
     }
@@ -425,7 +426,14 @@
       write({ asked: true, resumeAsked: false, index: 0 });
       if (tour) return;
       if (hooks.modalOpen() && tries < 60) { root.setTimeout(() => startForNewGame(tries + 1), 1000); return; }
-      startTour();
+      if (!hooks.practice?.start) return startTour();
+      // 처음이면 튜토리얼 육성 → 사냥 → 배틀을 먼저 하고, 화면 안내는 그 뒤에 한다 (형규 지정 2027-01-02). 건너뛰면 바로 화면 안내
+      write({ practiced: true }); // 이 차례를 거친 사람에게는 안내 끝에 연습을 다시 권하지 않는다
+      hooks.beginChain?.();
+      hooks.showModal('튜토리얼', `<p>직접 해 보며 배우는 연습입니다. 기록에 남지 않고, 끝나면 내 디지에그가 기다리는 사육장으로 돌아옵니다.</p>
+<ol class="tutorial-order"><li><b>육성</b> 부화 · 먹이 · 청소 · 훈련 · 회복</li><li><b>사냥</b> 로프로 디지몬 잡기</li><li><b>배틀</b> 빌린 세 마리로 연습 경기</li></ol>
+<div class="tbtn-row"><button type="button" class="tbtn small yellow" data-offer="start">튜토리얼 시작</button></div><p class="hint">나중에 플레이 가이드에서도 할 수 있습니다.</p>`, 'TAMER GUIDE', '건너뛰기');
+      hooks.$('#modal-body').querySelector('[data-offer="start"]').onclick = () => hooks.practice.start();
     }
 
     return { openGuide, startTour, endTour, offerOnce, startForNewGame, get active() { return !!tour; }, get index() { return tour?.index ?? -1; } };

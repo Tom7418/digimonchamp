@@ -5,7 +5,7 @@ test('실제 이어하기는 배치·먹이·훈련을 보존하고 능력치 �
   const ctx=vm.createContext({window:{},save:null,view:null,Date:{now:()=>1000},
     KEY:'champion-web-v2',freshView:()=>({logs:[]}),stamp:()=>'',logEvent(){},
     localStorage:{getItem(){return ctx.stored;}}});
-  vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
+  for(const f of ['core','cage-layout'])vm.runInContext(fs.readFileSync(`web/${f}.js`,'utf8'),ctx);ctx.L=ctx.window.CageLayout;
   vm.runInContext(`const C=ChampCore,MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;
     const old=C.freshSave(1000);const d=C.newDigimon(1,'아구몬',()=>0.5);
     delete d.statVersion;d.stats={hp:25,tp:25,atk:25,def:25,int:25,spd:25};
@@ -27,7 +27,7 @@ test('실제 이어하기는 배치·먹이·훈련을 보존하고 능력치 �
 test('창을 닫아 둔 동안 게임 시간은 멈추고, 미완료10초 구간만 이어받는다',()=>{
  const source=fs.readFileSync('web/game.js','utf8'),a=source.indexOf('  function load()'),b=source.indexOf('  function persist()',a);
  const ctx=vm.createContext({window:{},save:null,view:null,clock:0,Date:{now:()=>6000},KEY:'x',freshView:()=>({logs:[]}),stamp:()=>'',logEvent(){},localStorage:{getItem(){return ctx.stored;}}});
- vm.runInContext(fs.readFileSync('web/core.js','utf8'),ctx);
+ for(const f of ['core','cage-layout'])vm.runInContext(fs.readFileSync(`web/${f}.js`,'utf8'),ctx);ctx.L=ctx.window.CageLayout;
  vm.runInContext(`const C=ChampCore,MINUTES_PER_SECOND=C.MINUTES_PER_SECOND;
    globalThis.stored=JSON.stringify({save:C.freshSave(1000),view:{logs:[],timeRemainder:5}});`+source.slice(a,b),ctx);
  ctx.load();assert.equal(ctx.save.clock,420);assert.equal(ctx.clock,5); // 새 게임 7:00 (원본 부팅 시각)
