@@ -63,7 +63,7 @@ test('랭크 업 사장 메일은 한 번만 띄우고, 닫을 때 선물 먹이
   const logs = [];
   const context = vm.createContext({ view, save: C.queueMails({ ...C.freshSave(0), meat: 0 }, [0x77]), battle: null, hunt: null, titleOpen: false,
     $: () => box, persist: () => {}, renderTray: () => {}, log: (t) => logs.push(t),
-    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i },
+    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i }, nearestFoodSpot: (q) => q,
     C: { ...C, isNight: () => false, matchEntryNotice: () => null },
   });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { nextMail, checkSchedule, pending: () => mailQueue.length, active: () => activeMail, save: () => save };', context);
@@ -98,7 +98,7 @@ test('NPC 매입 제안 메일을 닫으면 건넬지 묻고, 건네면 디지�
   const context = vm.createContext({ view: { tips: {}, team: [], foods: [] }, save: save0, battle: null, hunt: null, titleOpen: false,
     $, persist: () => {}, renderTray: () => {}, log: () => {}, syncTeam: () => {}, esc: (t) => String(t), nameOf: () => '아구몬',
     showModal: (title, html) => { modal.open = true; body.innerHTML = html; }, setTimeout: (f) => f(),
-    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i },
+    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i }, nearestFoodSpot: (q) => q,
     C: { ...C, isNight: () => false, matchEntryNotice: () => null },
   });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { nextMail, checkSchedule, active: () => activeMail, save: () => save };', context);
@@ -131,7 +131,7 @@ test('라이벌 배틀 신청 메일을 닫고 받으면 도전장이 저장되�
   const context = vm.createContext({ view: { tips: {}, team: [], foods: [] }, save: C.queueMails({ ...C.freshSave(0), digimon: [] }, [0x85]), battle: null, hunt: null, titleOpen: false,
     $, persist: () => {}, renderTray: () => {}, log: () => {}, esc: (t) => String(t), nameOf: () => '',
     showModal: (title, html) => { modal.open = true; body.innerHTML = html; }, setTimeout: (f) => f(), battleMenu: (only) => { menu++; context.only = only; },
-    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i },
+    board: { roam: { x0: 0, x1: 1000, y0: 0, y1: 1000 }, attachFloorItem: (i) => i }, nearestFoodSpot: (q) => q,
     C: { ...C, isNight: () => false, matchEntryNotice: () => null },
   });
   vm.runInContext(source.slice(start, end) + '\nglobalThis.api = { nextMail, checkSchedule, active: () => activeMail, save: () => save };', context);

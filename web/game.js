@@ -990,7 +990,7 @@
     const cx = p ? p.x : (ro.x0 + ro.x1) / 2, cy = p ? p.y + 30 : (ro.y0 + ro.y1) / 2;
     r.event.foods.forEach((gift, i) => {
       const x = cx + (i - (r.event.foods.length - 1) / 2) * 50;
-      const item = { kind: 'meat', gift, x: Math.min(ro.x1, Math.max(ro.x0, x)), y: Math.min(ro.y1, Math.max(ro.y0, cy)) };
+      const item = { kind: 'meat', gift, ...nearestFoodSpot({ x: Math.min(ro.x1, Math.max(ro.x0, x)), y: Math.min(ro.y1, Math.max(ro.y0, cy)) }) };
       board.attachFloorItem(item);
       view.foods.push(item);
       globalThis.ChampSound?.play('foodDrop');
@@ -1396,7 +1396,8 @@
           const d = digi(p.uid);
           if (!d || feeding.has(p.uid) || !['idle', 'walk'].includes(p.motion || 'idle') || !C.wantsFood(d)) continue;
           if (C.availableFood(save, view.foods, 'meat') <= 0) break;
-          const pt = board.randomFloorPoint?.(c.id);
+          let pt = null;
+          for (let i = 0; i < 20 && !(pt && foodSpotOk(pt)); i++) pt = board.randomFloorPoint?.(c.id) ?? null;
           if (!pt) break;
           const item = { kind: 'meat', x: pt.x, y: pt.y };
           board.attachFloorItem(item);
@@ -1497,6 +1498,7 @@
     // 먹이는 배치된 케이지 안에만 놓는다. 잠긴 칸·케이지가 없는 칸을 누르면 재고를 쓰지 않는다 (2026-12-04 버그 수정)
     const cage = board.cageAt ? board.cageAt(pt) : true;
     if (!cage) return toast('먹이는 케이지 안에 놓아 주세요.');
+    if (!foodSpotOk(pt)) return toast('테두리에 너무 가까워 놓을 수 없습니다. 조금 더 안쪽에 놓아 주세요.');
     const item={ kind, x: pt.x, y: pt.y };
     if (kind === 'big') { // 큰 고기 재고 → 고기 2개분을 예약한 바닥 큰 고기
       const res = C.placeBigMeat(save);
@@ -1629,27 +1631,85 @@
   // 먹이를 케이지 테두리 가까이 놓으면 몸을 밖으로 내밀고 먹던 것(형규 제보 2027-01-02)을 막는다.
   // 원작: 벽 칸(0x207BD60이 0)에는 먹이를 놓지 못하고(0x2120ACC), 디지몬이 있는 쪽 자리를 골라(0x210F2FC) 안쪽에서 먹는다. 먹이로 걷는 동안의 칸 검사는 없다.
   // 웹판은 몸과 먹이 자리가 원작보다 커서 몸이 케이지 안에 드는 자리(standable)에만 앉고, 그런 자리가 하나도 없으면 먹이가 안쪽으로 조금 굴러온다.
-  const seatInside=(p,spot)=>board.standable?.(p,spot)!==false;
-  const FOOD_ROLL_SPEED=260, FOOD_ROLL_MAX=360, noRollRoom=new WeakMap();
-  const insideSeats=(p,d,f,gap)=>EAT_SLOTS.filter(s=>seatInside(p,eatSpot(d,f,s.side,gap))).length;
-  /** 몸이 케이지 안에 드는 자리가 두 곳(없으면 한 곳) 이상 나오는 가장 가까운 먹이 위치. 옮길 필요가 없거나 그런 곳이 없으면 null */
+  // 서 있는 그림이 아니라 먹는 동작 그림의 실제 윤곽 전체가 케이지 안이어야 한다 (형규 제보 2027-01-02 19:06, 0.78.3).
+  // 먹는 그림은 서 있는 그림보다 넓고 standable은 몸의 85%만 보므로, 그것만으로는 거의 모든 종이 10~25px 나갔다.
+  const roughInside=(p,spot)=>board.standable?.(p,spot)!==false;
+  const seatInside=(p,spot)=>{
+    if(!roughInside(p,spot))return false;
+    const outline=typeof eatOutline==='function'?eatOutline(p,spot.side<0):null;
+    return !outline||board.outlineInside(p,spot,outline);
+  };
+  const FOOD_ROLL_SPEED=260, FOOD_ROLL_MAX=360, rollMemo=new WeakMap();
+  const insideSeats=(p,d,f,gap,test)=>EAT_SLOTS.filter(s=>test(p,eatSpot(d,f,s.side,gap)));
+  /**
+   * 먹이가 굴러갈 가장 가까운 위치: 그림이 케이지 안에 드는 자리가 두 곳(없으면 한 곳) 이상 나오는 곳.
+   * 옮길 필요가 없거나 그런 곳이 없으면 null. 그런 곳은 있지만 지금 선 자리에서 곧장 갈 수 없으면 blocked(걸어 다니다가 길이 트이면 먹는다).
+   */
   function foodRollTarget(p,d,f){
-    const gap=eatGap(d),key=`${d.uid}|${d.speciesId}|${Math.round(f.x)}|${Math.round(f.y)}`;
-    if(!board.cageAt||noRollRoom.get(f)===key||insideSeats(p,d,f,gap))return null;
-    let one=null;
+    const gap=eatGap(d);
+    if(!board.cageAt||insideSeats(p,d,f,gap,seatInside).length)return null;
+    // 결과가 없던 디지몬은 먹이나 몸이 24px 넘게 옮긴 뒤에만 다시 찾는다 (매 프레임 찾지 않게)
+    let memo=rollMemo.get(f);if(!memo)rollMemo.set(f,memo=new Map());
+    const key=`${d.uid}|${d.speciesId}`,was=memo.get(key);
+    if(was&&Math.hypot(was.fx-f.x,was.fy-f.y)<1&&(!was.to||Math.hypot(was.x-p.x,was.y-p.y)<24))return was.to;
+    // 그림 전체가 들어가는 곳이 먼저, 없으면(작은 케이지의 큰 디지몬) 몸 85%가 들어가는 곳
+    const to=searchRoll(p,d,f,gap,seatInside)??(insideSeats(p,d,f,gap,roughInside).length?null:searchRoll(p,d,f,gap,roughInside));
+    if(!to||to.blocked)memo.set(key,{to,x:p.x,y:p.y,fx:f.x,fy:f.y});
+    return to;
+  }
+  function searchRoll(p,d,f,gap,test){
+    let one=null,blocked=0;
     for(let r=8;r<=FOOD_ROLL_MAX;r+=8){
-      const n=Math.max(8,Math.ceil(r/3));
+      const n=Math.max(8,Math.ceil(r/5));
       for(let i=0;i<n;i++){
         const a=i/n*Math.PI*2,q={x:f.x+Math.cos(a)*r,y:f.y+Math.sin(a)*r};
-        const seats=insideSeats(p,d,q,gap);
-        if(!seats||(seats<2&&one)||board.cageAt(q)?.id!==(f.cageId??p.cageId))continue;
-        if(seats>=2)return q;
-        one=q;
+        if(board.cageAt(q)?.id!==(f.cageId??p.cageId))continue;
+        const inside=insideSeats(p,d,q,gap,test);
+        if(!inside.length||(inside.length<2&&one))continue;
+        const open=board.canMove(p,q)?inside.filter(s=>board.canMove(p,s)).length:0;
+        if(open>=2)return q;
+        if(open)one??=q;
+        else if(++blocked>=60)return one??{blocked:true};
       }
       if(one&&r>=Math.hypot(one.x-f.x,one.y-f.y)+64)return one;
     }
-    if(!one)noRollRoom.set(f,key);
-    return one;
+    return one??(blocked?{blocked:true}:null);
+  }
+  // 먹이를 놓을 수 있는 자리 (형규 지정 2027-01-02, 0.78.3): 원작이 벽 칸에 먹이를 놓지 못하게 하듯(0x2120ACC → 0x207BD60)
+  // 테두리에 바짝 붙은 곳에는 놓지 못한다. 먹이 그림이 케이지 안에 들고, 그 케이지의 모든 디지몬이 몸을 내밀지 않고 먹을 자리가 있어야 한다.
+  // 케이지에 견주어 몸집이 너무 커서 그런 자리가 바닥의 30%도 안 되는 디지몬은 따지지 않는다(놓을 곳 찾기가 힘들어지므로).
+  // 굴러오는 것은 그런 디지몬과, 먹이를 놓은 뒤에 큰 디지몬이 들어오거나 진화했을 때만 남는다.
+  const FOOD_OUTLINE=Array.from({length:12},(_,i)=>({x:Math.cos(i/6*Math.PI)*8*CARE_SCALE,y:Math.sin(i/6*Math.PI)*8*CARE_SCALE}));
+  const eatRoom=new Map(), FOOD_ROOM_MIN=0.3;
+  function hasEatRoom(p,d,cage){
+    const key=`${d.speciesId}|${cage.kind}|${cage.rotation||0}`;
+    if(eatRoom.has(key))return eatRoom.get(key);
+    const gap=eatGap(d),o=board.cageCenter(cage);let all=0,open=0;
+    for(let x=-720;x<=720;x+=24)for(let y=-480;y<=480;y+=24){
+      const q={x:o.x+x,y:o.y+y};if(board.cageAt(q)?.id!==cage.id)continue;
+      all++;if(insideSeats(p,d,q,gap,seatInside).length)open++;
+    }
+    const found=open>=all*FOOD_ROOM_MIN&&open>0;
+    if(typeof eatOutline!=='function'||eatOutline(p,true))eatRoom.set(key,found); // 그림을 읽은 뒤의 결과만 기억한다
+    return found;
+  }
+  function foodSpotOk(pt){
+    if(!board.cageAt)return true;
+    const cage=board.cageAt(pt);if(!cage)return false;
+    if(board.outlineInside?.({cageId:cage.id},pt,FOOD_OUTLINE)===false)return false;
+    return view.team.every(p=>{
+      const d=p.cageId===cage.id?digi(p.uid):null;
+      return !d||d.isEgg||insideSeats(p,d,pt,eatGap(d),seatInside).length>0||!hasEatRoom(p,d,cage);
+    });
+  }
+  /** 저절로 놓이는 먹이(선물)를 놓을 수 있는 가장 가까운 자리로 옮긴다. 없으면 그대로 */
+  function nearestFoodSpot(pt){
+    if(foodSpotOk(pt))return pt;
+    for(let r=10;r<=FOOD_ROLL_MAX;r+=10)for(let i=0,n=Math.ceil(r/3);i<n;i++){
+      const a=i/n*Math.PI*2,q={x:pt.x+Math.cos(a)*r,y:pt.y+Math.sin(a)*r};
+      if(foodSpotOk(q))return q;
+    }
+    return pt;
   }
   function rollFood(d,f,dt){
     const to=f.roll;if(!to)return;
@@ -1659,7 +1719,7 @@
     if(dist>0.01){f.x+=(to.x-f.x)*step/dist;f.y+=(to.y-f.y)*step/dist;}
     if(step>=dist){f.x=to.x;f.y=to.y;delete f.roll;board.attachFloorItem?.(f);}
   }
-  const seatPenalty=(p,spot)=>Number(board.standable?.(p,spot)===false)+Number(board.walkable?.(p,spot)===false);
+  const seatPenalty=(p,spot)=>(seatInside(p,spot)?0:roughInside(p,spot)?0.5:1)+Number(board.walkable?.(p,spot)===false);
   // 먹이 중앙을 밟지 않고 식사 자리 중 비어 있고 도달 가능한 곳을 고른다.
   // 먼저 자리를 잡은 디지몬이 그 자리를 지킨다. 나중에 온 디지몬은 남은 자리 중 가까운 곳으로 간다(크기 순서 없음, 형규 지정 2026-12-05)
   // 새로 자리를 잡을 때는 원작처럼 디지몬이 서 있는 쪽(먹이 기준 왼/오른쪽 두 자리 + 위/아래 두 자리)에서만 고르고
@@ -1765,14 +1825,17 @@
       if (f.kind === 'pill' ? (d.protein ?? 0) >= 5 : d.hunger >= 100) continue;
       // 병든 디지몬은 썩은 먹이를 거부한다. 먹지 못하는 먹이 앞에서 계속 멈추지 않는다.
       if (f.kind === 'rotten' && d.sick) continue;
-      let spot=foodSide(p,d,f);if(!spot)continue;
-      if(!f.roll&&!seatInside(p,spot)){
+      // 몸집이 커서 구석 먹이 옆에는 발 디딜 자리조차 없을 때도(spot 없음) 먹이가 안쪽으로 굴러온다
+      let spot=foodSide(p,d,f);if(f.roll&&(!spot||!seatInside(p,spot)))continue;
+      if(!f.roll&&(!spot||!seatInside(p,spot))){
         // 먹고 있는 디지몬이 있으면 굴리지 않고 기다린다
         if([...feeding.values()].some(e=>e.food===f))continue;
         else{
           const to=foodRollTarget(p,d,f);
+          if(to?.blocked||(!to&&!spot))continue;
           if(to){const next=foodSide(p,d,{...f,roll:to});if(next){spot=next;best=best&&best.dist<=Math.hypot(spot.x-p.x,spot.y-p.y)?best:{f,spot,dist:Math.hypot(spot.x-p.x,spot.y-p.y),roll:to};continue;}}
         }
+        if(!spot)continue;
       }
       const dist=Math.hypot(spot.x-p.x,spot.y-p.y);
       if(!best||dist<best.dist)best={f,spot,dist};
@@ -5594,6 +5657,37 @@
     }
     return bodySizes.get(key);
   };
+  // 먹는 동작 전체의 윤곽(발 기준 좌우 끝 점들, 사육장 배율). 그림을 아직 못 읽었으면 null
+  const eatOutlines = new Map();
+  let outlineCanvas = null;
+  function eatOutline(p, flip) {
+    const d = digi(p.uid);
+    if (!d || d.isEgg) return null;
+    const key = `${d.speciesId}|${flip}`;
+    if (eatOutlines.has(key)) return eatOutlines.get(key);
+    const a = spriteOf(d.speciesId, false);
+    if (!spriteFrameGeometry(a, 0)) return null;
+    const id = animationId(d), length = animations.duration(id, 'eat') || 0.1;
+    const frames = [...new Set(Array.from({ length: 24 }, (_, i) => animations.sample(id, 'eat', length * i / 24)))];
+    const S = 200, FOOT = 150, rows = new Map(), cols = new Map(); // 원본 도트 크기로 그려 가로줄마다 좌우 끝, 세로줄마다 위아래 끝만 남긴다
+    const widen = (map, k, v) => { const e = map.get(k); if (!e) map.set(k, [v, v + 1]); else { e[0] = Math.min(e[0], v); e[1] = Math.max(e[1], v + 1); } };
+    outlineCanvas ??= Object.assign(document.createElement('canvas'), { width: S, height: S });
+    const g = outlineCanvas.getContext('2d', { willReadFrequently: true });
+    for (const frame of frames) {
+      g.clearRect(0, 0, S, S);
+      body(g, d.speciesId, false, S / 2, FOOT, 1, frame, flip);
+      const { data } = g.getImageData(0, 0, S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (data[(y * S + x) * 4 + 3] > 100) { widen(rows, y, x); widen(cols, x, y); }
+    }
+    const k = FARM_SCALE * 1.12; // 화면에서 도트를 정수 배율로 맞추며 최대 12%까지 커진다 (pixel-scale.js snapScale)
+    const at = (x, y) => ({ x: (x - S / 2) * k, y: (y - FOOT) * k });
+    // 도트 두 칸마다 한 점이면 충분하다(위 여유가 더 크다)
+    const points = [...rows].filter(([y]) => y % 2 === 0).flatMap(([y, [l, r]]) => [at(l, y), at(r, y)])
+      .concat([...cols].filter(([x]) => x % 2 === 0).flatMap(([x, [t, b]]) => [at(x, t), at(x, b)]));
+    points.sort((m, n) => Math.hypot(n.x, n.y) - Math.hypot(m.x, m.y)); // 먼 점부터 보면 벗어난 자리를 빨리 걸러낸다
+    eatOutlines.set(key, points);
+    return points;
+  }
   board.bodyHeight = (p) => bodySize(p).height;
   board.bodyHalfWidth = (p) => bodySize(p).half;
   board.onLand = (uid, up) => globalThis.ChampSound?.play(up ? 'landUp' : 'land');

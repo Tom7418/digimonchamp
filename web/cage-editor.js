@@ -598,7 +598,11 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    floorDepthAt(p){return floorDepth(p);},
    walkable(p,to){const c=cageById(p.cageId);return !!c&&canWalk(p,to,c);},
    canMove,movePet,roamPet,petMoving,attachFloorItem,
-   // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
+   // 발을 at에 두었을 때 윤곽 점이 모두 그 디지몬의 케이지 안에 있는지 (먹는 자리용, game.js eatOutline)
+  outlineInside(p,at,points){const c=cageById(p.cageId);if(!c)return true;const cells=shape(c).centers;
+    for(let i=0;i<points.length;i++)if(!inCells(at.x+points[i].x,at.y+points[i].y,cells))return false;
+    return true;},
+  // 그 점을 담은 배치된 케이지(벽에서 12px 안쪽). 먹이·알약은 여기에만 놓는다 (잠긴 칸·빈 칸 금지, 2026-12-04)
    cageAt(p){return getState().layout.find(c=>safeInCage(p,c))||null;},
    // 동물원·목장 자동 돌봄이 고기를 놓을 자리: 그 케이지 안 아무 자리(원본 0x02110EE8 무작위 → 0x02111544 바닥 확인). 벽에 붙은 칸(깊이 1 이하)은 피한다
    randomFloorPoint(cageId,rand=Math.random){const c=getState().layout.find(c=>c.id===cageId);if(!c)return null;const cells=L.cells(c).map(([q,r])=>center(q,r));

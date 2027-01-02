@@ -640,3 +640,9 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 일어난 배틀 디지몬은 `shoutUntil`까지 행동·피격이 없다(core `isShouting`). 상대를 고르거나 맞는 쪽을 찾는 새 코드는 이 값을 함께 봐야 한다.
 - 먹이 자리는 `standable`한 곳만 쓴다. `food.roll`은 먹이가 안쪽으로 굴러가는 목표이며 저장되지 않는다(restoreFloorFood가 버림).
 - 기상 대기 글은 없앴다. `battle.riseShot`(누구를 언제까지)과 `battle.riseCam`(카메라 자리)이 기상 장면을 맡는다.
+
+## 2027-01-02 Claude (0.78.3 케이지 테두리 먹이 보강)
+- 먹는 자리는 `seatInside`(먹는 동작 윤곽 전체)로 판단한다. `roughInside`(standable, 몸 85%)는 들어갈 곳이 없는 큰 디지몬의 대안이다.
+- `eatOutline`은 종·좌우별로 한 번만 그려서 기억한다. 먹는 그림이나 사육장 배율(FARM_SCALE)을 바꾸면 자동으로 따라간다.
+- 먹이를 새로 놓는 코드는 `foodSpotOk`(놓을 수 있는지)나 `nearestFoodSpot`(가까운 자리)를 거쳐야 한다.
+- 굴릴 곳을 못 찾은 결과는 `rollMemo`에 남겨 디지몬이 24px 넘게 옮길 때까지 다시 찾지 않는다(프레임 비용 때문).

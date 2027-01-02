@@ -26,7 +26,7 @@ test('다음 편지를 여는 콜백과 모션 감소 설정은 중복 프레임
 test('실제 이벤트 메일의 선물은 닫힘 완료 전 지급되지 않고 완료 뒤 한 번만 지급된다',()=>{
  const s=setup(),core=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('web/core.js','utf8')+';this.C=ChampCore',core);const C=core.C;
  const context=vm.createContext({ChampMailView:s.view,view:{tips:{},team:[{x:300,y:300}],selected:0,foods:[]},save:C.queueMails({...C.freshSave(0),meat:0},[0x77]),battle:null,hunt:null,titleOpen:false,
-  $:()=>s.box,persist(){},renderTray(){},log(){},board:{roam:{x0:0,x1:1000,y0:0,y1:1000},attachFloorItem:i=>i},C:{...C,isNight:()=>false,matchEntryNotice:()=>null}});
+  $:()=>s.box,persist(){},renderTray(){},log(){},board:{roam:{x0:0,x1:1000,y0:0,y1:1000},attachFloorItem:i=>i},nearestFoodSpot:q=>q,C:{...C,isNight:()=>false,matchEntryNotice:()=>null}});
  const source=fs.readFileSync('web/game.js','utf8'),start=source.indexOf('  let mailOpen = false;'),end=source.indexOf('  function matchDays(',start);
  vm.runInContext(source.slice(start,end)+';this.api={checkSchedule,advanceMail,save:()=>save};',context);
  context.api.checkSchedule();s.step(200);context.api.advanceMail();context.api.advanceMail();assert.equal(context.view.foods.length,0);assert.equal(context.api.save().meat,0);

@@ -165,3 +165,49 @@ test('안쪽 자리가 다 차 있으면 케이지 밖 자리로 가지 않고 �
  ctx.feeding.delete(2);
  assert.equal(ctx.foodSide(p,d,food).side,1); // 대각선 반대편이라도 안쪽이면 간다
 });
+
+// 형규 제보 2027-01-02 19:06: 먹는 동작은 서 있는 그림보다 넓어서, 몸 85%만 보는 검사로는 테두리 밖으로 나갔다 (0.78.3)
+const box=(half,h)=>[[-half,0],[half,0],[-half,-h],[half,-h],[0,-h],[-half,-h/2],[half,-h/2]].map(([x,y])=>({x,y}));
+for(const [name,dx,dy] of [['위',0,-1],['아래',0,1],['왼쪽',-1,0],['오른쪽',1,0],['왼쪽 위',-.8,-.6],['오른쪽 아래',.8,.6]])
+ test(`먹는 그림의 윤곽 전체가 케이지 안에 든다: ${name} 테두리`,()=>{
+  const {ctx,food,step,edge,o}=edgeSetup(['아구몬'],60,25),outline=box(70,100); // 서 있는 몸보다 먹는 동작이 훨씬 넓다
+  ctx.eatOutline=()=>outline;
+  const q=edge(dx,dy);food.x=q.x;food.y=q.y;
+  const p=ctx.view.team[0];p.x=o.x;p.y=o.y+30;
+  for(let i=0;i<300&&!(ctx.feeding.get(1)?.elapsed>0);i++)step(0.05);
+  assert.ok(ctx.feeding.get(1)?.elapsed>0,'먹기 시작');
+  assert.ok(ctx.board.outlineInside(p,p,outline));
+ });
+test('윤곽이 들어갈 곳이 없는 큰 디지몬은 몸 85%가 들어가는 자리에서라도 먹는다',()=>{
+ const {ctx,food,step}=edgeSetup(['아구몬'],40,20);ctx.eatOutline=()=>box(3000,3000);
+ for(let i=0;i<200&&!(ctx.feeding.get(1)?.elapsed>0);i++)step(0.05);
+ assert.ok(ctx.feeding.get(1)?.elapsed>0);assert.ok(ctx.board.standable(ctx.view.team[0],ctx.view.team[0]));
+});
+test('길이 막혀 굴릴 곳을 못 찾은 디지몬은 24px 넘게 옮기기 전까지 다시 찾지 않는다',()=>{
+ const {ctx,food,edge,o}=edgeSetup(['아구몬'],60,25),outline=box(70,100);ctx.eatOutline=()=>outline;
+ const q=edge(0,-1);food.x=q.x;food.y=q.y;
+ const p=ctx.view.team[0],d=ctx.digi(1);p.x=o.x;p.y=o.y+30;
+ let n=0;ctx.board.canMove=()=>{n++;return false;};
+ assert.equal(ctx.foodRollTarget(p,d,food).blocked,true);const first=n;assert.ok(first>0);
+ assert.equal(ctx.foodRollTarget(p,d,food).blocked,true);assert.equal(n,first);
+ p.x+=30;ctx.foodRollTarget(p,d,food);assert.ok(n>first);
+});
+
+// 형규 지정 2027-01-02 19:29: 원작이 벽 칸에 먹이를 놓지 못하게 하듯, 테두리에 바짝 붙은 곳에는 먹이를 놓지 못한다 (0.78.3)
+for(const [name,dx,dy] of [['위',0,-1],['아래',0,1],['왼쪽',-1,0],['오른쪽',1,0]])
+ test(`케이지 ${name} 테두리에는 먹이를 놓지 못하고, 놓인 곳에서는 먹이가 굴러가지 않는다`,()=>{
+  const {ctx,food,step,edge,o}=edgeSetup(['아구몬'],60,25),outline=box(60,80);ctx.eatOutline=()=>outline;
+  let q=edge(dx,dy);assert.equal(ctx.foodSpotOk(q),false);
+  let n=0;while(!ctx.foodSpotOk(q)){q={x:q.x-dx*2,y:q.y-dy*2};assert.ok(++n<200);}
+  food.x=q.x;food.y=q.y;const p=ctx.view.team[0];p.x=o.x;p.y=o.y+30;
+  for(let i=0;i<300&&!(ctx.feeding.get(1)?.elapsed>0);i++)step(0.05);
+  assert.ok(ctx.feeding.get(1)?.elapsed>0);assert.deepEqual({x:food.x,y:food.y},{x:q.x,y:q.y});
+  assert.ok(ctx.board.outlineInside(p,p,outline));
+ });
+test('먹이 자리: 가운데는 되고 케이지 밖은 안 되며, 몸이 너무 커서 들어갈 곳이 없는 디지몬 때문에 막히지는 않는다',()=>{
+ const {ctx,o,edge}=edgeSetup(['아구몬'],60,25);ctx.eatOutline=()=>box(50,70);
+ assert.equal(ctx.foodSpotOk(o),true);assert.equal(ctx.foodSpotOk({x:-500,y:-500}),false);
+ ctx.eatRoom?.clear();
+ const near=ctx.nearestFoodSpot(edge(0,-1));assert.equal(ctx.foodSpotOk(near),true); // 선물은 가까운 안쪽으로
+ const big=edgeSetup(['아구몬'],60,25);big.ctx.eatOutline=()=>box(3000,3000);assert.equal(big.ctx.foodSpotOk(big.o),true);
+});
