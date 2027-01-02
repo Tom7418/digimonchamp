@@ -438,6 +438,8 @@ export function upgradeSave(save: SaveData): SaveData {
   if (s.digimon.some((d) => 'fatigue' in d)) s.digimon = s.digimon.map((d) => { const { fatigue: _f, ...rest } = d as Digimon & { fatigue?: number }; return rest as Digimon; });
   // 메일함(웹판 2026-12-24): 없던 저장은 이미 받은 것이 확실한 도움말·계절·안내 메일로 채운다
   if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
+  // 진화해 본 길 (2027-01-02 추가). 없던 저장은 키우는 디지몬이 거쳐 온 길로 채운다
+  s.evoRoutes = Array.isArray(s.evoRoutes) ? s.evoRoutes.filter((r) => typeof r === 'string') : seedEvoRoutes(s.digimon);
   // 테이머 이름·변경권 (2027-01-02 추가). 없으면 그대로 두어 화면이 한 번 묻는다. 이상한 값은 버린다
   if (typeof s.tamerName !== 'string' || !s.tamerName.trim()) { delete s.tamerName; delete s.tamerRenames; }
   else s.tamerRenames = Math.max(0, Math.min(TAMER_RENAME_TICKETS, Math.floor(Number(s.tamerRenames ?? 0)) || 0));
@@ -628,6 +630,25 @@ export function lifeEndWarning(save: SaveData, uid: number): { battlesNeeded: nu
   return { battlesNeeded: Math.max(1, 10 - d.battles), blocked: evo?.kind === 'blocked' ? evo.reason : null, ratio };
 }
 
+export const evoRoute = (from: string, to: string) => `${from}>${to}`;
+/** 진화한 길을 적는다. 기억 진화는 조건을 채운 것이 아니라서, 진화표에 없는 길(조그레스)은 조건이 없어서 뺀다 */
+function learnRoutes(save: SaveData, events: readonly FarmEvent[]): SaveData {
+  const known = new Set(save.evoRoutes), before = known.size;
+  for (const e of events) if (e.type === 'evolved' && !e.memory && getSpecies(e.from).evos.some((x) => x.to === e.to)) known.add(evoRoute(e.from, e.to));
+  return known.size === before ? save : { ...save, evoRoutes: [...known] };
+}
+/** 진화한 길 기록이 없던 저장: 지금 디지몬이 이번 생에 거쳐 온 세대(memory)로 채운다.
+ *  유년기Ⅰ 기억은 야생·상점 디지몬에게 임의로 넣은 값일 수 있어(seedMemory) 쓰지 않는다 */
+function seedEvoRoutes(digimon: readonly Digimon[]): string[] {
+  const out = new Set<string>();
+  for (const d of digimon) {
+    if (d.isEgg || !SPECIES[d.speciesId]) continue;
+    const stage = getSpecies(d.speciesId).stage, at = (s: number) => (s === stage ? d.speciesId : d.memory?.first?.[s]);
+    for (let s = 2; s < stage; s++) { const a = at(s), b = at(s + 1); if (a && b && SPECIES[a]?.evos.some((x) => x.to === b)) out.add(evoRoute(a, b)); }
+  }
+  return [...out];
+}
+
 /** 시간/포만감 등을 진행하지 않고 조건만 평가한다. 한 번에 개체당 한 단계만 진화한다. */
 export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?: ReadonlySet<number>): { save: SaveData; events: FarmEvent[] } {
   const events: FarmEvent[] = [], seen = new Set(save.seen);
@@ -648,7 +669,7 @@ export function evaluateEvolutions(save: SaveData, rng: Rng = defaultRng, uids?:
       digimon[i] = evolveDigimon(d, evo.to, rng, evo.bonus);
     });
   }
-  return { save: events.length ? { ...save, digimon, seen: [...seen] } : save, events };
+  return { save: events.length ? { ...learnRoutes(save, events), digimon, seen: [...seen] } : save, events };
 }
 
 /**
@@ -1394,7 +1415,7 @@ export function tickFarm(save: SaveData, rng: Rng = defaultRng, sleep = false, d
     seen.add(r.speciesId);
     nextUid = appendWithPartner(next, r, nextUid, events);
   });
-  let current = { ...save, clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
+  let current = { ...learnRoutes(save, events), clock: save.clock + 1, digimon: next, seen: [...seen], nextUid };
   if (!autoCare.screen && !sleep) current = autoCareFallback(current, autoCare.reservedMeat ?? 0);
   if (!recheck && current.digimon === next) return { save: current, events };
   // 같은 틱에서 로스트/디지에그화/작은 종으로 진화해 비워진 용량도 반영한다. 이미 변한 개체는 제외한다.

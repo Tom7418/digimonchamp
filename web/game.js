@@ -681,11 +681,16 @@
     // evolution.ts의 explain이 표시하는 값. 시간 조건은 수명 도달 여부만 표시한다.
     // 진화 판정과 보상은 엔진이 그대로 진행하며 이 비교는 탭 표시만 생략한다.
     // 같은 전적이라도 이번 세대에 배틀을 했는지에 따라 연속 진화 안내가 달라진다.
-    const key = JSON.stringify([maxStage, hideEvo, discovery, together, bondOk, d.ap, d.resistTrained, d.battles, d.evolvedAtBattles, d.wins,
+    const learned = hideEvo ? sp.evos.map(e => !!save.evoRoutes?.includes(C.evoRoute(sp.id, e.to))) : [];
+    const key = JSON.stringify([maxStage, hideEvo, learned, discovery, together, bondOk, d.ap, d.resistTrained, d.battles, d.evolvedAtBattles, d.wins,
       d.penalties, d.eggs, d.stageAge >= C.lifespanOf(d)]);
     if (panel.key === key) return;
     const seen = new Set(panel.targets.filter((_, i) => discovery[i]));
     const hs = C.hints(d, seen);
+    // 진화 조건 가림 (형규 지정 2027-01-02): 절반 미만 회색 ???, 절반부터 노란색, 채우면 녹색과 함께 글이 열린다.
+    // 시간은 처음부터, 페널티는 횟수만 가리고, 직접 진화해 본 길은 계속 보인다 (core evolution.ts mask·progress, save.evoRoutes)
+    const condHtml = (c, open) => (c.met || open || c.mask === c.label ? `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`
+      : `<li class="evo-hidden${c.progress >= C.EVO_NEAR ? ' near' : ''}">${esc(c.mask)}</li>`);
     // 진화 칸 그림 (형규 지정 2026-12-29 '실루엣이 너무 작다'): 빈 여백을 빼고 80×64 칸에 2배로(큰 종은 칸에 맞춰 줄임)
     const EVO_FIT = [80, 64, 2];
     setHtml(
@@ -693,12 +698,13 @@
       (sp.stage + 1 > maxStage && hs.length
         ? `<p class="warn">${C.STAGE_LABEL[sp.stage + 1]}로 진화할 수 없습니다. 테이머 랭크가 부족합니다.</p>`
         : '') +
+        (hideEvo && hs.length ? '<p class="hint evo-legend"><span>??? 절반 미만</span><span class="near">??? 절반 이상</span><span class="met">조건 도달</span></p>' : '') +
         (hs.length
           ? hs
               .map(
-                (h) =>
+                (h, i) =>
                   // 진화할 디지몬 그림: 본 적 있으면 도감 그림, 아직 못 봤으면 원작처럼 그 모양의 검은 실루엣
-                  `<div class="evo-row${h.ready && !hideEvo ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${hideEvo ? '<li class="evo-hidden">???</li>' : h.checks.map((c) => `<li class="${c.met ? 'met' : ''}">${esc(c.label)}</li>`).join('')}</ul></div></div>`,
+                  `<div class="evo-row${h.ready ? ' ready' : ''}">${window.dexPortraitHtml?.(h.id, { silhouette: !h.seen, met: h.seen && !save.seen.includes(h.id), fit: EVO_FIT }) ?? ''}<div><b>${esc(h.name)}</b><small>${h.stage}</small><ul>${h.checks.map((c) => condHtml(c, !hideEvo || learned[i])).join('')}</ul></div></div>`,
               )
               .join('')
           : '<p class="hint">더 이상 진화하지 않습니다.</p>') +
@@ -5560,7 +5566,7 @@
       render();
     };
     showModal('진화 조건을 보여 줄까요?', `<p>디지몬이 어떤 조건으로 진화하는지 진화 칸에 모두 보여 드릴 수 있습니다.</p>
-<p>원작처럼 조건을 가리고 직접 찾아가며 키울 수도 있습니다. 가리면 진화 칸의 조건이 <b>???</b>로 보이고, 대신 진화 예고와 궁극체 힌트 편지를 받을 수 있습니다.</p>
+<p>원작처럼 조건을 가리고 직접 찾아가며 키울 수도 있습니다. 가리면 진화 칸의 조건이 <b>???</b>로 보입니다. 절반을 채우면 노란색, 다 채우면 녹색으로 바뀌며 내용이 열립니다. 진화 예고와 궁극체 힌트 편지도 받을 수 있습니다.</p>
 <p class="hint">옵션 → 게임에서 언제든 바꿀 수 있습니다.</p>
 <div class="tbtn-row"><button type="button" class="tbtn small yellow" data-evo-ask="show">조건 보기</button><button type="button" class="tbtn small blue" data-evo-ask="hide">조건 가리기 (원작처럼)</button></div>`, 'TAMER GUIDE', '나중에 옵션에서 정하기');
     const body = $('#modal-body');
@@ -5637,7 +5643,7 @@
       <h3>화면</h3>
       <div class="opt-line"><button type="button" class="opt-btn" data-liquid-toggle></button><span class="opt-note">사냥터 물·용암 표현</span></div>
       <h3>게임</h3>
-      <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 칸의 조건이 ???로 가려지고, 진화 예고와 힌트 편지가 옵니다</span></div>
+      <div class="opt-line"><button type="button" class="opt-btn" data-evo-hide-toggle></button><span class="opt-note">켜면 진화 조건이 ???로 가려지고, 키우면서 채운 만큼 색이 바뀌며 열립니다. 진화 예고와 힌트 편지도 옵니다</span></div>
       <div class="opt-line"><button type="button" class="opt-btn" data-battle-intro-toggle></button><span class="opt-note">짧게: 소환·중계 없이 READY!·FIGHT!만 (배틀 중 화면을 누르면 언제든 건너뜀)</span></div>
     `;
     if (typeof syncBattleIntroToggle === 'function') syncBattleIntroToggle();

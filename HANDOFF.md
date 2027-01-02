@@ -616,3 +616,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - web/tamer-net.js(통신)·web/friends-view.js(화면)·firebase/firestore.rules(새 문서 5종). 설명은 docs/cloud-save.md '테이머 코드·친구'.
 - **운영 규칙 게시는 형규가 콘솔에서 해야 한다.** 게시 전에는 친구 화면만 '준비 중'. 에뮬레이터가 되는 환경이면 firebase/rules-test.cjs를 한 번 돌려 주세요(친구 부분을 더했지만 아직 실행해 보지 못함).
 - 통신 대전 팀 코드는 이제 2마리도 읽고 만든다(LINK_TEAM_SIZES).
+
+## 2027-01-02 Claude (0.77.2 진화 조건 가림: 색과 공개, 배포)
+- 저장에 evoRoutes 추가(upgradeSave가 채움). explain의 Check에 mask·progress가 더해졌다.

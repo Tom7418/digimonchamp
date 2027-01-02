@@ -562,7 +562,7 @@ describe('data', () => {
     expect(only(first)).toMatchObject({ speciesId: '아구몬', battles: 30, evolvedAtBattles: 30 });
     // 같은 전적으로는 그대로 아구몬. 화면에는 한 번 더 필요하다고 보인다
     expect(evaluateEvolutions(first, () => 0.5).events).toHaveLength(0);
-    expect(explain(only(first), parseCond('배틀11'))).toEqual([{ label: '배틀 11회 이상 (현재 30, 진화한 뒤 1회 더 필요)', met: false }]);
+    expect(explain(only(first), parseCond('배틀11'))).toEqual([{ label: '배틀 11회 이상 (현재 30, 진화한 뒤 1회 더 필요)', met: false, mask: '???', progress: 1 }]);
     // 배틀 한 번이면 그레이몬
     expect(findEvolution({ ...only(first), battles: 31, wins: 31 }, 9, 999)).toEqual({ kind: 'evolve', to: '그레이몬' });
     // 속성을 새로 채운 갈래는 배틀을 더 기다리지 않는다
@@ -2213,7 +2213,7 @@ describe('원본 훈련 결과와 실제 변화량', () => {
     const d = newDigimon(1, '아구몬', () => .5);
     const cond = parseCond('천둥내성5');
     expect(meets(d, cond)).toBe(false);
-    expect(explain(d, cond)[0]).toEqual({ label: '천둥 내성 훈련 5 이상 (이번 세대 0)', met: false });
+    expect(explain(d, cond)[0]).toMatchObject({ label: '천둥 내성 훈련 5 이상 (이번 세대 0)', met: false });
     const before = { 천둥: d.resistance?.천둥 ?? 0, 열: d.resistance?.열 ?? 0 };
     applyTraining(d, getCage('발전소'), 0, rolls(0, 0.5, 0.5));
     // 상한 전에는 실제로 바뀐 만큼 (깎인 열도 음수로 센다)
@@ -6209,3 +6209,38 @@ import { setTamerName } from '../src/core/care';
 import { evolutionForecast } from '../src/core/evolution';
 import { hintText, queueHintMail } from '../src/core/events';
 import { practiceEntrants, practiceProblem } from '../src/core/practice';
+
+describe('진화 조건 가림: 색과 공개 (형규 지정 2027-01-02)', () => {
+  const at = (id: string, x: Partial<Digimon> = {}) => ({ ...newDigimon(1, id, () => 0.5), ...x });
+  it('모든 조건: 시간은 글 그대로, 페널티는 횟수만, 나머지는 통째로 ???. 가린 글에 필요한 수치가 새지 않는다', () => {
+    for (const sp of Object.values(SPECIES)) for (const { cond } of sp.evos) for (const c of explain(at(sp.id, { penalties: 0 }), cond)) {
+      if (c.label.startsWith('수명')) expect(c.mask).toBe(c.label);
+      else if (c.label.startsWith('페널티')) expect(c.mask).toBe('페널티(발병) ???회 이상 (현재 0)');
+      else expect(c.mask).toBe('???');
+    }
+  });
+  it('진행도는 0~1이고 절반부터 노란색 기준을 넘는다', () => {
+    const d = at('아구몬'), need = { ap: { 용: 40 }, battles: 10 } as const, run = (용: number, battles: number) => explain({ ...d, ap: { ...d.ap, 용 }, battles }, need).map((c) => [c.progress >= EVO_NEAR, c.met]);
+    expect(run(19.9, 4)).toEqual([[false, false], [false, false]]);
+    expect(run(20, 5)).toEqual([[true, false], [true, false]]);
+    expect(run(40, 99)).toEqual([[true, true], [true, true]]);
+  });
+  it('조건을 채워 진화한 길을 적고, 기억 진화는 적지 않는다. 배틀 뒤 판정과 사육 틱 모두', () => {
+    const evo = SPECIES['아구몬'].evos.find((e) => e.cond.battles && !e.cond.time)!;
+    const d = at('아구몬', { battles: 99, wins: 99, evolvedAtBattles: 0, eggs: 9, ap: Object.fromEntries(Object.keys(newDigimon(1, '아구몬').ap).map((k) => [k, 99])) as never });
+    const s = { ...freshEggSave(0, () => 0.5), digimon: [d], titles: TITLES.map((t) => t.id) };
+    const r = evaluateEvolutions(s, () => 0.5), e = r.events[0] as { from: string; to: string };
+    expect(r.save.evoRoutes).toEqual([evoRoute(e.from, e.to)]); expect(evo).toBeTruthy();
+    const t = tickFarm(s, () => 0.5); const e2 = t.events.find((x) => x.type === 'evolved') as { from: string; to: string };
+    expect(t.save.evoRoutes).toEqual([evoRoute(e2.from, e2.to)]);
+    expect(evaluateEvolutions({ ...s, digimon: [at('아구몬')] }, () => 0.5).save.evoRoutes).toBeUndefined();
+  });
+  it('옛 저장은 키우는 디지몬이 거쳐 온 길로 채우고, 이미 있으면 그대로 둔다', () => {
+    const d = at('그레이몬', { memory: { first: { 2: '코로몬', 3: '아구몬', 5: '메탈그레이몬' }, second: {} } });
+    const old = { ...freshEggSave(0, () => 0.5), digimon: [d] }; delete old.evoRoutes;
+    expect(upgradeSave(old).evoRoutes).toEqual(['코로몬>아구몬', '아구몬>그레이몬']);
+    expect(upgradeSave({ ...old, evoRoutes: ['a>b'] }).evoRoutes).toEqual(['a>b']);
+  });
+});
+import { EVO_NEAR } from '../src/core/evolution';
+import { evoRoute } from '../src/core/care';

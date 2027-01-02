@@ -128,3 +128,15 @@ test('준비한 진화 목록은 이번 세대 내성 훈련 기록이 달라지
   p.draw();
   assert.match(p.html, /class="met">열 5/);
 });
+
+test('진화 조건 가림: 회색 → 노란색 → 녹색 공개, 진화해 본 길은 계속 보인다', () => {
+  const p = panel('아구몬'), sp = core.getSpecies('아구몬'), i = sp.evos.findIndex(e => Object.keys(e.cond.ap || {}).length && e.cond.battles), evo = sp.evos[i];
+  assert.ok(evo, '속성과 배틀을 함께 보는 길');
+  const row = () => p.html.split('<div class="evo-row').slice(1)[i], [k, need] = Object.entries(evo.cond.ap)[0];
+  p.hide = true; p.draw();
+  assert.ok(!row().includes('이상')); assert.ok(!row().includes('near'));
+  p.d.ap = { [k]: need / 2 }; p.draw(); assert.match(row(), /evo-hidden near">\?\?\?/); assert.ok(!row().includes(`${k} ${need}`));
+  p.d.ap = { [k]: need }; p.draw(); assert.ok(row().includes(`class="met">${k} ${need} 이상`)); assert.match(row(), /evo-hidden/);
+  p.d.ap = {}; p.save.evoRoutes = [core.evoRoute('아구몬', evo.to)]; p.draw(); assert.ok(row().includes(`${k} ${need} 이상`)); assert.ok(!row().includes('evo-hidden'));
+  p.hide = false; p.draw(); assert.ok(!p.html.includes('evo-legend'));
+});

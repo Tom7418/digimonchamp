@@ -4,7 +4,14 @@ import type { ApKey, Cond, Digimon, Stage } from './types';
 export interface Check {
   label: string;
   met: boolean;
+  /** '진화 조건 가림'에서 아직 못 채웠을 때 보이는 글 (형규 지정 2027-01-02): 대부분 ???, 시간은 그대로, 페널티는 횟수만 ??? */
+  mask: string;
+  /** 지금 수치 ÷ 필요한 수치 (0~1). 가림에서 EVO_NEAR부터 노란색. 시간은 글이 보이므로 0 */
+  progress: number;
 }
+export const EVO_MASK = '???';
+export const EVO_NEAR = 0.5;
+const ratio = (now: number, need: number) => (need > 0 ? Math.max(0, Math.min(1, now / need)) : 1);
 
 /**
  * 요구 수치 배율. 예전에는 위키 설명대로 디지에그화마다 5%씩 줄였지만, 원본 진화 판정(overlay18 0x2115E70~)은
@@ -27,7 +34,7 @@ function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
     const v = cond.ap[key]!;
     const need = Math.ceil(v * k);
     const met = d.ap[key] >= need;
-    if (out) out.push({ label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`, met });
+    if (out) out.push({ label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`, met, mask: EVO_MASK, progress: ratio(d.ap[key], need) });
     else if (!met) return false;
   }
   for (const name in cond.resist) {
@@ -35,7 +42,7 @@ function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
     const key = name as keyof NonNullable<Cond['resist']>;
     const need = cond.resist[key]!, now = Math.floor(d.resistTrained?.[key] ?? 0);
     const met = now >= need;
-    if (out) out.push({ label: `${key} 내성 훈련 ${need} 이상 (이번 세대 ${now})`, met });
+    if (out) out.push({ label: `${key} 내성 훈련 ${need} 이상 (이번 세대 ${now})`, met, mask: EVO_MASK, progress: ratio(now, need) });
     else if (!met) return false;
   }
   if (cond.battles !== undefined) {
@@ -44,29 +51,30 @@ function checkConditions(d: Digimon, cond: Cond, out?: Check[]): boolean {
     // 속성·내성을 함께 보는 갈래는 그 수치가 진화할 때 0이 되어 이미 새로 키운 것이라 그대로 둔다. 기록이 없는 옛 저장은 예전처럼 판정한다.
     const waiting = enough && !cond.ap && !cond.resist && d.battles <= (d.evolvedAtBattles ?? -1);
     const met = enough && !waiting;
-    if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles}${waiting ? ', 진화한 뒤 1회 더 필요' : ''})`, met });
+    if (out) out.push({ label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles}${waiting ? ', 진화한 뒤 1회 더 필요' : ''})`, met, mask: EVO_MASK, progress: ratio(d.battles, cond.battles) });
     else if (!met) return false;
   }
   if (cond.winRate !== undefined) {
     const rate = d.battles ? Math.round((d.wins / d.battles) * 100) : 0;
     const met = rate >= cond.winRate;
-    if (out) out.push({ label: `승률 ${cond.winRate}% 이상 (현재 ${rate}%)`, met });
+    if (out) out.push({ label: `승률 ${cond.winRate}% 이상 (현재 ${rate}%)`, met, mask: EVO_MASK, progress: ratio(rate, cond.winRate) });
     else if (!met) return false;
   }
   if (cond.penalties !== undefined) {
     const met = d.penalties >= cond.penalties;
-    if (out) out.push({ label: `페널티(발병) ${cond.penalties}회 이상 (현재 ${d.penalties})`, met });
+    if (out) out.push({ label: `페널티(발병) ${cond.penalties}회 이상 (현재 ${d.penalties})`, met, mask: `페널티(발병) ${EVO_MASK}회 이상 (현재 ${d.penalties})`, progress: ratio(d.penalties, cond.penalties) });
     else if (!met) return false;
   }
   if (cond.eggs !== undefined) {
     const met = d.eggs >= cond.eggs;
-    if (out) out.push({ label: `디지에그화 ${cond.eggs}회 이상 (현재 ${d.eggs})`, met });
+    if (out) out.push({ label: `디지에그화 ${cond.eggs}회 이상 (현재 ${d.eggs})`, met, mask: EVO_MASK, progress: ratio(d.eggs, cond.eggs) });
     else if (!met) return false;
   }
   if (cond.time) {
     const life = lifespanOf(d);
     const met = d.stageAge >= life;
-    if (out) out.push({ label: '수명이 다할 때까지 다른 조건을 채우지 않음', met });
+    const label = '수명이 다할 때까지 다른 조건을 채우지 않음';
+    if (out) out.push({ label, met, mask: label, progress: 0 });
     else if (!met) return false;
   }
   // 별도의 최소 성장 나이는 붙이지 않는다. 시간 경로는 위 cond.time 자체만 검사한다.

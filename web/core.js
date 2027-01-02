@@ -4152,6 +4152,9 @@ var ChampCore = (function(exports) {
 		"29": []
 	};
 	// src/core/evolution.ts
+	var EVO_MASK = "???";
+	var EVO_NEAR = .5;
+	var ratio = (now, need) => need > 0 ? Math.max(0, Math.min(1, now / need)) : 1;
 	/**
 	* 요구 수치 배율. 예전에는 위키 설명대로 디지에그화마다 5%씩 줄였지만, 원본 진화 판정(overlay18 0x2115E70~)은
 	* 속성·종족 수치를 진화표 값과 그대로 비교한다. 디지에그화 횟수는 능력치 재탄생 보정(ARM9 0x2062684)에만 쓰인다.
@@ -4172,7 +4175,9 @@ var ChampCore = (function(exports) {
 			const met = d.ap[key] >= need;
 			if (out) out.push({
 				label: `${key} ${need} 이상 (현재 ${Math.floor(d.ap[key])})`,
-				met
+				met,
+				mask: "???",
+				progress: ratio(d.ap[key], need)
 			});
 			else if (!met) return false;
 		}
@@ -4183,7 +4188,9 @@ var ChampCore = (function(exports) {
 			const met = now >= need;
 			if (out) out.push({
 				label: `${key} 내성 훈련 ${need} 이상 (이번 세대 ${now})`,
-				met
+				met,
+				mask: "???",
+				progress: ratio(now, need)
 			});
 			else if (!met) return false;
 		}
@@ -4193,7 +4200,9 @@ var ChampCore = (function(exports) {
 			const met = enough && !waiting;
 			if (out) out.push({
 				label: `배틀 ${cond.battles}회 이상 (현재 ${d.battles}${waiting ? ", 진화한 뒤 1회 더 필요" : ""})`,
-				met
+				met,
+				mask: "???",
+				progress: ratio(d.battles, cond.battles)
 			});
 			else if (!met) return false;
 		}
@@ -4202,7 +4211,9 @@ var ChampCore = (function(exports) {
 			const met = rate >= cond.winRate;
 			if (out) out.push({
 				label: `승률 ${cond.winRate}% 이상 (현재 ${rate}%)`,
-				met
+				met,
+				mask: "???",
+				progress: ratio(rate, cond.winRate)
 			});
 			else if (!met) return false;
 		}
@@ -4210,7 +4221,9 @@ var ChampCore = (function(exports) {
 			const met = d.penalties >= cond.penalties;
 			if (out) out.push({
 				label: `페널티(발병) ${cond.penalties}회 이상 (현재 ${d.penalties})`,
-				met
+				met,
+				mask: `페널티(발병) ???회 이상 (현재 ${d.penalties})`,
+				progress: ratio(d.penalties, cond.penalties)
 			});
 			else if (!met) return false;
 		}
@@ -4218,16 +4231,21 @@ var ChampCore = (function(exports) {
 			const met = d.eggs >= cond.eggs;
 			if (out) out.push({
 				label: `디지에그화 ${cond.eggs}회 이상 (현재 ${d.eggs})`,
-				met
+				met,
+				mask: "???",
+				progress: ratio(d.eggs, cond.eggs)
 			});
 			else if (!met) return false;
 		}
 		if (cond.time) {
 			const life = lifespanOf(d);
 			const met = d.stageAge >= life;
+			const label = "수명이 다할 때까지 다른 조건을 채우지 않음";
 			if (out) out.push({
-				label: "수명이 다할 때까지 다른 조건을 채우지 않음",
-				met
+				label,
+				met,
+				mask: label,
+				progress: 0
 			});
 			else if (!met) return false;
 		}
@@ -8440,6 +8458,7 @@ var ChampCore = (function(exports) {
 			return rest;
 		});
 		if (!Array.isArray(s.mailLog)) s.mailLog = seedMailLog(s);
+		s.evoRoutes = Array.isArray(s.evoRoutes) ? s.evoRoutes.filter((r) => typeof r === "string") : seedEvoRoutes(s.digimon);
 		if (typeof s.tamerName !== "string" || !s.tamerName.trim()) {
 			delete s.tamerName;
 			delete s.tamerRenames;
@@ -8668,6 +8687,30 @@ var ChampCore = (function(exports) {
 			ratio
 		};
 	}
+	var evoRoute = (from, to) => `${from}>${to}`;
+	/** 진화한 길을 적는다. 기억 진화는 조건을 채운 것이 아니라서, 진화표에 없는 길(조그레스)은 조건이 없어서 뺀다 */
+	function learnRoutes(save, events) {
+		const known = new Set(save.evoRoutes), before = known.size;
+		for (const e of events) if (e.type === "evolved" && !e.memory && getSpecies(e.from).evos.some((x) => x.to === e.to)) known.add(evoRoute(e.from, e.to));
+		return known.size === before ? save : {
+			...save,
+			evoRoutes: [...known]
+		};
+	}
+	/** 진화한 길 기록이 없던 저장: 지금 디지몬이 이번 생에 거쳐 온 세대(memory)로 채운다.
+	*  유년기Ⅰ 기억은 야생·상점 디지몬에게 임의로 넣은 값일 수 있어(seedMemory) 쓰지 않는다 */
+	function seedEvoRoutes(digimon) {
+		const out = /* @__PURE__ */ new Set();
+		for (const d of digimon) {
+			if (d.isEgg || !SPECIES[d.speciesId]) continue;
+			const stage = getSpecies(d.speciesId).stage, at = (s) => s === stage ? d.speciesId : d.memory?.first?.[s];
+			for (let s = 2; s < stage; s++) {
+				const a = at(s), b = at(s + 1);
+				if (a && b && SPECIES[a]?.evos.some((x) => x.to === b)) out.add(evoRoute(a, b));
+			}
+		}
+		return [...out];
+	}
 	/** 시간/포만감 등을 진행하지 않고 조건만 평가한다. 한 번에 개체당 한 단계만 진화한다. */
 	function evaluateEvolutions(save, rng = defaultRng, uids) {
 		const events = [], seen = new Set(save.seen);
@@ -8697,7 +8740,7 @@ var ChampCore = (function(exports) {
 		}
 		return {
 			save: events.length ? {
-				...save,
+				...learnRoutes(save, events),
 				digimon,
 				seen: [...seen]
 			} : save,
@@ -9665,7 +9708,7 @@ var ChampCore = (function(exports) {
 			nextUid = appendWithPartner(next, r, nextUid, events);
 		});
 		let current = {
-			...save,
+			...learnRoutes(save, events),
 			clock: save.clock + 1,
 			digimon: next,
 			seen: [...seen],
@@ -22502,6 +22545,8 @@ var ChampCore = (function(exports) {
 	exports.ENTRY_OPEN_HOUR = ENTRY_OPEN_HOUR;
 	exports.ESCAPE_DIRS = ESCAPE_DIRS;
 	exports.ESCAPE_HIDE_SCALE = ESCAPE_HIDE_SCALE;
+	exports.EVO_MASK = EVO_MASK;
+	exports.EVO_NEAR = EVO_NEAR;
 	exports.EXTEND_BATTLES = EXTEND_BATTLES;
 	exports.EXTRA_TEAMS = EXTRA_TEAMS;
 	exports.FAINT_RECOVER_DELAY = FAINT_RECOVER_DELAY;
@@ -22836,6 +22881,7 @@ var ChampCore = (function(exports) {
 	exports.estimateDamage = estimateDamage;
 	exports.evaluateEvolutions = evaluateEvolutions;
 	exports.eventText = eventText;
+	exports.evoRoute = evoRoute;
 	exports.evolutionForecast = evolutionForecast;
 	exports.evolvedResistance = evolvedResistance;
 	exports.evolvedStats = evolvedStats;

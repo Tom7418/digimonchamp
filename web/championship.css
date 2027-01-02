@@ -1340,7 +1340,9 @@ button.dex-evo-card.unknown{cursor:help}
 .shop-use.hurt{background:#6b3816;color:#ffd4a8;border:1px solid #e8955a}
 
 /* 진화 조건 가리기 (임시 옵션 0.66.0) */
-.evo-row li.evo-hidden{color:#8fa3ad;letter-spacing:2px}
+.evo-row li.evo-hidden{color:#8fa3ad;letter-spacing:1px}
+.evo-row li.evo-hidden.near{color:#ffd36a;font-weight:700}.evo-row li.evo-hidden.near:before{content:'½ '}
+.evo-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;margin:0 0 6px;color:#8fa3ad}.evo-legend .near{color:#ffd36a}.evo-legend .near:before{content:'½ '}.evo-legend .met{color:#8ef0a0}.evo-legend .met:before{content:'✓ '}
 .evo-row>.dex-fit{margin:0 2px 0 -2px}
 
 /* 메뉴 단추와 펼침 목록 (0.69.0) */
