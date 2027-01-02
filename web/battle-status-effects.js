@@ -34,23 +34,16 @@
      ctx.moveTo(x,y-3);ctx.lineTo(x+2,y);ctx.lineTo(x,y+3);ctx.lineTo(x-2,y);ctx.closePath();
      ctx.fill();
     }
-   }else{
-    const y=bottom+14, x=cx-9, phase=Math.floor(age*6)%3;
-    for(let i=0;i<3;i++){
-     ctx.fillStyle=i===phase?'#ffe0a1':'#6b604e';
-     ctx.fillRect(x+i*7,y,4,2);
-    }
    }
    ctx.restore();
   }
   return {
    tick(dt){clock+=Math.max(0,dt);},
-   draw(ctx,unit,time,bounds,battleOver=false){
+   draw(ctx,unit,time,bounds){
     const status=unit.alive&&unit.status?.until>time?unit.status.id:0,sequence=data.states[status];
-    const waiting=!battleOver&&!unit.alive&&unit.riseAt>time;
-    const kind=waiting?'revival':status===12?'petrified':status===13?'cursed':null;
+    const kind=status===12?'petrified':status===13?'cursed':null;
     if(!sequence&&!kind){actors.delete(unit.id);return null;}
-    const marker=kind??status, until=waiting?unit.riseAt:unit.status.until;
+    const marker=kind??status, until=unit.status.until;
     let actor=actors.get(unit.id);
     if(!actor||actor.marker!==marker||actor.until!==until){
      actor={marker,until,start:clock};

@@ -7,6 +7,7 @@
   'use strict';
   const STORE = 'champion-tutorial-v1';
   const read = () => { try { return JSON.parse(root.localStorage?.getItem(STORE) || '{}') || {}; } catch { return {}; } };
+  let touring = false; // 화면 안내가 떠 있는 동안 (game.js가 시간을 멈춘다)
   let placed = 0; // 바닥에 놓은 먹이 수 (game.js가 notePlaced로 알린다 — '고기 주기' 단계 확인용)
   const write = (patch) => { try { root.localStorage?.setItem(STORE, JSON.stringify({ ...read(), ...patch })); } catch { /* 이번 접속만 */ } };
 
@@ -322,6 +323,7 @@
       tour.onKey = (e) => { if (e.key === 'Escape' && !hooks.modalOpen()) endTour(true, 'skipped'); };
       doc.addEventListener('keydown', tour.onKey);
       tour.timer = root.setInterval(follow, 400);
+      touring = true;
       write({ state: 'started' });
       go(from);
     }
@@ -392,7 +394,7 @@
       root.clearInterval(tour.timer);
       doc.removeEventListener('keydown', tour.onKey);
       tour.layer.remove();
-      tour = null;
+      tour = null; touring = false;
       if (remember) write({ state, asked: true });
     }
 
@@ -439,5 +441,5 @@
     return { openGuide, startTour, endTour, offerOnce, startForNewGame, get active() { return !!tour; }, get index() { return tour?.index ?? -1; } };
   }
 
-  root.ChampTutorial = { create, CHAPTERS, STEPS, STORE, layoutKind, textFor, stepsFor, notePlaced: () => { placed++; } };
+  root.ChampTutorial = { create, CHAPTERS, STEPS, STORE, layoutKind, textFor, stepsFor, notePlaced: () => { placed++; }, get touring() { return touring; } };
 })(window);

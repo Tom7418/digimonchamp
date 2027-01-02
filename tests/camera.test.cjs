@@ -44,3 +44,9 @@ test('hunt pointer uses the hunt camera, not the farm camera, regardless of CSS 
  vm.runInContext("hunt={cam:{x:100,y:50},zoom:2}",context);
  const p=context.canvasPoint({clientX:360,clientY:220});assert.equal(p.x,100+480/2);assert.equal(p.y,50+280/2);
 });
+test('화면이 넓으면 보이는 폭만 늘고 보던 가운데는 그대로다. 사육장보다 넓으면 가운데에 둔다',()=>{
+ const {board}=setup();board.centerOn(700,600);const mid=()=>board.cam.x+board.view.w/(2*board.zoom),before=mid();
+ board.setViewWidth(1100);assert.equal(board.view.w,1100);assert.ok(Math.abs(mid()-before)<1);
+ board.setViewWidth(500);assert.equal(board.view.w,960,'960보다 좁아지지 않는다');
+ board.setViewWidth(board.world.w*2+200);assert.ok(Math.abs(mid()-board.world.w/2)<1);
+});

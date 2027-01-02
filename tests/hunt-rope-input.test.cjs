@@ -144,7 +144,7 @@ test('야생 디지몬은 출현 때 만든 개체의 HP를 체력으로 쓰고,
  Object.assign(ctx,{AREA:{x0:0,y0:0,x1:1000,y1:1000},renderHuntCard:noop,huntNote:noop,log:noop,toast:noop,render:noop,persist:noop,digi:()=>null,
   hunt:{view:{x:0,y:0},spawnPoints:[{x:100,y:100}],carried:0,caught:[],night:false}});
  const src=fs.readFileSync('web/game.js','utf8');
- for(const [a,b] of [['  function spawnWild(','  function startHunt('],['  function captureFainted(','  // ---- 사냥 중 메모리 카드']])vm.runInContext(src.slice(src.indexOf(a),src.indexOf(b)),ctx);
+ ctx.flyToCard=()=>{}; for(const [a,b] of [['  function spawnWild(','  function startHunt('],['  function captureFainted(','  // ---- 사냥 중 메모리 카드']])vm.runInContext(src.slice(src.indexOf(a),src.indexOf(b)),ctx);
  const w=vm.runInContext("spawnWild({id:'다이나 초원'},'아구몬')",ctx);
  assert.equal(w.max,w.wild.stats.hp);assert.equal(w.hp,w.max);assert.ok(w.max>5,'예전 세대별 1~5칸이 아니다');
  assert.equal(w.personality,w.wild.personality);

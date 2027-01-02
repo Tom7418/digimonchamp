@@ -20,7 +20,7 @@ test('사냥 연습 저장은 진짜 저장을 바꾸지 않고, 연습 사냥�
  for(const k of ['baby','koromon','back','meat'])assert.ok(C.canStandOnHuntTerrain(t,C.TUTORIAL_SPOTS[k],4),k+' 자리는 설 수 있는 바닥');
 });
 test('연습 중에는 저장하지 않고 시간도 흐르지 않으며, 끝나면 시작하기 전 저장으로 돌아간다',()=>{
- assert.match(game,/if \(skipPersist \|\| huntPractice \|\|/);assert.match(game,/if \(!huntPractice\) clock \+=/);
+ assert.match(game,/if \(skipPersist \|\| huntPractice \|\|/);assert.match(game,/if \(!huntPractice && \(hunt \|\| !window\.ChampTutorial\?\.touring\)\) clock \+=/);
  assert.match(game,/save = p\.save; view\.logs = p\.logs;/);assert.match(game,/if \(huntPractice\) leaveHuntPractice\(\);/);
  assert.ok(game.indexOf('if (b.setup.tutorial) return finishBattleTutorial')<game.indexOf('C.applyBattleResult('),'튜토리얼 매치는 기록보다 먼저 끝난다');
 });

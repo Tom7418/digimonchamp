@@ -3042,16 +3042,23 @@
     });
     const downLabel = (u) => {
       if (u.alive) return '';
-      // 시뮬레이션 시간과 표시용 개체를 사용해 필살기 연출 중에도 상태가 앞서지 않는다.
-      if (!s.over && u.riseAt !== undefined) {
-        return `기상 판정까지 ${Math.max(1, Math.ceil(u.riseAt - s.t))}초`;
-      }
       return '전투 불능';
     };
     // 동작 플레이어가 개체 객체를 추적하므로 복제하지 않고 표시 HP를 별도 맵에 둔다.
     const shownHp=new Map(units.map(u=>[u.id,battle.health?.sample(u.id,u.hp,u.maxHp,now)??u.hp]));
     const focus=battle.presentation?.snapshot();
     let camera=null;
+    // 기상 대기 (원본 배우 상태 19 = 0x2117174, 310프레임): 쓰러진 뒤 지난 프레임. 190프레임에 몸을 일으키려 하고(동작 32) 카메라가 180프레임 동안
+    // 그 디지몬을 잡는다(0x2115018). 210·250에 다시 눕고 230·270에 또 시도, 295부터 2프레임마다 떨다가 310에 일어나거나(동작 33) 그대로 쓰러져 있다.
+    const simNow=s.t-stepSeconds*Math.max(0,Math.min(1,remaining));
+    const riseFrame=u=>s.over||u.alive||u.riseAt===undefined?-1:310-(u.riseAt-simNow)*60;
+    for(const u of units)if(riseFrame(u)>=190&&battle.riseShot?.until!==u.riseAt+1)battle.riseShot={id:u.id,until:u.riseAt+1};
+    const riser=battle.riseShot&&!s.over&&simNow<battle.riseShot.until?units.find(u=>u.id===battle.riseShot.id):null;
+    const shotClock=globalThis.performance?.now?.()??0,shotDt=Math.min(.05,Math.max(0,(shotClock-(battle.shotClock??shotClock))/1000));
+    battle.shotClock=shotClock;
+    // 카메라를 목표로 부드럽게 옮긴다 (시작 연출과 같은 빠르기). 웹판은 경기장 전체가 보이므로 다가가서 비춘다
+    const follow=(cam,goal,step)=>{const k=1-Math.pow(0.9,Math.max(0,step)*60);for(const key of ['x','y','zoom'])cam[key]+=(goal[key]-cam[key])*k;
+      const zoom=cam.zoom;return {zoom,tx:Math.max(el.width*(1-zoom),Math.min(0,el.width/2-cam.x*zoom)),ty:Math.max(el.height*(1-zoom),Math.min(0,el.height/2-cam.y*zoom))};};
     ctx.save();
     if(focus){
       const v=battleBackdrop.viewport;
@@ -3065,18 +3072,22 @@
       const tx=Math.max(el.width*(1-zoom),Math.min(0,(el.width/2-px)*pan+px*(1-zoom)));
       const ty=Math.max(el.height*(1-zoom),Math.min(0,(el.height/2-py)*pan+py*(1-zoom)));
       camera={tx,ty,zoom};
-      ctx.translate(tx,ty);ctx.scale(zoom,zoom);
+      // 일어나는 디지몬을 비추던 중에 필살기 강조가 시작되면 그 자리에서 이어서 옮긴다
+      if(battle.riseCam){camera=follow(battle.riseCam,{x:px,y:py,zoom},shotDt*2);if(Math.abs(battle.riseCam.zoom-zoom)<.03||focus.progress<=0)battle.riseCam=null;}
+      ctx.translate(camera.tx,camera.ty);ctx.scale(camera.zoom,camera.zoom);
     } else if(battle.intro&&!battle.intro.started){
       // 시작 연출 카메라 (원본 0x2111f..: 우리 편 → 상대 → 가운데로 부드럽게 이동). 웹판은 경기장 전체가 보이므로 1.6배로 다가가서 비춘다
       const v=battleBackdrop.viewport,team=battle.intro.camera();
       const us=team===null?[]:units.filter(u=>u.team===team);
       const goal=us.length?{x:v.x+us.reduce((a,u)=>a+u.x,0)/us.length*v.scale,y:v.y+(us.reduce((a,u)=>a+u.y,0)/us.length-15)*v.scale,zoom:1.6}:{x:el.width/2,y:el.height/2,zoom:1};
-      const cam=battle.introCam??={...goal};
-      const k=1-Math.pow(0.9,Math.max(0,dt)*60);
-      for(const key of ['x','y','zoom'])cam[key]+=(goal[key]-cam[key])*k;
-      const zoom=cam.zoom,tx=Math.max(el.width*(1-zoom),Math.min(0,el.width/2-cam.x*zoom)),ty=Math.max(el.height*(1-zoom),Math.min(0,el.height/2-cam.y*zoom));
-      camera={tx,ty,zoom};
-      ctx.translate(tx,ty);ctx.scale(zoom,zoom);
+      camera=follow(battle.introCam??={...goal},goal,dt);
+      ctx.translate(camera.tx,camera.ty);ctx.scale(camera.zoom,camera.zoom);
+    } else if(riser||battle.riseCam){
+      const v=battleBackdrop.viewport,mid={x:el.width/2,y:el.height/2,zoom:1};
+      const goal=riser?{x:v.x+riser.x*v.scale,y:v.y+(riser.y-15)*v.scale,zoom:1.6}:mid;
+      camera=follow(battle.riseCam??={...mid},goal,shotDt);
+      if(!riser&&battle.riseCam.zoom<1.005){battle.riseCam=null;camera=null;}
+      else {ctx.translate(camera.tx,camera.ty);ctx.scale(camera.zoom,camera.zoom);}
     }
     const backgroundReady=battleBackdrop.draw(ctx,battle.map,el.width,el.height);
     if(focus){ctx.fillStyle=`rgba(0,0,0,${focus.dim})`;ctx.fillRect(0,0,el.width,el.height);}
@@ -3095,8 +3106,10 @@
       if (battle.intro?.hidden(u.id)) continue; // 시작 연출: 빛 소환 3번째 그림(원본 0x2133788)에서 나타난다
       // 형규 지정: 쓰러진 디지몬도 반투명하게 하지 않는다(원래 그림 그대로)
       ctx.globalAlpha = focus&&u.id!==focus.from&&u.id!==focus.to?1-focus.dim:1;
-      const m=battle.done?{dx:0,dy:0}:battle.motion.get(u.id)||{dx:u.team===0?0.001:-0.001,dy:0};
+      const moved=battle.motion.get(u.id),m=battle.done||!moved?{dx:0,dy:0}:moved;
       const spriteId=SPRITE_BY_NAME[C.getSpecies(u.speciesId).id];
+      // 첫 전투 틱 전(소환 뒤 READY!까지)에는 상대를 보고 서 있는다 — 원본 배우 상태 0(0x2116524)은 대기 동작 0번이고 걷기 2번이 아니다
+      if(!moved&&!battle.done)animations.face?.(s.units[u.id],spriteId,u.team===0?1:-1);
       // 원본 반응12의 착지 후 자세(0x2116e38..0x2116e78).
       // 명중 시 피격 자세를 먼저 보여 준 뒤 행동 불능 상태의 지속 자세로 넘어간다.
       const status=u.status?.until>s.t?u.status.id:0;
@@ -3115,9 +3128,10 @@
       }
       const actionFrame=phase?animations.sample(spriteId,phase.state,phaseAge):action?.holdUntil&&animations.sampleCast?animations.sampleCast(spriteId,action.state,actionAge,action.holdUntil):action?animations.sample(spriteId,action.state,actionAge):pose.frame;
       // 원본: 쓰러진 디지몬은 누운 동작 15번(배우 상태 0x12 = 0x02117088, HP 0 대기 0x02116558)
-      const frame=!u.alive?(reacting&&phase?actionFrame:animations.sample(spriteId,'sleep2',now/1000)):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
+      const rf=riseFrame(u),trying=rf>=190&&(rf<210||rf>=230&&rf<250||rf>=270);
+      const frame=!u.alive?(reacting&&phase?actionFrame:trying?animations.sample(spriteId,'seq_32',(rf-(rf>=270?270:rf>=230?230:190))/60):animations.sample(spriteId,'sleep2',now/1000)):statusPose&&!reacting&&action?.kind!=='attack'?pose.frame:actionFrame;
       // 흔들림(2프레임마다 ±1)과 뜬 높이는 원본 단위라 경기장 배율(480/256)을 곱한다. 밀려나는 거리는 엔진 위치에 들어 있다
-      const reactDx=(phase?.shake??0)*480/256, reactDy=-(phase?.h??0)*480/256;
+      const reactDx=((phase?.shake??0)+(rf>=295?[1,2,1,0][Math.floor(rf)&3]:0))*480/256, reactDy=-(phase?.h??0)*480/256;
       const art=spriteOf(u.speciesId,false),scale=battleBackdrop.spriteScale(art);
       // 원작 발밑 고리(우리 편 파랑 circle_my, 상대 빨강 circle). 3D 그림이 없을 때만 그림자 타원
       if(!battle.effects.drawRing?.(ctx,u,1/viewport.scale,now/1000)){ctx.fillStyle='#081c3044';ctx.beginPath();ctx.ellipse(u.x,u.y+14,Math.max(10,(art?.body||24)*scale*.4),5,0,0,Math.PI*2);ctx.fill();}
@@ -3130,20 +3144,10 @@
       if(!u.alive) ctx.globalAlpha = 1;
       if(battle.statusEffects){
         const bounds=spriteVisualBounds(art,{x:u.x,y:u.y+14,scale,frame,flip:action?.flip??pose.flip});
-        battle.statusEffects.draw(ctx,u,s.t,bounds,s.over);
+        battle.statusEffects.draw(ctx,u,s.t,bounds);
       }
       ctx.globalAlpha = 1;
-      // 쓰러진 디지몬 머리 위 '전투 불능' 글은 띄우지 않는다(형규 지정 2026-12-29). 기상 판정까지 남은 초만 보인다
-      const label = downLabel(u) === '전투 불능' ? '' : downLabel(u);
-      if (label) {
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.strokeStyle = '#122337';
-        ctx.lineWidth = 3;
-        ctx.strokeText(label, u.x, u.y - 25);
-        ctx.fillStyle = !s.over && u.riseAt !== undefined ? '#ffe0a1' : '#d4dbe3';
-        ctx.fillText(label, u.x, u.y - 25);
-      }
+      // 쓰러진 디지몬 머리 위에는 글을 띄우지 않는다. '전투 불능'(형규 지정 2026-12-29), 기상 대기 초(2027-01-02, 원작은 글 대신 동작과 카메라)
       // 체력은 위쪽 HUD에 있으므로 경기장 디지몬 아래 체력 바는 그리지 않는다(형규 지정 2026-12-09)
     }
     battle.effects.draw(ctx,1/viewport.scale);
@@ -3389,12 +3393,17 @@
     }
   }
 
+  /** 사육장이 차지한 칸의 가로세로 비율에 맞춰 보이는 폭을 정한다 (높이 560 기준) */
+  function fitFarmWidth() {
+    const r = globalThis.PixelScale?.rect?.(canvas);
+    if (r?.width > 0 && r.height > 0) board.setViewWidth?.(560 * r.width / r.height);
+  }
   function drawFarm(t, dt) {
     farmHealth?.begin();
     window.HDText?.begin(ctx);
     // 메뉴 창(상점·도감·사냥터 고르기·배틀 엔트리·테이머 정보·옵션 등)이 열린 동안은 사육장 움직임도 멈춘다 — 원작은 이 화면들이 따로 된 장면이라 사육장이 돌지 않는다
     const animDt = !titleOpen && !battle && !hunt && !paused && !mailOpen && !dayEnding && !board.editing && !$('#modal').open && !window.evolutionScene?.busy ? dt : 0;
-    const trainingDt = animDt;
+    const trainingDt = window.ChampTutorial?.touring ? 0 : animDt; // 화면 안내 중에는 시간이 멈추므로 훈련도 멈춘다 (형규 지정 2027-01-02)
     const changes = { dirty: false, evolutionChecked: false };
     const finishedTraining = new Set();
     // 보상과 저장은 즉시 처리한다. 문구 조합에 이미 3ms를 썼으면 다음 개체의 표시만 다음 프레임으로 넘긴다.
@@ -3411,8 +3420,9 @@
         if (!trainingFloats.size) window.HDText?.clearTraining?.();
       } else if (entry.elapsed > 0) labelLimit = 7;
     }
+    const viewW = board.view?.w ?? 960;
     ctx.fillStyle = '#163a40';
-    ctx.fillRect(0, 0, 960, 560);
+    ctx.fillRect(0, 0, viewW, 560);
     ctx.save();
     ctx.scale(board.zoom, board.zoom);
     ctx.translate(-board.cam.x, -board.cam.y);
@@ -3669,11 +3679,11 @@
     // 사육장에는 미니맵을 표시하지 않는다.
     if (paused) {
       ctx.fillStyle = '#00000066';
-      ctx.fillRect(0, 0, 960, 560);
+      ctx.fillRect(0, 0, viewW, 560);
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('일시 정지', 480, 280);
+      ctx.fillText('일시 정지', viewW / 2, 280);
     }
     if(farmHealth&&current()){
       const partner=current(),hp=partner.isEgg?0:C.hpOf(partner),maxHp=partner.isEgg?0:partner.stats.hp;
@@ -3871,7 +3881,7 @@
     const fields = C.huntFields(save);
     showModal(
       '사냥',
-      `<p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G${window.TutorialPractice ? ' <button type="button" class="practice-link" data-hunt-practice>사냥 연습하기</button>' : ''}</p>
+      `<div class="hunt-prep-head"><p><span id="hunt-prep-clock">${huntClockLabel(date)}</span> · ${C.ropeOf(save.rope).name} · 와이어 ${save.wires}개 · 메모리카드 ${save.memoryCard}G · 용량 ${C.usedCapacity(save)}/${C.capacityOf(save)}G</p>${window.TutorialPractice ? '<button type="button" class="tbtn small navy practice-link" data-hunt-practice>사냥 연습하기</button>' : ''}</div>
        <div class="hunt-globe-wrap">${window.HuntGlobe ? '<div id="hunt-globe" class="hunt-globe"></div>' : ''}<section id="hunt-globe-info" class="hunt-globe-info" aria-label="사냥터 정보" aria-live="polite" tabindex="-1"></section></div>
        <div class="menu-list hunt-field-list">${fields
          .map((f, i) => {
@@ -4179,7 +4189,7 @@
     }
     if (typeof board !== 'undefined') board.close?.(); // 케이지 편집 중에 사냥을 나가면 편집을 끝낸다(편집 중에는 사냥 시간도 멈춘다)
     save = { ...save, bits: save.bits - field.fee };
-    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,escape:C.huntEscape(field.id),away:[],view:viewport,spawnPoints,health:window.createHpBars?.({hideFullAfter:5000}), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
+    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,escape:C.huntEscape(field.id),away:[],view:viewport,spawnPoints,health:window.createHpBars?.({hideFullAfter:5000}), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
     // 첫 화면은 출현 가능한 바닥 아무 곳을 가운데에 둔다
     const first=C.pickHuntSpawn(spawnPoints,Math.random)||{x:W/2,y:H/2};
@@ -4483,7 +4493,7 @@
         }
       }
       if (w.ko) {
-        // 기절(원본 두뇌 상태 11): 2.5초 뒤 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8, 기다림은 원작 플레이 확인).
+        // 기절(원본 두뇌 상태 11): 5초(형규 지정 2027-01-02) 뒤 회복을 시작해 체력이 50%가 되면 깨어나 평소처럼 돌아다닌다(0x021153B8, 기다림은 원작 플레이 확인).
         // 깨어난 뒤에도 80%까지는 회복이 이어진다(0x0210FD3C). core FAINT_RECOVER_DELAY·WILD_WAKE_RATIO 참고
         w.koTime = (w.koTime || 0) + dt;
         if (w.koTime >= C.FAINT_RECOVER_DELAY) {
@@ -4772,12 +4782,7 @@
     hunt.wilds = hunt.wilds.filter((w) => !w.gone || now < 0);
     tickHuntAway(dt);
     if (huntPractice) { huntPractice.director?.tick(dt); return; } // 연습: 새로 나타나지 않고 시간도 끝나지 않는다
-    hunt.respawn -= dt;
-    if (hunt.wilds.length + (hunt.away?.length ?? 0) < (hunt.wildCount ?? C.HUNT_WILD_COUNT) && hunt.respawn <= 0) {
-      hunt.respawn = 6;
-      const w = spawnWild(hunt.field);
-      if (w) hunt.wilds.push(w);
-    }
+    // 야생은 사냥을 시작할 때 놓은 수가 전부다. 잡으면 그만큼 준다 (원본에서 야생을 만드는 곳은 시작 함수 0x211D8C8뿐 — 형규 지정 2027-01-02, 예전 웹판은 6초마다 다시 채웠다)
     const can = C.canHuntNow(save);
     if (!can.ok) huntTimeUp(can.reason);
   }
@@ -4880,11 +4885,21 @@
     w.vx = 0; w.vy = 0;
     if (hunt.pull?.w === w) hunt.pull = null;
     globalThis.ChampSound?.play('faint'); // 원작 HUNT_SE_002 (음원이 있을 때만)
-    huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (2.5초가 지나면 회복하기 시작해요)`);
+    huntNote(`${C.getSpecies(w.id).name}이(가) 기절했다! 눌러서 포획하세요 (${C.FAINT_RECOVER_DELAY}초가 지나면 회복하기 시작해요)`);
+  }
+  /** 잡은 디지몬이 빛 구슬이 되어 메모리카드 단추로 날아 들어간다 (capture-fx.js, 원작 순서·궤적) */
+  function flyToCard(w, added) {
+    const r = canvas.getBoundingClientRect(), k = r.width / 960 * hunt.zoom, h = hunt;
+    h.flying = (h.flying ?? 0) + added; // 도착하기 전에는 카드 용량 숫자를 올리지 않는다
+    const done = () => { h.flying -= added; if (hunt === h) render(); };
+    if (!window.playCaptureFx) return done();
+    window.playCaptureFx({ rect: r, scale: k, from: { x: r.left + (w.x - h.cam.x) * k, y: r.top + (w.y - h.cam.y) * r.height / 560 * h.zoom - 8 * k },
+      target: () => (hunt === h ? $('#hunt-item-hud [data-hunt-card] img')?.getBoundingClientRect() : null), onLand: done });
   }
   function captureFainted(w) {
     if (huntPractice) { // 연습에서는 데려오지 않는다
       globalThis.ChampSound?.play('capture');
+      flyToCard(w, 0);
       w.gone = true;
       return huntNote(`${C.getSpecies(w.id).name}을(를) 잡았습니다!`);
     }
@@ -4901,6 +4916,7 @@
       const added = w.taken ? 0 : C.getSpecies(w.id).size;
       (hunt.caught ??= []).push({ speciesId: w.id, kind: w.released ? 'released' : w.special !== undefined ? 'special' : 'normal', slot: w.special, uid: w.released?.uid, cardUid: save.nextUid - 1, added, taken: !!w.taken, released: w.released, personality: w.personality });
       hunt.carried += added;
+      flyToCard(w, added);
       renderHuntCard();
       w.gone = true;
       huntNote(r.message);
@@ -5556,6 +5572,7 @@
   board.canPinch = () => !selectedItem; // 도구를 든 동안은 두 손가락 확대를 쓰지 않는다
   // 휴대폰을 돌리면 사육장 크기가 바뀌므로 터치 화면 처음 배율을 다시 맞춘다
   window.matchMedia?.('(orientation: portrait)')?.addEventListener?.('change', () => setTimeout(() => board.centerLayout(), 300));
+  fitFarmWidth();
   board.centerLayout();
   // 도구 줄은 원작처럼 사육장 화면 안 아래쪽에 겹쳐 둔다 (휠이 확대·축소라 화면 밖 버튼은 쓰기 불편하다)
   document.querySelector('.canvas-wrap').append($('#tray'));
@@ -6315,7 +6332,7 @@
       // 다시 켜는 곳은 육성(overlay9_18)·사냥(overlay9_0 0x0211A21C)·배틀(overlay9_19 0x021136A0)뿐이다. 상점·도감·사냥터 지구본(overlay12)·케이지 편집(overlay15) 등은 시계가 멈춘 채로 돈다
       else if (!titleOpen && !paused && !board.editing && !mailOpen && !dayEnding && !$('#modal').open && (!window.evolutionScene?.busy || !!hunt)) {
         if (hunt) huntTick(dt);
-        if (!huntPractice) clock += elapsed * speed * MINUTES_PER_SECOND; // 사냥 연습에서는 시간이 흐르지 않는다
+        if (!huntPractice && (hunt || !window.ChampTutorial?.touring)) clock += elapsed * speed * MINUTES_PER_SECOND; // 튜토리얼과 화면 안내 중에는 시간이 흐르지 않는다
         let changed = false;
         while (clock+1e-8 >= C.CLOCK_STEP_MINUTES && !dayEnding && (!window.evolutionScene?.busy || !!hunt)) {
           clock = Math.max(0,clock-C.CLOCK_STEP_MINUTES);
@@ -6359,7 +6376,8 @@
         farmPan(dt);
         // 배틀과 상점 뒤의 사육장은 일시 정지 상태다. 닫힌 첫 프레임부터 다시 그린다.
         if (paintFarm) {
-          globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, 960, 560));
+          fitFarmWidth();
+          globalThis.PixelScale?.begin(ctx, globalThis.PixelScale.fit(canvas, board.view?.w ?? 960, 560));
           drawFarm(now / 1000, dt);
         }
       }

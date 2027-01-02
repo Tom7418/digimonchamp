@@ -38,7 +38,7 @@ test('혼란·수면·다운과 추가 상태는 원본 선택 시퀀스를 사�
 });
 
 
-test('석화·저주·기상 대기 웹판 효과는 현재 상태에 반응하고 기존 그림을 참조하지 않는다',()=>{
+test('석화·저주 웹판 효과는 현재 상태에 반응하고 기존 그림을 참조하지 않는다',()=>{
  const {c,fx,draws}=setup(),paths=[];
  const ctx={
   save(){},restore(){},beginPath(){},closePath(){},
@@ -57,8 +57,7 @@ test('석화·저주·기상 대기 웹판 효과는 현재 상태에 반응하�
  fx.tick(.25);fx.draw(ctx,u,.55,bounds);
  assert.notDeepEqual(paths.splice(0),curseStart);
  u.alive=false;u.riseAt=6;
- assert.equal(fx.draw(ctx,u,.55,bounds).kind,'revival');
- assert.equal(fx.draw(ctx,u,.55,bounds,true),null);
+ assert.equal(fx.draw(ctx,u,.55,bounds),null,'기상 대기에는 웹판 표시를 붙이지 않는다(원작은 동작과 카메라)');
  assert.equal(fx.draw(ctx,u,6,bounds),null);
  u.alive=true;assert.equal(fx.draw(ctx,u,9,bounds),null);
  assert.equal(draws.length,0);

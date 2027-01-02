@@ -36,8 +36,8 @@
   }).join('');
   const x=all.find(x=>x.id===selected),using=hunt.tool==='gear'&&x;
   // 메모리카드 단추: 원작 사냥 아래 도구 줄은 장비 칸 메시지(0x25~0x29·0x6E) 바로 다음이 메모리카드(0x2A, overlay9_0 0x0211A4A4)라
-  // 장비 칸 옆에 둔다. 그림은 원작 ui/menu_main 셀 43, 용량은 원작 위 화면(hunt_sub_scene mc_cur/mc_max)처럼 함께 보인다
-  const open=!!hunt.cardOpen,card=`<button type="button" class="hunt-hud-card${open?' active':''}" data-hunt-card aria-pressed="${open}" aria-keyshortcuts="M" title="메모리카드 (M) · 잡은 디지몬을 보고 다시 놓아줄 수 있습니다"><img src="assets/ui/icon_memory_card.png" alt="" width="64" height="48"><span><b>메모리카드</b><small>${hunt.carried??0}G / ${save.memoryCard}G</small></span></button>`;
+  // 장비 칸 옆에 둔다. 그림은 원작 그 칸의 단추(평소 회색, 열면 색이 든다), 용량은 원작 위 화면(hunt_sub_scene mc_cur/mc_max)처럼 함께 보인다
+  const open=!!hunt.cardOpen,card=`<button type="button" class="hunt-hud-card${open?' active':''}" data-hunt-card aria-pressed="${open}" aria-keyshortcuts="M" title="메모리카드 (M) · 잡은 디지몬을 보고 다시 놓아줄 수 있습니다"><img src="assets/ui/icon_memory_card${open?'_on':''}.png" alt="" width="64" height="48"><span><b>메모리카드</b><small>${(hunt.carried??0)-(hunt.flying??0)}G / ${save.memoryCard}G</small></span></button>`;
   return `<div class="hunt-hud-rack" role="group" aria-label="사냥 장비 5칸">${buttons}</div>${card}<p class="hunt-hud-help">${using?`<b>${esc(x.name)}</b> · ${C.gearCount(save,x.id)<=0?'모두 사용했습니다. 다른 칸을 선택하세요.':x.rapid?'지도를 누른 채 조준하면 연사합니다.':x.kind==='wire'?'지도를 끌어 와이어를 설치하세요.':'지도에서 사용할 곳을 누르세요.'}`:'아이콘 또는 숫자키 1~5로 장비 선택'}</p>`;
  };
 

@@ -340,6 +340,8 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-top{flex:none}
  .canvas-wrap{flex:1;min-height:180px;container-type:size;align-items:center}
  #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh}
+ /* 사육장은 양옆까지 채운다 (보이는 폭은 cage-editor setViewWidth가 맞춘다, 형규 지정 2027-01-02) */
+ body:not(.hunting) #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
  .cage-toolbar,.dock{flex:none}
  aside{display:flex!important;flex-direction:column;min-height:0}
  .side-body{flex:1;min-height:0;overflow:auto}
@@ -853,6 +855,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
  .world-top #next-day,.world-top .wallet{flex:none;white-space:nowrap}
  .canvas-wrap{flex:1;min-height:120px;container-type:size;align-items:center;border-width:0!important}
  #world{width:min(100cqw,calc(100cqh * 960 / 560))!important;height:auto!important;max-height:100cqh!important}
+ body:not(.hunting) #world{width:100cqw!important;height:min(100cqh,calc(100cqw * 560 / 960))!important}
  .canvas-wrap>.tray{position:absolute!important;padding:2px 4px!important;gap:3px!important}
  .canvas-wrap>.tray .tray-item.tool{min-width:38px!important;height:34px!important;padding:1px 3px!important}
  .canvas-wrap>.tray .tray-item.tool img{width:18px!important;height:18px!important}
@@ -1033,7 +1036,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 .cage-tip{position:fixed;z-index:1200;pointer-events:none;max-width:300px;padding:8px 10px;background:#0b2233f2;border:2px solid #eeb33d;border-radius:6px;box-shadow:0 4px 14px #0009;color:#e8f5ff;font-size:12px;line-height:1.45}.cage-tip[hidden]{display:none}.cage-tip b{font-size:13px;color:#ffe08a}.cage-tip small{opacity:.8}.cage-tip .tip-head{margin-top:6px;font-weight:bold;color:#9fd4ff}.cage-tip ul{margin:2px 0 0;padding:0;list-style:none}.cage-tip li span{display:inline-block;min-width:34px;color:#ffe08a}.cage-tip p{margin:2px 0 0}
 .potential{display:inline-block;margin-left:4px;min-width:14px;padding:0 3px;border-radius:3px;font-style:normal;font-size:10px;font-weight:bold;line-height:14px;text-align:center;vertical-align:1px;color:#10202c;cursor:help}.potential-S{background:#ffd34d}.potential-A{background:#ff9f6b}.potential-B{background:#8fd18c}.potential-C{background:#8cc3e8}.potential-D{background:#9aa6b0}
 
-/* 사냥 메모리카드 단추 (원작 menu_main 셀 43, 2026-12-19) */
+/* 사냥 메모리카드 단추 (원작 사냥 도구 줄 7번째 칸, 2027-01-02) */
 .hunt-hud-card{flex:none;display:flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;border:1px solid #eeb33d;border-radius:6px;background:#193d34;color:#e8f6df;cursor:pointer}.hunt-hud-card img{width:48px;height:36px;image-rendering:pixelated}.hunt-hud-card span{display:grid;text-align:left;line-height:1.15}.hunt-hud-card b{font-size:12px}.hunt-hud-card small{font-size:11px;color:#bfe3c9}.hunt-hud-card:hover{background:#245246}.hunt-hud-card.active{background:#ffd36a;color:#132c3b}.hunt-hud-card.active small{color:#3a4a2a}
 @media(max-width:600px){.hunt-hud-card span{display:none}.hunt-hud-card img{width:40px;height:30px}}
 /* 세로 휴대폰 (웹판, 2026-12-19 모바일 피드백 '세로에서 먹이 주기가 힘들다'):
@@ -1638,7 +1641,7 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
 .practice-hand.below{margin-top:0;transform:scaleY(-1)}
 .practice-pen{position:fixed;z-index:60;width:24px;height:128px;margin:-128px 0 0 -12px;background:url(assets/tutorial/pen.png) 0 0/24px 128px no-repeat;image-rendering:pixelated;pointer-events:none}
 .practice-hand[hidden],.practice-pen[hidden],.practice-cover[hidden]{display:none}
-.practice-link{margin-left:8px;min-height:30px;padding:2px 10px;font-size:13px}
+.hunt-prep-head{display:flex;align-items:center;gap:12px;margin:0 0 10px}.hunt-prep-head p{flex:1;margin:0}.practice-link.tbtn{flex:none;width:auto;padding-inline:16px;white-space:nowrap}
 .guide-practice{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .practice-lead{margin:0 0 6px}.practice-tips{margin:0 0 10px;padding-left:20px;line-height:1.6}
 .practice-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -1662,3 +1665,4 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
 .raising-practice .dock,.raising-practice #next-day,.raising-practice [data-open-guide]{opacity:.45}
 @media(orientation:portrait) and (max-width:700px){.practice-box.raising{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-height:540px){.practice-box.raising{top:auto;bottom:52px;left:6px;width:min(530px,62vw);flex-wrap:nowrap}.practice-box.raising p{flex:1 1 auto;min-height:4.2em}.practice-box.raising button{flex:0 0 auto}}
+.capture-fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:58;pointer-events:none}

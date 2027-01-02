@@ -9,7 +9,7 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
  const WORLD={w:Math.ceil(Math.sqrt(3)*R*8+MARGIN*2),h:Math.ceil(R*8+MARGIN*2)};
  const cam={x:0,y:0};
  let zoom=1; // 휠은 커서 아래 월드 위치를 유지하며 확대·축소한다.
- const clampCam=()=>{cam.x=Math.max(0,Math.min(WORLD.w-VIEW.w/zoom,cam.x));cam.y=Math.max(0,Math.min(WORLD.h-VIEW.h/zoom,cam.y));};
+ const clampCam=()=>{const over=WORLD.w-VIEW.w/zoom;cam.x=over<0?over/2:Math.max(0,Math.min(over,cam.x)); /* 화면이 사육장보다 넓으면 가운데에 */cam.y=Math.max(0,Math.min(WORLD.h-VIEW.h/zoom,cam.y));};
  // 원본 시설 그림 중 위쪽이 투명하게 비어 있는 것(미니 운동장 등)은 그대로 늘리면 육각 윗부분이 빈 채로 잘려 보인다.
  // 불러올 때 투명 여백을 제외한 그림 범위를 구한다. 새 육각 전용 그림은 점유 경계에 맞춘다.
  const contentBox=im=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let top=c.height,bottom=0,left=c.width,right=0;for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>8){if(y<top)top=y;if(y>bottom)bottom=y;if(i<left)left=i;if(i>right)right=i;}return bottom>=top?{x:left,y:top,w:right-left+1,h:bottom-top+1}:null;}catch{return null;}};
@@ -644,6 +644,8 @@ window.createCageEditor=function(canvas,getState,changed,notify,isBlocked){
    world:WORLD, view:VIEW, cam, center, R, get zoom(){return zoom;},
    // 화면(캔버스) 좌표 이벤트 → 월드 좌표
    toWorld:e=>coordinate(e),
+   // 화면이 가로로 넓으면 보이는 폭을 늘려 양옆을 채운다(형규 지정 2027-01-02). 높이 560은 그대로라 디지몬 크기는 변하지 않는다. 보던 가운데를 지킨다
+   setViewWidth(w){w=Math.max(960,Math.round(w));if(!Number.isFinite(w)||w===VIEW.w)return;cam.x-=(w-VIEW.w)/(2*zoom);VIEW.w=w;clampCam();},
    centerOn(x,y){cam.x=x-VIEW.w/(2*zoom);cam.y=y-VIEW.h/(2*zoom);clampCam();},
    // 월드 좌표 → 화면(브라우저) 좌표. 튜토리얼 손가락이 쓴다
    toClient(p){const box=canvas.getBoundingClientRect();return {x:box.left+(p.x-cam.x)*zoom*box.width/VIEW.w,y:box.top+(p.y-cam.y)*zoom*box.height/VIEW.h};},

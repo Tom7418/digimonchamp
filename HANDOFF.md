@@ -632,3 +632,8 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 - 튜토리얼 육성 동안 game.js의 `save`와 `view`는 모두 연습용이다. 진짜 것은 `huntPractice.save`·`huntPractice.view`에 있고 `writeLocal`이 막혀 있다(`huntPractice.raising`으로 구분).
 - 말풍선·손가락은 tutorial-practice.js `createStage`를 사냥·육성이 함께 쓴다.
 - 배치 종류 `field`(미니 운동장)는 없다. 옛 저장은 load()에서 `L.retireField`가 정리하고, 디지몬 자리는 사육장이 만들어진 뒤 `board.sendHome`이 정한다.
+
+## 2027-01-02 Claude (0.78.2 포획 연출·배틀 기상 장면·육성 화면 폭, 배포 대기)
+- 사육장 캔버스의 논리 폭은 이제 960 고정이 아니다. 사육장 코드에서는 `board.view.w`를 쓴다(높이는 560 고정). 사냥 화면은 그대로 960×560이다.
+- 사냥 중 야생을 다시 만드는 코드가 없다(`hunt.respawn` 삭제). `hunt.flying`은 카드로 날아가는 중인 용량이다.
+- 기상 대기 글은 없앴다. `battle.riseShot`(누구를 언제까지)과 `battle.riseCam`(카메라 자리)이 기상 장면을 맡는다.

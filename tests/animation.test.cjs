@@ -229,6 +229,9 @@ test('실제 경기장은 상태이상 지속·해제·KO·정지에서 올바�
  battle.state.units.forEach(u=>battle.motion.set(u.id,{dx:0,dy:0}));globalThis.b=battle;`,c);
  vm.runInContext(source.slice(source.indexOf('  function drawArena('),source.indexOf('  // ---------- 그리기 (캔버스) ----------')),c);
  const u=c.b.state.units[0],id='m201_agumon';
+ // 소환 뒤 첫 전투 틱 전에는 상대를 보고 서 있는다 (원본 배우 상태 0 = 대기 동작 0번, 예전에는 제자리에서 걸었다)
+ {const kept=c.b.motion;c.b.motion=new Map();frames.length=0;for(let i=0;i<3;i++)c.drawArena(.1);
+  assert.deepEqual(frames.filter((_,i)=>i%2===0),[0,.1,.2].map(t=>player.sample(id,'idle',t)));c.b.motion=kept;}
  for(const [status,state] of [[8,'sleep2'],[9,'sleep'],[10,'eyesClosed'],[12,'sleep2']]){
   u.status={id:status,until:10};c.b.actions.set(0,{state:'attack4',duration:1,left:1});
   frames.length=0;c.drawArena(.1);assert.equal(frames[0],player.sample(id,state,0));
@@ -238,16 +241,17 @@ test('실제 경기장은 상태이상 지속·해제·KO·정지에서 올바�
  // 원본: 쓰러진 디지몬은 누운 동작 15번(배우 상태 0x12)
  u.status={id:9,until:10};u.alive=false;frames.length=0;c.drawArena(.1);assert.equal(frames[0],player.sample(id,'sleep2',0));
  u.alive=true;u.status=undefined;c.b.motion.set(0,{dx:2,dy:0});frames.length=0;c.drawArena(.1);assert.equal(frames[0],player.sample(id,'walk',0));
- // 카운트다운은 필살기 연출이 보류한 개체/시뮬레이션 시각을 따른다.
+ // 기상 대기(원본 배우 상태 19): 글 대신 190·230·270프레임에 몸을 일으키는 동작 32, 사이에는 누운 동작 15
  u.alive=false;u.hp=0;u.riseAt=6.17;
  c.b.effects.visualUnit=actor=>actor.id===u.id?{...actor,alive:true,hp:10,riseAt:undefined}:actor;
  c.drawArena(.1);assert.doesNotMatch(els['#battle-hp'].innerHTML,/기상 판정/);
  delete c.b.effects.visualUnit;
  labels.length=0;c.drawArena(.1);
- assert.ok(labels.includes('기상 판정까지 6초'));
- assert.match(els['#battle-hp'].innerHTML,/기상 판정까지 6초/);
- c.b.state.t=4;c.drawArena(.1);
- assert.match(els['#battle-hp'].innerHTML,/기상 판정까지 3초/);
+ assert.equal(labels.length,0);assert.match(els['#battle-hp'].innerHTML,/전투 불능/);assert.equal(c.b.riseShot,undefined);
+ for(const [f,state] of [[100,'sleep2'],[195,'seq_32'],[220,'sleep2'],[240,'seq_32'],[260,'sleep2'],[300,'seq_32']]){
+  c.b.state.t=u.riseAt-(310-f)/60;frames.length=0;c.drawArena(.1);assert.equal(frames[0],player.sample(id,state,0),`${f}프레임`);
+ }
+ assert.equal(c.b.riseShot.id,u.id);assert.equal(c.b.riseShot.until,u.riseAt+1,'190프레임부터 180프레임 동안 카메라가 잡는다');
  c.b.state.over=true;c.drawArena(.1);
  assert.match(els['#battle-hp'].innerHTML,/전투 불능/);
  assert.doesNotMatch(els['#battle-hp'].innerHTML,/기상 판정/);
