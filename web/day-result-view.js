@@ -11,7 +11,7 @@
   const fx=firstWin?`<canvas class="medal-fx" width="1344" height="576" role="img" aria-label="${esc(match.name)} 타이틀 메달 획득 연출 (누르면 건너뜀)"></canvas>`:'';
   return `<section class="title-medal-result" aria-label="${firstWin?'타이틀 메달 획득':'타이틀 매치 승리'}">${fx}<div class="result-win"><img src="${art}win.png" alt="WIN!"></div><div class="medal-panel"><h3>${esc(match.name)}</h3>${medal}<p${firstWin?' class="medal-award-message"':''}>${firstWin?'타이틀 메달을 획득!':'타이틀 방어 성공!'}</p>${prize>0?`<small>상금 ${prize.toLocaleString('ko-KR')} ฿</small>`:''}</div></section>`;
  };
- root.dayResultCalendarHtml=function(C,morning,marks,esc){
+ root.dayResultCalendarHtml=function(C,morning,marks,esc,save,clock){
   const seasons=['spring','summer','autumn','winter'],names=['봄','여름','가을','겨울'];
   const season=seasons[morning.season],name=names[morning.season];
   const cells=Array.from({length:C.DAYS_PER_SEASON},(_,i)=>{
@@ -20,6 +20,9 @@
    const label=`${day}일${entries.length?': '+entries.map(x=>x.name+(x.checked?' (참가 체크)':'')).join(', '):': 예정 경기 없음'}`;
    return `<div class="original-cal-cell${day===morning.day?' today':''}"${day===morning.day?' aria-current="date"':''} title="${esc(label)}" aria-label="${esc(label)}"><div class="cal-date">${day===morning.day?`<img src="${art}day-${day}.png" alt="">`:''}</div>${entries.length?`<div class="cal-counts"><span><img src="${art}checked.png" alt="참가 체크">${checked}</span><span><img src="${art}unchecked.png" alt="체크 안 함">${unchecked}</span></div>`:''}</div>`;
   }).join('');
-  return `<div class="original-day-change"><div class="original-date-card"><img src="${art}${season}.png" alt="${name}"><span><b>${morning.day}</b> 일</span></div><div class="original-calendar" style="background-image:url('${art}calendar-${season}.png')" aria-label="${name} 경기 달력"><div class="original-cal-grid">${cells}</div></div></div><p class="calendar-help">체크 표시는 참가 체크한 경기, 빈 체크는 체크하지 않은 경기 수입니다. 이미 딴 타이틀은 나오지 않습니다. 날짜 위에 포인터를 올리면 경기 이름을 볼 수 있습니다.</p>`;
+  // 챔피언십까지 남은 날 (원본 today_window_ext_scene: 참가권이 있을 때만 큰 날짜 판에 한 줄 더)
+  const left=C.championshipCountdown&&save?C.championshipCountdown(save,clock):null,cup=left?(left.kind==='final'?'본선':'예선'):'';
+  const until=!left?'':left.days?`<div class="cup-until"><img src="${art}until-${left.kind}.png" alt="챔피언십 ${cup}까지"><span><b>${left.days}</b> 일</span></div>`:`<div class="cup-until today"><span>오늘은 챔피언십 ${cup}!</span></div>`;
+  return `<div class="original-day-change"><div class="original-date-card${left?' with-cup':''}"><div class="date-line"><img src="${art}${season}.png" alt="${name}"><span><b>${morning.day}</b> 일</span></div>${until}</div><div class="original-calendar" style="background-image:url('${art}calendar-${season}.png')" aria-label="${name} 경기 달력"><div class="original-cal-grid">${cells}</div></div></div><p class="calendar-help">체크 표시는 참가 체크한 경기, 빈 체크는 체크하지 않은 경기 수입니다. 이미 딴 타이틀은 나오지 않습니다. 날짜 위에 포인터를 올리면 경기 이름을 볼 수 있습니다.</p>`;
  };
 })(window);

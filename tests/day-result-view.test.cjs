@@ -72,3 +72,11 @@ test('결과 메시지: 원작처럼 하나씩 띄우고, 다 띄우면 스크�
  const none=w.playTitleMedalFx(canvas,{medal:'m.png',title:'t',slots:{rankBefore:2,rankAfter:2,need:3,filled:1,counts:true}});
  assert.equal(none.timeline.unlockScreen,Infinity);
 });
+
+test('챔피언십 참가권이 있으면 날짜 판에 남은 날이 나오고, 없으면 예전 그대로다',()=>{
+ const run=(left)=>c.window.dayResultCalendarHtml({DAYS_PER_SEASON:8,championshipCountdown:(s,t)=>{assert.equal(t,99);return left;}},{season:2,day:3},{},esc,{},99);
+ const p=run({kind:'prelim',days:2});assert.match(p,/with-cup/);assert.match(p,/until-prelim.png" alt="챔피언십 예선까지"/);assert.match(p,/<b>2<\/b> 일/);
+ assert.match(run({kind:'final',days:34}),/until-final.png" alt="챔피언십 본선까지"/);
+ assert.match(run({kind:'final',days:0}),/오늘은 챔피언십 본선!/);assert.doesNotMatch(run(null),/with-cup|cup-until/);
+ for(const f of ['date-card-tall','until-final','until-prelim'])assert.ok(fs.existsSync(`web/assets/day-result/${f}.png`));
+});

@@ -4871,6 +4871,27 @@ var ChampCore = (function(exports) {
 		if (isFinalYear(d.year)) return hasFinalTicket(save) ? FINAL_ROUNDS[champRound(save)] ?? null : null;
 		return tamerRank(save) >= 5 || hasFinalTicket(save) ? PRELIM_ROUNDS[champRound(save)] ?? null : null;
 	}
+	/**
+	* 하루 시작 달력에 보이는 '챔피언십 예선까지 / 본선까지' 남은 날 (원본 overlay9_1 0x210EEB4~0x210F008, 0.77.3).
+	* 원본: 참가권(+0x4CC)이 0이면 안 보이고, 1이면 예선(32일로 나눈 나머지), 2 이상이면 본선. 기준은 가을 5일.
+	* 웹판 차이: 원본은 예선 참가권만 있으면 본선 해에도 가을 5일을 예선처럼 세지만, 그날은 예선이 없으므로 다음 해 예선까지로 센다.
+	* clock을 주면 그 시각 기준(하루가 끝날 때는 다음 날 아침). 당일은 0.
+	*/
+	function championshipCountdown(save, clock = save.clock) {
+		const ticket = hasFinalTicket(save);
+		if (!ticket && tamerRank(save) < 5) return null;
+		const d = dateOf(clock), yearDays = 32;
+		let days = (2 - d.season) * 8 + 5 - d.day, year = d.year;
+		const open = (y) => isFinalYear(y) === ticket;
+		while (days < 0 || !open(year)) {
+			days += yearDays;
+			year += 1;
+		}
+		return {
+			kind: ticket ? "final" : "prelim",
+			days
+		};
+	}
 	function tamerRank(save) {
 		const won = TITLES.filter((t) => save.titles.includes(t.id));
 		if (save.champion) return won.length === TITLES.length ? 10 : 9;
@@ -22825,6 +22846,7 @@ var ChampCore = (function(exports) {
 	exports.championBonusPercent = championBonusPercent;
 	exports.championPicksLeft = championPicksLeft;
 	exports.championWins = championWins;
+	exports.championshipCountdown = championshipCountdown;
 	exports.championshipFoes = championshipFoes;
 	exports.championshipLevel = championshipLevel;
 	exports.championshipLineup = championshipLineup;

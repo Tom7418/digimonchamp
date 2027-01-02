@@ -20,7 +20,7 @@ import { jogressPairs, jogressResult, jogress, JOGRESS } from '../src/core/jogre
 import { buffSeconds } from '../src/core/intellect';
 import { PERSONALITIES } from '../src/core/types';
 import { blockedFear, hitReaction, reactionPlan, reactionSpecies, applyBattleResult, FREE_FOES, FREE_POOLS, freeBattleLineup, dailyFreeBattleLineup, extraFreeBattleLineup, FREE_TEAM_UPSET_CHANCE, freeBattleFoes, titleHolder, titleHolderFoes, npcTeamFoes, npcTeam, freeFoeStats, freeFoeResist, digimonResist, foePersonality, originalDamage, attackPower, terrainOf, curveStep, thinkSeconds, actionSeconds, chooseAction, chooseTarget, tpBudget, critLevelOf, statusChance, inflictStatus, keepDistance, type BattleEvent, createBattle, entrantOf, judgeWinner, pickSpecial, STATUS_TEXT, proteinRageSeconds, championshipFoes, championshipTeam, titleDifficulty, originalTactic, randomFoeTactic, makeEnemies, runBattle, stepBattle, resolveBattleHit, smartChance, SMART_MAX, estimateDamage, statusOdds, cheapestKill, finishTarget, bestSkillFor, attrMultiplier, ATTR_UP, ATTR_DOWN, isStraightShot, hitBody, GUARD_MIX, STATUS_MIN_CHANCE } from '../src/core/battle';
-import { CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
+import { championshipCountdown, championshipToday, CHAMP_TEAMS, isFinalYear, RANK_UP, MONEY_MAX, payEntryFee, migrateTitleIds, cageSpaceOf, entryProblems, applyMatch, applyWin, titleRepeatPrizesLeft, TITLE_REPEAT_PRIZE_LIMIT, titleListEntry, CHAMP_LIST_ENTRY, titleOpenRank, capacityOf, rankName, tamerRank, TITLES, hasFreeTicket, todaysMatches, medalSlots, upcoming, matchEntryNotice, toggleTitleCheck, isTitleChecked, calendarMarks, upcomingMatches, seasonSchedule } from '../src/core/titles';
 import { seeded } from '../src/core/rng';
 import { FOE_GROWTH, freeGrowthSteps, growFoes, grownStats, titleGrowthSteps } from '../src/core/foe-growth';
 import { globeSunAngle, huntNightAt } from '../src/core/hunt-gate';
@@ -6244,3 +6244,38 @@ describe('진화 조건 가림: 색과 공개 (형규 지정 2027-01-02)', () =>
 });
 import { EVO_NEAR } from '../src/core/evolution';
 import { evoRoute } from '../src/core/care';
+
+describe('챔피언십까지 남은 날 (원본 overlay9_1, 0.77.3)', () => {
+  // 연차·계절(0 봄)·날짜 → 그날 7시
+  const at = (year: number, season: number, day: number) => (((year - 1) * 4 + season) * 8 + day - 1) * 1440 + 7 * 60;
+  const bronze = { ...freshSave(0), titles: TITLES.map((t) => t.id).filter((id) => /^m\d+$/.test(id)).slice(0, 40) };
+  it('참가권이 없는 랭크에서는 보이지 않는다', () => {
+    expect(championshipCountdown({ ...freshSave(0), clock: at(1, 0, 1) })).toBeNull();
+    expect(tamerRank(bronze)).toBeGreaterThanOrEqual(5);
+  });
+  it('예선 참가권: 가을 5일 예선까지, 당일 0, 지나면 다음 예선', () => {
+    expect(championshipCountdown({ ...bronze, clock: at(1, 0, 1) })).toEqual({ kind: 'prelim', days: 20 });
+    expect(championshipCountdown({ ...bronze, clock: at(1, 2, 5) })).toEqual({ kind: 'prelim', days: 0 });
+    expect(championshipCountdown({ ...bronze, clock: at(1, 2, 6) })).toEqual({ kind: 'prelim', days: 31 });
+    // 본선 해(4년차)에는 예선이 없으므로 5년차 예선까지
+    expect(championshipCountdown({ ...bronze, clock: at(3, 3, 1) })).toEqual({ kind: 'prelim', days: 20 + 8 + 32 });
+  });
+  it('예선 우승 뒤에는 4년마다 열리는 본선까지', () => {
+    const ticket = { ...bronze, qualifiedYear: 2 };
+    expect(championshipCountdown({ ...ticket, clock: at(4, 2, 1) })).toEqual({ kind: 'final', days: 4 });
+    expect(championshipCountdown({ ...ticket, clock: at(4, 2, 5) })).toEqual({ kind: 'final', days: 0 });
+    expect(championshipCountdown({ ...ticket, champion: true, clock: at(4, 2, 6) })).toEqual({ kind: 'final', days: 127 });
+  });
+  it('남은 날이 0인 날은 실제로 경기가 열리고, 아닌 날은 열리지 않는다', () => {
+    for (const base of [bronze, { ...bronze, qualifiedYear: 1 }]) for (let day = 0; day < 32 * 5; day++) {
+      const save = { ...base, clock: day * 1440 + 8 * 60 }, left = championshipCountdown(save)!;
+      const open = championshipToday(save)?.id === left.kind;
+      expect(left.days === 0).toBe(open);
+    }
+  });
+  it('시각을 따로 주면 그 아침 기준으로 센다', () => {
+    const save = { ...bronze, clock: at(1, 2, 4) + 900 };
+    expect(championshipCountdown(save)!.days).toBe(1);
+    expect(championshipCountdown(save, nextMorningClock(save))!.days).toBe(0);
+  });
+});

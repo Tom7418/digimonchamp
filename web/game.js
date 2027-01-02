@@ -1034,7 +1034,7 @@
       }
       deliverEventMails();
     }
-    if (C.isNight(save) && !battle) openDayEnd();
+    if (C.isNight(save) && !battle) { if (hunt) huntTimeUp('22시 하루 마감'); else openDayEnd(); }
   }
   function matchDays(season, year) {
     // 이번 계절 달력에 표시할 경기 날짜: 체크했고 못 딴 경기 = 체크, 체크하지 않은 경기 = 빈 체크, 딴 타이틀은 빠진다 (원본 overlay9_1 0x210F1C4)
@@ -1052,7 +1052,7 @@
     showModal(
       '하루가 끝났습니다',
       `<p>디지몬들이 잠들었습니다. 내일 아침 7시에 다시 시작합니다.</p>
-       ${window.dayResultCalendarHtml(C,morning,marks,esc)}`,
+       ${window.dayResultCalendarHtml(C,morning,marks,esc,save,C.nextMorningClock(save))}`,
       'END OF DAY',
       '다음 날로',
     );
@@ -1797,10 +1797,15 @@
     log(`사육장을 떠나 ${names}의 훈련이 취소되었다. 다시 훈련하려면 시설에 옮겨 놓자.`);
     persist();
   }
+  /** 사육장 디지몬 전적의 합 (테이머 정보·배틀 결과 화면) */
+  function tamerRecord() {
+    const sum = (k) => save.digimon.reduce((n, x) => n + (x[k] || 0), 0);
+    return { battles: sum('battles'), wins: sum('wins') };
+  }
   function tamerInfo() {
     leaveFarm();
     const d = C.dateOf(save.clock), rank = C.tamerRank(save);
-    const battles = save.digimon.reduce((n, x) => n + (x.battles || 0), 0), wins = save.digimon.reduce((n, x) => n + (x.wins || 0), 0);
+    const { battles, wins } = tamerRecord();
     const open = C.huntFields(save).filter((f) => f.minRank <= rank && (!f.needTitle || save.titles.includes(f.needTitle))).length;
     const field = (x, y, w, text, cls = '', h = 0) => `<span class="info-field ${cls}" style="left:${(x / 256) * 100}%;top:${(y / 192) * 100}%;width:${(w / 256) * 100}%${h ? `;height:${(h / 192) * 100}%` : ''}">${esc(String(text))}</span>`;
     const body =
@@ -1856,7 +1861,7 @@
       huntPrep.destroy();
       huntPrep=null;
     }
-    $('#modal').classList.remove('battle-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal','tamer-name-modal','friends-modal');
+    $('#modal').classList.remove('battle-modal','battle-result-modal','day-change-modal','title-result-modal','battle-entry-modal','patch-modal','medal-modal','tamer-name-modal','friends-modal');
     $('#modal-title').textContent = title;
     $('#modal-body').innerHTML = body;
     $('#modal-kicker').textContent = kicker;
@@ -2723,10 +2728,13 @@
     if (extraPrize > 0) save = C.addBits(save, extraPrize);
     const gained = save.bits - bitsBefore;
     // 이미 딴 타이틀을 오늘 5번 넘게 다시 이기면 상금이 없다 (웹판 임시, 형규 지정 2026-12-25)
-    if (won && m && /^m\d+$/.test(m.id) && !gained && titlesBefore.includes(m.id)) { const t = `오늘은 이 타이틀의 반복 상금(${C.TITLE_REPEAT_PRIZE_LIMIT}회)을 모두 받았습니다.`; battleLog(t); log(t); }
+    let repeatNote = '';
+    if (won && m && /^m\d+$/.test(m.id) && !gained && titlesBefore.includes(m.id)) { const t = `오늘은 이 타이틀의 반복 상금(${C.TITLE_REPEAT_PRIZE_LIMIT}회)을 모두 받았습니다.`; battleLog(t); log(t); repeatNote = t; }
     battleLog(won ? `승리!${why}${gained ? ` 상금 ${gained.toLocaleString('ko-KR')} ฿` : ''}` : draw ? `무승부${why}` : `패배…${why}`);
     log(`${b.setup.title} ${won ? '승리' : draw ? '무승부' : '패배'}${gained ? ` · ${gained.toLocaleString('ko-KR')} ฿` : ''}`);
+    const notes = []; // 결과 화면 아래에 함께 보일 안내
     const champLine = (t) => {
+      notes.push(t);
       battleLog(t);
       log(t);
     };
@@ -2750,6 +2758,7 @@
     } else if (firstTitleWin) log(`타이틀 메달 획득: ${m.name}`);
     if (after > before) {
       const msg = `${C.rankName(after)}(으)로 랭크 업!`;
+      notes.push(msg);
       battleLog(msg);
       log(msg);
       // 원작 결과 화면처럼 바뀐 갈래(용량·공간·케이지 레벨·플러그인 칸·라이센스)를 한 줄씩 (C.rankUpLines)
@@ -2762,8 +2771,15 @@
     const unlockLines = unlocked ? C.unlockLines(unlocked) : [];
     for (const line of unlockLines) { battleLog(`새로 열림 · ${line}`); log(`새로 열림 · ${line}`); }
     for (const d of save.digimon) if (uids.has(d.uid) && d.injured) log(`${nameOf(d)}이(가) 다쳤습니다. 양호실에 넣거나 상처약으로 치료하세요.`);
+    // 첫 타이틀 승리는 메달 연출, 나머지는 원작 결과 화면 (battle-result-view.js, 형규 지정 2027-01-02)
+    let resultView = null;
+    if (window.BattleResult && !firstTitleWin) {
+      if (won && /^m\d+$/.test(m?.id || '')) notes.unshift(`${m.name} 타이틀 방어 성공!`);
+      if (repeatNote) notes.push(repeatNote);
+      resultView = showBattleResult(b, { result: won ? 'win' : draw ? 'draw' : 'lose', team: champTeam, prize: gained, notes, unlockLines });
+    }
     // mN corresponds to original item_badge(N+1); prelim/final have no title medal.
-    if(won && /^m\d+$/.test(m?.id||'')){
+    else if(won && /^m\d+$/.test(m?.id||'')){
       // 경기장 위에 끼워 넣지 않고 NDS 두 화면을 위아래로 쌓은 별도 결과 화면으로 전환한다.
       const modalBody = $('#modal-body');
       const recordPanel = modalBody.querySelector?.('.battle-log-panel');
@@ -2771,15 +2787,8 @@
       // 타이틀 매치 결과 아래 '새로 열림' 목록 (상점·케이지·케이지 레벨 업·사냥터)
       // 메달 연출 canvas가 있으면 목록은 그 안(랭크 업 화면·'새로 열림' 화면)에 보여 준다 (형규 지정 2026-12-13)
       const unlocksInFx = firstTitleWin && !!modalBody.querySelector?.('.medal-fx') && !!window.playTitleMedalFx && !!window.MEDAL_FX;
-      if (unlockLines.length && !unlocksInFx) modalBody.insertAdjacentHTML?.('beforeend', `<section class="unlock-list"><h3>새로 열림</h3><ul>${unlockLines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>`);
-      if (recordPanel) {
-        const details = document.createElement('details');
-        details.className = 'battle-result-record';
-        const summary = document.createElement('summary');
-        summary.textContent = '전투 기록 보기';
-        details.append(summary, recordPanel);
-        modalBody.append(details);
-      }
+      if (unlockLines.length && !unlocksInFx) modalBody.insertAdjacentHTML?.('beforeend', unlockListHtml(unlockLines));
+      if (recordPanel) modalBody.append(recordDetails(recordPanel));
       // 첫 메달: 원작처럼 위 화면에서 메달이 내려오고, 빛 구슬이 되어 '테이머 랭크' 칸에 들어간다 (medal-fx-view.js)
       const fxCanvas = firstTitleWin ? modalBody.querySelector?.('.medal-fx') : null;
       if (fxCanvas && window.playTitleMedalFx && window.MEDAL_FX) {
@@ -2805,14 +2814,39 @@
     render();
     persist();
     if (won && m?.id === 'final' && !nextRound) showWinnerScene(champTeam);
+    if (resultView) { if (typeof winnerScene !== 'undefined' && winnerScene) afterWinnerScene = () => resultView.start(); else resultView.start(); }
+  }
+  // 배틀 결과 화면 (battle-result-view.js): 전적 → 상금 세기. 아래에 안내·새로 열림·전투 기록을 붙인다
+  const drawResultMon = (ctx, d, x, y, state, age, flip) => body(ctx, d.speciesId, false, x, y, 1, animations.sample(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id], state, age), flip);
+  function showBattleResult(b, { result, team, prize, notes, unlockLines }) {
+    const box = $('#modal-body'), record = box.querySelector?.('.battle-log-panel'), { battles, wins } = tamerRecord(), foe = b.names[1];
+    const rate = battles ? Math.floor(wins / battles * 100) : 0, word = { win: '승리', lose: '패배', draw: '무승부' }[result];
+    box.innerHTML = window.BattleResult.html(esc(`${foe}팀과의 배틀 ${word}. 배틀 횟수 ${battles}회, 승률 ${rate}%, 타이틀 ${save.titles.length}개${prize ? `, 획득상금 ${prize}bit, 소지금 ${save.bits}bit` : ''}`))
+      + (notes.length ? `<ul class="battle-result-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '') + unlockListHtml(unlockLines);
+    if (record) box.append(recordDetails(record));
+    $('#modal').classList?.remove('battle-modal');
+    $('#modal').classList?.add('battle-result-modal');
+    $('#modal-kicker').textContent = 'BATTLE RESULT';
+    $('#modal').scrollTop = 0;
+    return window.BattleResult.play(box.querySelector('.battle-result'), { result, foe, team, format: b.setup.format, battles, rate, titles: save.titles.length, prize, money: save.bits,
+      drawMon: drawResultMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      sound: { loop: (on) => globalThis.ChampSound?.setLoop?.('prize', on), end: () => globalThis.ChampSound?.play('prizeEnd') } });
+  }
+  const unlockListHtml = (lines) => (lines.length ? `<section class="unlock-list"><h3>새로 열림</h3><ul>${lines.map((l) => { const [head, ...rest] = l.split(': '); return `<li><b>${esc(head)}</b> ${esc(rest.join(': '))}</li>`; }).join('')}</ul></section>` : '');
+  function recordDetails(panel) {
+    const details = document.createElement('details');
+    details.className = 'battle-result-record';
+    const summary = document.createElement('summary');
+    summary.textContent = '전투 기록 보기';
+    details.append(summary, panel);
+    return details;
   }
   // 챔피언십 우승 축하 화면 (winner-scene.js, 원작 overlay9_2): 배틀이 끝난 바로 뒤, 결과 창 위에. 끝나거나 건너뛰면 결과 창이 보인다
-  let winnerScene = null;
+  let winnerScene = null, afterWinnerScene = null;
   function showWinnerScene(own, others = save.digimon.filter((d) => !d.isEgg && !own.some((o) => o.uid === d.uid))) {
     if (!window.WinnerScene) return;
-    const drawMon = (ctx, d, x, y, state, age, flip) => body(ctx, d.speciesId, false, x, y, 1, animations.sample(SPRITE_BY_NAME[C.getSpecies(d.speciesId).id], state, age), flip);
-    winnerScene = window.WinnerScene.play({ host: $('#modal'), own, others, drawMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-      onDone: () => { winnerScene = null; $('#modal-ok').focus?.(); } });
+    winnerScene = window.WinnerScene.play({ host: $('#modal'), own, others, drawMon: drawResultMon, reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      onDone: () => { winnerScene = null; afterWinnerScene?.(); afterWinnerScene = null; $('#modal-ok').focus?.(); } });
   }
   function drawArena(dt = 0) {
     const el = $('#arena');
@@ -3754,9 +3788,19 @@
     const depart=(i)=>{
       if(!info.isConnected || !$('#modal').open)return false;
       const field=C.huntFields(save)[i];
-      if(!reason(field))return startHunt(field,takeUid);
-      show(i);
-      return false;
+      if(reason(field)){show(i);return false;}
+      if(!window.HuntTransition)return startHunt(field,takeUid);
+      // 원작: 표식에서 흰 육각형이 퍼져 화면을 덮은 뒤 사냥터가 나타난다 (hunt-transition.js). 덮는 동안 조건이 바뀌면 지구본으로 돌아온다
+      const box=$('#hunt-globe')?.getBoundingClientRect();
+      window.HuntTransition.enter({at:box?.width?{x:box.left+box.width/2,y:box.top+box.height/2}:null,
+        loaded:()=>!hunt||hunt.map?.complete!==false,
+        onCovered:()=>{
+          const live=C.huntFields(save)[i];
+          if(info.isConnected&&$('#modal').open&&!reason(live)&&startHunt(live,takeUid))return;
+          globe?.cancel?.();
+          if(info.isConnected)show(i);
+        }});
+      return true;
     };
     const globe=window.HuntGlobe?.mount($('#hunt-globe'),{fields,hour,
       onPick:show,
@@ -3953,13 +3997,14 @@
     }
     if (typeof board !== 'undefined') board.close?.(); // 케이지 편집 중에 사냥을 나가면 편집을 끝낸다(편집 중에는 사냥 시간도 멈춘다)
     save = { ...save, bits: save.bits - field.fee };
-    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,escape:C.huntEscape(field.id),away:[],view:viewport,spawnPoints,health:window.createHpBars?.(), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
+    hunt = { field,night:C.huntNightAt(field.id,C.dateOf(save.clock).hour),terrain,escape:C.huntEscape(field.id),away:[],view:viewport,spawnPoints,health:window.createHpBars?.({hideFullAfter:5000}), pluginHud:window.createHuntPluginHud?.(), plug: C.pluginView(save), items: C.huntItems(save), wilds: [], wires: [], baits: [], traps: [], fx: [], trail: [], drawing: false, tool: 'rope', respawn: 0, notes: [], carried: 0,
       size:{w:W,h:H}, zoom:HUNT_ZOOM.start, cam:{x:0,y:0}, pan:null };
     // 첫 화면은 출현 가능한 바닥 아무 곳을 가운데에 둔다
     const first=C.pickHuntSpawn(spawnPoints,Math.random)||{x:W/2,y:H/2};
     huntCenter(first.x,first.y);
     window.resetHuntItemHud($('#hunt-item-hud'));
     hunt.map = huntMapImage(field);
+    window.HuntTransition?.preload?.();
     hunt.mapKey = huntMapKey(field);
     // 원작: 사냥을 시작할 때 사냥터·밤낮·계절 칸의 확률로 날씨를 한 번 정한다 (core rollHuntWeather, arm9 0x020C9FBC)
     hunt.weather = C.rollHuntWeather?.(field.id, C.dateOf(save.clock).season, hunt.night, Math.random) ?? null;
@@ -3992,8 +4037,22 @@
     persist();
     return true;
   }
+  /** 사냥 시간이 다 됨: 원작처럼 셔터가 닫히고 어두워진 뒤 사육장으로 (hunt-transition.js). '사냥 종료'로 나올 때는 셔터가 없다 */
+  function huntTimeUp(reason) {
+    if (!hunt || hunt.ending) return;
+    hunt.ending = true;
+    globalThis.ChampSound?.setLoop?.('draw', false);
+    if (!window.HuntTransition) return endHunt(reason);
+    closeHuntCard();
+    document.body.classList.add('hunt-closing');
+    globalThis.ChampSound?.play('huntShutter');
+    const shutter = window.HuntTransition.shutter($('.canvas-wrap'), () => endHunt(reason));
+    if (hunt) hunt.shutter = shutter;
+  }
   function endHunt(reason) {
     if (!hunt) return;
+    hunt.shutter?.stop();
+    document.body.classList.remove('hunt-closing');
     globalThis.ChampSound?.setHunt?.(null);
     globalThis.ChampSound?.setLoop?.('draw', false);
     closeHuntCard();
@@ -4218,7 +4277,7 @@
   }
 
   function huntTick(dt) {
-    if (!hunt) return;
+    if (!hunt || hunt.ending) return;
     const now = performance.now();
     for (const w of hunt.wilds) {
       if (w.gone) continue;
@@ -4533,7 +4592,7 @@
       if (w) hunt.wilds.push(w);
     }
     const can = C.canHuntNow(save);
-    if (!can.ok) endHunt(can.reason);
+    if (!can.ok) huntTimeUp(can.reason);
   }
 
   // 로프를 감는다: 닫힌 고리 안의 디지몬을 묶는다. 로프 끝은 고리를 다 그린 곳

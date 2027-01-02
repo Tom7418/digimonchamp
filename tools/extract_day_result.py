@@ -20,6 +20,8 @@ for n in range(1,62):cell(f'database/item_badge{n:03}',0,f'medal-{n:02}')
 for n,name in [(0,'today'),(9,'checked'),(10,'unchecked')]:cell('today_window/today_window_obj_main',n,name)
 for n in range(1,9):cell('today_window/today_window_obj_main',n,f'day-{n}')
 cell('today_window/today_window_obj_sub',32,'date-card','.ncgr')
+# 챔피언십까지 남은 날 (today_window_ext_scene): 큰 날짜 판 31, '챔피언십 본선까지' 19, '챔피언십 예선까지' 33
+for n,name in [(31,'date-card-tall'),(19,'until-final'),(33,'until-prelim')]:cell('today_window/today_window_obj_sub',n,name,'.ncgr')
 for n,name in [(15,'spring'),(16,'summer'),(17,'autumn'),(18,'winter')]:cell('today_window/today_window_obj_sub',n,name,'.ncgr')
 # NBS uses 14-bit tile indices, unlike NSCR's 10-bit indices.
 stem='today_window/today_window_bg_main';base=ROOT/stem

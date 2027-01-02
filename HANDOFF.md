@@ -619,3 +619,6 @@ C00은 사용자 제공 기본케이지.png를 520×420의 4칸 잔디 놀이터
 
 ## 2027-01-02 Claude (0.77.2 진화 조건 가림: 색과 공개, 배포)
 - 저장에 evoRoutes 추가(upgradeSave가 채움). explain의 Check에 mask·progress가 더해졌다.
+
+## 2027-01-02 Claude (0.77.3 남은 날·배틀 결과 화면·사냥 화면 전환, 배포)
+- core championshipCountdown, day-result-view.js. 배틀 결과는 web/battle-result-view.js(game.js showBattleResult), 사냥 전환은 web/hunt-transition.js(depart·huntTimeUp), 그림은 tools/extract_scene_fx.py. globe-icons.png는 이제 여덟 색이라 extract_hunt_globe.py가 만들지 않는다. 저장 형식은 그대로.

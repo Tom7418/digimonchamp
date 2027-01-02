@@ -75,6 +75,9 @@ dialog h3{font-size:13px;margin:10px 0 2px;color:#ffd36a}
 .hunt-tools{display:none;gap:6px;margin-left:auto;margin-right:8px}
 .hunting .hunt-tools{display:inline-flex}
 .hunting .cage-toolbar{display:none}
+/* 사냥 중에는 오른쪽 디지몬·진화·타이틀·일지 칸을 감춘다 (형규 지정 2027-01-02) */
+.hunting .layout{grid-template-columns:minmax(0,1fr)!important}
+.hunting aside{display:none!important}
 /* 케이지 편집 화면(형규 지정 2026-12-05): '케이지 편집'을 누르면 사육장과 따로 된 화면으로 넘어가고 '✓ 편집 완료'로 돌아온다.
    편집에 필요 없는 것(아이템 칸·메뉴 단추·오른쪽 디지몬 창·다음 날·일시 정지)은 감추고 사육장 그림을 넓게 쓴다 */
 .cage-editing .layout{grid-template-columns:minmax(0,1fr)!important}
@@ -611,7 +614,14 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 /* 원본 today_window와 battle_result 도트. NDS 두 화면은 웹에서 나란히/세로 배치한다. */
 .original-day-change{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;background:#000;padding:24px 16px;color:#fff}
 .original-date-card{aspect-ratio:3/1;background:url('assets/day-result/date-card.png') center/100% 100% no-repeat;display:flex;align-items:center;justify-content:space-evenly;font-size:clamp(18px,3vw,30px);text-shadow:2px 2px #222;image-rendering:pixelated}
-.original-date-card>img{width:25%;height:32px;object-fit:contain;image-rendering:pixelated}
+.date-line{width:100%;margin:0;display:flex;align-items:center;justify-content:space-evenly}
+.date-line>img{width:25%;height:32px;object-fit:contain;image-rendering:pixelated}
+/* 챔피언십까지 남은 날이 있으면 원본의 큰 날짜 판(192×96)에 두 줄로 */
+.original-date-card.with-cup{aspect-ratio:2/1;background-image:url('assets/day-result/date-card-tall.png');flex-direction:column;padding:4% 0}
+.cup-until{width:100%;margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;font-size:.8em}
+.cup-until img{width:52%;height:auto;image-rendering:pixelated}
+.original-date-card .cup-until b{margin-right:6px;color:#ffe153}
+.cup-until.today{color:#ffe153}
 .original-date-card b{font-size:1.6em;margin-right:12px}
 .original-calendar{container-type:inline-size;aspect-ratio:4/3;position:relative;background-size:100% 100%;image-rendering:pixelated}
 .original-cal-grid{position:absolute;left:8.333333%;top:11.111111%;width:83.333333%;height:77.777778%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}
@@ -634,7 +644,7 @@ aside[data-pane="digimon"] .side-body>.pane-digimon,aside[data-pane="evo"] .side
 
 /* 타이틀 승리는 경기장과 분리된 세로 두 화면으로 표시한다. */
 #modal.title-result-modal{width:calc(100% - 24px);max-width:544px;max-height:calc(100dvh - 24px);padding:12px;overflow:auto}
-.title-result-modal .title-medal-result{grid-template-columns:1fr;gap:0;padding:0;margin:0;background:#a20019}
+.title-result-modal .title-medal-result{grid-template-columns:1fr;gap:0;padding:0;margin:0;background:#45191c}
 .title-result-modal .result-win{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#a20019 url('assets/day-result/result-circuit.png') center/100% 100% no-repeat}
 .title-result-modal .result-win img{width:90%;height:auto}
 .title-result-modal .medal-panel{box-sizing:border-box;aspect-ratio:4/3;min-height:0;padding:24px 16px;gap:12px;background-color:#a20019}
@@ -1567,3 +1577,38 @@ dialog#modal.friends-modal{width:min(calc(100vw - 24px),760px);max-width:none}
 .fr-add .tbtn{min-width:84px}
 @media(max-width:560px){.fr-btns .tbtn{flex:1}}
 @media(max-height:540px) and (orientation:landscape){.more-menu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;width:300px;min-width:0}}
+
+/* 배틀 결과 화면 (battle-result-view.js): 넓으면 두 화면을 나란히, 세로 폰은 위아래 */
+#modal.battle-result-modal{width:calc(100% - 24px);max-width:1080px;max-height:calc(100dvh - 24px);padding:12px;overflow:auto}
+.battle-result-modal #modal-title{display:none}
+.battle-result{display:flex;justify-content:center;margin:0 auto;width:min(100%,calc((100dvh - 190px) * 8 / 3));cursor:pointer;background:#000}
+.battle-result canvas{display:block;width:50%;aspect-ratio:4/3;image-rendering:pixelated}
+.battle-result-notes{list-style:none;margin:10px auto 0;padding:8px 12px;max-width:900px;border-left:3px solid #f2b13a;background:#0c1824}
+.battle-result-notes li{padding:2px 0;line-height:1.5}
+.battle-result-modal #modal-ok{width:100%;margin-top:12px}
+@media (orientation:portrait) and (max-width:900px){.battle-result{flex-direction:column;width:min(100%,calc((100dvh - 190px) / 2 * 4 / 3))}.battle-result canvas{width:100%}}
+
+/* 사냥 화면 전환 (hunt-transition.js) */
+.hunt-transition{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden}
+.hunt-transition::backdrop{background:none}
+.hunt-transition canvas{display:block;image-rendering:pixelated}
+.hunt-timeup{position:absolute;inset:0;width:100%;height:100%;z-index:4;image-rendering:pixelated}
+.hunt-closing #hunt-item-hud,.hunt-closing .dock{pointer-events:none}
+
+/* 사냥 지도를 크게 (형규 지정 2027-01-02): 사냥 중에는 못 쓰는 배틀·사냥·상점·메뉴 단추를 감추고,
+   가로로 넓은 PC 화면에서는 장비 칸을 지도 오른쪽에 세로로 세워 지도가 위아래를 다 쓴다 */
+.hunting .dock .actions{display:none!important}
+@media (min-width:1000px) and (min-height:560px) and (min-aspect-ratio:3/2){
+ .hunting .world-panel{display:grid;grid-template-columns:minmax(0,1fr) 164px;grid-template-rows:auto minmax(0,1fr) auto auto}
+ .hunting .world-top,.hunting .hunt-analyzer,.hunting .dock{grid-column:1/-1}
+ .hunting .world-top{grid-row:1}
+ .hunting .canvas-wrap{grid-column:1;grid-row:2}
+ .hunting .hunt-item-hud{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;gap:8px;min-height:0;overflow:auto;padding:8px;border-top:0;border-left:2px solid #eeb33d}
+ .hunting .hunt-hud-rack{flex:none;grid-template-columns:minmax(0,1fr)}
+ .hunting .hunt-hud-icon{height:44px}
+ .hunting .hunt-hud-slot{padding:4px 6px 4px 16px;column-gap:16px}
+ .hunting .hunt-hud-help{max-width:none;flex:none}
+ .hunting .hunt-analyzer{grid-row:3}
+ .hunting .dock{grid-row:4}
+ .hunting .hunt-card{right:180px}
+}

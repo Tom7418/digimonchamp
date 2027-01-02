@@ -9,7 +9,7 @@
 NSBMD 읽기는 apicula(https://github.com/scurest/apicula)의 MDL0 객체·TEX0 구조를 따랐다.
 
 사용: python tools/extract_hunt_globe.py [원본 루트(기본: 저장소의 상위 폴더)]
-결과: web/assets/hunt/globe-day.png, globe-night.png, globe-icons.png, globe-space.png, globe.js, src/data/hunt-gates.json
+결과: web/assets/hunt/globe-day.png, globe-night.png, globe-space.png, globe.js, src/data/hunt-gates.json
 """
 import json, math, struct, sys
 from pathlib import Path
@@ -112,21 +112,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     art.png(OUT / 'globe-day.png', 256, 256, texture(b))
     art.png(OUT / 'globe-night.png', 256, 256, texture(b, night=True))
-    # 표식 셀을 32×32 칸에 가운데 맞춰 한 줄로
-    captured = {}
-    write = art.png
-    art.png = lambda p, w, h, data: captured.update({int(p.stem): (w, h, data)})
-    try:
-        art.cells(ROOT / 'gate_select/obj_world_GateIcon', {i: str(i) for i in range(15)})
-    finally:
-        art.png = write
-    sheet = bytearray(32 * 15 * 32 * 4)
-    for i, (w, h, data) in captured.items():
-        ox, oy = (32 - w) // 2, (32 - h) // 2
-        for row in range(h):
-            dst = ((oy + row) * 32 * 15 + i * 32 + ox) * 4
-            sheet[dst:dst + w * 4] = data[row * w * 4:(row + 1) * w * 4]
-    art.png(OUT / 'globe-icons.png', 32 * 15, 32, sheet)
+    # 표식(globe-icons.png)은 사냥터마다 색이 달라 tools/extract_scene_fx.py가 world_obj_main에서 여덟 색으로 만든다
     art.OUT = OUT
     art.screen(ROOT / 'gate_select/bg_earth', 'globe-space')
     (OUT / 'globe.js').write_text(

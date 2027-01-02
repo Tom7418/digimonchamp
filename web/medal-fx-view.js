@@ -38,7 +38,9 @@
     if (!canvas?.getContext || !fx) return { skip() {}, stop() {} };
     const ctx = canvas.getContext('2d');
     canvas.width = W * K; canvas.height = H * K;
-    const L = fx.layout, slots = o.slots || { need: 0, filled: 0, counts: false };
+    const L = fx.layout, given = o.slots || { need: 0, filled: 0, counts: false };
+    // 원작: 딴 타이틀의 등급이 지금 랭크 업에 필요한 등급이 아니면 메달 칸 장면을 건너뛴다 (overlay9_8 0x2112620, 형규 지정 2027-01-02)
+    const slots = given.counts ? given : { ...given, need: 0, filled: 0 };
     const atlas = img('medal-fx.png'), medal = img(o.medal), screens = { get: img('medal-screen.png'), up: img('rankup-screen.png') };
     const side = { bg: img('result-win-bg.png'), win: img('win.png') };
     const rankUp = slots.rankAfter > slots.rankBefore;
@@ -55,7 +57,7 @@
     const msgs = (o.messages || [...(o.rankText || []), ...(o.unlocks || [])]).filter(Boolean);
     // 원작처럼 한 메시지씩 띄운다: 120프레임(원본 0x78) 또는 누를 때까지. 다 띄우면 전부를 스크롤 목록으로 다시 보인다
     const MSG = 120;
-    const before = target >= 0 ? tl.hit : slots.need ? tl.b : tl.text;
+    const before = target >= 0 ? tl.hit : tl.text + 60; // 칸이 없으면 '타이틀 메달을 획득!'을 120프레임 보여 준다(원본 0x78)
     tl.unlockScreen = !rankUp && msgs.length ? before + T.unlockScreen : Infinity;
     tl.seq = rankUp ? tl.upScreen : tl.unlockScreen;
     tl.end = msgs.length ? tl.seq + msgs.length * MSG : (rankUp ? tl.upScreen : before) + T.end;
@@ -271,7 +273,7 @@
           const p = ease(t / T.fall), y = -40 + (medalPos.y + 40) * p;
           drawMedal(medalPos.x, y);
         } else if (t < tl.orb || target < 0) drawMedal(medalPos.x, medalPos.y);
-        if (t >= tl.text && t < tl.b) piece('medal-get', L.medalGet[0], L.medalGet[1]);
+        if (t >= tl.text && (t < tl.b || !slots.need)) piece('medal-get', L.medalGet[0], L.medalGet[1]);
         if (t >= tl.b && slots.need) drawRankBar(rankUp && t >= tl.newNum ? slots.rankAfter : slots.rankBefore);
         // 메달이 빛 구슬이 되어 칸으로 날아간다
         if (target >= 0 && t >= tl.orb && t < tl.hit) {

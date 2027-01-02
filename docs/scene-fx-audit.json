@@ -1,0 +1,28 @@
+{
+  "source_sha256": {
+    "battle_result/result_bg_sub.nscr": "324e4efa624ea683db7fc2b43686c013beade4b067af0ce5366e93e75dc01c1c",
+    "battle_result/result_bg_sub.ncgr": "62d720249ea6d475936d5163e69893d37c015afb666454d30439f80c8276d22b",
+    "battle_result/result_bg_sub.nclr": "1dea7c0a15d06d76835132b1027bdf0a2e0245b78cb5416cf7d8abac8ea99731",
+    "battle_result/result_win_palette.nclr": "79a937295b5baf3ff96a37a2627aad16fd83052c2552e4ba4b928d24518184c5",
+    "battle_result/result_bg_main.nscr": "5436ac2fdae151e1190cc24834f3e98af51889611e46f224098abab5daed6742",
+    "battle_result/result_bg_main.ncgr": "a80da7f071bf19d9d907cc557b82d8cb99fde0090d56eb885cbb4dbac16ab02e",
+    "battle_result/result_bg_main.nclr": "14fcf95add536b364990229cbe2917e06858c9f83da107d5ef395a8d8985f37f",
+    "battle_result/result_obj_sub.ncer": "2ed51581f75d38b797ff1780fd9bf1a5b15fd5933ad1729c38967ac1ab00522f",
+    "battle_result/result_obj_sub.ncgr": "16dbf422bdff8bdd052e0ee74258b3fd577f350f05dd0b259a2df24782fab7b8",
+    "battle_result/result_obj_sub.nclr": "bf02ab478b5e4b2f1300edd2dfca2462bebf6b7aba936eb446c71d99e0415995",
+    "battle_result/result_lose_palette.nclr": "0d3f2292352dcfec32c9ad19bebe7ce8e79ad927dd6b50a87d73d629ac8b3ca5",
+    "battle_result/result_sub_status_scene.nxr": "1683eb296ae6f0a300174fe4d58a730e8dc55f4e58585a50198af3820741e393",
+    "battle_result/result_obj_main.ncer": "4eda93b0663e1c1f7a660d67e8bbac03b1a6a7dc8c437b3d664acbcefe30b9d9",
+    "battle_result/result_obj_main.ncbr": "caf59d07c51d222434fed35e73beb09deeb9381d34f7a128516d94f1f81e5087",
+    "battle_result/result_obj_main.nclr": "4f6d15ac7842bb2bfc1a3ee93aba58e3343dc8b278f1824c70d7c319aef3eba4",
+    "battle_result/result_sub_prize_scene.nxr": "6440cf60f21a0d4502ce3ac3b70348677a8b01a19b34b2b452ee288af294fc6f",
+    "ui/hunt/hunting/hunt_shutter_scene.nxr": "6d4f3e78fce84e594c2240fe6266daebdddb37f2588f70fd9ca7e32f2e59d942",
+    "ui/hunt/hunting/hunting_obj_main.ncer": "08ed1a72bc9390568480b4cd45e7748dc7476f47ee28fe06fff0a983c0140d45",
+    "ui/hunt/hunting/hunting_obj_main.ncbr": "64a48f72d6f7fdcfee9d474ff481fa9287700ebfeac94845251e7e86866cb652",
+    "ui/hunt/hunting/hunting_obj_main.nclr": "0ec036cbcd6b7582649dd66b505965efcddab76b1192928fb241d8022e4fc978",
+    "ui/hunt/world/world_obj_main.ncer": "e319d0616e1d15ced0e4ac05299383b1111ee671f34c6282670de94dfbba1c7d",
+    "ui/hunt/world/world_obj_main.ncbr": "6820fa804015358972854673deae56e6d7ff4d9d1056548f120624927f25b9b0",
+    "ui/hunt/world/world_obj_main.nclr": "0486d7b5f9147aaa91183dfdc15a7469588e66de999db41674f46ff5f6e7db8d"
+  },
+  "policy": "Original pixels and scene coordinates. Circuit and stage colours of the result screen are darkened by user decision (2027-01-02)."
+}

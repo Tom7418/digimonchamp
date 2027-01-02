@@ -10,8 +10,11 @@
   const SPIN_MAX = 0x800;      // 손을 뗀 뒤 매 프레임 회전 상한(11.25°)
   const TURN_FRAMES = 15;      // 고른 사냥터를 앞으로 돌리는 프레임(0x02112D24)
   const ICON_TICK = 5;         // 표식 동작 한 칸 5프레임(obj_world_GateIcon.nanr)
-  const GO_FRAMES = 10;        // 출발 연출(0x02112014) 10프레임 뒤 다음 단계(0x021120B4)
+  const GO_TICK = 2.5;         // 출발할 때 표식 동작은 두 배로 빠르다(칸 10~14가 약 12프레임, 원작을 실행해 확인 2027-01-02)
   const HIT = 16;              // 표식 셀 32×32의 반(원본 px)
+
+  // 표식 색(globe-icons.png 줄): 원본 사냥터 표(arm9 0x020C8A80 + 번호 × 0x24)의 10번째 값 − 2. 없으면 0(녹색)
+  const GATE_ROW = { '미끌미끌 늪': 4, '파도치는 해변': 1, '암반 계곡': 2, '크롬 광산': 3, '기계 공장': 3, '하수도': 4, '눈의 왕국': 5, '바위산': 2, '용암지대': 7, '이글이글 사막': 6, '오아시스': 6, '잉카 유적': 6 };
 
   const textures = {};
   function withTexture(name) {
@@ -108,7 +111,7 @@
       } else if (spin && !drag) rotate(axisAngle(spin.axis, (spin.angle * frames / UNIT) * Math.PI * 2));
       if (!go) return;
       go.frame += frames;
-      if (go.stage === 'icon' && go.frame >= 5 * ICON_TICK) {
+      if (go.stage === 'icon' && go.frame >= 5 * GO_TICK) {
         Object.assign(go, { stage: 'zoom', frame: 0, spinAngle: 0 });
         root.ChampSound?.play?.('globeGo');
       } else if (go.stage === 'zoom') {
@@ -116,7 +119,7 @@
         go.scale = Math.max(0.25, 1 - go.frame / 128);
         go.spinAngle += 0x20 * frames;
         rotate(axisAngle([0, 0, 1], (go.spinAngle * frames / UNIT) * Math.PI * 2));
-        if (go.frame >= GO_FRAMES && !go.done) {
+        if (!go.done) { // 원작은 확대를 시작할 때 육각형이 함께 퍼진다 (hunt-transition.js가 덮는다)
           go.done = true;
           // 확대 중 날짜·시간이나 입장 조건이 바뀔 수 있다.
           if (opt.onGo?.(go.index) === false) go = null;
@@ -187,15 +190,14 @@
       ctx.imageSmoothingEnabled = false;
       const t = Math.floor((clock - iconAt) / ICON_TICK), size = Math.round(32 / K);
       for (const g of gates) g.screen = null;
-      if (go?.stage === 'zoom') return;
       const shown = gates.map((g) => ({ g, p: apply(M, g.v) })).filter((x) => x.p[2] > 0).sort((a, b) => a.p[2] - b.p[2]);
       for (const { g, p } of shown) {
         const sx = SIZE / 2 + p[0] * r, sy = SIZE / 2 - p[1] * r;
         g.screen = { x: sx, y: sy, z: p[2] };
         const sel = selected === g.index;
-        const cell = sel && go ? 10 + Math.min(4, t) : sel ? t % 10 : 0;
-        if (icons?.complete && icons.naturalWidth) ctx.drawImage(icons, cell * 32, 0, 32, 32, Math.round(sx - size / 2), Math.round(sy - size / 2), size, size);
-        else { ctx.fillStyle = '#b9a6ff'; ctx.fillRect(sx - 3, sy - 3, 6, 6); }
+        const cell = sel && go ? 10 + Math.min(4, Math.floor(go.frame / GO_TICK)) : sel ? t % 10 : 0;
+        if (icons?.complete && icons.naturalWidth) ctx.drawImage(icons, cell * 32, (GATE_ROW[g.field] ?? 0) * 32, 32, 32, Math.round(sx - size / 2), Math.round(sy - size / 2), size, size);
+        else { ctx.fillStyle = '#6aff00'; ctx.fillRect(sx - 3, sy - 3, 6, 6); }
       }
     }
 
@@ -272,6 +274,7 @@
     const api = {
       pick,
       confirm,
+      cancel() { go = null; },
       setHour: (hour) => { sun = sunAt(hour); },
       selected: () => selected,
       // 지금 보이는 표식의 캔버스 좌표(점검·테스트용)

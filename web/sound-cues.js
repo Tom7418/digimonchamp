@@ -44,6 +44,8 @@ window.ORIGINAL_SOUND_CUES = {
     menu: 'UI_SE_005_1', cancel: 'UI_SE_015_2', cursor: 'UI_SE_005_2',
     // 상점에서 값을 치르면 (overlay9_17 0x02111A1C~0x02111A60, 돈 +0x4C8에서 값 +0x1144를 뺀 뒤)
     buy: 'MENU_SE_078',
+    // 배틀 결과 상금: 세는 동안 0x902(loops.prize), 다 세면 0x508 / 사냥 시간이 다 되어 셔터가 닫힐 때 0x401 (원작을 실행해 확인 2027-01-02)
+    prizeEnd: 'MENU_SE_106M', huntShutter: 'HUNT_SE_014_1',
     // 하루 결과 창(overlay1 today_window, 장면15): 장면 표의 스트림 34. 육성 곡은 장면을 나갈 때 멈춘다(+0x8000)
     dayEnd: 'STRM_JINGLE_ME_S_003_MIX',
     hatch: 'TRAINING_SE_072_1', care: 'DIGI_SE_102', careFail: 'TRAINING_SE_006_3',
@@ -88,5 +90,5 @@ window.ORIGINAL_SOUND_CUES = {
   // 반복음: 사냥에서 선을 긋는 동안 overlay9_0 0x02117D78
   // globe: 사냥터 선택 지구본이 튕겨 돌아가는 동안(원본 overlay12 0x02110188: 손을 뗄 때 마지막 이동이 1px를 넘으면 MENU_LOOP_SE_012_2,
   // 음높이는 회전 속도로 0x0211038C, 다시 누르면 0x02110110에서 멈춤)
-  loops: { draw: 'HUNT_LOOP_DRAW_LOOP', globe: 'MENU_LOOP_SE_012_2' },
+  loops: { draw: 'HUNT_LOOP_DRAW_LOOP', globe: 'MENU_LOOP_SE_012_2', prize: 'MENU_LOOP_SE_105_1M' },
 };

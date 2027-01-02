@@ -15,6 +15,7 @@
 - result_win_palette: 이겼을 때 아래 화면 회로 배경.
 움직임 경로·속도·장면 전환 순서는 웹판 재구성이다(docs/design.md '타이틀 메달 획득 연출').
 """
+import colorsys
 import contextlib
 import hashlib
 import io
@@ -94,6 +95,10 @@ def screen(scene_nodes):
     for ext in ['.ncgr', '.nclr', '.nscr']:
         sha((SRC / 'result_win_palette').with_suffix(ext))
     w, h, buf = cap[0]
+    # 눈이 편하게 회로 색만 낮춘다: 채도 72%, 밝기 10~40% (배틀 결과 화면과 같음, 형규 지정 2027-01-02). 금색 창은 원본 그대로
+    for i in range(0, len(buf), 4):
+        hue, sat, val = colorsys.rgb_to_hsv(*[x / 255 for x in buf[i:i + 3]])
+        buf[i:i + 3] = bytes(round(x * 255) for x in colorsys.hsv_to_rgb(hue, sat * .72, .10 + val * .30))
     frame = sorted((n for v in scene_nodes.values() for n in v if n['res'] == 0 and n['seq'] <= 8), key=lambda n: -n['z'])
     for n in frame:
         cw, ch, b, _, _ = grab('result_obj_main', n['seq'], '.ncbr')  # 시퀀스 0~8 = 셀 0~8
